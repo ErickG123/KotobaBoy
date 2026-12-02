@@ -17,6 +17,7 @@ Updated 2026-12-02 in the Windows x64 workspace.
 | KB-08 Translation and study | PARTIAL | Typed Disabled/Ollama providers, explicit bounded same-session context consent, streamed cancellation, token offsets/hints, persistent study modes, SQLite vocabulary/history and correction/deletion integrated; cache lookup distinguishes source/context/provider/model/prompt v2. Live Ollama context/cancel tests and latest NSIS install/startup pass; consent/history flow still needs visual validation. |
 | KB-09 CI and packaging | PARTIAL | Release Tauri/NSIS build passed locally (26.64 MiB), with package notices and exact mGBA source; local install/startup/schema v5 smoke passed. Workflow repair and runner diagnostics are implemented; remote GitHub Actions and screenshot-based desktop validation remain. |
 | ARCH-01 code organization and governance | PARTIAL | External Angular templates/styles, domain-local models, AST architecture checks, ESLint, Copilot guidance and CI gates added. Follow-up extracted emulator audio and split Tauri commands into domain modules; architecture/frontend/Rust validations and `npm run dev` startup passed. Visual/manual acceptance and remote CI remain. |
+| KB-10 Audio playback startup | PARTIAL | Fixed Web Audio activation so the initial user gesture unlocks playback before ROM load, including gamepad-first play; PCM polling remains gated by an active ROM. Angular tests and production build pass. Audible output still needs confirmation with the user's ROM/device. See `docs/development/reports/KB-10-audio-playback.md`. |
 
 ## Validations
 
@@ -46,6 +47,13 @@ Updated 2026-12-02 in the Windows x64 workspace.
 - After splitting Tauri commands by domain and extracting emulator Web Audio into `EmulatorAudioService`: architecture check passed on 32 TypeScript files, architecture tests 9/9, format check, ESLint, Angular tests 19/19, Rust fmt, Clippy (`-D warnings`), `cargo check -p kotobaboy-desktop --locked`, and workspace tests (40 passed, 3 live ignored).
 - CTest could not be rerun because `ctest` is not on this machine's PATH. Ollama was not running and the expected OCR fixture/model was not present, so live service tests were not rerun. Earlier CTest/OCR/Ollama results remain separate historical evidence.
 - Remaining acceptance work: visual/manual desktop flows, audible output and physical gamepad, gameplay-load metrics, installed-app SRAM persistence across relaunch, visual OCR/correction/study/translation flow, and remote GitHub Actions. No commit or push was made.
+
+### Audio startup fix (2026-12-02)
+
+- Initial report: game ROM runs without audible audio. Source review found the AudioContext was created only when a ROM was already active; the first pointer gesture that opens/launches a ROM therefore could not unlock Web Audio. Gamepad-only play has no keyboard gesture to recover it.
+- Changed `EmulatorAudioService.activate` to initialize/resume Web Audio on a user gesture even before ROM load. Audio sample polling remains disabled until a ROM is active. Added regression coverage for pre-ROM activation and confirmed no PCM IPC call occurs without a ROM.
+- `npm test -- --watch=false` passed (19/19; rerun outside sandbox after esbuild `spawn EPERM`); `npm run lint`, `npm run format:check`, `npm run check:architecture` (32 files), and `npm run build` all passed. Production Angular bundle and Tauri release binary built successfully.
+- Status is PARTIAL until audible output is confirmed in the desktop app with a user's ROM and audio device. Check the emulator mute button/volume slider and Windows Volume Mixer during that acceptance test.
 
 - `npm run check:architecture` passed with zero violations in 31 TypeScript files; `npm run test:architecture` passed 9/9; `npm run format:check` and `npm run lint` passed.
 - `npm test -- --watch=false` passed 18/18. `npm run build` passed the Angular bundle and `cargo build -p kotobaboy-desktop --release --locked`.

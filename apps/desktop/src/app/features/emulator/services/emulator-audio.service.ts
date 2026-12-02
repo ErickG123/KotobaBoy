@@ -11,8 +11,8 @@ export class EmulatorAudioService {
   private nextPlaybackTime = 0;
   private pumpBusy = false;
 
-  async activate(hasActiveRom: boolean, volume: number, muted: boolean): Promise<string | null> {
-    if (!hasActiveRom || !this.tauri.isDesktop) return null;
+  async activate(volume: number, muted: boolean): Promise<string | null> {
+    if (!this.tauri.isDesktop) return null;
     try {
       this.context ??= new AudioContext();
       if (!this.gain) {

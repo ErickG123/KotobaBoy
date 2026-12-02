@@ -692,11 +692,7 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   }
 
   private async activateAudio(): Promise<void> {
-    const error = await this.audio.activate(
-      !!this.state.activeRom(),
-      this.prefs.audioVolume(),
-      this.prefs.audioMuted(),
-    );
+    const error = await this.audio.activate(this.prefs.audioVolume(), this.prefs.audioMuted());
     if (error) this.error.set(error);
   }
 

@@ -12,6 +12,7 @@ import {
 } from './core/utils/input-mapping';
 import { parsePcmPacket } from './features/emulator/utils/pcm-audio.util';
 import { EmulatorAudioService } from './features/emulator/services/emulator-audio.service';
+import { TauriBridgeService } from './core/services/tauri-bridge.service';
 import {
   classifyPartOfSpeech,
   JapaneseLearningPanelComponent,
@@ -87,14 +88,57 @@ describe('PreferencesService', () => {
 });
 
 describe('EmulatorAudioService', () => {
-  beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [EmulatorAudioService] });
-  });
+  it('unlocks Web Audio from a user gesture before a ROM is active', async () => {
+    let contextsCreated = 0;
+    let invokeCount = 0;
+    const originalAudioContext = globalThis.AudioContext;
+    class AudioContextStub {
+      readonly state = 'running';
+      readonly currentTime = 0;
+      readonly destination = {};
 
-  it('does not start audio or fetch PCM without an active ROM', async () => {
+      constructor() {
+        contextsCreated += 1;
+      }
+
+      createGain() {
+        return { connect: () => undefined, gain: { setTargetAtTime: () => undefined } };
+      }
+
+      async close(): Promise<void> {}
+    }
+    Object.defineProperty(globalThis, 'AudioContext', {
+      configurable: true,
+      value: AudioContextStub,
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        EmulatorAudioService,
+        {
+          provide: TauriBridgeService,
+          useValue: {
+            isDesktop: true,
+            invoke: async () => {
+              invokeCount += 1;
+              return new ArrayBuffer(0);
+            },
+          },
+        },
+      ],
+    });
     const audio = TestBed.inject(EmulatorAudioService);
-    expect(await audio.activate(false, 0.5, false)).toBeNull();
-    expect(await audio.pump(false, false)).toBeNull();
+    try {
+      expect(await audio.activate(0.5, false)).toBeNull();
+      expect(contextsCreated).toBe(1);
+      expect(await audio.pump(false, false)).toBeNull();
+      expect(invokeCount).toBe(0);
+    } finally {
+      Object.defineProperty(globalThis, 'AudioContext', {
+        configurable: true,
+        value: originalAudioContext,
+      });
+      await audio.close();
+    }
   });
 });
 
