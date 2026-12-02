@@ -9,8 +9,10 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint",
-    "format": "prettier --write \"src/**/*.{ts,html,scss,json}\" angular.json",
-    "format:check": "prettier --check \"src/**/*.{ts,html,scss,json}\" angular.json"
+    "check:architecture": "node scripts/check-architecture.mjs",
+    "test:architecture": "node --test --test-isolation=none scripts/check-architecture.test.mjs",
+    "format": "prettier --write \"src/**/*.{ts,html,scss,json}\" \"scripts/**/*.mjs\" angular.json",
+    "format:check": "prettier --check \"src/**/*.{ts,html,scss,json}\" \"scripts/**/*.mjs\" angular.json"
   },
   "private": true,
   "packageManager": "npm@11.5.2",

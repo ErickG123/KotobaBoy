@@ -1,0 +1,25 @@
+:root {
+  --kb-space-1: 4px;
+  --kb-space-2: 8px;
+  --kb-space-3: 12px;
+  --kb-space-4: 16px;
+  --kb-space-5: 20px;
+  --kb-space-6: 24px;
+  --kb-space-8: 32px;
+  --kb-space-10: 40px;
+  --kb-space-12: 48px;
+  --kb-space-16: 64px;
+
+  --kb-sidebar-width: 240px;
+  --kb-sidebar-collapsed-width: 68px;
+  --kb-header-height: 52px;
+  --kb-statusbar-height: 28px;
+  --kb-toolbar-height: 44px;
+}
+
+:root[data-density='compact'] {
+  --kb-space-4: 12px;
+  --kb-space-5: 16px;
+  --kb-space-6: 20px;
+  --kb-header-height: 46px;
+}

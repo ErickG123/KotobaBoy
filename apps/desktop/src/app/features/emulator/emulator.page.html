@@ -1,0 +1,354 @@
+<div class="emulator-shell">
+  <header class="emu-toolbar" aria-label="Controles do emulador">
+    <div class="toolbar-group">
+      <button
+        type="button"
+        class="kb-btn kb-btn-primary kb-btn-sm"
+        (click)="pickRom()"
+        [disabled]="busy() || dialogSaving() || !tauri.isDesktop"
+      >
+        <kb-icon name="plus" [size]="14" />
+        {{ busy() ? 'Abrindo…' : 'Abrir ROM' }}
+      </button>
+
+      @if (state.activeRom(); as rom) {
+        <kb-badge [tone]="$any(rom.platform.toLowerCase())">{{
+          rom.platform.toUpperCase()
+        }}</kb-badge>
+        <button
+          type="button"
+          class="kb-icon-btn"
+          (click)="togglePause()"
+          [attr.aria-label]="state.emulatorPaused() ? 'Continuar jogo' : 'Pausar jogo'"
+          [title]="state.emulatorPaused() ? 'Continuar' : 'Pausar'"
+        >
+          <kb-icon [name]="state.emulatorPaused() ? 'play' : 'pause'" [size]="16" />
+        </button>
+        <button
+          type="button"
+          class="kb-icon-btn"
+          (click)="resetGame()"
+          aria-label="Reiniciar emulador"
+          title="Reiniciar"
+        >
+          <kb-icon name="reset" [size]="16" />
+        </button>
+        <button
+          type="button"
+          class="kb-icon-btn"
+          (click)="saveState()"
+          aria-label="Salvar estado rápido"
+          title="Salvar estado"
+        >
+          <kb-icon name="save" [size]="16" />
+        </button>
+        <button
+          type="button"
+          class="kb-icon-btn"
+          (click)="loadState()"
+          aria-label="Carregar estado rápido"
+          title="Carregar estado"
+        >
+          <kb-icon name="load" [size]="16" />
+        </button>
+      }
+    </div>
+
+    @if (state.activeRom()) {
+      <div class="toolbar-group">
+        <button
+          type="button"
+          class="kb-icon-btn"
+          (click)="toggleAudioMute()"
+          [attr.aria-pressed]="prefs.audioMuted()"
+          [attr.aria-label]="prefs.audioMuted() ? 'Ativar áudio' : 'Silenciar áudio'"
+          [title]="prefs.audioMuted() ? 'Ativar áudio' : 'Silenciar'"
+        >
+          <kb-icon [name]="prefs.audioMuted() ? 'mute' : 'volume'" [size]="16" />
+        </button>
+        <input
+          type="range"
+          class="volume-slider"
+          min="0"
+          max="1"
+          step="0.05"
+          [value]="prefs.audioVolume()"
+          (input)="setAudioVolume($event)"
+          aria-label="Volume do jogo"
+        />
+      </div>
+
+      <div class="toolbar-group">
+        <select
+          class="kb-select prep-select"
+          [value]="prefs.ocrPreprocessing()"
+          (change)="setOcrPreprocessing($event)"
+          aria-label="Pré-processamento OCR"
+        >
+          <option value="original">OCR: Original</option>
+          <option value="nearest-2x">OCR: Nearest 2x</option>
+          <option value="nearest-4x">OCR: Nearest 4x</option>
+          <option value="nearest-6x">OCR: Nearest 6x</option>
+          <option value="gray-contrast-4x">OCR: Contraste 4x</option>
+          <option value="threshold-4x">OCR: Limiar B/W 4x</option>
+        </select>
+
+        <button
+          type="button"
+          class="kb-btn kb-btn-primary kb-btn-sm"
+          (click)="recognizeCrop()"
+          [disabled]="!crop() || !state.ocrReady() || ocrBusy() || dialogSaving()"
+          title="Reconhecer texto na área selecionada"
+        >
+          <kb-icon name="scan" [size]="14" />
+          {{ ocrBusy() ? 'Lendo…' : 'Ler região' }}
+        </button>
+
+        @if (ocrBusy()) {
+          <button type="button" class="kb-btn kb-btn-danger kb-btn-sm" (click)="cancelOcr()">
+            Cancelar OCR
+          </button>
+        }
+
+        <label class="pause-capture-toggle" title="Pausar emulação automaticamente durante o OCR">
+          <input
+            type="checkbox"
+            [checked]="prefs.pauseOnCapture()"
+            (change)="setPauseOnCapture($event)"
+          />
+          <span>Pausar no OCR</span>
+        </label>
+      </div>
+    }
+
+    <div class="toolbar-group toolbar-right">
+      <div class="view-mode-switch" role="group" aria-label="Modo de visualização">
+        @for (mode of viewModes; track mode.value) {
+          <button
+            type="button"
+            class="mode-btn"
+            [class.is-active]="prefs.emulatorViewMode() === mode.value"
+            (click)="prefs.setEmulatorViewMode(mode.value)"
+          >
+            {{ mode.label }}
+          </button>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="kb-icon-btn"
+        [class.is-active]="showKeyBindings()"
+        (click)="showKeyBindings.set(!showKeyBindings())"
+        aria-label="Configurar teclado e gamepad"
+        title="Controles"
+      >
+        <kb-icon name="keyboard" [size]="16" />
+      </button>
+
+      @if (state.activeRom()) {
+        <button
+          type="button"
+          class="kb-icon-btn"
+          (click)="toggleFullscreen()"
+          [attr.aria-label]="fullscreen() ? 'Sair da tela cheia' : 'Tela cheia'"
+          [title]="fullscreen() ? 'Sair da tela cheia' : 'Tela cheia'"
+        >
+          <kb-icon [name]="fullscreen() ? 'minimize' : 'maximize'" [size]="16" />
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="emu-banner error" role="alert">
+      <kb-icon name="alert" [size]="15" />
+      <span>{{ error() }}</span>
+    </div>
+  }
+
+  @if (statusNotice()) {
+    <div class="emu-banner info" role="status">
+      <kb-icon name="check" [size]="15" />
+      <span>{{ statusNotice() }}</span>
+    </div>
+  }
+
+  @if (showKeyBindings()) {
+    <section class="key-drawer" aria-label="Mapeamento de teclado e gamepad">
+      <div class="key-drawer-head">
+        <strong>Controles (Teclado e Gamepad)</strong>
+        <div class="key-drawer-actions">
+          <button type="button" class="kb-btn kb-btn-sm" (click)="resetKeyBindings()">
+            Restaurar teclado
+          </button>
+          <button type="button" class="kb-btn kb-btn-sm" (click)="resetGamepadBindings()">
+            Restaurar gamepad
+          </button>
+        </div>
+      </div>
+      <div class="key-grid">
+        @for (action of keyActions; track action) {
+          <div class="key-item">
+            <span class="key-action">{{ keyActionLabel(action) }}</span>
+            <button
+              type="button"
+              class="kb-btn kb-btn-sm key-bind-btn"
+              [class.kb-btn-primary]="pendingKeyAction() === action"
+              (click)="beginKeyRebind(action)"
+            >
+              {{ pendingKeyAction() === action ? 'Pressione…' : keyName(keyBindings()[action]) }}
+            </button>
+            <select
+              class="kb-select pad-select"
+              [value]="gamepadBindings()[action]"
+              (change)="setGamepadBinding(action, $event)"
+              [attr.aria-label]="'Gamepad para ' + keyActionLabel(action)"
+            >
+              @for (buttonIndex of gamepadButtonIndices; track buttonIndex) {
+                <option [value]="buttonIndex">Btn {{ buttonIndex + 1 }}</option>
+              }
+            </select>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <div #workspaceSplit class="emu-workspace" [style.grid-template-columns]="splitGridTemplate()">
+    <section class="viewport-pane" aria-label="Tela do emulador">
+      @if (state.activeRom(); as rom) {
+        <div class="stage-frame">
+          <div
+            class="screen-stage"
+            [class.pixel-perfect]="prefs.pixelPerfect()"
+            [style.aspect-ratio]="nativeAspectRatio()"
+            (pointerdown)="beginCrop($event)"
+            (pointermove)="moveCrop($event)"
+            (pointerup)="endCrop($event)"
+            (pointercancel)="cancelCrop()"
+          >
+            <canvas #screen aria-label="Tela do jogo" width="240" height="160"></canvas>
+            @if (crop(); as sel) {
+              <div
+                class="crop-selection"
+                [style.left.%]="sel.left"
+                [style.top.%]="sel.top"
+                [style.width.%]="sel.width"
+                [style.height.%]="sel.height"
+              ></div>
+            }
+          </div>
+        </div>
+
+        <div class="viewport-footer">
+          <span class="kb-mono">
+            Nativo: {{ rom.platform.toLowerCase() === 'gba' ? '240×160' : '160×144' }} ·
+            {{ prefs.pixelPerfect() ? 'Pixel-perfect' : 'Suave' }}
+          </span>
+          <span class="roi-hint">
+            @if (crop()) {
+              Região selecionada — clique em Ler região
+            } @else {
+              Arraste sobre o jogo para selecionar a caixa de diálogo
+            }
+          </span>
+        </div>
+      } @else {
+        <div class="empty-viewport">
+          <kb-empty-state
+            icon="gamepad"
+            title="Nenhum jogo em execução"
+            description="Abra uma ROM local ou escolha um jogo catalogado para iniciar o runtime mGBA."
+          >
+            <button
+              type="button"
+              class="kb-btn kb-btn-primary"
+              (click)="pickRom()"
+              [disabled]="busy() || !tauri.isDesktop"
+            >
+              <kb-icon name="plus" [size]="15" />
+              Selecionar ROM local
+            </button>
+          </kb-empty-state>
+
+          @if (state.games().length) {
+            <div class="quick-games">
+              <span class="quick-title">Jogos disponíveis neste dispositivo</span>
+              <div class="quick-list">
+                @for (game of state.games(); track game.sha256) {
+                  <button
+                    type="button"
+                    class="quick-game-item"
+                    (click)="launchGame(game)"
+                    [disabled]="busy() || !game.available"
+                  >
+                    <kb-badge [tone]="$any(game.platform.toLowerCase())">
+                      {{ game.platform.toUpperCase() }}
+                    </kb-badge>
+                    <span>{{ game.fileName }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+    @if (
+      showLearningPanel() &&
+      (prefs.emulatorViewMode() === 'balanced' || prefs.emulatorViewMode() === 'study')
+    ) {
+      <div
+        class="split-handle"
+        role="separator"
+        tabindex="0"
+        aria-orientation="vertical"
+        aria-label="Redimensionar painel de estudo"
+        [attr.aria-valuenow]="prefs.emulatorSplitPercent()"
+        aria-valuemin="38"
+        aria-valuemax="76"
+        (pointerdown)="beginSplitResize($event)"
+        (pointermove)="moveSplitResize($event)"
+        (pointerup)="endSplitResize()"
+        (pointercancel)="endSplitResize()"
+        (keydown)="onSplitKeyDown($event)"
+      >
+        <span class="handle-grip" aria-hidden="true"></span>
+      </div>
+    }
+
+    @if (showLearningPanel()) {
+      <kb-japanese-learning-panel
+        [rom]="state.activeRom()"
+        [ocrText]="ocrText()"
+        [ocrRevision]="ocrRevision()"
+        [dialogSaving]="dialogSaving()"
+        [tokens]="tokens()"
+        [dictionaryResults]="dictionaryResults()"
+        [dictionaryRelease]="state.dictionaryRelease()"
+        [kanjiInfo]="kanjiInfo()"
+        [savedVocabulary]="savedVocabulary()"
+        [translationModels]="translationModels()"
+        [selectedTranslationModel]="selectedTranslationModel()"
+        [translationOptIn]="translationOptIn()"
+        [translationContextOptIn]="translationContextOptIn()"
+        [translationBusy]="translationBusy()"
+        [translation]="translation()"
+        (textChanged)="setOcrText($event)"
+        (analyzeRequested)="analyzeJapanese()"
+        (saveDialogRequested)="saveDialog()"
+        (lookupWordRequested)="lookupDictionary($event)"
+        (lookupKanjiRequested)="lookupKanji($event)"
+        (saveVocabularyRequested)="saveVocabularyToken($event)"
+        (loadModelsRequested)="loadTranslationModels()"
+        (translationOptInChanged)="setTranslationOptIn($event)"
+        (translationContextOptInChanged)="setTranslationContextOptIn($event)"
+        (modelSelected)="selectTranslationModel($event)"
+        (translateRequested)="translateLocally()"
+        (cancelTranslationRequested)="cancelTranslation()"
+      />
+    }
+  </div>
+</div>

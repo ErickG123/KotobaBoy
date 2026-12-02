@@ -1,0 +1,147 @@
+<div class="page-container">
+  <kb-section-header
+    kicker="ESTUDO DE CENA"
+    title="Histórico de diálogos"
+    subtitle="Consulte capturas revisadas, metadados de OCR e traduções locais salvas por jogo."
+  >
+    @if (state.games().length) {
+      <button type="button" class="kb-btn kb-btn-sm" (click)="refresh()">
+        <kb-icon name="refresh" [size]="14" />
+        Atualizar
+      </button>
+    }
+  </kb-section-header>
+
+  @if (error()) {
+    <div class="alert-banner error" role="alert">
+      <kb-icon name="alert" [size]="16" />
+      <span>{{ error() }}</span>
+    </div>
+  }
+
+  @if (!state.games().length) {
+    <kb-empty-state
+      icon="history"
+      title="Nenhum jogo na biblioteca"
+      description="Adicione uma ROM e salve um diálogo reconhecido pelo OCR no emulador para iniciar seu histórico."
+    />
+  } @else {
+    <div class="toolbar">
+      <label class="game-filter">
+        <span>Jogo</span>
+        <select
+          class="kb-select"
+          [value]="selectedGame()"
+          (change)="selectGame($event)"
+          aria-label="Filtrar histórico por jogo"
+        >
+          @for (game of state.games(); track game.sha256) {
+            <option [value]="game.sha256">
+              {{ game.fileName }} ({{ game.platform.toUpperCase() }})
+            </option>
+          }
+        </select>
+      </label>
+
+      <div class="search-wrap">
+        <kb-icon name="search" [size]="15" />
+        <input
+          type="search"
+          class="kb-input search-input"
+          placeholder="Buscar em japonês ou tradução…"
+          [value]="query()"
+          (input)="onQueryInput($event)"
+          aria-label="Pesquisar no histórico de diálogos"
+        />
+      </div>
+    </div>
+
+    @if (!filteredDialogs().length) {
+      <kb-empty-state
+        icon="history"
+        title="Nenhum diálogo encontrado"
+        [description]="
+          dialogs().length
+            ? 'Nenhum registro corresponde ao termo pesquisado.'
+            : 'Use a captura OCR na tela do emulador e salve o texto revisado para este jogo.'
+        "
+        [compact]="true"
+      />
+    } @else {
+      <div class="dialog-list">
+        @for (dialog of filteredDialogs(); track dialog.id) {
+          <article class="kb-card dialog-card">
+            <header class="dialog-head">
+              <div class="dialog-meta">
+                <span class="dialog-date">{{ formatDate(dialog.capturedAt) }}</span>
+                <kb-badge>OCR {{ dialog.ocrModel || 'desconhecido' }}</kb-badge>
+                @if (dialog.ocrElapsedMs !== null) {
+                  <kb-badge tone="secondary">{{ dialog.ocrElapsedMs }} ms</kb-badge>
+                }
+              </div>
+              <div class="dialog-actions">
+                <button
+                  type="button"
+                  class="kb-btn kb-btn-primary kb-btn-sm"
+                  (click)="saveCorrection(dialog)"
+                >
+                  <kb-icon name="save" [size]="13" />
+                  Salvar correção
+                </button>
+                <button
+                  type="button"
+                  class="kb-btn kb-btn-danger kb-btn-sm"
+                  (click)="removeDialog(dialog.id)"
+                >
+                  <kb-icon name="trash" [size]="13" />
+                  Apagar
+                </button>
+              </div>
+            </header>
+
+            @if (dialog.cropSha256) {
+              <p class="kb-mono provenance-line">
+                Recorte {{ dialog.roiX }},{{ dialog.roiY }} {{ dialog.roiWidth }}×{{
+                  dialog.roiHeight
+                }}
+                de {{ dialog.frameWidth }}×{{ dialog.frameHeight }} · {{ dialog.preprocessing }} ·
+                SHA-256 {{ dialog.cropSha256.slice(0, 14) }}…
+              </p>
+            }
+
+            <div class="text-columns">
+              <label class="field-block">
+                <span>Texto original (OCR)</span>
+                <textarea class="kb-textarea kb-jp" readonly [value]="dialog.rawText"></textarea>
+              </label>
+              <label class="field-block">
+                <span>Texto revisado</span>
+                <textarea
+                  class="kb-textarea kb-jp"
+                  [value]="correctionFor(dialog)"
+                  (input)="updateCorrection(dialog.id, $event)"
+                ></textarea>
+              </label>
+            </div>
+
+            @if (dialog.translations.length) {
+              <div class="translations-block">
+                @for (tr of dialog.translations; track tr.provider + tr.model + tr.createdAt) {
+                  <div class="translation-item">
+                    <div class="kb-mono tr-meta">
+                      {{ tr.provider }} / {{ tr.model }} / {{ tr.providerVersion }}
+                    </div>
+                    <p>{{ tr.translatedText }}</p>
+                    @if (tr.context) {
+                      <small>Contexto usado: {{ tr.context }}</small>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </article>
+        }
+      </div>
+    }
+  }
+</div>

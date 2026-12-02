@@ -1,0 +1,232 @@
+.page-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--kb-space-6);
+  display: grid;
+  gap: var(--kb-space-5);
+}
+
+.alert-banner.error {
+  display: flex;
+  align-items: center;
+  gap: var(--kb-space-2);
+  padding: 10px 14px;
+  border-radius: var(--kb-radius-md);
+  background: var(--kb-danger-subtle);
+  border: 1px solid rgba(232, 121, 121, 0.35);
+  color: var(--kb-danger);
+  font-size: var(--kb-text-sm);
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr);
+  gap: var(--kb-space-4);
+}
+
+.continue-card {
+  padding: var(--kb-space-5);
+  display: flex;
+  align-items: center;
+  gap: var(--kb-space-5);
+}
+
+.continue-empty {
+  width: 100%;
+}
+
+.continue-art {
+  width: 132px;
+  height: 152px;
+  flex: none;
+  border-radius: var(--kb-radius-md);
+  background: var(--kb-bg-elevated);
+  border: 1px solid var(--kb-border-default);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.cart-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--kb-text-muted);
+}
+
+.cart-screen {
+  flex: 1;
+  margin-top: 8px;
+  border-radius: var(--kb-radius-xs);
+  background: var(--kb-bg-primary);
+  border: 1px solid var(--kb-border-subtle);
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  color: var(--kb-primary);
+}
+
+.continue-art[data-platform='gbc'] .cart-screen {
+  color: var(--kb-platform-gbc);
+}
+
+.continue-art[data-platform='gba'] .cart-screen {
+  color: var(--kb-platform-gba);
+}
+
+.continue-info {
+  min-width: 0;
+  display: grid;
+  gap: var(--kb-space-2);
+}
+
+.continue-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--kb-space-2);
+}
+
+.continue-info h2 {
+  font-size: var(--kb-text-lg);
+  font-weight: 650;
+  color: var(--kb-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hash-line {
+  font-size: var(--kb-text-xs);
+  color: var(--kb-text-muted);
+}
+
+.continue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kb-space-2);
+  margin-top: var(--kb-space-2);
+}
+
+.summary-card {
+  padding: var(--kb-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--kb-space-3);
+}
+
+.summary-card h3,
+.panel h3 {
+  font-size: var(--kb-text-base);
+  font-weight: 600;
+  color: var(--kb-text-primary);
+}
+
+.stat-list {
+  display: grid;
+  gap: 10px;
+}
+
+.stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--kb-text-sm);
+  color: var(--kb-text-secondary);
+}
+
+.stat-row strong {
+  color: var(--kb-text-primary);
+  font-weight: 650;
+}
+
+.summary-link {
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+.lower-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--kb-space-4);
+}
+
+.panel {
+  padding: var(--kb-space-5);
+  display: grid;
+  gap: var(--kb-space-3);
+  align-content: start;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.text-link {
+  font-size: var(--kb-text-xs);
+  color: var(--kb-primary);
+  text-decoration: none;
+}
+
+.text-link:hover {
+  text-decoration: underline;
+}
+
+.compact-list {
+  display: grid;
+  gap: 8px;
+}
+
+.compact-row {
+  display: flex;
+  align-items: center;
+  gap: var(--kb-space-3);
+  padding: 8px 10px;
+  border-radius: var(--kb-radius-sm);
+  background: var(--kb-bg-elevated);
+  border: 1px solid var(--kb-border-subtle);
+}
+
+.row-title,
+.row-sub {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--kb-text-sm);
+  color: var(--kb-text-primary);
+}
+
+.row-sub {
+  color: var(--kb-text-secondary);
+}
+
+.word-surface {
+  font-size: var(--kb-text-md);
+  color: var(--kb-primary);
+}
+
+.row-date {
+  font-size: var(--kb-text-xs);
+  color: var(--kb-text-muted);
+}
+
+.muted-note {
+  font-size: var(--kb-text-sm);
+  color: var(--kb-text-muted);
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .hero-grid,
+  .lower-grid {
+    grid-template-columns: 1fr;
+  }
+  .continue-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

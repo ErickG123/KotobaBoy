@@ -1,0 +1,31 @@
+.kb-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--kb-text-xs);
+  color: var(--kb-text-secondary);
+  white-space: nowrap;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--kb-text-muted);
+}
+
+.kb-status[data-tone='ready'] .dot {
+  background: var(--kb-success);
+  box-shadow: 0 0 0 3px var(--kb-success-subtle);
+}
+
+.kb-status[data-tone='preview'] .dot,
+.kb-status[data-tone='warning'] .dot {
+  background: var(--kb-warning);
+  box-shadow: 0 0 0 3px var(--kb-warning-subtle);
+}
+
+.kb-status[data-tone='error'] .dot {
+  background: var(--kb-danger);
+  box-shadow: 0 0 0 3px var(--kb-danger-subtle);
+}

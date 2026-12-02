@@ -1,0 +1,18 @@
+:root {
+  --kb-font-sans:
+    'Inter', 'Segoe UI Variable Text', 'Segoe UI', 'Yu Gothic UI', 'Meiryo', sans-serif;
+  --kb-font-jp: 'Noto Sans JP', 'Yu Gothic UI', 'BIZ UDPGothic', 'Meiryo', sans-serif;
+  --kb-font-mono: 'JetBrains Mono', 'Cascadia Code', 'Cascadia Mono', 'Consolas', monospace;
+
+  --kb-text-xs: 0.75rem; // 12px
+  --kb-text-sm: 0.8125rem; // 13px
+  --kb-text-base: 0.875rem; // 14px
+  --kb-text-md: 1rem; // 16px
+  --kb-text-lg: 1.25rem; // 20px
+  --kb-text-xl: 1.5rem; // 24px
+  --kb-text-2xl: 1.75rem; // 28px
+
+  --kb-jp-scale: 1;
+  --kb-jp-reading: calc(1.375rem * var(--kb-jp-scale));
+  --kb-jp-lead: calc(1.85rem * var(--kb-jp-scale));
+}

@@ -1,23 +1,52 @@
 # Instruções do repositório KotobaBoy
 
-## Objetivo e escopo
-Aplicativo desktop local-first para aprendizado de japonês com jogos GB/GBC/GBA, usando Angular standalone, TypeScript strict, SCSS, Tauri 2, Rust stable MSVC, mGBA nativo, SQLite, Lindera e worker Python isolado para OCR. Windows x64 é o primeiro alvo; preserve portabilidade. Não implemente CPU/PPU próprios.
+## Projeto
 
-## Regras de trabalho
-- Antes de modificar, inspecione Git, arquivos, toolchains e documentação. Preserve alterações existentes. Não use `reset --hard`, `clean` destrutivo, force push ou commits sem solicitação. Não crie projeto dentro de outro acidentalmente.
-- Prefira fontes oficiais e versões estáveis compatíveis. Fixe versões, tags/commits, hashes e dependências transitivas quando aplicável. Não use branch flutuante em builds reproduzíveis, downloads de binários aleatórios ou scripts remotos não revisados.
-- Execute apenas passos permitidos. Se faltar autorização administrativa, rede, reinício, SDK ou ROM de teste, registre o bloqueio e o comando exato. Não contorne permissões, desabilite proteções ou instale dependências globais sem necessidade. Não simule sucesso.
-- Não baixe, distribua nem commite ROMs comerciais, BIOS proprietárias ou assets protegidos. Use homebrew autorizado e fixtures próprias; ROM pessoal somente por importação local explícita. Sem telemetria por padrão; não envie frames, ROMs ou saves a terceiros.
-- Angular feature-based; Cargo workspace em Rust; contratos tipados; erros estruturados; DI por interfaces somente com necessidade concreta; módulos pequenos e coesos. UI em pt-BR, textos japoneses preservados e ícones em vez de emojis.
-- Rust seguro por padrão. Restrinja `unsafe` ao adaptador FFI e documente invariantes, lifetimes e threading. Não bloqueie a thread de UI; use filas limitadas e cancelamento. Mantenha capabilities Tauri mínimas, CSP e sem acesso genérico a shell/filesystem remoto.
-- Scripts PowerShell idempotentes com `-WhatIf` ou modo check quando pertinente, saída clara, exit codes, suporte a caminhos com espaços e logs sem segredos.
-- Ao terminar cada fase, rode os testes disponíveis, registre comandos reais e resultados em `docs/development/reports/KB-XX.md`, atualize `docs/development/status.md` e README se necessário. Classifique CONCLUÍDA, PARCIAL ou BLOQUEADA; liste arquivos, versões, riscos, pendências, evidências e próximos comandos. Não chame mocks de integração real. Não avance de fase sem solicitação.
+Aplicativo desktop local-first para aprender japonês com jogos GB/GBC/GBA. Frontend Angular standalone com TypeScript strict e SCSS; shell Tauri 2; Cargo workspace Rust; mGBA nativo isolado por C ABI/Rust FFI; SQLite local; Lindera e worker Python isolado para OCR. Windows x64 é o primeiro alvo, com portabilidade preservada. Não implemente CPU/PPU próprios.
 
-## Convenções de dados
-- Identifique ROMs por SHA-256; perfil por plataforma + hash/revisão.
-- Guarde coordenadas na resolução nativa.
-- Mantenha diálogo bruto separado de texto normalizado/corrigido.
-- Marque níveis JLPT como estimativas; registre proveniência e versão em todos os resultados.
+## Arquitetura e convenções
 
-## Segurança e privacidade
-Trate ROMs, saves, frames e dados pessoais como locais. Não inclua conteúdo privado em logs, telemetria ou relatórios. Dependências externas devem ficar em diretórios ignorados ou submodule fixado. Ignore modelos, cache, ROMs, saves, `target/`, `dist/` e `.env`.
+- Organize Angular por domínio/feature. `core` contém infraestrutura transversal; `shared` contém recursos genéricos realmente reutilizados; `features` mantém UI, modelos e regras do domínio próximo aos consumidores.
+- Componentes visuais usam arquivos externos: `.component.html`/`.component.scss` para componentes e `.page.html`/`.page.scss` para páginas. O SCSS pode ser omitido quando não houver estilo próprio. Não use template ou estilos inline em TypeScript, atributo HTML `style="..."`, `innerHTML` para construir UI ou strings TS como HTML.
+- Bindings de estilo computados são permitidos quando necessários para geometria, proporções ou progresso dinâmico; mantenha estilos visuais em SCSS.
+- Toda `interface` de produção fica em arquivo `.model.ts` semântico e próximo ao domínio. Exceções: `.d.ts`, código gerado e fixtures/specs de teste. Use `.model.ts` para contratos e aliases de modelo; tipos locais simples podem ficar junto à função quando isso não for uma interface de domínio.
+- Use nomes kebab-case e sufixos semânticos existentes (`.page.ts`, `.component.ts`, `.service.ts`, `.model.ts`, `.util.ts`, `.routes.ts`, `.spec.ts`, entre outros). Não crie abstrações, diretórios ou barrels sem consumidores reais.
+- `features` podem depender de `core` e `shared`; `core` pode usar contratos genéricos de `shared`; `shared` não depende de `core` ou `features`. Uma feature não importa detalhes privados de outra; componha fluxos no app ou exponha contratos públicos com justificativa. Evite ciclos.
+- Componentes cuidam da apresentação, interação e estado visual; serviços/adapters coordenam integração e efeitos quando houver fronteira concreta. Não introduza stores globais, facades ou repositories por convenção.
+- Centralize o acesso Angular à API Tauri em `core` ou em adapters de feature. Tipifique contratos IPC, trate erros e libere listeners. Não exponha implementações Rust nos componentes.
+- Mantenha Rust seguro por padrão. Restrinja `unsafe` ao adapter FFI e documente invariantes, ownership, lifetimes e threading. Comandos Tauri delegam regras de domínio e acesso complexo a módulos/crates coesos. Preserve isolamento do mGBA.
+- Mantenha OCR Python isolado, com protocolo tipado, dependências fixadas e testes. Não mova processamento entre Rust e Python sem motivo técnico.
+- UI em pt-BR, japonês preservado e ícones em vez de emojis. Preserve o Design System, acessibilidade e funcionamento do emulador.
+
+## Trabalho e segurança
+
+- Leia estas instruções e as instruções locais aplicáveis antes de editar. Inspecione `git status`, código, documentação e toolchains; preserve todas as alterações locais. Não use reset/clean destrutivo nem faça commit/push sem pedido.
+- Prefira versões estáveis, dependências lockadas e fontes oficiais. Não instale dependências globais sem necessidade nem baixe scripts/binários não revisados.
+- ROMs, saves, frames e dados pessoais permanecem locais. Não baixe/distribua/commite ROMs comerciais ou BIOS proprietárias. Sem telemetria por padrão. Não inclua dados privados em logs ou relatórios.
+- Tauri usa capabilities mínimas, CSP e sem acesso genérico remoto a shell/filesystem. Não bloqueie a thread de UI; use filas limitadas e cancelamento para trabalho assíncrono.
+- Não use `any`, assertions inseguras, `@ts-ignore`, mocks como evidência de integração real ou `unwrap()`/`expect()` em caminhos Rust recuperáveis de produção. Não remova testes para fazer validação passar.
+- Faça alterações incrementais e justificadas. Atualize documentos afetados, crie testes para comportamentos novos e execute as validações aplicáveis. Registre comandos e resultados reais, limitações e próximos passos em relatório `docs/development/reports/KB-XX.md` e atualize `docs/development/status.md`.
+
+## Comandos
+
+Na raiz:
+
+```powershell
+npm run check:architecture
+npm run test:architecture
+npm run lint
+npm test -- --watch=false
+npm run rust:fmt
+npm run rust:clippy
+npm run rust:test
+npm run build
+```
+
+`npm run check` agrega doctor, regras arquiteturais, lint, testes Angular, rustfmt, Clippy e testes do workspace. O build Tauri/native também depende do toolchain Windows indicado em `docs/development/toolchain.md`.
+
+## Fonte de verdade complementar
+
+- Organização e regras arquiteturais: `docs/architecture/code-organization.md`.
+- Visão e limites do produto: `docs/architecture/overview.md` e ADRs próximos.
+- Estado, evidências e pendências: `docs/development/status.md`, acceptance matrix e relatórios em `docs/development/reports/`.
+- O verificador executável em `apps/desktop/scripts/check-architecture.mjs` e as regras ESLint são os controles automatizados; instruções orientam agentes, mas não substituem validação.

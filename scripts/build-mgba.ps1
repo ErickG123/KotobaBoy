@@ -12,6 +12,8 @@ $build = Join-Path $root ("native\build\mgba-x64-{0}" -f $Configuration.ToLowerI
 if (-not (Test-Path (Join-Path $source '.git'))) { throw 'Fonte mGBA ausente; execute scripts/fetch-mgba.ps1.' }
 $head = (& git -C $source rev-parse HEAD).Trim()
 if ($head -ne $mgba.commit) { throw "Fonte mGBA não corresponde ao commit pinado ($head)." }
+& (Join-Path $PSScriptRoot 'resolve-toolchain.ps1')
+if ($LASTEXITCODE -ne 0) { throw "Resolução de CMake/Ninja falhou (exit $LASTEXITCODE)." }
 if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) { throw 'CMake não encontrado no PATH.' }
 if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) { throw 'Ninja não encontrado no PATH.' }
 if (-not (Get-Command python -ErrorAction SilentlyContinue)) { throw 'Python 3 necessário para gerar as fixtures homebrew.' }
@@ -20,7 +22,9 @@ $fixtureGenerator = Join-Path $root 'tools\fixtures\create_homebrew.py'
 if ($LASTEXITCODE -ne 0) { throw "Geração das fixtures homebrew falhou (exit $LASTEXITCODE)." }
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 if (-not (Test-Path $vswhere)) { throw 'vswhere.exe não encontrado.' }
-$vsPath = (& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath).Trim()
+$vsResult = @(& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>&1)
+if ($LASTEXITCODE -ne 0) { throw "vswhere falhou ao procurar MSVC x64 (exit $LASTEXITCODE): $($vsResult -join ' ')" }
+$vsPath = if ($vsResult.Count -gt 0) { ([string]$vsResult[0]).Trim() } else { '' }
 if (-not $vsPath) { throw 'Visual Studio com MSVC x64 não foi encontrado.' }
 $vcvars = Join-Path $vsPath 'VC\Auxiliary\Build\vcvars64.bat'
 if (-not (Test-Path $vcvars)) { throw "vcvars64.bat ausente em $vsPath." }

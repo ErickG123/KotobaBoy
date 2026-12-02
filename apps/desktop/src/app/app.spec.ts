@@ -1,11 +1,28 @@
 import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
-import { App } from './app';
-import { combineInputMasks, DEFAULT_GAMEPAD_BUTTON_BINDINGS, DEFAULT_GAME_KEY_BINDINGS, mapGamepadToKeys, parsePcmPacket, rebindGameKey, rebindGamepadButton } from './pages';
-import { ocrImageOptions, preprocessOcrPixels, type OcrPreprocessing } from './ocr-image';
+import { App } from './app.component';
+import { PreferencesService } from './core/services/preferences.service';
+import {
+  combineInputMasks,
+  DEFAULT_GAMEPAD_BUTTON_BINDINGS,
+  DEFAULT_GAME_KEY_BINDINGS,
+  mapGamepadToKeys,
+  rebindGameKey,
+  rebindGamepadButton,
+} from './core/utils/input-mapping';
+import { parsePcmPacket } from './features/emulator/utils/pcm-audio.util';
+import { EmulatorAudioService } from './features/emulator/services/emulator-audio.service';
+import {
+  classifyPartOfSpeech,
+  JapaneseLearningPanelComponent,
+  jlptBadgeTone,
+} from './features/emulator/japanese-learning-panel.component';
+import { ocrImageOptions, preprocessOcrPixels } from './ocr-image.util';
+import type { OcrPreprocessing } from './shared/models/ocr-image.model';
 
 describe('App', () => {
   beforeEach(async () => {
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [provideRouter([])],
@@ -25,11 +42,159 @@ describe('App', () => {
     expect(fixture.nativeElement.textContent).toContain('Prévia web');
     expect(fixture.nativeElement.textContent).toContain('não está conectada ao runtime desktop');
   });
+
+  it('toggles sidebar collapsed state and persists preference', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const prefs = TestBed.inject(PreferencesService);
+    expect(prefs.sidebarCollapsed()).toBe(false);
+    const btn = fixture.nativeElement.querySelector('.collapse-btn') as HTMLButtonElement;
+    btn.click();
+    fixture.detectChanges();
+    expect(prefs.sidebarCollapsed()).toBe(true);
+    expect(localStorage.getItem('kotobaboy.ui.sidebar-collapsed.v1')).toBe('true');
+    expect(fixture.nativeElement.querySelector('.app-shell').classList).toContain(
+      'sidebar-collapsed',
+    );
+  });
+});
+
+describe('PreferencesService', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('persists view mode, split percent bounds, theme, and immersion mode', () => {
+    const prefs = TestBed.inject(PreferencesService);
+    prefs.setEmulatorViewMode('study');
+    expect(prefs.emulatorViewMode()).toBe('study');
+    expect(prefs.immersionMode()).toBe(false);
+
+    prefs.setEmulatorViewMode('immersion');
+    expect(prefs.immersionMode()).toBe(true);
+
+    prefs.setEmulatorSplitPercent(10);
+    expect(prefs.emulatorSplitPercent()).toBe(38);
+    prefs.setEmulatorSplitPercent(99);
+    expect(prefs.emulatorSplitPercent()).toBe(76);
+    prefs.resetEmulatorSplitPercent();
+    expect(prefs.emulatorSplitPercent()).toBe(58);
+
+    prefs.setTheme('light');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    prefs.setTheme('dark');
+  });
+});
+
+describe('EmulatorAudioService', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [EmulatorAudioService] });
+  });
+
+  it('does not start audio or fetch PCM without an active ROM', async () => {
+    const audio = TestBed.inject(EmulatorAudioService);
+    expect(await audio.activate(false, 0.5, false)).toBeNull();
+    expect(await audio.pump(false, false)).toBeNull();
+  });
+});
+
+describe('JapaneseLearningPanelComponent', () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    await TestBed.configureTestingModule({
+      imports: [JapaneseLearningPanelComponent],
+    }).compileComponents();
+  });
+
+  it('renders empty state when no OCR text is present', () => {
+    const fixture = TestBed.createComponent(JapaneseLearningPanelComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Nenhuma fala capturada');
+  });
+
+  it('renders furigana ruby elements and hides translation in immersion mode', () => {
+    const fixture = TestBed.createComponent(JapaneseLearningPanelComponent);
+    const prefs = TestBed.inject(PreferencesService);
+    prefs.setShowFurigana(true);
+    prefs.setImmersionMode(false);
+
+    fixture.componentRef.setInput('ocrText', '猫を見る');
+    fixture.componentRef.setInput('tokens', [
+      {
+        surface: '猫',
+        dictionaryVersion: 'ipadic',
+        startByte: 0,
+        endByte: 3,
+        startUtf16: 0,
+        endUtf16: 1,
+        lemma: '猫',
+        reading: 'ネコ',
+        partOfSpeech: '名詞-一般',
+        conjugationType: null,
+        conjugationForm: null,
+        grammarHints: [],
+        estimatedJlpt: 'N5',
+      },
+    ]);
+    fixture.componentRef.setInput('translation', {
+      text: 'Ver o gato',
+      model: 'qwen2.5:3b',
+      provider: 'ollama',
+      providerVersion: '0.1',
+      context: '',
+      uncertain: false,
+    });
+    fixture.detectChanges();
+
+    const ruby = fixture.nativeElement.querySelector('ruby');
+    expect(ruby?.textContent).toContain('猫');
+    expect(ruby?.querySelector('rt')?.textContent).toBe('ネコ');
+    expect(fixture.nativeElement.textContent).toContain('Ver o gato');
+
+    prefs.setImmersionMode(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Modo imersão ativo');
+    expect(fixture.nativeElement.textContent).not.toContain('Ver o gato');
+  });
+
+  it('selects a token to display its details and classifies POS / JLPT', () => {
+    const fixture = TestBed.createComponent(JapaneseLearningPanelComponent);
+    fixture.componentRef.setInput('ocrText', '走る');
+    fixture.componentRef.setInput('tokens', [
+      {
+        surface: '走る',
+        dictionaryVersion: 'ipadic',
+        startByte: 0,
+        endByte: 6,
+        startUtf16: 0,
+        endUtf16: 2,
+        lemma: '走る',
+        reading: 'ハシル',
+        partOfSpeech: '動詞-自立',
+        conjugationType: '五段・ラ行',
+        conjugationForm: '基本形',
+        grammarHints: [],
+        estimatedJlpt: 'N5',
+      },
+    ]);
+    fixture.detectChanges();
+
+    const chip = fixture.nativeElement.querySelector('.token-chip') as HTMLButtonElement;
+    chip.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.token-detail')?.textContent).toContain('Verbo');
+    expect(fixture.nativeElement.querySelector('.token-detail')?.textContent).toContain('JLPT ~N5');
+    expect(classifyPartOfSpeech('名詞-一般')).toBe('noun');
+    expect(jlptBadgeTone('N3')).toBe('n3');
+  });
 });
 
 describe('gamepad mapping', () => {
   const gamepad = (pressed: number[], axes = [0, 0]) => ({
-    buttons: Array.from({ length: 16 }, (_, index) => ({ pressed: pressed.includes(index) }) as GamepadButton),
+    buttons: Array.from(
+      { length: 16 },
+      (_, index) => ({ pressed: pressed.includes(index) }) as GamepadButton,
+    ),
     axes,
   });
 
@@ -72,7 +237,13 @@ describe('gamepad remapping', () => {
     const custom = rebindGamepadButton(DEFAULT_GAMEPAD_BUTTON_BINDINGS, 'a', 1);
     expect(custom.a).toBe(1);
     expect(custom.b).toBe(0);
-    const pad = { buttons: Array.from({ length: 16 }, (_, index) => ({ pressed: index === 0 }) as GamepadButton), axes: [0, 0] };
+    const pad = {
+      buttons: Array.from(
+        { length: 16 },
+        (_, index) => ({ pressed: index === 0 }) as GamepadButton,
+      ),
+      axes: [0, 0],
+    };
     expect(mapGamepadToKeys(pad, 'gb', custom)).toBe(1 << 1);
   });
 });
@@ -107,8 +278,12 @@ describe('PCM packet parsing', () => {
 describe('OCR image preprocessing', () => {
   it('keeps original as the default and maps nearest-neighbor scale options', () => {
     expect(ocrImageOptions('original')).toEqual({ scale: 1, filter: 'none' });
-    expect((['nearest-2x', 'nearest-4x', 'nearest-6x'] as OcrPreprocessing[]).map(ocrImageOptions)).toEqual([
-      { scale: 2, filter: 'none' }, { scale: 4, filter: 'none' }, { scale: 6, filter: 'none' },
+    expect(
+      (['nearest-2x', 'nearest-4x', 'nearest-6x'] as OcrPreprocessing[]).map(ocrImageOptions),
+    ).toEqual([
+      { scale: 2, filter: 'none' },
+      { scale: 4, filter: 'none' },
+      { scale: 6, filter: 'none' },
     ]);
     expect(ocrImageOptions('gray-contrast-4x')).toEqual({ scale: 4, filter: 'gray-contrast' });
     expect(ocrImageOptions('threshold-4x')).toEqual({ scale: 4, filter: 'threshold' });

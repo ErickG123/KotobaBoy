@@ -2,7 +2,12 @@
 param()
 
 $ErrorActionPreference = 'Stop'
+Import-Module (Join-Path $PSScriptRoot 'common\toolchain.psm1') -Force
 $script:Failures = 0
+$toolchain = Get-Content -Raw (Join-Path (Split-Path -Parent $PSScriptRoot) 'config\toolchain.json') | ConvertFrom-Json
+$resolver = Join-Path $PSScriptRoot 'resolve-toolchain.ps1'
+try { & $resolver -CheckOnly; if ($LASTEXITCODE -ne 0) { $script:Failures++ } }
+catch { Write-Host "[MISSING/INCOMPATIBLE] CMake/Ninja: $($_.Exception.Message)"; $script:Failures++ }
 
 function Show-Check {
     param([string]$Name, [bool]$Required, [string]$Detail, [bool]$Ok)
@@ -28,9 +33,9 @@ $checks = @(
     @{ Name='npm'; Cmd='npm'; Args=@('--version'); Required=$true; Expected='^11\.5\.2$' },
     @{ Name='Rust stable MSVC'; Cmd='rustc'; Args=@('--version','--verbose'); Required=$true; Expected='^rustc 1\.98\.1 ' },
     @{ Name='Cargo stable'; Cmd='cargo'; Args=@('--version'); Required=$true; Expected='^cargo 1\.98\.1 ' },
-    @{ Name='CMake'; Cmd='cmake'; Args=@('--version'); Required=$true; Expected='^cmake version 3\.27\.4$' },
-    @{ Name='Ninja'; Cmd='ninja'; Args=@('--version'); Required=$true; Expected='^1\.11\.1$' },
-    @{ Name='Python'; Cmd='py'; Args=@('-0p'); Required=$false },
+    @{ Name='CMake'; Cmd='cmake'; Args=@('--version'); Required=$true; Tool='cmake' },
+    @{ Name='Ninja'; Cmd='ninja'; Args=@('--version'); Required=$true; Tool='ninja' },
+    @{ Name='Python 3.12 x64 (OCR)'; Cmd='py'; Args=@('-3.12','-c','import platform,sys; print(platform.architecture()[0],sys.version_info[:2])'); Required=$false; Expected='^64bit \(3, 12\)$' },
     @{ Name='winget'; Cmd='winget'; Args=@('--version'); Required=$false }
 )
 foreach ($item in $checks) {
@@ -38,8 +43,20 @@ foreach ($item in $checks) {
     $detail = if ($version) { $version } else { 'não localizado' }
     $ok = [bool]$version
     if ($ok -and $item.Expected) { $ok = $version -match $item.Expected }
+    if ($ok -and $item.Tool) {
+        $parsed = [regex]::Match($version, '(\d+\.\d+(?:\.\d+)?)')
+        $toolVersion = if ($parsed.Success) { [version]$parsed.Value } else { $null }
+        $spec = $toolchain.tools.($item.Tool)
+        $ok = $null -ne $toolVersion -and (Test-KotobaToolCompatibility -Version $toolVersion.ToString() -Minimum ([version]$spec.minimumVersion) -MaximumExclusive $(if ($spec.maximumVersionExclusive) { [version]$spec.maximumVersionExclusive } else { $null }))
+        if (-not $ok) { $detail = "$version (faixa aprovada: >= $($spec.minimumVersion)$(if($spec.maximumVersionExclusive){", < $($spec.maximumVersionExclusive)"}) )" }
+    }
     if ($version -and $item.Expected -and -not $ok) { $detail = "$detail (esperado $($item.Expected))" }
     Show-Check $item.Name $item.Required $detail $ok
+}
+
+foreach ($name in @('cmake','ninja','python')) {
+    $commands = @(Get-Command "$name.exe" -All -ErrorAction SilentlyContinue | Where-Object CommandType -eq 'Application')
+    if ($commands.Count -gt 0) { Write-Host ("Executável selecionado {0}: {1}; candidatos: {2}" -f $name, $commands[0].Source, (($commands | Select-Object -ExpandProperty Source -Unique) -join '; ')) }
 }
 
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'

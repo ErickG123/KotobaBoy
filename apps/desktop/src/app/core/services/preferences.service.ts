@@ -1,0 +1,201 @@
+import { DOCUMENT } from '@angular/common';
+import { Injectable, effect, inject, signal } from '@angular/core';
+import type { OcrPreprocessing } from '../../shared/models/ocr-image.model';
+import type { AppTheme, EmulatorViewMode, UiDensity } from '../../shared/models/preferences.model';
+
+const STORAGE_KEYS = {
+  sidebarCollapsed: 'kotobaboy.ui.sidebar-collapsed.v1',
+  theme: 'kotobaboy.ui.theme.v1',
+  density: 'kotobaboy.ui.density.v1',
+  jpScale: 'kotobaboy.ui.jp-scale.v1',
+  showFurigana: 'kotobaboy.ui.show-furigana.v1',
+  pixelPerfect: 'kotobaboy.ui.pixel-perfect.v1',
+  integerScale: 'kotobaboy.ui.integer-scale.v1',
+  reduceMotion: 'kotobaboy.ui.reduce-motion.v1',
+  emulatorViewMode: 'kotobaboy.ui.emulator-view-mode.v1',
+  emulatorSplit: 'kotobaboy.ui.emulator-split.v1',
+  pauseOnCapture: 'kotobaboy.pause-on-ocr-capture.v1',
+  immersionMode: 'kotobaboy.immersion-mode.v1',
+  ocrPreprocessing: 'kotobaboy.ocr-preprocessing.v1',
+  audioVolume: 'kotobaboy.audio.volume.v1',
+  audioMuted: 'kotobaboy.audio.muted.v1',
+} as const;
+
+function readString<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
+  try {
+    const val = localStorage.getItem(key) as T | null;
+    return val && allowed.includes(val) ? val : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function readBoolean(key: string, fallback: boolean): boolean {
+  try {
+    const val = localStorage.getItem(key);
+    return val === null ? fallback : val === 'true';
+  } catch {
+    return fallback;
+  }
+}
+
+function readNumber(key: string, min: number, max: number, fallback: number): number {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === null) return fallback;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStorage(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* LocalStorage may be restricted in sandboxed contexts. */
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class PreferencesService {
+  private readonly document = inject(DOCUMENT);
+
+  readonly sidebarCollapsed = signal(readBoolean(STORAGE_KEYS.sidebarCollapsed, false));
+  readonly theme = signal<AppTheme>(readString(STORAGE_KEYS.theme, ['dark', 'light'], 'dark'));
+  readonly uiDensity = signal<UiDensity>(
+    readString(STORAGE_KEYS.density, ['comfortable', 'compact'], 'comfortable'),
+  );
+  readonly jpFontScale = signal(readNumber(STORAGE_KEYS.jpScale, 0.85, 1.4, 1));
+  readonly showFurigana = signal(readBoolean(STORAGE_KEYS.showFurigana, true));
+  readonly pixelPerfect = signal(readBoolean(STORAGE_KEYS.pixelPerfect, true));
+  readonly integerScale = signal(readBoolean(STORAGE_KEYS.integerScale, false));
+  readonly reduceMotion = signal(readBoolean(STORAGE_KEYS.reduceMotion, false));
+  readonly emulatorViewMode = signal<EmulatorViewMode>(
+    readString(
+      STORAGE_KEYS.emulatorViewMode,
+      ['balanced', 'immersion', 'study', 'focus'],
+      'balanced',
+    ),
+  );
+  readonly emulatorSplitPercent = signal(readNumber(STORAGE_KEYS.emulatorSplit, 38, 76, 58));
+  readonly pauseOnCapture = signal(readBoolean(STORAGE_KEYS.pauseOnCapture, false));
+  readonly immersionMode = signal(readBoolean(STORAGE_KEYS.immersionMode, false));
+  readonly ocrPreprocessing = signal<OcrPreprocessing>(
+    readString(
+      STORAGE_KEYS.ocrPreprocessing,
+      ['original', 'nearest-2x', 'nearest-4x', 'nearest-6x', 'gray-contrast-4x', 'threshold-4x'],
+      'original',
+    ),
+  );
+  readonly audioVolume = signal(readNumber(STORAGE_KEYS.audioVolume, 0, 1, 0.8));
+  readonly audioMuted = signal(readBoolean(STORAGE_KEYS.audioMuted, false));
+
+  constructor() {
+    this.syncRootAttributes();
+    effect(() => {
+      this.syncRootAttributes();
+    });
+  }
+
+  private syncRootAttributes(): void {
+    const root = this.document.documentElement;
+    root.setAttribute('data-theme', this.theme());
+    root.setAttribute('data-density', this.uiDensity());
+    root.setAttribute('data-reduce-motion', String(this.reduceMotion()));
+    root.style.setProperty('--kb-jp-scale', String(this.jpFontScale()));
+  }
+
+  toggleSidebar(): void {
+    const next = !this.sidebarCollapsed();
+    this.sidebarCollapsed.set(next);
+    writeStorage(STORAGE_KEYS.sidebarCollapsed, String(next));
+  }
+
+  setTheme(theme: AppTheme): void {
+    this.theme.set(theme);
+    writeStorage(STORAGE_KEYS.theme, theme);
+    this.syncRootAttributes();
+  }
+
+  setUiDensity(density: UiDensity): void {
+    this.uiDensity.set(density);
+    writeStorage(STORAGE_KEYS.density, density);
+    this.syncRootAttributes();
+  }
+
+  setJpFontScale(scale: number): void {
+    const clamped = Math.max(0.85, Math.min(1.4, scale));
+    this.jpFontScale.set(clamped);
+    writeStorage(STORAGE_KEYS.jpScale, String(clamped));
+    this.syncRootAttributes();
+  }
+
+  setShowFurigana(enabled: boolean): void {
+    this.showFurigana.set(enabled);
+    writeStorage(STORAGE_KEYS.showFurigana, String(enabled));
+  }
+
+  setPixelPerfect(enabled: boolean): void {
+    this.pixelPerfect.set(enabled);
+    writeStorage(STORAGE_KEYS.pixelPerfect, String(enabled));
+  }
+
+  setIntegerScale(enabled: boolean): void {
+    this.integerScale.set(enabled);
+    writeStorage(STORAGE_KEYS.integerScale, String(enabled));
+  }
+
+  setReduceMotion(enabled: boolean): void {
+    this.reduceMotion.set(enabled);
+    writeStorage(STORAGE_KEYS.reduceMotion, String(enabled));
+    this.syncRootAttributes();
+  }
+
+  setEmulatorViewMode(mode: EmulatorViewMode): void {
+    this.emulatorViewMode.set(mode);
+    writeStorage(STORAGE_KEYS.emulatorViewMode, mode);
+    if (mode === 'immersion') {
+      this.setImmersionMode(true);
+    } else if (mode === 'study') {
+      this.setImmersionMode(false);
+    }
+  }
+
+  setEmulatorSplitPercent(percent: number): void {
+    const clamped = Math.round(Math.max(38, Math.min(76, percent)));
+    this.emulatorSplitPercent.set(clamped);
+    writeStorage(STORAGE_KEYS.emulatorSplit, String(clamped));
+  }
+
+  resetEmulatorSplitPercent(): void {
+    this.setEmulatorSplitPercent(58);
+  }
+
+  setPauseOnCapture(enabled: boolean): void {
+    this.pauseOnCapture.set(enabled);
+    writeStorage(STORAGE_KEYS.pauseOnCapture, String(enabled));
+  }
+
+  setImmersionMode(enabled: boolean): void {
+    this.immersionMode.set(enabled);
+    writeStorage(STORAGE_KEYS.immersionMode, String(enabled));
+  }
+
+  setOcrPreprocessing(mode: OcrPreprocessing): void {
+    this.ocrPreprocessing.set(mode);
+    writeStorage(STORAGE_KEYS.ocrPreprocessing, mode);
+  }
+
+  setAudioVolume(volume: number): void {
+    const clamped = Math.max(0, Math.min(1, volume));
+    this.audioVolume.set(clamped);
+    writeStorage(STORAGE_KEYS.audioVolume, String(clamped));
+  }
+
+  setAudioMuted(muted: boolean): void {
+    this.audioMuted.set(muted);
+    writeStorage(STORAGE_KEYS.audioMuted, String(muted));
+  }
+}

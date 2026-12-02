@@ -1,0 +1,14 @@
+<header class="kb-section-header">
+  <div class="titles">
+    @if (kicker()) {
+      <span class="kicker">{{ kicker() }}</span>
+    }
+    <h1>{{ title() }}</h1>
+    @if (subtitle()) {
+      <p>{{ subtitle() }}</p>
+    }
+  </div>
+  <div class="actions">
+    <ng-content />
+  </div>
+</header>

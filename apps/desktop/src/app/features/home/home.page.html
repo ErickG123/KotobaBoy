@@ -1,0 +1,168 @@
+<div class="page-container">
+  <kb-section-header
+    kicker="ESPAÇO DE ESTUDO"
+    title="Início"
+    subtitle="Retome sua sessão de jogo e acompanhe seu vocabulário salvo localmente."
+  >
+    <button
+      type="button"
+      class="kb-btn kb-btn-primary"
+      (click)="importAndLaunch()"
+      [disabled]="busy() || !tauri.isDesktop"
+    >
+      <kb-icon name="plus" [size]="15" />
+      {{ busy() ? 'Abrindo ROM…' : 'Abrir ROM local' }}
+    </button>
+  </kb-section-header>
+
+  @if (error()) {
+    <div class="alert-banner error" role="alert">
+      <kb-icon name="alert" [size]="16" />
+      <span>{{ error() }}</span>
+    </div>
+  }
+
+  <section class="hero-grid" aria-label="Continuar jogando">
+    <div class="kb-card continue-card">
+      @if (featuredGame(); as game) {
+        <div class="continue-art" [attr.data-platform]="game.platform.toLowerCase()">
+          <span class="cart-label">{{ game.platform.toUpperCase() }}</span>
+          <div class="cart-screen">
+            <span class="kb-jp">ことば</span>
+          </div>
+        </div>
+        <div class="continue-info">
+          <div class="continue-meta">
+            <kb-badge [tone]="$any(game.platform.toLowerCase())">
+              {{ game.platform.toUpperCase() }}
+            </kb-badge>
+            @if (state.activeRom()?.sha256 === game.sha256) {
+              <kb-badge tone="success">Sessão ativa</kb-badge>
+            }
+          </div>
+          <h2>{{ game.fileName }}</h2>
+          <p class="kb-mono hash-line">
+            SHA-256 {{ game.sha256.slice(0, 16) }}… · {{ formatSize(game.sizeBytes) }}
+          </p>
+          <div class="continue-actions">
+            <button
+              type="button"
+              class="kb-btn kb-btn-primary"
+              (click)="launchGame(game.sha256)"
+              [disabled]="busy() || !game.available || !tauri.isDesktop"
+            >
+              <kb-icon name="play" [size]="15" />
+              {{
+                state.activeRom()?.sha256 === game.sha256 ? 'Voltar ao jogo' : 'Continuar jogando'
+              }}
+            </button>
+            <a class="kb-btn" routerLink="/library">Ver biblioteca</a>
+          </div>
+        </div>
+      } @else {
+        <div class="continue-empty">
+          <kb-empty-state
+            icon="gamepad"
+            title="Nenhum jogo na biblioteca ainda"
+            description="Selecione uma ROM GB, GBC ou GBA que você possui para iniciar uma sessão local com captura de diálogos."
+            [compact]="true"
+          >
+            <button
+              type="button"
+              class="kb-btn kb-btn-primary"
+              (click)="importAndLaunch()"
+              [disabled]="busy() || !tauri.isDesktop"
+            >
+              <kb-icon name="plus" [size]="15" />
+              Selecionar ROM local
+            </button>
+          </kb-empty-state>
+        </div>
+      }
+    </div>
+
+    <div class="kb-card summary-card">
+      <h3>Resumo local</h3>
+      <div class="stat-list">
+        <div class="stat-row">
+          <span>Jogos catalogados</span>
+          <strong>{{ state.libraryCount() }}</strong>
+        </div>
+        <div class="stat-row">
+          <span>Palavras no vocabulário</span>
+          <strong>{{ state.vocabularyCount() }}</strong>
+        </div>
+        <div class="stat-row">
+          <span>Motor OCR</span>
+          <kb-badge [tone]="state.ocrReady() ? 'success' : 'neutral'">
+            {{ state.ocrReady() ? 'Pronto' : 'Não configurado' }}
+          </kb-badge>
+        </div>
+        <div class="stat-row">
+          <span>Dicionário JMdict</span>
+          <kb-badge [tone]="state.dictionaryRelease() ? 'success' : 'neutral'">
+            {{ state.dictionaryRelease() ? 'Instalado' : 'Ausente' }}
+          </kb-badge>
+        </div>
+      </div>
+      <a class="kb-btn kb-btn-sm summary-link" routerLink="/settings">
+        <kb-icon name="sliders" [size]="14" />
+        Gerenciar serviços locais
+      </a>
+    </div>
+  </section>
+
+  <section class="lower-grid">
+    <div class="kb-card panel">
+      <div class="panel-head">
+        <h3>Jogos recentes</h3>
+        <a routerLink="/library" class="text-link">Abrir biblioteca</a>
+      </div>
+      @if (recentGames().length) {
+        <div class="compact-list">
+          @for (game of recentGames(); track game.sha256) {
+            <div class="compact-row">
+              <kb-badge [tone]="$any(game.platform.toLowerCase())">
+                {{ game.platform.toUpperCase() }}
+              </kb-badge>
+              <span class="row-title" [title]="game.fileName">{{ game.fileName }}</span>
+              <button
+                type="button"
+                class="kb-btn kb-btn-sm"
+                (click)="launchGame(game.sha256)"
+                [disabled]="busy() || !game.available || !tauri.isDesktop"
+              >
+                <kb-icon name="play" [size]="13" />
+                Abrir
+              </button>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="muted-note">Nenhum jogo adicionado recentemente.</p>
+      }
+    </div>
+
+    <div class="kb-card panel">
+      <div class="panel-head">
+        <h3>Vocabulário recente</h3>
+        <a routerLink="/vocabulary" class="text-link">Ver tudo</a>
+      </div>
+      @if (recentWords().length) {
+        <div class="compact-list">
+          @for (item of recentWords(); track item.id) {
+            <div class="compact-row">
+              <strong class="kb-jp word-surface">{{ item.surface }}</strong>
+              <span class="row-sub">{{ item.reading || item.lemma || 'Sem leitura' }}</span>
+              <span class="row-date">{{ formatDate(item.createdAt) }}</span>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="muted-note">
+          Salve palavras durante a análise de diálogos no emulador para revê-las aqui.
+        </p>
+      }
+    </div>
+  </section>
+</div>

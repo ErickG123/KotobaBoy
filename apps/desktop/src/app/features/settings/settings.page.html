@@ -1,0 +1,199 @@
+<div class="page-container">
+  <kb-section-header
+    kicker="PREFERÊNCIAS"
+    title="Configurações"
+    subtitle="Personalize a interface, o comportamento de emulação, estudo de japonês e verifique os serviços locais."
+  />
+
+  <div class="settings-grid">
+    <section class="kb-card settings-section">
+      <h2>Aparência</h2>
+      <div class="setting-row">
+        <div>
+          <strong>Tema da interface</strong>
+          <p>O tema escuro é otimizado para sessões longas de jogo e leitura.</p>
+        </div>
+        <select
+          class="kb-select"
+          [value]="prefs.theme()"
+          (change)="onThemeChange($event)"
+          aria-label="Tema da interface"
+        >
+          <option value="dark">Escuro (Padrão)</option>
+          <option value="light">Claro</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <strong>Densidade da interface</strong>
+          <p>Ajusta o espaçamento vertical de barras e painéis.</p>
+        </div>
+        <select
+          class="kb-select"
+          [value]="prefs.uiDensity()"
+          (change)="onDensityChange($event)"
+          aria-label="Densidade da interface"
+        >
+          <option value="comfortable">Confortável</option>
+          <option value="compact">Compacta</option>
+        </select>
+      </div>
+
+      <label class="setting-toggle">
+        <div>
+          <strong>Barra lateral compacta</strong>
+          <p>Mantém apenas os ícones na navegação lateral para ampliar a área útil.</p>
+        </div>
+        <input
+          type="checkbox"
+          [checked]="prefs.sidebarCollapsed()"
+          (change)="prefs.toggleSidebar()"
+        />
+      </label>
+
+      <label class="setting-toggle">
+        <div>
+          <strong>Reduzir animações</strong>
+          <p>Desativa transições e microinterações na interface.</p>
+        </div>
+        <input type="checkbox" [checked]="prefs.reduceMotion()" (change)="onReduceMotion($event)" />
+      </label>
+    </section>
+
+    <section class="kb-card settings-section">
+      <h2>Leitura e Japonês</h2>
+      <div class="setting-row">
+        <div>
+          <strong>Escala do texto japonês</strong>
+          <p>
+            Tamanho aplicado às falas extraídas e ao histórico ({{
+              prefs.jpFontScale().toFixed(2)
+            }}x).
+          </p>
+        </div>
+        <input
+          type="range"
+          min="0.85"
+          max="1.4"
+          step="0.05"
+          [value]="prefs.jpFontScale()"
+          (input)="onJpScale($event)"
+          aria-label="Escala do texto japonês"
+        />
+      </div>
+
+      <label class="setting-toggle">
+        <div>
+          <strong>Exibir furigana</strong>
+          <p>Mostra leituras acima dos kanjis quando a análise morfológica estiver disponível.</p>
+        </div>
+        <input type="checkbox" [checked]="prefs.showFurigana()" (change)="onShowFurigana($event)" />
+      </label>
+
+      <label class="setting-toggle">
+        <div>
+          <strong>Modo imersão por padrão</strong>
+          <p>Oculta traduções no painel de estudo para priorizar leitura direta.</p>
+        </div>
+        <input type="checkbox" [checked]="prefs.immersionMode()" (change)="onImmersion($event)" />
+      </label>
+    </section>
+
+    <section class="kb-card settings-section">
+      <h2>Emulação e OCR</h2>
+      <label class="setting-toggle">
+        <div>
+          <strong>Renderização pixel-perfect</strong>
+          <p>Usa interpolação nearest-neighbor para manter pixels nítidos no viewport.</p>
+        </div>
+        <input type="checkbox" [checked]="prefs.pixelPerfect()" (change)="onPixelPerfect($event)" />
+      </label>
+
+      <div class="setting-row">
+        <div>
+          <strong>Modo de visualização padrão do emulador</strong>
+          <p>Define a disposição inicial entre tela do jogo e painel linguístico.</p>
+        </div>
+        <select
+          class="kb-select"
+          [value]="prefs.emulatorViewMode()"
+          (change)="onViewMode($event)"
+          aria-label="Modo padrão do emulador"
+        >
+          <option value="balanced">Equilibrado</option>
+          <option value="immersion">Imersão</option>
+          <option value="study">Estudo</option>
+          <option value="focus">Foco</option>
+        </select>
+      </div>
+
+      <label class="setting-toggle">
+        <div>
+          <strong>Pausar ao capturar OCR</strong>
+          <p>Pausa o emulador durante o reconhecimento e retoma ao concluir.</p>
+        </div>
+        <input
+          type="checkbox"
+          [checked]="prefs.pauseOnCapture()"
+          (change)="onPauseOnCapture($event)"
+        />
+      </label>
+
+      <div class="setting-row">
+        <div>
+          <strong>Pré-processamento OCR padrão</strong>
+          <p>Escala e filtro aplicados ao recorte enviado ao worker local.</p>
+        </div>
+        <select
+          class="kb-select"
+          [value]="prefs.ocrPreprocessing()"
+          (change)="onOcrPrep($event)"
+          aria-label="Pré-processamento OCR padrão"
+        >
+          <option value="original">Original</option>
+          <option value="nearest-2x">Nearest neighbor 2x</option>
+          <option value="nearest-4x">Nearest neighbor 4x</option>
+          <option value="nearest-6x">Nearest neighbor 6x</option>
+          <option value="gray-contrast-4x">Cinza e contraste 4x</option>
+          <option value="threshold-4x">Limiar preto e branco 4x</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="kb-card settings-section">
+      <h2>Privacidade e Diagnóstico</h2>
+      <p class="privacy-note">
+        Telemetria desativada. ROMs, saves, recortes OCR e histórico permanecem neste dispositivo.
+        Tradução via Ollama ocorre apenas em loopback (127.0.0.1) após consentimento explícito.
+      </p>
+
+      <div class="diag-list">
+        <div class="diag-row">
+          <span>Runtime Desktop</span>
+          <kb-badge [tone]="state.backend() === 'desktop' ? 'success' : 'warning'">
+            {{ state.backend() === 'desktop' ? 'Conectado' : state.backend() }}
+          </kb-badge>
+        </div>
+        <div class="diag-row">
+          <span>Core de Emulação (mGBA)</span>
+          <kb-badge [tone]="state.health()?.services?.emulator === 'ready' ? 'success' : 'neutral'">
+            {{ state.health()?.services?.emulator === 'ready' ? 'Pronto' : 'Indisponível' }}
+          </kb-badge>
+        </div>
+        <div class="diag-row">
+          <span>Worker OCR (Manga OCR)</span>
+          <kb-badge [tone]="state.ocrReady() ? 'success' : 'neutral'">
+            {{ state.ocrReady() ? 'Configurado' : 'Não configurado' }}
+          </kb-badge>
+        </div>
+        <div class="diag-row">
+          <span>Dicionário JMdict / KANJIDIC2</span>
+          <kb-badge [tone]="state.dictionaryRelease() ? 'success' : 'neutral'">
+            {{ state.dictionaryRelease() || 'Não instalado' }}
+          </kb-badge>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

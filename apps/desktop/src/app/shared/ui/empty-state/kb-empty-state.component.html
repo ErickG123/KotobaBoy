@@ -1,0 +1,12 @@
+<div class="kb-empty" [class.compact]="compact()">
+  <div class="kb-empty-icon">
+    <kb-icon [name]="icon()" [size]="compact() ? 20 : 24" />
+  </div>
+  <div class="kb-empty-body">
+    <h3>{{ title() }}</h3>
+    <p>{{ description() }}</p>
+  </div>
+  <div class="kb-empty-actions">
+    <ng-content />
+  </div>
+</div>

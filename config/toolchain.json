@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "tools": {
+    "node": {
+      "required": true,
+      "versionFile": ".nvmrc",
+      "strategy": "exact-or-isolated",
+      "archive": "https://nodejs.org/dist/v{version}/node-v{version}-win-x64.zip",
+      "sha256": "0ae68406b42d7725661da979b1403ec9926da205c6770827f33aac9d8f26e821"
+    },
+    "cmake": {
+      "required": true,
+      "minimumVersion": "3.25.0",
+      "maximumVersionExclusive": "4.0.0",
+      "preferredVersion": "3.27.4",
+      "strategy": "compatible-or-isolated",
+      "archive": "https://github.com/Kitware/CMake/releases/download/v3.27.4/cmake-3.27.4-windows-x86_64.zip",
+      "sha256": "e5e060756444d0b2070328a8821c1ceb62bd6d267aae61bfff06f96c7ec943a6"
+    },
+    "ninja": {
+      "required": true,
+      "minimumVersion": "1.11.1",
+      "preferredVersion": "1.11.1",
+      "strategy": "compatible-or-isolated",
+      "archive": "https://github.com/ninja-build/ninja/releases/download/v1.11.1/ninja-win.zip",
+      "sha256": "524b344a1a9a55005eaf868d991e090ab8ce07fa109f1820d40e74642e289abc"
+    }
+  }
+}

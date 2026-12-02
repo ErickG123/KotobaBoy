@@ -1,0 +1,212 @@
+<div class="page-container">
+  <kb-section-header
+    kicker="CATÁLOGO LOCAL"
+    title="Biblioteca de jogos"
+    subtitle="ROMs selecionadas por você, identificadas por SHA-256 e mantidas apenas neste dispositivo."
+  >
+    <button
+      type="button"
+      class="kb-btn kb-btn-primary"
+      (click)="importRom()"
+      [disabled]="busy() || !tauri.isDesktop"
+    >
+      <kb-icon name="plus" [size]="15" />
+      {{ busy() ? 'Importando…' : 'Importar ROM local' }}
+    </button>
+  </kb-section-header>
+
+  @if (error()) {
+    <div class="alert-banner error" role="alert">
+      <kb-icon name="alert" [size]="16" />
+      <span>{{ error() }}</span>
+    </div>
+  }
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <kb-icon name="search" [size]="15" />
+      <input
+        type="search"
+        class="kb-input search-input"
+        placeholder="Buscar por nome do arquivo ou SHA-256…"
+        [value]="query()"
+        (input)="onQueryInput($event)"
+        aria-label="Buscar jogos na biblioteca"
+      />
+    </div>
+
+    <div class="filter-pills" role="group" aria-label="Filtrar por plataforma">
+      @for (item of platformOptions; track item.value) {
+        <button
+          type="button"
+          class="filter-pill"
+          [class.is-active]="platformFilter() === item.value"
+          (click)="platformFilter.set(item.value)"
+        >
+          {{ item.label }}
+        </button>
+      }
+    </div>
+
+    <div class="toolbar-right">
+      <select
+        class="kb-select"
+        [value]="sortBy()"
+        (change)="onSortChange($event)"
+        aria-label="Ordenar biblioteca"
+      >
+        <option value="name">Ordenar: Nome</option>
+        <option value="platform">Ordenar: Plataforma</option>
+        <option value="size">Ordenar: Tamanho</option>
+      </select>
+
+      <div class="view-toggle" role="group" aria-label="Modo de visualização">
+        <button
+          type="button"
+          class="kb-icon-btn"
+          [class.is-active]="viewLayout() === 'grid'"
+          (click)="viewLayout.set('grid')"
+          aria-label="Visualização em grade"
+          title="Grade"
+        >
+          <kb-icon name="grid" [size]="16" />
+        </button>
+        <button
+          type="button"
+          class="kb-icon-btn"
+          [class.is-active]="viewLayout() === 'list'"
+          (click)="viewLayout.set('list')"
+          aria-label="Visualização em lista"
+          title="Lista"
+        >
+          <kb-icon name="list" [size]="16" />
+        </button>
+      </div>
+    </div>
+  </div>
+
+  @if (!state.games().length) {
+    <kb-empty-state
+      icon="library"
+      title="Sua biblioteca está vazia"
+      description="Adicione uma ROM GB, GBC ou GBA que você possui. O KotobaBoy não copia, não faz upload e preserva os arquivos no local original."
+    >
+      <button
+        type="button"
+        class="kb-btn kb-btn-primary"
+        (click)="importRom()"
+        [disabled]="busy() || !tauri.isDesktop"
+      >
+        <kb-icon name="plus" [size]="15" />
+        Selecionar arquivo de jogo
+      </button>
+    </kb-empty-state>
+  } @else if (!filteredGames().length) {
+    <kb-empty-state
+      icon="search"
+      title="Nenhum jogo corresponde ao filtro"
+      description="Tente limpar a pesquisa ou selecionar outra plataforma."
+      [compact]="true"
+    >
+      <button type="button" class="kb-btn" (click)="resetFilters()">Limpar filtros</button>
+    </kb-empty-state>
+  } @else if (viewLayout() === 'grid') {
+    <div class="games-grid">
+      @for (game of filteredGames(); track game.sha256) {
+        <article
+          class="kb-card game-card"
+          [class.is-active]="state.activeRom()?.sha256 === game.sha256"
+          [class.is-missing]="!game.available"
+        >
+          <div class="card-cover" [attr.data-platform]="game.platform.toLowerCase()">
+            <div class="cover-top">
+              <kb-badge [tone]="$any(game.platform.toLowerCase())">
+                {{ game.platform.toUpperCase() }}
+              </kb-badge>
+              @if (state.activeRom()?.sha256 === game.sha256) {
+                <kb-badge tone="success">Ativo</kb-badge>
+              } @else if (!game.available) {
+                <kb-badge tone="danger">Indisponível</kb-badge>
+              }
+            </div>
+            <div class="cover-emblem" aria-hidden="true">
+              <span class="kb-jp">言葉</span>
+              <small>{{ game.platform.toUpperCase() }}</small>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <h2 [title]="game.fileName">{{ game.fileName }}</h2>
+            <p class="kb-mono card-meta">
+              {{ formatSize(game.sizeBytes) }} · {{ game.sha256.slice(0, 10) }}
+            </p>
+          </div>
+
+          <div class="card-actions">
+            <button
+              type="button"
+              class="kb-btn kb-btn-primary kb-btn-sm play-btn"
+              (click)="launchGame(game)"
+              [disabled]="busy() || !game.available || !tauri.isDesktop"
+            >
+              <kb-icon name="play" [size]="13" />
+              {{ state.activeRom()?.sha256 === game.sha256 ? 'Continuar' : 'Jogar' }}
+            </button>
+            <button
+              type="button"
+              class="kb-icon-btn"
+              (click)="removeGame(game.sha256)"
+              [disabled]="busy()"
+              aria-label="Remover jogo da biblioteca"
+              title="Remover da biblioteca"
+            >
+              <kb-icon name="trash" [size]="15" />
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  } @else {
+    <div class="games-list">
+      @for (game of filteredGames(); track game.sha256) {
+        <article
+          class="kb-card game-row"
+          [class.is-active]="state.activeRom()?.sha256 === game.sha256"
+        >
+          <kb-badge [tone]="$any(game.platform.toLowerCase())">
+            {{ game.platform.toUpperCase() }}
+          </kb-badge>
+          <div class="row-info">
+            <strong [title]="game.fileName">{{ game.fileName }}</strong>
+            <span class="kb-mono">
+              {{ formatSize(game.sizeBytes) }} · SHA-256 {{ game.sha256.slice(0, 16) }}… ·
+              {{ game.available ? 'Arquivo disponível' : 'Arquivo movido ou ausente' }}
+            </span>
+          </div>
+          <div class="row-actions">
+            @if (game.available) {
+              <button
+                type="button"
+                class="kb-btn kb-btn-primary kb-btn-sm"
+                (click)="launchGame(game)"
+                [disabled]="busy() || !tauri.isDesktop"
+              >
+                <kb-icon name="play" [size]="13" />
+                Jogar
+              </button>
+            }
+            <button
+              type="button"
+              class="kb-btn kb-btn-danger kb-btn-sm"
+              (click)="removeGame(game.sha256)"
+              [disabled]="busy()"
+            >
+              <kb-icon name="trash" [size]="13" />
+              Remover
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>

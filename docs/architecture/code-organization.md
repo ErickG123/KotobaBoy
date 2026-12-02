@@ -1,0 +1,63 @@
+# Organização de código
+
+Esta página complementa as regras essenciais de [AGENTS.md](../../AGENTS.md). O verificador executável e o ESLint no frontend são a fonte automatizada de conformidade.
+
+## Frontend Angular
+
+O frontend fica em `apps/desktop/src/app` e é organizado por domínios. `core/` contém estado/serviços transversais e infraestrutura; `shared/` contém modelos públicos genéricos e controles que não pertencem a uma feature; `features/` contém páginas, componentes, modelos e utilitários específicos. A raiz de `app/` compõe navegação e shell. Não crie diretórios para features vazias.
+
+Páginas roteáveis usam `*.page.ts`, `*.page.html` e `*.page.scss`. Componentes reutilizáveis usam `*.component.ts`, `*.component.html` e, quando necessário, `*.component.scss`. Cada classe Angular visual deve apontar para template externo. Estilos próprios ficam em SCSS; componentes sem estilos próprios não precisam de folha vazia. Atributos HTML de estilo estáticos são proibidos. Bindings computados como `[style.aspect-ratio]` permanecem aceitáveis para geometria calculada do emulador e seleção de recorte.
+
+Templates devem apresentar dados e encaminhar interações. Transformações derivadas simples podem usar pipes/computed signals; regras de domínio e comunicação nativa ficam fora do HTML. Preserve semântica, navegação por teclado, rótulos acessíveis, strings pt-BR e texto japonês.
+
+### Modelos e contratos
+
+Interfaces e contratos pertencentes ao app ficam em arquivos semânticos `.model.ts`. Agrupe tipos fortemente relacionados no mesmo arquivo quando isso mantiver um domínio coeso. Modelos compartilhados são apropriados apenas quando há consumidores independentes em mais de uma feature; mantenha modelos exclusivos junto à feature. Não crie agregadores genéricos (`models.ts`, `interfaces.ts`, `common.ts`) nem um arquivo por tipo sem necessidade.
+
+As únicas exceções do verificador para interfaces são arquivos `.d.ts`, diretórios marcados como gerados e arquivos de teste (`.spec.ts`/`.test.ts`). Tipos utilitários não pertencentes a um contrato podem continuar locais à função. Imports de modelos devem usar `import type` quando aplicável.
+
+### Limites de dependência
+
+| Origem | Pode depender de | Não pode depender de |
+|---|---|---|
+| `app/` (composição) | `core`, `shared`, `features`, `layout` quando existir | — |
+| `features/` | `core`, `shared`, módulos locais da própria feature | detalhes privados de outra feature |
+| `core/` | `shared` genérico e infraestrutura | `features/` |
+| `shared/` | bibliotecas externas e módulos locais genéricos | `core/`, `features/` |
+
+Integrações entre features passam pelo ponto de composição do app ou por contrato público documentado. Imports entre features podem apontar para `public-api.ts` ou para um diretório `public/`; imports diretos de implementação continuam proibidos. Evite ciclos e barrels que escondam dependências. O verificador percorre imports estáticos, reexports e `import()` relativos dentro da árvore Angular.
+
+## Tauri e Rust
+
+`TauriBridgeService` isola a importação do pacote Tauri para o Angular. Componentes não importam APIs nativas diretamente. Contratos IPC devem permanecer tipados, erros precisam ser traduzidos para estados visíveis e listeners precisam ser liberados.
+
+O Rust está em um Cargo workspace. `emulator-contracts` define contratos, `emulator-runtime` possui a sessão/thread limitada, `emulator-mgba` é o adapter seguro e `emulator-mgba-sys` declara a fronteira C ABI/build. O core mGBA e seu shim não devem ser acessados diretamente por outras camadas. `unsafe` fica confinado ao adapter que garante ponteiros/lifetimes/threading. Crates de storage, OCR, NLP e tradução preservam fronteiras próprias.
+
+Os comandos Tauri são pontos de entrada, não locais para lógica extensa de domínio. Em mudanças que afetem persistência, tradução, OCR ou emulação, prefira delegar ao crate/serviço dono da responsabilidade e mantenha a API IPC estável.
+
+## Python OCR
+
+`services/ocr-worker/worker.py` implementa o protocolo de processo isolado e `tests/` mantém seus testes de contrato. Dependências são declaradas e lockadas no diretório do serviço; modelos/caches permanecem locais e fora do pacote do frontend. Não envie frames, ROMs ou saves a serviços externos.
+
+## Estilos e arquivos
+
+Tokens SCSS em `apps/desktop/src/styles/tokens/`, fundamentos em `styles/foundations/` e composição global em `styles/main.scss`/`styles.scss`. Folhas de componentes são encapsuladas pelo Angular. Reutilize tokens existentes; evite valores globais arbitrários, `!important`, especificidade alta, aninhamento profundo e media queries duplicadas. Não redesenhe o produto durante refatorações arquiteturais.
+
+Use kebab-case e o sufixo conforme a responsabilidade (`.component`, `.page`, `.model`, `.service`, `.util`, `.routes`, `.spec` etc.). Mantenha seletores e classes no padrão `kb-` para shared e `app-` para páginas/shell já existentes. Organize imports por dependência e não crie barrels sem uma API pública concreta.
+
+## Validação executável
+
+Na raiz do workspace:
+
+```powershell
+npm run check:architecture
+npm run test:architecture
+npm run lint
+npm test -- --watch=false
+```
+
+`check:architecture` usa TypeScript Compiler API para detectar template/estilo inline, interfaces fora de `.model.ts`, import Tauri em componentes, dependências proibidas e ciclos; também usa o parser oficial Angular para proibir atributo `style` estático e reportar erro de parse de template. As exceções para estilos computados ficam visíveis no próprio template e não são silenciadas pelo lint.
+
+`test:architecture` valida casos positivos/negativos do verificador: templates e estilos inline, interfaces fora e dentro de modelos, namespace, `.d.ts` e fixture de teste, import nativo direto, limite entre camadas, ciclos, estilo inline estático e bindings de estilo dinâmicos. `lint` aplica as configurações Angular ESLint instaladas, incluindo limite zero para declarações inline em decorators e regras de acessibilidade dos templates.
+
+O workflow `.github/workflows/windows.yml` executa as verificações arquiteturais antes do lint, testes e build. Não marque uma validação como aprovada se o comando não tiver sido executado.

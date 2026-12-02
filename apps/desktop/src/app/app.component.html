@@ -1,0 +1,233 @@
+<div
+  class="app-shell"
+  [class.sidebar-collapsed]="prefs.sidebarCollapsed()"
+  [class.focus-mode]="isFocusMode()"
+>
+  @if (!isFocusMode()) {
+    <aside class="sidebar" aria-label="Menu principal">
+      <div class="sidebar-top">
+        <a
+          class="brand"
+          routerLink="/home"
+          [title]="prefs.sidebarCollapsed() ? 'KotobaBoy · Início' : ''"
+        >
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="20" height="20" fill="none">
+              <rect
+                x="4"
+                y="3"
+                width="20"
+                height="22"
+                rx="3.5"
+                stroke="currentColor"
+                stroke-width="1.8"
+              />
+              <rect
+                x="7.5"
+                y="6.5"
+                width="13"
+                height="8.5"
+                rx="1.5"
+                fill="currentColor"
+                fill-opacity="0.18"
+                stroke="currentColor"
+                stroke-width="1.4"
+              />
+              <circle cx="17.5" cy="19" r="1.2" fill="currentColor" />
+              <circle cx="14.5" cy="20.5" r="1.2" fill="currentColor" />
+              <path
+                d="M8.5 19.5h3M10 18v3"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              />
+            </svg>
+          </span>
+          @if (!prefs.sidebarCollapsed()) {
+            <span class="brand-copy">
+              <strong>kotoba<span>boy</span></strong>
+              <small>GAME STUDY DESK</small>
+            </span>
+          }
+        </a>
+
+        <button
+          type="button"
+          class="kb-icon-btn collapse-btn"
+          (click)="prefs.toggleSidebar()"
+          [attr.aria-label]="
+            prefs.sidebarCollapsed() ? 'Expandir barra lateral' : 'Recolher barra lateral'
+          "
+          [attr.aria-expanded]="!prefs.sidebarCollapsed()"
+          [title]="prefs.sidebarCollapsed() ? 'Expandir menu' : 'Recolher menu'"
+        >
+          <kb-icon
+            [name]="prefs.sidebarCollapsed() ? 'chevron-right' : 'chevron-left'"
+            [size]="16"
+          />
+        </button>
+      </div>
+
+      <nav class="nav-groups" aria-label="Navegação principal">
+        <div class="nav-group">
+          @if (!prefs.sidebarCollapsed()) {
+            <span class="nav-group-label">JOGAR</span>
+          }
+          @for (item of playNav; track item.route) {
+            <a
+              class="nav-link"
+              [routerLink]="item.route"
+              routerLinkActive="is-active"
+              [routerLinkActiveOptions]="{ exact: !!item.exact }"
+              [title]="prefs.sidebarCollapsed() ? item.label : ''"
+              [attr.aria-label]="item.label"
+            >
+              <kb-icon [name]="item.icon" [size]="17" />
+              @if (!prefs.sidebarCollapsed()) {
+                <span class="nav-label">{{ item.label }}</span>
+                @if (item.route === '/library' && state.libraryCount() > 0) {
+                  <span class="nav-pill">{{ state.libraryCount() }}</span>
+                }
+                @if (item.route === '/emulator' && state.activeRom()) {
+                  <span class="active-dot" title="Sessão ativa"></span>
+                }
+              }
+            </a>
+          }
+        </div>
+
+        <div class="nav-group">
+          @if (!prefs.sidebarCollapsed()) {
+            <span class="nav-group-label">ESTUDAR</span>
+          }
+          @for (item of studyNav; track item.route) {
+            <a
+              class="nav-link"
+              [routerLink]="item.route"
+              routerLinkActive="is-active"
+              [title]="prefs.sidebarCollapsed() ? item.label : ''"
+              [attr.aria-label]="item.label"
+            >
+              <kb-icon [name]="item.icon" [size]="17" />
+              @if (!prefs.sidebarCollapsed()) {
+                <span class="nav-label">{{ item.label }}</span>
+                @if (item.route === '/vocabulary' && state.vocabularyCount() > 0) {
+                  <span class="nav-pill">{{ state.vocabularyCount() }}</span>
+                }
+              }
+            </a>
+          }
+        </div>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <a
+          class="nav-link"
+          routerLink="/settings"
+          routerLinkActive="is-active"
+          [title]="prefs.sidebarCollapsed() ? 'Configurações' : ''"
+          aria-label="Configurações"
+        >
+          <kb-icon name="settings" [size]="17" />
+          @if (!prefs.sidebarCollapsed()) {
+            <span class="nav-label">Configurações</span>
+          }
+        </a>
+
+        @if (!prefs.sidebarCollapsed()) {
+          <div class="privacy-box">
+            <kb-icon name="shield" [size]="15" />
+            <div>
+              <strong>Processamento local</strong>
+              <p>ROMs, saves e estudos permanecem no dispositivo.</p>
+            </div>
+          </div>
+        }
+      </div>
+    </aside>
+  }
+
+  <div class="workspace">
+    @if (!isFocusMode()) {
+      <header class="app-header">
+        <div class="header-context">
+          <span class="context-root">KotobaBoy</span>
+          <span class="context-sep" aria-hidden="true">/</span>
+          <strong class="context-page">{{ pageTitle() }}</strong>
+
+          @if (state.activeRom(); as rom) {
+            <a class="active-rom-chip" routerLink="/emulator" title="Ir para o emulador">
+              <kb-badge [tone]="$any(rom.platform.toLowerCase())">{{
+                rom.platform.toUpperCase()
+              }}</kb-badge>
+              <span>{{ state.activeGame()?.fileName || 'Sessão ativa' }}</span>
+            </a>
+          }
+        </div>
+
+        <div class="header-actions">
+          <kb-status-indicator
+            [tone]="connectionTone()"
+            [label]="connectionLabel()"
+            [tooltip]="
+              state.health()
+                ? 'Versão ' + state.health()!.appVersion + ' · ' + state.health()!.platform
+                : ''
+            "
+          />
+          <a
+            class="kb-icon-btn"
+            routerLink="/settings"
+            aria-label="Abrir configurações"
+            title="Configurações"
+          >
+            <kb-icon name="settings" [size]="16" />
+          </a>
+        </div>
+      </header>
+    }
+
+    @if (state.backend() === 'browser') {
+      <div class="preview-banner" role="status">
+        <kb-badge tone="warning">PRÉVIA WEB</kb-badge>
+        <span>
+          Esta visualização não está conectada ao runtime desktop. Seleção de ROMs, emulação mGBA e
+          SQLite local ficam indisponíveis no navegador.
+        </span>
+      </div>
+    }
+
+    <main class="main-content">
+      <router-outlet />
+    </main>
+
+    @if (!isFocusMode()) {
+      <footer class="status-bar" aria-label="Barra de status">
+        <div class="status-left">
+          <span class="status-item">
+            <strong>Core:</strong>
+            @if (state.activeRom(); as rom) {
+              mGBA · {{ rom.platform.toUpperCase() }} ·
+              {{ state.emulatorPaused() ? 'Pausado' : 'Em execução' }}
+            } @else {
+              mGBA · Aguardando ROM
+            }
+          </span>
+          <span class="status-sep" aria-hidden="true">|</span>
+          <span class="status-item">
+            <strong>OCR:</strong>
+            {{ state.ocrReady() ? 'Local pronto' : 'Não configurado' }}
+          </span>
+          <span class="status-sep" aria-hidden="true">|</span>
+          <span class="status-item">
+            <strong>Dicionário:</strong>
+            {{ state.dictionaryRelease() ? state.dictionaryRelease() : 'Não instalado' }}
+          </span>
+        </div>
+        <div class="status-right">
+          <span class="status-item">Local-first · Sem telemetria</span>
+        </div>
+      </footer>
+    }
+  </div>
+</div>

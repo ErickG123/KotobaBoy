@@ -1,0 +1,82 @@
+<div class="page-container">
+  <kb-section-header
+    kicker="CADERNO DE ESTUDO"
+    title="Vocabulário"
+    subtitle="Palavras guardadas durante suas sessões de jogo, com leitura, lema e frase de origem."
+  >
+    @if (state.vocabularyItems().length) {
+      <kb-badge tone="primary">{{ state.vocabularyItems().length }} salvas</kb-badge>
+    }
+  </kb-section-header>
+
+  @if (error()) {
+    <div class="alert-banner error" role="alert">
+      <kb-icon name="alert" [size]="16" />
+      <span>{{ error() }}</span>
+    </div>
+  }
+
+  @if (state.vocabularyItems().length) {
+    <div class="toolbar">
+      <div class="search-wrap">
+        <kb-icon name="search" [size]="15" />
+        <input
+          type="search"
+          class="kb-input search-input"
+          placeholder="Buscar palavra, leitura, lema ou frase…"
+          [value]="query()"
+          (input)="onQueryInput($event)"
+          aria-label="Pesquisar no vocabulário"
+        />
+      </div>
+    </div>
+  }
+
+  @if (!state.vocabularyItems().length) {
+    <kb-empty-state
+      icon="book"
+      title="Seu caderno de vocabulário está vazio"
+      description="Salve uma palavra durante a análise de diálogo no emulador para encontrá-la aqui."
+    />
+  } @else if (!filteredItems().length) {
+    <kb-empty-state
+      icon="search"
+      title="Nenhuma palavra corresponde à busca"
+      description="Tente outro termo em japonês ou limpe o campo de pesquisa."
+      [compact]="true"
+    />
+  } @else {
+    <div class="vocab-grid">
+      @for (item of filteredItems(); track item.id) {
+        <article class="kb-card vocab-card">
+          <div class="vocab-head">
+            <div class="word-main">
+              <strong class="kb-jp surface">{{ item.surface }}</strong>
+              @if (item.reading) {
+                <span class="kb-jp reading">{{ item.reading }}</span>
+              }
+            </div>
+            @if (item.lemma && item.lemma !== item.surface) {
+              <kb-badge>Lema: {{ item.lemma }}</kb-badge>
+            }
+          </div>
+
+          <blockquote class="kb-jp source-phrase">
+            {{ item.sourcePhrase || 'Frase de origem indisponível' }}
+          </blockquote>
+
+          <footer class="vocab-foot">
+            <span class="kb-mono meta">
+              {{ item.gameSha256 ? 'ROM ' + item.gameSha256.slice(0, 10) : 'Jogo removido' }} ·
+              {{ formatDate(item.createdAt) }}
+            </span>
+            <button type="button" class="kb-btn kb-btn-danger kb-btn-sm" (click)="remove(item.id)">
+              <kb-icon name="trash" [size]="13" />
+              Remover
+            </button>
+          </footer>
+        </article>
+      }
+    </div>
+  }
+</div>

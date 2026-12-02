@@ -1,4 +1,5 @@
 # Local dependencies and build output
+.tools/
 node_modules/
 **/node_modules/
 dist/

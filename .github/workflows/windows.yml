@@ -15,6 +15,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           submodules: false
+      - name: Diagnose runner before toolchain setup
+        run: ./scripts/diagnose-runner.ps1
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24.18.0
@@ -22,8 +24,10 @@ jobs:
           cache-dependency-path: apps/desktop/package-lock.json
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
-          python-version: 3.12.3
+          python-version: "3.12"
           architecture: x64
+      - name: Pin npm used by the lockfile
+        run: npm install --global npm@11.5.2 --no-audit --no-fund
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
         with:
           toolchain: 1.98.1
@@ -37,14 +41,16 @@ jobs:
             ~/.cargo/git/checkouts
             target
             native/build/mgba-x64-release
-          key: kotobaboy-windows-2025-x64-rust-1.98.1-msvc-cmake-3.27.4-ninja-1.11.1-${{ hashFiles('**/Cargo.toml', 'Cargo.lock', 'native/dependencies.lock.json', 'native/mgba-shim/**', 'rust-toolchain.toml') }}
+          key: kotobaboy-windows-2025-x64-rust-1.98.1-msvc-cmake-3.27.4-ninja-1.11.1-${{ hashFiles('**/Cargo.toml', 'Cargo.lock', 'native/dependencies.lock.json', 'native/mgba-shim/**', 'config/toolchain.json', 'rust-toolchain.toml') }}
       - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
-      - name: Install pinned CMake and Ninja
-        run: |
-          choco install cmake --version=3.27.4 --exact --no-progress -y --installargs "ADD_CMAKE_TO_PATH=System"
-          choco install ninja --version=1.11.1 --exact --no-progress -y
+      - name: Resolve compatible CMake and Ninja
+        run: ./scripts/resolve-toolchain.ps1
+      - name: Diagnose runner after toolchain setup
+        run: ./scripts/diagnose-runner.ps1
       - name: Check toolchain
         run: ./scripts/doctor.ps1
+      - name: Test dependency compatibility policy
+        run: Invoke-Pester -Script ./scripts/tests/Toolchain.Tests.ps1 -EnableExit
       - name: Fetch pinned mGBA
         run: ./scripts/fetch-mgba.ps1
       - name: Build mGBA and run native fixture smoke
@@ -59,6 +65,11 @@ jobs:
         run: python -m unittest discover -s tools/ocr-benchmark -v
       - name: Install frontend dependencies
         run: npm ci --prefix apps/desktop
+      - name: Validate architecture rules
+        run: |
+          npm run check:architecture
+          npm run test:architecture
+          npm run format:check
       - name: Frontend lint, tests, and build
         run: |
           npm run lint

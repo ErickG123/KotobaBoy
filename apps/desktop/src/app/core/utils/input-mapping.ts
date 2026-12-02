@@ -1,0 +1,163 @@
+export type GameKeyAction =
+  'right' | 'left' | 'up' | 'down' | 'a' | 'b' | 'start' | 'select' | 'l' | 'r';
+
+export type GamepadAction = GameKeyAction;
+export type GameKeyBindings = Record<GameKeyAction, string>;
+export type GamepadButtonBindings = Record<GamepadAction, number>;
+
+export const GAME_KEY_ACTIONS: GameKeyAction[] = [
+  'up',
+  'down',
+  'left',
+  'right',
+  'a',
+  'b',
+  'start',
+  'select',
+  'l',
+  'r',
+];
+
+export const DEFAULT_GAME_KEY_BINDINGS: GameKeyBindings = {
+  right: 'ArrowRight',
+  left: 'ArrowLeft',
+  up: 'ArrowUp',
+  down: 'ArrowDown',
+  a: 'KeyZ',
+  b: 'KeyX',
+  start: 'Enter',
+  select: 'Backspace',
+  l: 'KeyA',
+  r: 'KeyS',
+};
+
+export const DEFAULT_GAMEPAD_BUTTON_BINDINGS: GamepadButtonBindings = {
+  a: 0,
+  b: 1,
+  select: 8,
+  start: 9,
+  right: 15,
+  left: 14,
+  up: 12,
+  down: 13,
+  l: 4,
+  r: 5,
+};
+
+export const GAME_KEY_BITS: Record<GameKeyAction, number> = {
+  a: 1 << 0,
+  b: 1 << 1,
+  start: 1 << 2,
+  select: 1 << 3,
+  right: 1 << 4,
+  left: 1 << 5,
+  up: 1 << 6,
+  down: 1 << 7,
+  l: 1 << 8,
+  r: 1 << 9,
+};
+
+export function mapGamepadToKeys(
+  gamepad: Pick<Gamepad, 'buttons' | 'axes'>,
+  platform: string,
+  bindings: GamepadButtonBindings = DEFAULT_GAMEPAD_BUTTON_BINDINGS,
+): number {
+  let keys = 0;
+  const actions: GameKeyAction[] = ['a', 'b', 'start', 'select', 'right', 'left', 'up', 'down'];
+  if (platform.toLowerCase() === 'gba') actions.push('l', 'r');
+  for (const action of actions) {
+    if (gamepad.buttons[bindings[action]]?.pressed) keys |= GAME_KEY_BITS[action];
+  }
+  if ((gamepad.axes[0] ?? 0) < -0.5) keys |= 1 << 5;
+  if ((gamepad.axes[0] ?? 0) > 0.5) keys |= 1 << 4;
+  if ((gamepad.axes[1] ?? 0) < -0.5) keys |= 1 << 6;
+  if ((gamepad.axes[1] ?? 0) > 0.5) keys |= 1 << 7;
+  return keys;
+}
+
+export function combineInputMasks(
+  keyboardKeys: number,
+  gamepadKeys: number,
+  windowFocused: boolean,
+): number {
+  return keyboardKeys | (windowFocused ? gamepadKeys : 0);
+}
+
+export function rebindGameKey(
+  bindings: GameKeyBindings,
+  action: GameKeyAction,
+  code: string,
+): GameKeyBindings {
+  const previousCode = bindings[action];
+  const displacedAction = (Object.keys(bindings) as GameKeyAction[]).find(
+    (key) => bindings[key] === code,
+  );
+  const updated = { ...bindings, [action]: code };
+  if (displacedAction && displacedAction !== action) updated[displacedAction] = previousCode;
+  return updated;
+}
+
+export function rebindGamepadButton(
+  bindings: GamepadButtonBindings,
+  action: GamepadAction,
+  button: number,
+): GamepadButtonBindings {
+  const previousButton = bindings[action];
+  const displacedAction = (Object.keys(bindings) as GamepadAction[]).find(
+    (key) => bindings[key] === button,
+  );
+  const updated = { ...bindings, [action]: button };
+  if (displacedAction && displacedAction !== action) updated[displacedAction] = previousButton;
+  return updated;
+}
+
+export function readGameKeyBindings(): GameKeyBindings {
+  try {
+    const stored = localStorage.getItem('kotobaboy.game-key-bindings.v1');
+    if (!stored) return { ...DEFAULT_GAME_KEY_BINDINGS };
+    const parsed = JSON.parse(stored) as Partial<GameKeyBindings>;
+    const bindings = { ...DEFAULT_GAME_KEY_BINDINGS };
+    for (const action of Object.keys(bindings) as GameKeyAction[]) {
+      if (typeof parsed[action] === 'string' && parsed[action]) bindings[action] = parsed[action];
+    }
+    return bindings;
+  } catch {
+    return { ...DEFAULT_GAME_KEY_BINDINGS };
+  }
+}
+
+export function readGamepadButtonBindings(): GamepadButtonBindings {
+  try {
+    const stored = localStorage.getItem('kotobaboy.gamepad-button-bindings.v1');
+    if (!stored) return { ...DEFAULT_GAMEPAD_BUTTON_BINDINGS };
+    const parsed = JSON.parse(stored) as Partial<GamepadButtonBindings>;
+    const bindings = { ...DEFAULT_GAMEPAD_BUTTON_BINDINGS };
+    for (const action of Object.keys(bindings) as GamepadAction[]) {
+      if (Number.isInteger(parsed[action]) && parsed[action]! >= 0 && parsed[action]! < 32) {
+        bindings[action] = parsed[action]!;
+      }
+    }
+    return bindings;
+  } catch {
+    return { ...DEFAULT_GAMEPAD_BUTTON_BINDINGS };
+  }
+}
+
+export function formatKeyCode(code: string): string {
+  return code.replace(/^Key/, '').replace(/^Arrow/, '');
+}
+
+export function gameKeyActionLabel(action: GameKeyAction): string {
+  return {
+    right: 'Direita',
+    left: 'Esquerda',
+    up: 'Cima',
+    down: 'Baixo',
+    a: 'A',
+    b: 'B',
+    start: 'Start',
+    select: 'Select',
+    l: 'L',
+    r: 'R',
+  }[action];
+}

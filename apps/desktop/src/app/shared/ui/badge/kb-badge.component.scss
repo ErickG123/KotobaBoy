@@ -1,0 +1,89 @@
+.kb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--kb-radius-xs);
+  border: 1px solid var(--kb-border-subtle);
+  background: var(--kb-bg-elevated);
+  color: var(--kb-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.kb-badge[data-tone='primary'] {
+  border-color: var(--kb-border-selected);
+  background: var(--kb-bg-selected);
+  color: var(--kb-primary);
+}
+
+.kb-badge[data-tone='secondary'] {
+  border-color: rgba(124, 183, 232, 0.35);
+  background: var(--kb-secondary-subtle);
+  color: var(--kb-secondary);
+}
+
+.kb-badge[data-tone='success'] {
+  border-color: rgba(127, 207, 145, 0.35);
+  background: var(--kb-success-subtle);
+  color: var(--kb-success);
+}
+
+.kb-badge[data-tone='warning'] {
+  border-color: rgba(227, 182, 107, 0.35);
+  background: var(--kb-warning-subtle);
+  color: var(--kb-warning);
+}
+
+.kb-badge[data-tone='danger'] {
+  border-color: rgba(232, 121, 121, 0.35);
+  background: var(--kb-danger-subtle);
+  color: var(--kb-danger);
+}
+
+.kb-badge[data-tone='gb'] {
+  border-color: rgba(139, 184, 104, 0.4);
+  background: rgba(139, 184, 104, 0.14);
+  color: var(--kb-platform-gb);
+}
+
+.kb-badge[data-tone='gbc'] {
+  border-color: rgba(124, 183, 232, 0.4);
+  background: rgba(124, 183, 232, 0.14);
+  color: var(--kb-platform-gbc);
+}
+
+.kb-badge[data-tone='gba'] {
+  border-color: rgba(164, 148, 232, 0.4);
+  background: rgba(164, 148, 232, 0.14);
+  color: var(--kb-platform-gba);
+}
+
+.kb-badge[data-tone='n5'] {
+  color: var(--kb-jlpt-n5);
+  border-color: rgba(127, 207, 145, 0.35);
+  background: rgba(127, 207, 145, 0.1);
+}
+.kb-badge[data-tone='n4'] {
+  color: var(--kb-jlpt-n4);
+  border-color: rgba(124, 183, 232, 0.35);
+  background: rgba(124, 183, 232, 0.1);
+}
+.kb-badge[data-tone='n3'] {
+  color: var(--kb-jlpt-n3);
+  border-color: rgba(227, 182, 107, 0.35);
+  background: rgba(227, 182, 107, 0.1);
+}
+.kb-badge[data-tone='n2'] {
+  color: var(--kb-jlpt-n2);
+  border-color: rgba(232, 156, 107, 0.35);
+  background: rgba(232, 156, 107, 0.1);
+}
+.kb-badge[data-tone='n1'] {
+  color: var(--kb-jlpt-n1);
+  border-color: rgba(232, 121, 121, 0.35);
+  background: rgba(232, 121, 121, 0.1);
+}

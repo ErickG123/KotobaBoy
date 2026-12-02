@@ -1,0 +1,369 @@
+<aside class="learning-panel" aria-label="Painel de estudo de japonês">
+  <div class="panel-header">
+    <div class="panel-title">
+      <kb-icon name="book" [size]="16" />
+      <h2>Estudo de japonês</h2>
+    </div>
+    <div class="panel-toggles">
+      <button
+        type="button"
+        class="kb-btn kb-btn-sm"
+        [class.kb-btn-primary]="prefs.showFurigana()"
+        (click)="prefs.setShowFurigana(!prefs.showFurigana())"
+        [attr.aria-pressed]="prefs.showFurigana()"
+        title="Alternar exibição de furigana"
+      >
+        Furigana
+      </button>
+      <button
+        type="button"
+        class="kb-btn kb-btn-sm"
+        [class.kb-btn-primary]="prefs.immersionMode()"
+        (click)="toggleImmersion()"
+        [attr.aria-pressed]="prefs.immersionMode()"
+        title="Ocultar ou revelar tradução"
+      >
+        <kb-icon [name]="prefs.immersionMode() ? 'eye-off' : 'eye'" [size]="14" />
+        {{ prefs.immersionMode() ? 'Imersão' : 'Tradução' }}
+      </button>
+    </div>
+  </div>
+
+  <div class="panel-scroll">
+    @if (ocrText() === null) {
+      <kb-empty-state
+        icon="scan"
+        title="Nenhuma fala capturada"
+        description="Arraste sobre a caixa de diálogo na tela do jogo e clique em Ler região para extrair o texto japonês, analisar palavras e consultar o dicionário."
+        [compact]="true"
+      />
+    } @else {
+      <section class="study-section" aria-label="Texto extraído">
+        <div class="section-top">
+          <span class="section-label">TEXTO ORIGINAL</span>
+          <div class="section-actions">
+            @if (ocrRevision()) {
+              <span class="kb-mono meta-chip">{{ ocrRevision() }}</span>
+            }
+            <button
+              type="button"
+              class="kb-icon-btn"
+              (click)="copyText()"
+              aria-label="Copiar texto japonês"
+              title="Copiar texto"
+            >
+              <kb-icon [name]="copied() ? 'check' : 'copy'" [size]="14" />
+            </button>
+            <button type="button" class="kb-btn kb-btn-sm" (click)="editing.set(!editing())">
+              {{ editing() ? 'Concluir' : 'Corrigir' }}
+            </button>
+          </div>
+        </div>
+
+        @if (!editing() && tokens().length && prefs.showFurigana()) {
+          <div class="japanese-reading kb-jp" aria-label="Texto com furigana">
+            @for (token of tokens(); track $index) {
+              @if (token.reading && hasKanji(token.surface)) {
+                <button
+                  type="button"
+                  class="ruby-token"
+                  [class.is-selected]="selectedTokenIndex() === $index"
+                  (click)="selectToken($index, token)"
+                >
+                  <ruby
+                    >{{ token.surface }}<rt>{{ token.reading }}</rt></ruby
+                  >
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="plain-token"
+                  [class.is-selected]="selectedTokenIndex() === $index"
+                  (click)="selectToken($index, token)"
+                >
+                  {{ token.surface }}
+                </button>
+              }
+            }
+          </div>
+        } @else if (!editing()) {
+          <p class="japanese-reading kb-jp">{{ ocrText() }}</p>
+        }
+
+        @if (editing()) {
+          <textarea
+            class="kb-textarea kb-jp ocr-editor"
+            [value]="ocrText()"
+            (input)="textChanged.emit($event)"
+            aria-label="Editar texto extraído pelo OCR"
+          ></textarea>
+        }
+
+        <p class="privacy-caption">
+          Ao salvar, o recorte original fica neste dispositivo; apagar o diálogo remove o arquivo
+          local.
+        </p>
+
+        <div class="primary-study-actions">
+          <button
+            type="button"
+            class="kb-btn kb-btn-primary kb-btn-sm"
+            (click)="analyzeRequested.emit()"
+          >
+            <kb-icon name="sparkles" [size]="14" />
+            Analisar localmente
+          </button>
+          <button
+            type="button"
+            class="kb-btn kb-btn-sm"
+            (click)="saveDialogRequested.emit()"
+            [disabled]="dialogSaving()"
+          >
+            <kb-icon name="save" [size]="14" />
+            {{ dialogSaving() ? 'Salvando…' : 'Salvar no histórico' }}
+          </button>
+        </div>
+      </section>
+
+      @if (tokens().length) {
+        <section class="study-section" aria-label="Análise morfológica">
+          <div class="section-top">
+            <span class="section-label">TOKENS ({{ tokens().length }})</span>
+            <span class="section-hint">Selecione uma palavra para inspecionar</span>
+          </div>
+
+          <div class="token-chips">
+            @for (token of tokens(); track $index) {
+              <button
+                type="button"
+                class="token-chip"
+                [attr.data-pos]="classifyPos(token.partOfSpeech)"
+                [class.is-selected]="selectedTokenIndex() === $index"
+                (click)="selectToken($index, token)"
+              >
+                <strong class="kb-jp">{{ token.surface }}</strong>
+                <span>{{ posLabel(token.partOfSpeech) }}</span>
+              </button>
+            }
+          </div>
+
+          @if (selectedToken(); as token) {
+            <article class="token-detail" aria-label="Detalhes da palavra selecionada">
+              <div class="detail-head">
+                <div>
+                  <strong class="kb-jp detail-surface">{{ token.surface }}</strong>
+                  @if (token.reading) {
+                    <span class="kb-jp detail-reading">{{ token.reading }}</span>
+                  }
+                </div>
+                <div class="detail-badges">
+                  <kb-badge>{{ posLabel(token.partOfSpeech) }}</kb-badge>
+                  <kb-badge [tone]="jlptTone(token.estimatedJlpt)">
+                    {{ token.estimatedJlpt ? 'JLPT ~' + token.estimatedJlpt : 'JLPT s/ fonte' }}
+                  </kb-badge>
+                </div>
+              </div>
+
+              <dl class="detail-grid">
+                <div>
+                  <dt>Forma de dicionário</dt>
+                  <dd class="kb-jp">{{ token.lemma || token.surface }}</dd>
+                </div>
+                @if (token.conjugationType || token.conjugationForm) {
+                  <div>
+                    <dt>Conjugação</dt>
+                    <dd>{{ token.conjugationType || '' }} {{ token.conjugationForm || '' }}</dd>
+                  </div>
+                }
+                <div>
+                  <dt>Posição UTF-16</dt>
+                  <dd class="kb-mono">{{ token.startUtf16 }}:{{ token.endUtf16 }}</dd>
+                </div>
+                <div>
+                  <dt>Motor</dt>
+                  <dd class="kb-mono">{{ token.dictionaryVersion }}</dd>
+                </div>
+              </dl>
+
+              @if (token.grammarHints.length) {
+                <div class="grammar-hints">
+                  <span class="section-label">ESTRUTURAS GRAMATICAIS</span>
+                  @for (hint of token.grammarHints; track hint.ruleId) {
+                    <div class="hint-row">
+                      <span>{{ hint.descriptionPtBr }}</span>
+                      <small class="kb-mono">{{ hint.rulesetVersion }}</small>
+                    </div>
+                  }
+                </div>
+              }
+
+              <div class="detail-actions">
+                <button
+                  type="button"
+                  class="kb-btn kb-btn-sm"
+                  (click)="lookupWordRequested.emit(token.lemma || token.surface)"
+                >
+                  Dicionário
+                </button>
+                @if (hasKanji(token.surface)) {
+                  <button
+                    type="button"
+                    class="kb-btn kb-btn-sm"
+                    (click)="lookupKanjiRequested.emit(token.surface)"
+                  >
+                    Kanji
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="kb-btn kb-btn-primary kb-btn-sm"
+                  (click)="saveVocabularyRequested.emit(token)"
+                  [disabled]="!rom() || dialogSaving() || savedVocabulary()[token.surface]"
+                >
+                  <kb-icon
+                    [name]="savedVocabulary()[token.surface] ? 'check' : 'plus'"
+                    [size]="13"
+                  />
+                  {{ savedVocabulary()[token.surface] ? 'Salva' : 'Salvar palavra' }}
+                </button>
+              </div>
+            </article>
+          }
+        </section>
+      }
+
+      @if (kanjiInfo(); as kanji) {
+        <section class="study-section" aria-label="Detalhes do kanji">
+          <div class="section-top">
+            <span class="section-label">KANJIDIC2</span>
+            <kb-badge>
+              JLPT {{ kanji.misc?.jlptLevel ? 'N' + kanji.misc!.jlptLevel : 'desconhecido' }}
+            </kb-badge>
+          </div>
+          <div class="kanji-box">
+            <span class="kb-jp kanji-literal">{{ kanji.literal }}</span>
+            <div class="kanji-groups">
+              @for (group of kanji.readingMeaning?.groups ?? []; track $index) {
+                <p class="kb-jp readings">{{ formatKanjiReadings(group.readings) }}</p>
+                <p class="meanings">{{ formatKanjiMeanings(group.meanings) }}</p>
+              }
+            </div>
+          </div>
+        </section>
+      }
+
+      @if (dictionaryResults().length) {
+        <section class="study-section" aria-label="Resultados do dicionário">
+          <div class="section-top">
+            <span class="section-label">JMDICT</span>
+            @if (dictionaryRelease()) {
+              <span class="kb-mono meta-chip">{{ dictionaryRelease() }}</span>
+            }
+          </div>
+          <div class="dict-list">
+            @for (word of dictionaryResults(); track $index) {
+              <article class="dict-entry">
+                <strong class="kb-jp">{{ word.forms.join(' / ') }}</strong>
+                @for (gloss of word.glosses; track $index) {
+                  <p>
+                    <kb-badge>{{ gloss.language }}</kb-badge>
+                    <span>{{ gloss.definitions.join('; ') }}</span>
+                  </p>
+                }
+              </article>
+            }
+          </div>
+        </section>
+      }
+
+      <section class="study-section" aria-label="Tradução local opcional">
+        <div class="section-top">
+          <span class="section-label">TRADUÇÃO CONTEXTUAL</span>
+          @if (prefs.immersionMode()) {
+            <kb-badge tone="warning">Oculta (Modo Imersão)</kb-badge>
+          }
+        </div>
+
+        @if (prefs.immersionMode()) {
+          <p class="muted-copy">
+            Modo imersão ativo: traduções ocultas para priorizar a leitura em japonês.
+          </p>
+        } @else {
+          <div class="translation-controls">
+            <label class="check-row">
+              <input
+                type="checkbox"
+                [checked]="translationOptIn()"
+                (change)="translationOptInChanged.emit($event)"
+              />
+              <span>Autorizo o envio somente deste texto japonês ao Ollama local</span>
+            </label>
+
+            <label class="check-row" [class.disabled]="!translationOptIn()">
+              <input
+                type="checkbox"
+                [checked]="translationContextOptIn()"
+                [disabled]="!translationOptIn()"
+                (change)="translationContextOptInChanged.emit($event)"
+              />
+              <span>Incluir até 3 diálogos anteriores desta sessão como contexto</span>
+            </label>
+
+            <div class="ollama-row">
+              <button type="button" class="kb-btn kb-btn-sm" (click)="loadModelsRequested.emit()">
+                <kb-icon name="refresh" [size]="13" />
+                Carregar modelos Ollama
+              </button>
+
+              @if (translationModels().length) {
+                <select
+                  class="kb-select model-select"
+                  [value]="selectedTranslationModel()"
+                  (change)="modelSelected.emit($event)"
+                  aria-label="Modelo Ollama local"
+                >
+                  @for (model of translationModels(); track model) {
+                    <option [value]="model">{{ model }}</option>
+                  }
+                </select>
+                <button
+                  type="button"
+                  class="kb-btn kb-btn-primary kb-btn-sm"
+                  (click)="translateRequested.emit()"
+                  [disabled]="!translationOptIn() || translationBusy()"
+                >
+                  {{ translationBusy() ? 'Traduzindo…' : 'Traduzir' }}
+                </button>
+              }
+
+              @if (translationBusy()) {
+                <button
+                  type="button"
+                  class="kb-btn kb-btn-danger kb-btn-sm"
+                  (click)="cancelTranslationRequested.emit()"
+                >
+                  Cancelar
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (translation(); as tr) {
+            <div class="translation-output">
+              <p>{{ tr.text }}</p>
+              <div class="translation-meta kb-mono">
+                <span>{{ tr.provider }} · {{ tr.model }} · {{ tr.providerVersion }}</span>
+                @if (tr.uncertain) {
+                  <kb-badge tone="warning">Incerto</kb-badge>
+                }
+              </div>
+              @if (tr.context) {
+                <small class="context-used">Contexto usado: {{ tr.context }}</small>
+              }
+            </div>
+          }
+        }
+      </section>
+    }
+  </div>
+</aside>
