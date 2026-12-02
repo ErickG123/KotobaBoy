@@ -13,6 +13,8 @@ import {
 import { parsePcmPacket } from './features/emulator/utils/pcm-audio.util';
 import { EmulatorAudioService } from './features/emulator/services/emulator-audio.service';
 import { TauriBridgeService } from './core/services/tauri-bridge.service';
+import { AppStateService } from './core/services/app-state.service';
+import type { RomIdentity } from './shared/models/game.model';
 import {
   classifyPartOfSpeech,
   JapaneseLearningPanelComponent,
@@ -87,30 +89,63 @@ describe('PreferencesService', () => {
   });
 });
 
-describe('EmulatorAudioService', () => {
-  it('unlocks Web Audio from a user gesture before a ROM is active', async () => {
-    let contextsCreated = 0;
-    let invokeCount = 0;
-    const originalAudioContext = globalThis.AudioContext;
-    class AudioContextStub {
-      readonly state = 'running';
-      readonly currentTime = 0;
-      readonly destination = {};
-
-      constructor() {
-        contextsCreated += 1;
-      }
-
-      createGain() {
-        return { connect: () => undefined, gain: { setTargetAtTime: () => undefined } };
-      }
-
-      async close(): Promise<void> {}
-    }
-    Object.defineProperty(globalThis, 'AudioContext', {
-      configurable: true,
-      value: AudioContextStub,
+describe('AppStateService', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [AppStateService, { provide: TauriBridgeService, useValue: { isDesktop: false } }],
     });
+  });
+
+  it('uses a new session generation when the same ROM is loaded again or reset', () => {
+    const state = TestBed.inject(AppStateService);
+    const rom: RomIdentity = {
+      sha256: 'a'.repeat(64),
+      platform: 'gb',
+      sizeBytes: 32_768,
+    };
+
+    state.setActiveRom(rom);
+    const firstSession = state.activeRomSession();
+    state.setActiveRom({ ...rom });
+    expect(state.activeRomSession()).toBe(firstSession + 1);
+    state.invalidateActiveRomSession();
+    expect(state.activeRomSession()).toBe(firstSession + 2);
+    expect(state.activeRom()?.sha256).toBe(rom.sha256);
+  });
+});
+
+describe('EmulatorAudioService', () => {
+  it('configures the native audio output without transporting PCM through Tauri', async () => {
+    const calls: Array<{ command: string; payload: unknown }> = [];
+    TestBed.configureTestingModule({
+      providers: [
+        EmulatorAudioService,
+        {
+          provide: TauriBridgeService,
+          useValue: {
+            isDesktop: true,
+            invoke: async (command: string, payload: unknown) => {
+              calls.push({ command, payload });
+            },
+          },
+        },
+      ],
+    });
+
+    const audio = TestBed.inject(EmulatorAudioService);
+    expect(await audio.activate(0.5, false)).toBeNull();
+    await audio.setGain(0.25, true);
+
+    expect(calls).toEqual([
+      { command: 'set_audio_volume', payload: { volume: 0.5 } },
+      { command: 'set_audio_muted', payload: { muted: false } },
+      { command: 'set_audio_volume', payload: { volume: 0.25 } },
+      { command: 'set_audio_muted', payload: { muted: true } },
+    ]);
+    expect(calls.some((call) => call.command === 'read_audio_samples')).toBe(false);
+  });
+
+  it('reports native output configuration failures', async () => {
     TestBed.configureTestingModule({
       providers: [
         EmulatorAudioService,
@@ -119,29 +154,17 @@ describe('EmulatorAudioService', () => {
           useValue: {
             isDesktop: true,
             invoke: async () => {
-              invokeCount += 1;
-              return new ArrayBuffer(0);
+              throw new Error('audio runtime unavailable');
             },
           },
         },
       ],
     });
+
     const audio = TestBed.inject(EmulatorAudioService);
-    try {
-      expect(await audio.activate(0.5, false)).toBeNull();
-      expect(contextsCreated).toBe(1);
-      expect(await audio.pump(false, false)).toBeNull();
-      expect(invokeCount).toBe(0);
-    } finally {
-      Object.defineProperty(globalThis, 'AudioContext', {
-        configurable: true,
-        value: originalAudioContext,
-      });
-      await audio.close();
-    }
+    expect(await audio.activate(0.5, false)).toContain('audio runtime unavailable');
   });
 });
-
 describe('JapaneseLearningPanelComponent', () => {
   beforeEach(async () => {
     localStorage.clear();

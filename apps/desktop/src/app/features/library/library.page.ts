@@ -79,7 +79,7 @@ export class LibraryPage {
       }
       const identity = await this.tauri.invoke<RomIdentity | null>('select_and_load_rom');
       if (!identity) return;
-      this.state.activeRom.set(identity);
+      this.state.setActiveRom(identity);
       this.state.emulatorPaused.set(false);
       await this.state.refreshLibrary();
       await this.router.navigateByUrl('/emulator');
@@ -102,7 +102,7 @@ export class LibraryPage {
         const identity = await this.tauri.invoke<RomIdentity>('launch_catalog_game', {
           sha256: game.sha256,
         });
-        this.state.activeRom.set(identity);
+        this.state.setActiveRom(identity);
         this.state.emulatorPaused.set(false);
       }
       await this.router.navigateByUrl('/emulator');

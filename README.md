@@ -133,6 +133,7 @@ Use apenas ROMs que você possui. Nao copie ROMs, BIOS, saves, modelos OCR, data
 
 - [Roadmap](docs/roadmap/roadmap.md)
 - [Backlog posterior ao KB-00..09](docs/roadmap/backlog.md)
+- [Pacote de expansão funcional](docs/roadmap/expansao/README.md)
 - [Estado e evidencias](docs/development/status.md)
 - [Matriz de aceitacao desktop](docs/development/acceptance-matrix.md)
 - [Arquitetura](docs/architecture/overview.md)

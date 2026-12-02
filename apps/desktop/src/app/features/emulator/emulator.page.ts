@@ -74,6 +74,7 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   protected readonly prefs = inject(PreferencesService);
   protected readonly tauri = inject(TauriBridgeService);
   private readonly audio = inject(EmulatorAudioService);
+  private pauseIntentRevision = 0;
 
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -151,6 +152,7 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     void this.state.refreshLibrary();
     void this.state.refreshLanguageRelease();
     if (this.tauri.isDesktop) {
+      void this.activateAudio();
       void this.tauri
         .invoke<boolean>('ocr_status')
         .then((value) => this.state.ocrReady.set(value))
@@ -165,7 +167,6 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     const pump = async () => {
       if (this.state.activeRom() && this.screen && this.tauri.isDesktop) {
         void this.sendKeys();
-        void this.pumpAudio();
         try {
           const buffer = await this.tauri.invoke<ArrayBuffer>('read_latest_frame');
           if (buffer.byteLength >= 28) {
@@ -207,8 +208,6 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     this.cancelTranslation();
     cancelAnimationFrame(this.animationFrame);
     if (this.sramFlushTimer) clearInterval(this.sramFlushTimer);
-    this.audio.stop();
-    void this.audio.close();
     if (this.tauri.isDesktop) {
       void this.tauri.invoke('flush_sram').catch(() => undefined);
       void this.tauri.invoke('set_emulator_keys', { keys: 0 }).catch(() => undefined);
@@ -501,8 +500,10 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     if (!canvas || !selection || !this.state.ocrReady() || this.ocrBusy() || this.dialogSaving()) {
       return;
     }
-    const sourceSession = this.state.activeRom()?.sha256;
-    if (!sourceSession) return;
+    const sourceSession = this.state.activeRomSession();
+    const sourceRomHash = this.state.activeRom()?.sha256;
+    if (!sourceRomHash) return;
+    const pauseRevisionAtCapture = this.pauseIntentRevision;
     const sx = Math.round((selection.left / 100) * canvas.width);
     const sy = Math.round((selection.top / 100) * canvas.height);
     const sw = Math.max(1, Math.round((selection.width / 100) * canvas.width));
@@ -515,8 +516,6 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
         await this.tauri.invoke('pause_emulator');
         this.state.emulatorPaused.set(true);
         resumeAfterCapture = true;
-        this.audio.stop();
-        await this.tauri.invoke<ArrayBuffer>('read_audio_samples');
       }
       const original = createOcrCanvas(canvas, sx, sy, sw, sh, 'original');
       const originalBlob = await new Promise<Blob>((resolve, reject) =>
@@ -540,7 +539,11 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
       }>('recognize_crop', new Uint8Array(await blob.arrayBuffer()), {
         headers: { 'content-type': 'image/png' },
       });
-      if (this.state.activeRom()?.sha256 !== sourceSession) return;
+      if (
+        this.state.activeRomSession() !== sourceSession ||
+        this.state.activeRom()?.sha256 !== sourceRomHash
+      )
+        return;
       this.ocrText.set(result.text);
       this.ocrRawText.set(result.text);
       this.ocrRevision.set(result.modelRevision);
@@ -563,7 +566,9 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     } finally {
       if (
         resumeAfterCapture &&
-        this.state.activeRom()?.sha256 === sourceSession &&
+        this.state.activeRomSession() === sourceSession &&
+        this.state.activeRom()?.sha256 === sourceRomHash &&
+        this.pauseIntentRevision === pauseRevisionAtCapture &&
         this.state.emulatorPaused()
       ) {
         try {
@@ -587,7 +592,7 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
       const rom = await this.tauri.invoke<RomIdentity>('launch_catalog_game', {
         sha256: game.sha256,
       });
-      this.state.activeRom.set(rom);
+      this.state.setActiveRom(rom);
       if (previousSha !== game.sha256) this.clearCaptureReview();
       this.state.emulatorPaused.set(false);
     } catch (error) {
@@ -604,12 +609,10 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
       this.busy.set(true);
       if (this.state.activeRom()) {
         await this.tauri.invoke('flush_sram');
-        this.audio.stop();
       }
       const identity = await this.tauri.invoke<RomIdentity | null>('select_and_load_rom');
       if (!identity) return;
-      await this.tauri.invoke<ArrayBuffer>('read_audio_samples');
-      this.state.activeRom.set(identity);
+      this.state.setActiveRom(identity);
       this.state.emulatorPaused.set(false);
       this.clearCaptureReview();
       await this.state.refreshLibrary();
@@ -700,11 +703,6 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
 
   private async activateAudio(): Promise<void> {
     const error = await this.audio.activate(this.prefs.audioVolume(), this.prefs.audioMuted());
-    if (error) this.error.set(error);
-  }
-
-  private async pumpAudio(): Promise<void> {
-    const error = await this.audio.pump(!!this.state.activeRom(), this.state.emulatorPaused());
     if (error) this.error.set(error);
   }
 
@@ -823,16 +821,20 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
 
   protected setAudioVolume(event: Event): void {
     this.prefs.setAudioVolume(Number((event.target as HTMLInputElement).value));
-    this.applyAudioGain();
+    void this.applyAudioGain();
   }
 
   protected toggleAudioMute(): void {
     this.prefs.setAudioMuted(!this.prefs.audioMuted());
-    this.applyAudioGain();
+    void this.applyAudioGain();
   }
 
-  private applyAudioGain(): void {
-    this.audio.setGain(this.prefs.audioVolume(), this.prefs.audioMuted());
+  private async applyAudioGain(): Promise<void> {
+    try {
+      await this.audio.setGain(this.prefs.audioVolume(), this.prefs.audioMuted());
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
   }
 
   protected async togglePause(): Promise<void> {
@@ -841,10 +843,8 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     try {
       await this.tauri.invoke(command);
       this.state.emulatorPaused.set(!paused);
-      if (!paused) {
-        this.audio.stop();
-        await this.tauri.invoke<ArrayBuffer>('read_audio_samples');
-      } else {
+      this.pauseIntentRevision += 1;
+      if (paused) {
         await this.activateAudio();
       }
     } catch (error) {
@@ -875,6 +875,7 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   protected async loadState(): Promise<void> {
     try {
       await this.tauri.invoke('load_state');
+      this.state.invalidateActiveRomSession();
       this.showNotice('Save state carregado.');
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : String(error));
@@ -891,6 +892,7 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     }
     try {
       await this.tauri.invoke('reset_emulator');
+      this.state.invalidateActiveRomSession();
       this.showNotice('Emulador reiniciado.');
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : String(error));

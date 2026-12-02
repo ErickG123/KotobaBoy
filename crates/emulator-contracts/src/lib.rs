@@ -75,6 +75,25 @@ pub struct EmulatorStatus {
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AudioDiagnostics {
+    pub sample_rate_hz: u32,
+    pub channels: u8,
+    pub produced_frames: u64,
+    pub dropped_frames: u64,
+    pub non_silent_samples: u64,
+    pub device_name: Option<String>,
+    pub output_sample_rate_hz: Option<u32>,
+    pub output_channels: Option<u16>,
+    pub stream_active: bool,
+    pub callback_frames: u64,
+    pub underrun_frames: u64,
+    pub buffer_capacity_frames: usize,
+    pub buffer_occupancy_frames: usize,
+    pub output_error: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case", tag = "code", content = "message")]
 pub enum EmulatorError {
     InvalidRom(String),

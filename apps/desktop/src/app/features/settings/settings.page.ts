@@ -1,7 +1,16 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  OnInit,
+  inject,
+  signal,
+} from '@angular/core';
 import type { OcrPreprocessing } from '../../shared/models/ocr-image.model';
 import { AppStateService } from '../../core/services/app-state.service';
+import type { AudioDiagnostics } from '../../core/models/audio-diagnostics.model';
 import { PreferencesService } from '../../core/services/preferences.service';
+import { TauriBridgeService } from '../../core/services/tauri-bridge.service';
 import type { AppTheme, EmulatorViewMode, UiDensity } from '../../shared/models/preferences.model';
 import { KbBadgeComponent } from '../../shared/ui/badge/kb-badge.component';
 import { KbSectionHeaderComponent } from '../../shared/ui/section-header/kb-section-header.component';
@@ -13,9 +22,31 @@ import { KbSectionHeaderComponent } from '../../shared/ui/section-header/kb-sect
   templateUrl: './settings.page.html',
   styleUrl: './settings.page.scss',
 })
-export class SettingsPage {
+export class SettingsPage implements OnInit, OnDestroy {
   protected readonly prefs = inject(PreferencesService);
   protected readonly state = inject(AppStateService);
+  private readonly tauri = inject(TauriBridgeService);
+  protected readonly audioDiagnostics = signal<AudioDiagnostics | null>(null);
+  private diagnosticsTimer?: ReturnType<typeof setInterval>;
+
+  ngOnInit(): void {
+    if (!this.tauri.isDesktop) return;
+    void this.refreshAudioDiagnostics();
+    this.diagnosticsTimer = setInterval(() => void this.refreshAudioDiagnostics(), 1000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.diagnosticsTimer) clearInterval(this.diagnosticsTimer);
+  }
+
+  private async refreshAudioDiagnostics(): Promise<void> {
+    if (!this.tauri.isDesktop) return;
+    try {
+      this.audioDiagnostics.set(await this.tauri.invoke<AudioDiagnostics>('audio_diagnostics'));
+    } catch {
+      this.audioDiagnostics.set(null);
+    }
+  }
 
   protected onThemeChange(event: Event): void {
     this.prefs.setTheme((event.target as HTMLSelectElement).value as AppTheme);

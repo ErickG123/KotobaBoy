@@ -6,6 +6,7 @@ members = [
     "crates/emulator-mgba-sys",
     "crates/emulator-mgba",
     "crates/emulator-runtime",
+    "crates/audio-engine",
     "crates/storage",
     "crates/ocr-runtime",
     "crates/japanese-nlp",

@@ -1,0 +1,9 @@
+[package]
+name = "audio-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cpal = "=0.18.2"
+ringbuf = "=0.4.8"

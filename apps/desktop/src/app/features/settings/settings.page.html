@@ -181,6 +181,49 @@
             {{ state.health()?.services?.emulator === 'ready' ? 'Pronto' : 'Indisponível' }}
           </kb-badge>
         </div>
+        @if (audioDiagnostics(); as audio) {
+          <div class="diag-row">
+            <span>Saída nativa</span>
+            <kb-badge [tone]="audio.streamActive ? 'success' : 'neutral'">
+              {{ audio.streamActive ? 'Ativa' : 'Indisponível' }}
+            </kb-badge>
+          </div>
+          <div class="diag-row">
+            <span>Dispositivo</span>
+            <span>{{ audio.deviceName ?? 'Nenhum dispositivo padrão' }}</span>
+          </div>
+          <div class="diag-row">
+            <span>Entrada PCM</span>
+            <span>{{ audio.sampleRateHz }} Hz · {{ audio.channels }} canais</span>
+          </div>
+          <div class="diag-row">
+            <span>Saída</span>
+            <span>{{ audio.outputSampleRateHz ?? '—' }} Hz · {{ audio.outputChannels ?? '—' }} canais</span>
+          </div>
+          <div class="diag-row">
+            <span>Fila PCM</span>
+            <span>{{ audio.bufferOccupancyFrames }} / {{ audio.bufferCapacityFrames }} frames</span>
+          </div>
+          <div class="diag-row">
+            <span>Frames PCM / callbacks de saída</span>
+            <span>{{ audio.producedFrames }} / {{ audio.callbackFrames }}</span>
+          </div>
+          <div class="diag-row">
+            <span>Frames descartados / underruns</span>
+            <span>{{ audio.droppedFrames }} / {{ audio.underrunFrames }}</span>
+          </div>
+          @if (audio.outputError) {
+            <p class="error-text">{{ audio.outputError }}</p>
+          }
+          <p class="privacy-note">
+            Os callbacks confirmam que o backend entregou buffers ao dispositivo selecionado; a
+            confirmação auditiva depende das caixas ou fones conectados.
+          </p>        } @else {
+          <div class="diag-row">
+            <span>Diagnóstico PCM</span>
+            <kb-badge tone="neutral">Indisponível nesta plataforma</kb-badge>
+          </div>
+        }
         <div class="diag-row">
           <span>Worker OCR (Manga OCR)</span>
           <kb-badge [tone]="state.ocrReady() ? 'success' : 'neutral'">

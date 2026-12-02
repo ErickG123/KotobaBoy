@@ -134,23 +134,20 @@ pub(crate) fn read_latest_frame(
 }
 
 #[tauri::command]
-pub(crate) fn read_audio_samples(
+pub(crate) fn audio_diagnostics(
     runtime: State<'_, emulator_runtime::EmulatorRuntime>,
-) -> tauri::ipc::Response {
-    let samples = runtime.take_audio_samples();
-    tauri::ipc::Response::new(serialize_audio_samples(
-        emulator_mgba::MgbaCore::audio_sample_rate_hz(),
-        &samples,
-    ))
+) -> emulator_contracts::AudioDiagnostics {
+    runtime.audio_diagnostics()
 }
 
-pub(crate) fn serialize_audio_samples(sample_rate_hz: u32, samples: &[i16]) -> Vec<u8> {
-    let mut payload = Vec::with_capacity(4 + samples.len() * 2);
-    payload.extend_from_slice(&sample_rate_hz.to_le_bytes());
-    for sample in samples {
-        payload.extend_from_slice(&sample.to_le_bytes());
-    }
-    payload
+#[tauri::command]
+pub(crate) fn set_audio_volume(volume: f32, runtime: State<'_, emulator_runtime::EmulatorRuntime>) {
+    runtime.set_audio_volume(volume);
+}
+
+#[tauri::command]
+pub(crate) fn set_audio_muted(muted: bool, runtime: State<'_, emulator_runtime::EmulatorRuntime>) {
+    runtime.set_audio_muted(muted);
 }
 
 #[tauri::command]

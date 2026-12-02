@@ -144,7 +144,9 @@ fn main() {
             commands::emulator::load_state,
             commands::emulator::flush_sram,
             commands::emulator::read_latest_frame,
-            commands::emulator::read_audio_samples,
+            commands::emulator::audio_diagnostics,
+            commands::emulator::set_audio_volume,
+            commands::emulator::set_audio_muted,
             commands::emulator::set_emulator_keys
         ])
         .run(tauri::generate_context!())
@@ -154,10 +156,10 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use crate::commands::{
-        emulator::{detect_platform, minimum_header_size, serialize_audio_samples},
+        emulator::{detect_platform, minimum_header_size},
         ocr::{persist_capture_png, prune_capture_directory, remove_local_capture_from},
     };
-    use emulator_contracts::Platform;
+    use emulator_contracts::{AudioDiagnostics, Platform};
     use std::{collections::HashSet, fs, time::Duration};
 
     fn test_directory(label: &str) -> std::path::PathBuf {
@@ -182,13 +184,29 @@ mod tests {
     }
 
     #[test]
-    fn audio_packet_transmits_sample_rate_and_little_endian_stereo_pcm() {
-        let packet = serialize_audio_samples(96_000, &[123, -456]);
-        assert_eq!(&packet[..4], &96_000_u32.to_le_bytes());
-        assert_eq!(
-            &packet[4..],
-            &[123_i16.to_le_bytes(), (-456_i16).to_le_bytes()].concat()
-        );
+    fn audio_diagnostics_serialize_native_output_state() {
+        let audio = AudioDiagnostics {
+            sample_rate_hz: 96_000,
+            channels: 2,
+            produced_frames: 96,
+            dropped_frames: 0,
+            non_silent_samples: 192,
+            device_name: Some("Default output".into()),
+            output_sample_rate_hz: Some(48_000),
+            output_channels: Some(2),
+            stream_active: true,
+            callback_frames: 48,
+            underrun_frames: 0,
+            buffer_capacity_frames: 16_384,
+            buffer_occupancy_frames: 24,
+            output_error: None,
+        };
+        let value = serde_json::to_value(audio).unwrap();
+        assert_eq!(value["sampleRateHz"], 96_000);
+        assert_eq!(value["outputSampleRateHz"], 48_000);
+        assert_eq!(value["streamActive"], true);
+        assert_eq!(value["callbackFrames"], 48);
+        assert_eq!(value["underrunFrames"], 0);
     }
 
     #[test]

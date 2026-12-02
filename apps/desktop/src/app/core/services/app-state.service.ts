@@ -12,6 +12,7 @@ export class AppStateService {
   readonly health = signal<HealthResponse | null>(null);
   readonly games = signal<GameSummary[]>([]);
   readonly activeRom = signal<RomIdentity | null>(null);
+  readonly activeRomSession = signal(0);
   readonly emulatorPaused = signal(false);
   readonly ocrReady = signal(false);
   readonly dictionaryRelease = signal<string | null>(null);
@@ -26,6 +27,15 @@ export class AppStateService {
 
   readonly libraryCount = computed(() => this.games().length);
   readonly vocabularyCount = computed(() => this.vocabularyItems().length);
+
+  setActiveRom(rom: RomIdentity): void {
+    this.activeRomSession.update((session) => session + 1);
+    this.activeRom.set(rom);
+  }
+
+  invalidateActiveRomSession(): void {
+    this.activeRomSession.update((session) => session + 1);
+  }
 
   async initialize(): Promise<void> {
     if (!this.tauri.isDesktop) {

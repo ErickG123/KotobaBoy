@@ -7,3 +7,4 @@ license.workspace = true
 [dependencies]
 emulator-contracts = { path = "../emulator-contracts" }
 emulator-mgba = { path = "../emulator-mgba" }
+audio-engine = { path = "../audio-engine" }

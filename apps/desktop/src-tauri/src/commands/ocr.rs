@@ -148,11 +148,14 @@ pub(crate) async fn recognize_crop(
     match request.body() {
         tauri::ipc::InvokeBody::Raw(bytes) => {
             let runtime = runtime.inner().clone();
+            let permit = runtime.reserve().map_err(|error| error.to_string())?;
             let png = bytes.to_vec();
-            tauri::async_runtime::spawn_blocking(move || runtime.recognize_png(&png))
-                .await
-                .map_err(|error| format!("Tarefa OCR encerrou inesperadamente: {error}"))?
-                .map_err(|error| error.to_string())
+            tauri::async_runtime::spawn_blocking(move || {
+                runtime.recognize_png_reserved(&png, permit)
+            })
+            .await
+            .map_err(|error| format!("Tarefa OCR encerrou inesperadamente: {error}"))?
+            .map_err(|error| error.to_string())
         }
         tauri::ipc::InvokeBody::Json(_) => {
             Err("A captura OCR deve ser enviada como PNG binário.".into())

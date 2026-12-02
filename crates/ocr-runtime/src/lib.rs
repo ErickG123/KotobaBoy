@@ -51,6 +51,16 @@ impl From<std::io::Error> for OcrError {
     }
 }
 
+/// A reservation acquired before scheduling blocking OCR work. This keeps
+/// repeated IPC requests from filling the async runtime's blocking queue.
+pub struct OcrJobPermit(Arc<RuntimeInner>);
+
+impl Drop for OcrJobPermit {
+    fn drop(&mut self) {
+        self.0.in_flight.store(false, Ordering::Release);
+    }
+}
+
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OcrResult {
@@ -139,7 +149,31 @@ impl OcrRuntime {
         self.0.cancel_generation.fetch_add(1, Ordering::AcqRel);
     }
 
+    pub fn reserve(&self) -> Result<OcrJobPermit, OcrError> {
+        if self.0.configuration.is_none() {
+            return Err(OcrError::NotConfigured);
+        }
+        self.0
+            .in_flight
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .map_err(|_| OcrError::Busy)?;
+        Ok(OcrJobPermit(Arc::clone(&self.0)))
+    }
+
     pub fn recognize_png(&self, png: &[u8]) -> Result<OcrResult, OcrError> {
+        self.recognize_png_reserved(png, self.reserve()?)
+    }
+
+    pub fn recognize_png_reserved(
+        &self,
+        png: &[u8],
+        permit: OcrJobPermit,
+    ) -> Result<OcrResult, OcrError> {
+        if !Arc::ptr_eq(&self.0, &permit.0) {
+            return Err(OcrError::Worker(
+                "reserva OCR pertence a outra instância".into(),
+            ));
+        }
         let config = self
             .0
             .configuration
@@ -157,15 +191,7 @@ impl OcrRuntime {
                 "dimensões da captura excedem o limite local".into(),
             ));
         }
-        if self
-            .0
-            .in_flight
-            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
-            .is_err()
-        {
-            return Err(OcrError::Busy);
-        }
-        let _busy = BusyGuard(&self.0.in_flight);
+        let _permit = permit;
         fs::create_dir_all(&config.temp)?;
         let id = self.0.next_id.fetch_add(1, Ordering::Relaxed);
         let image_path = config.temp.join(format!("capture-{id}.png"));
@@ -253,13 +279,6 @@ impl OcrRuntime {
                 .ok_or_else(|| OcrError::Worker("resposta OCR sem revisão do modelo".into()))?,
             elapsed_ms: started.elapsed().as_millis().min(u64::MAX as u128) as u64,
         })
-    }
-}
-
-struct BusyGuard<'a>(&'a AtomicBool);
-impl Drop for BusyGuard<'_> {
-    fn drop(&mut self) {
-        self.0.store(false, Ordering::Release);
     }
 }
 
@@ -357,5 +376,26 @@ mod tests {
             runtime.recognize_png(b"not a png"),
             Err(OcrError::InvalidImage(_))
         ));
+    }
+
+    #[test]
+    fn reservation_is_single_flight_across_runtime_clones_and_released_on_drop() {
+        let runtime = OcrRuntime(Arc::new(RuntimeInner {
+            configuration: Some(Configuration {
+                python: PathBuf::from("not-run"),
+                worker: PathBuf::from("not-run"),
+                model: PathBuf::from("not-run"),
+                temp: env::temp_dir(),
+            }),
+            worker: Mutex::new(None),
+            in_flight: AtomicBool::new(false),
+            next_id: AtomicU64::new(1),
+            cancel_generation: AtomicU64::new(0),
+        }));
+        let clone = runtime.clone();
+        let permit = runtime.reserve().expect("first OCR reservation");
+        assert!(matches!(clone.reserve(), Err(OcrError::Busy)));
+        drop(permit);
+        assert!(clone.reserve().is_ok());
     }
 }

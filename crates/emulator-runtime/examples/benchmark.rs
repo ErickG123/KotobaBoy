@@ -38,7 +38,6 @@ fn measure_fixture(path: PathBuf, platform: Platform, frames_target: u64) -> Res
     let mut last_frame_at = None;
     let mut intervals_us = Vec::new();
     let mut input_latency_us = Vec::new();
-    let mut audio_stereo_frames = 0_u64;
     let mut skipped_sequences = 0_u64;
     let mut state_save_us = Vec::new();
     let mut sram_save_us = Vec::new();
@@ -78,13 +77,13 @@ fn measure_fixture(path: PathBuf, platform: Platform, frames_target: u64) -> Res
             }
         }
 
-        audio_stereo_frames += (runtime.take_audio_samples().len() / 2) as u64;
         thread::sleep(Duration::from_millis(1));
     }
 
     runtime
         .pause()
         .map_err(|error| format!("pause: {error:?}"))?;
+    let pcm_produced_frames = runtime.audio_diagnostics().produced_frames;
     for _ in 0..20 {
         let operation_started = Instant::now();
         runtime
@@ -121,8 +120,8 @@ fn measure_fixture(path: PathBuf, platform: Platform, frames_target: u64) -> Res
         median_frame_interval,
         p95_frame_interval,
         skipped_sequences,
-        audio_stereo_frames,
-        audio_stereo_frames as f64 / elapsed.as_secs_f64(),
+        pcm_produced_frames,
+        pcm_produced_frames as f64 / elapsed.as_secs_f64(),
         emulator_mgba::MgbaCore::audio_sample_rate_hz(),
         input_p50,
         input_p95,
@@ -170,7 +169,7 @@ fn main() -> Result<(), String> {
         ("kotobaboy-homebrew-save.gb", Platform::Gb),
     ];
     println!(
-        "fixture,frames,fps,frame_interval_p50_us,frame_interval_p95_us,skipped,audio_stereo_frames,measured_pcm_frames_per_second,source_sample_rate_hz,input_command_p50_us,input_command_p95_us,save_state_p50_us,save_state_p95_us,sram_bytes"
+        "fixture,frames,fps,frame_interval_p50_us,frame_interval_p95_us,skipped,pcm_produced_frames,measured_pcm_frames_per_second,source_sample_rate_hz,input_command_p50_us,input_command_p95_us,save_state_p50_us,save_state_p95_us,sram_bytes"
     );
     for (name, platform) in fixtures {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
