@@ -1,0 +1,352 @@
+use std::{
+    env,
+    fs::{self, File},
+    io::{BufRead, BufReader, BufWriter, Write},
+    path::{Path, PathBuf},
+    process::{Child, ChildStdin, Command, Stdio},
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        mpsc::{self, Receiver},
+    },
+    thread,
+    time::{Duration, Instant},
+};
+
+const PROTOCOL_VERSION: u32 = 1;
+const MAX_IMAGE_BYTES: usize = 8 * 1024 * 1024;
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(90);
+
+#[derive(Debug)]
+pub enum OcrError {
+    NotConfigured,
+    Busy,
+    InvalidImage(String),
+    Io(std::io::Error),
+    Worker(String),
+    Timeout,
+    Cancelled,
+}
+
+impl std::fmt::Display for OcrError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NotConfigured => f.write_str(
+                "OCR local não configurado; consulte scripts/setup-ocr.ps1 e KOTOBA_OCR_*",
+            ),
+            Self::Busy => f.write_str("OCR já está processando uma captura"),
+            Self::InvalidImage(message) | Self::Worker(message) => f.write_str(message),
+            Self::Io(error) => write!(f, "OCR local: {error}"),
+            Self::Timeout => f.write_str("OCR excedeu o timeout e o worker foi reiniciado"),
+            Self::Cancelled => f.write_str("OCR cancelado pelo usuário"),
+        }
+    }
+}
+
+impl std::error::Error for OcrError {}
+
+impl From<std::io::Error> for OcrError {
+    fn from(error: std::io::Error) -> Self {
+        Self::Io(error)
+    }
+}
+
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OcrResult {
+    pub text: String,
+    pub model_revision: String,
+    pub elapsed_ms: u64,
+}
+
+#[derive(serde::Serialize)]
+struct OcrRequest {
+    version: u32,
+    id: String,
+    #[serde(rename = "imagePath")]
+    image_path: String,
+}
+
+#[derive(serde::Deserialize)]
+struct WorkerResponse {
+    version: u32,
+    id: String,
+    ok: bool,
+    text: Option<String>,
+    #[serde(rename = "modelRevision")]
+    model_revision: Option<String>,
+    error: Option<String>,
+}
+
+struct Configuration {
+    python: PathBuf,
+    worker: PathBuf,
+    model: PathBuf,
+    temp: PathBuf,
+}
+
+struct WorkerProcess {
+    child: Child,
+    stdin: BufWriter<ChildStdin>,
+    responses: Receiver<String>,
+}
+
+impl Drop for WorkerProcess {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+pub struct OcrRuntime {
+    configuration: Option<Configuration>,
+    worker: Mutex<Option<WorkerProcess>>,
+    in_flight: AtomicBool,
+    next_id: AtomicU64,
+    cancel_generation: AtomicU64,
+}
+
+impl OcrRuntime {
+    pub fn from_environment(temp: PathBuf) -> Self {
+        let configuration = Some(Configuration {
+            python: PathBuf::from(env::var_os("KOTOBA_OCR_PYTHON").unwrap_or_default()),
+            worker: PathBuf::from(env::var_os("KOTOBA_OCR_WORKER").unwrap_or_default()),
+            model: PathBuf::from(env::var_os("KOTOBA_MANGA_OCR_MODEL").unwrap_or_default()),
+            temp,
+        })
+        .filter(|config| {
+            config.python.is_file()
+                && config.worker.is_file()
+                && config.model.join("pytorch_model.bin").is_file()
+        });
+        Self {
+            configuration,
+            worker: Mutex::new(None),
+            in_flight: AtomicBool::new(false),
+            next_id: AtomicU64::new(1),
+            cancel_generation: AtomicU64::new(0),
+        }
+    }
+
+    pub fn is_configured(&self) -> bool {
+        self.configuration.is_some()
+    }
+
+    pub fn cancel(&self) {
+        self.cancel_generation.fetch_add(1, Ordering::AcqRel);
+    }
+
+    pub fn recognize_png(&self, png: &[u8]) -> Result<OcrResult, OcrError> {
+        let config = self.configuration.as_ref().ok_or(OcrError::NotConfigured)?;
+        if png.len() < 24 || png.len() > MAX_IMAGE_BYTES || !png.starts_with(b"\x89PNG\r\n\x1a\n") {
+            return Err(OcrError::InvalidImage(
+                "captura PNG vazia, inválida ou acima de 8 MiB".into(),
+            ));
+        }
+        let width = u32::from_be_bytes(png[16..20].try_into().expect("PNG width"));
+        let height = u32::from_be_bytes(png[20..24].try_into().expect("PNG height"));
+        if width == 0 || height == 0 || u64::from(width) * u64::from(height) > 16_000_000 {
+            return Err(OcrError::InvalidImage(
+                "dimensões da captura excedem o limite local".into(),
+            ));
+        }
+        if self
+            .in_flight
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .is_err()
+        {
+            return Err(OcrError::Busy);
+        }
+        let _busy = BusyGuard(&self.in_flight);
+        fs::create_dir_all(&config.temp)?;
+        let id = self.next_id.fetch_add(1, Ordering::Relaxed);
+        let image_path = config.temp.join(format!("capture-{id}.png"));
+        let mut file = File::create(&image_path)?;
+        file.write_all(png)?;
+        file.sync_all()?;
+        drop(file);
+
+        let generation = self.cancel_generation.load(Ordering::Acquire);
+        let result = self.send_request(config, id, &image_path, generation);
+        let _ = fs::remove_file(&image_path);
+        result
+    }
+
+    fn send_request(
+        &self,
+        config: &Configuration,
+        id: u64,
+        image_path: &Path,
+        generation: u64,
+    ) -> Result<OcrResult, OcrError> {
+        let mut worker_guard = self
+            .worker
+            .lock()
+            .map_err(|_| OcrError::Worker("lock do worker OCR indisponível".into()))?;
+        if worker_guard.is_none() {
+            *worker_guard = Some(spawn_worker(config)?);
+        }
+        let process = worker_guard.as_mut().expect("worker process initialized");
+        let started = Instant::now();
+        let request = OcrRequest {
+            version: PROTOCOL_VERSION,
+            id: id.to_string(),
+            image_path: image_path.to_string_lossy().into_owned(),
+        };
+        serde_json::to_writer(&mut process.stdin, &request)
+            .map_err(|error| OcrError::Worker(error.to_string()))?;
+        process.stdin.write_all(b"\n")?;
+        process.stdin.flush()?;
+        let deadline = Instant::now() + REQUEST_TIMEOUT;
+        let line = loop {
+            if self.cancel_generation.load(Ordering::Acquire) != generation {
+                worker_guard.take();
+                return Err(OcrError::Cancelled);
+            }
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if remaining.is_zero() {
+                worker_guard.take();
+                return Err(OcrError::Timeout);
+            }
+            match process
+                .responses
+                .recv_timeout(remaining.min(Duration::from_millis(100)))
+            {
+                Ok(line) => break line,
+                Err(mpsc::RecvTimeoutError::Timeout) => continue,
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    worker_guard.take();
+                    return Err(OcrError::Worker(
+                        "worker OCR encerrou inesperadamente e será reiniciado".into(),
+                    ));
+                }
+            }
+        };
+        let response: WorkerResponse = serde_json::from_str(&line)
+            .map_err(|error| OcrError::Worker(format!("resposta OCR inválida: {error}")))?;
+        if response.version != PROTOCOL_VERSION || response.id != id.to_string() {
+            worker_guard.take();
+            return Err(OcrError::Worker(
+                "resposta OCR fora de ordem ou versão incompatível".into(),
+            ));
+        }
+        if !response.ok {
+            return Err(OcrError::Worker(
+                response.error.unwrap_or_else(|| "worker OCR falhou".into()),
+            ));
+        }
+        Ok(OcrResult {
+            text: response
+                .text
+                .ok_or_else(|| OcrError::Worker("resposta OCR sem texto".into()))?,
+            model_revision: response
+                .model_revision
+                .ok_or_else(|| OcrError::Worker("resposta OCR sem revisão do modelo".into()))?,
+            elapsed_ms: started.elapsed().as_millis().min(u64::MAX as u128) as u64,
+        })
+    }
+}
+
+struct BusyGuard<'a>(&'a AtomicBool);
+impl Drop for BusyGuard<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
+
+fn spawn_worker(config: &Configuration) -> Result<WorkerProcess, OcrError> {
+    let (responses, response_receiver) = mpsc::channel();
+    let mut child = Command::new(&config.python)
+        .arg(&config.worker)
+        .env("KOTOBA_OCR_TEMP_DIR", &config.temp)
+        .env("KOTOBA_MANGA_OCR_MODEL", &config.model)
+        .env("HF_HUB_OFFLINE", "1")
+        .env("HF_HUB_DISABLE_TELEMETRY", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let stdin = child
+        .stdin
+        .take()
+        .ok_or_else(|| OcrError::Worker("stdin do worker ausente".into()))?;
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| OcrError::Worker("stdout do worker ausente".into()))?;
+    let stderr = child
+        .stderr
+        .take()
+        .ok_or_else(|| OcrError::Worker("stderr do worker ausente".into()))?;
+    thread::Builder::new()
+        .name("kotobaboy-ocr-stdout".into())
+        .spawn(move || {
+            for line in BufReader::new(stdout).lines() {
+                match line {
+                    Ok(value) => {
+                        if responses.send(value).is_err() {
+                            break;
+                        }
+                    }
+                    Err(_) => break,
+                }
+            }
+        })
+        .map_err(OcrError::Io)?;
+    thread::Builder::new()
+        .name("kotobaboy-ocr-stderr".into())
+        .spawn(move || {
+            for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+                eprintln!(
+                    "OCR worker: {}",
+                    line.chars().take(1000).collect::<String>()
+                );
+            }
+        })
+        .map_err(OcrError::Io)?;
+    Ok(WorkerProcess {
+        child,
+        stdin: BufWriter::new(stdin),
+        responses: response_receiver,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reports_unconfigured_worker_and_rejects_invalid_images() {
+        let runtime = OcrRuntime {
+            configuration: None,
+            worker: Mutex::new(None),
+            in_flight: AtomicBool::new(false),
+            next_id: AtomicU64::new(1),
+            cancel_generation: AtomicU64::new(0),
+        };
+        assert!(matches!(
+            runtime.recognize_png(b""),
+            Err(OcrError::NotConfigured)
+        ));
+    }
+
+    #[test]
+    fn rejects_non_png_without_spawning_python() {
+        let runtime = OcrRuntime {
+            configuration: Some(Configuration {
+                python: PathBuf::from("not-run"),
+                worker: PathBuf::from("not-run"),
+                model: PathBuf::from("not-run"),
+                temp: env::temp_dir(),
+            }),
+            worker: Mutex::new(None),
+            in_flight: AtomicBool::new(false),
+            next_id: AtomicU64::new(1),
+            cancel_generation: AtomicU64::new(0),
+        };
+        assert!(matches!(
+            runtime.recognize_png(b"not a png"),
+            Err(OcrError::InvalidImage(_))
+        ));
+    }
+}

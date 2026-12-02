@@ -1,0 +1,13 @@
+[package]
+name = "kotobaboy-storage"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+emulator-contracts = { path = "../emulator-contracts" }
+rusqlite = { version = "=0.43.0", features = ["bundled"] }
+serde_json = "=1.0.154"
+
+[dev-dependencies]
+tempfile = "=3.24.0"

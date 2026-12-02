@@ -1,0 +1,47 @@
+[CmdletBinding()]
+param([Parameter(Mandatory = $true)][string]$InstallerPath)
+
+$ErrorActionPreference = 'Stop'
+if ($env:GITHUB_ACTIONS -ne 'true' -or -not $env:RUNNER_TEMP) {
+    throw 'Este smoke e restrito a um runner GitHub Actions efemero.'
+}
+
+$installer = (Resolve-Path -LiteralPath $InstallerPath).Path
+$installRoot = Join-Path $env:RUNNER_TEMP "KotobaBoy NSIS Smoke $PID"
+$executable = Join-Path $installRoot 'kotobaboy-desktop.exe'
+$notice = Join-Path $installRoot 'third-party\THIRD_PARTY_NOTICES.md'
+$appDataRoot = Join-Path $env:APPDATA 'com.kotobaboy.desktop'
+$database = Join-Path $appDataRoot 'kotobaboy.sqlite3'
+$languageDatabase = Join-Path $appDataRoot 'language-data.sqlite3'
+$appProcess = $null
+
+Write-Host "Installing x64 NSIS package into isolated path: $installRoot"
+$installerProcess = Start-Process -FilePath $installer -ArgumentList @('/S', "/D=$installRoot") -WindowStyle Hidden -Wait -PassThru
+if ($installerProcess.ExitCode -ne 0) { throw "NSIS installation failed with exit code $($installerProcess.ExitCode)." }
+if (-not (Test-Path -LiteralPath $executable)) { throw "Installed executable is missing: $executable" }
+if (-not (Test-Path -LiteralPath $notice)) { throw "Third-party notices are missing: $notice" }
+if (-not (Test-Path -LiteralPath $languageDatabase)) { throw "Imported language database is missing from app data: $languageDatabase" }
+
+try {
+    $appProcess = Start-Process -FilePath $executable -WorkingDirectory $installRoot -WindowStyle Hidden -PassThru
+    Start-Sleep -Seconds 8
+    $appProcess.Refresh()
+    if ($appProcess.HasExited) { throw "Installed app exited during startup (exit $($appProcess.ExitCode))." }
+    if (-not (Test-Path -LiteralPath $database)) { throw "App database was not initialized: $database" }
+
+    $env:KOTOBA_SMOKE_DATABASE = $database
+    $verifyDatabase = "import os,sqlite3,pathlib; p=pathlib.Path(os.environ['KOTOBA_SMOKE_DATABASE']); assert p.is_file(); c=sqlite3.connect(str(p), timeout=5); v=c.execute('PRAGMA user_version').fetchone()[0]; d={r[1] for r in c.execute('PRAGMA table_info(dialogs)')}; t={r[1] for r in c.execute('PRAGMA table_info(translations)')}; print('user_version='+str(v)+'; session_id='+str('session_id' in d)+'; translation_context='+str('context' in t)); assert v == 5 and 'session_id' in d and 'context' in t"
+    & python -c $verifyDatabase
+    if ($LASTEXITCODE -ne 0) { throw 'Installed database schema smoke failed.' }
+    Write-Host 'NSIS installation, x64 app startup, legal resources, and schema v5 smoke passed.'
+}
+finally {
+    Remove-Item Env:\KOTOBA_SMOKE_DATABASE -ErrorAction SilentlyContinue
+    if ($appProcess) {
+        $appProcess.Refresh()
+        if (-not $appProcess.HasExited) {
+            Stop-Process -Id $appProcess.Id -Force -ErrorAction SilentlyContinue
+            Wait-Process -Id $appProcess.Id -Timeout 10 -ErrorAction SilentlyContinue
+        }
+    }
+}

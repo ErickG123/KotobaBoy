@@ -1,0 +1,30 @@
+# Desktop acceptance matrix
+
+This matrix records the current evidence. `NOT RUN` means the feature has not been verified in the installed app; unit tests and source inspection do not count as a desktop pass.
+
+| Console / feature | Status | Evidence or reason |
+|---|---|---|
+| GB video and keyboard | NOT RUN | Native fixture renders frames; no interactive installed-app visual test. |
+| GBC video and keyboard | NOT RUN | Native fixture renders frames; no interactive installed-app visual test. |
+| GBA video and keyboard | NOT RUN | Native fixture renders frames; save-state deterministic frame test passes. |
+| Gamepad mapping | PASS | Angular tests cover standard GB/GBA mapping, analog dead zone, custom button mapping, collision swaps and release on focus loss. Keyboard remapping and collision swaps are covered (13 Angular tests total, including OCR preprocessing tests). |
+| Physical gamepad | NOT RUN | No controller hardware test. |
+| Audio output | NOT RUN | Native packet carries the verified 96 kHz source rate; volume/mute and pause/switch cleanup are implemented and parser/serialization tests pass. Audible output/latency remains unmeasured. |
+| Save state | PARTIAL | GBA homebrew save/restore reproduces the same framebuffer; installed-app reopen not exercised. |
+| SRAM | PARTIAL | Original GB fixture proves 8 KiB snapshot/restore; installed-app dirty-save across exit/relaunch not exercised. |
+| OCR worker protocol | PASS | Python protocol tests pass 3/3; `doctor-ocr.ps1` passes with local environment. |
+| OCR inference/cancel | PASS | Live Rust integration test loaded local Manga OCR, asserted non-empty Japanese fixture output, then cancelled a second active inference and confirmed worker termination (latest rerun: 20.94 s on CPU, 2026-12-02). |
+| OCR visible capture/correction | NOT RUN | UI offers original, nearest-neighbor 2x/4x/6x, gray + contrast 4x, and threshold 4x; preference persistence and pixel transforms are covered by tests. Installed-app capture and correction have not been visually exercised. |
+| OCR capture provenance | PARTIAL | SQLite v4 records the locally stored original crop, hash, native ROI/frame size, preprocessing, model revision and worker duration. Direct tests cover PNG content-addressed persistence/idempotency, pruning, shared references and schema migration; installed-app capture-to-history UI remains unverified. |
+| OCR preprocessing quality | PARTIAL | Offline app-aligned benchmark covered all six modes on seven generated fixtures (42 runs). Each mode got 3/6 text cases exact and hallucinated on the blank fixture; comparative CER and latency are in `docs/development/benchmarks/KB-06-ocr-preprocessing.md`. No game capture evaluated. |
+| Japanese NLP | PASS | Lindera/IPADIC tests validate surface/lemma/reading/POS, UTF-8/UTF-16 offsets, conjugation metadata, versioned conservative particle hints, and no invented JLPT estimate. |
+| JMdict/KANJIDIC2 lookup | PASS | SQLite build verified with 219,330 words/13,108 kanji and `猫`/`ねこ` entries. |
+| Dialogue correction/history | PARTIAL | SQLite invalidates saved translations when corrected text changes; UI clears stale tokens/translation and ignores late results. Tests and app build pass; installed-app persistence/reopen not manually exercised. |
+| Vocabulary save/list/remove | PARTIAL | SQLite deduplication, source-phrase retention after game removal, Tauri commands and Angular build pass; visible installed-app workflow not exercised. |
+| Ollama provider | PARTIAL | Typed provider contract, offline Disabled provider, explicit second consent for up to three same-ROM/session prior dialogues (1,000-character cap), and cache lookup by source/context/provider/model/prompt v2 are implemented/tested; live qwen2.5:3b contextual translation and active-request cancellation pass. In-app opt-in and saved-history interaction remain unverified visually. |
+| NSIS install/startup | PASS | Latest 26.59 MiB x64 installer with session context and reusable cache installed silently to `target/release/smoke-install-translation-context-cache-final` (exit 0); app stayed alive for five seconds and DB showed schema v5/session/context fields. Earlier installer smoke verified vocabulary, pause-on-capture, immersion, OCR provenance, capture cleanup, history deletion and schema v5. Installed `third-party/` contains 1,452 files, including notices, dependency inventory, SPDX texts and pinned mGBA source archive. Earlier package passed paths containing spaces and Unicode. CI runner smoke for installed startup/schema is configured but not yet executed remotely. |
+| GitHub Actions | NOT RUN | Workflow pins actions/toolchain, caches Cargo/native artifacts by lock hash/version, runs the build/test matrix, packages NSIS, and includes an isolated runner install/startup/schema smoke; no remote run evidence exists. |
+
+## Measurements still required
+
+Native runtime measurements on named Windows hardware are recorded in `docs/development/benchmarks/KB-05-native-runtime.md`: 56.28–57.59 FPS, zero skipped sequences, benchmark process CPU/working set, runtime input/save timing, and 96 kHz PCM. Still required: Tauri IPC latency, Tauri app CPU/memory under gameplay load (idle startup sample is in status), audio latency/audibility, installed-app video/gameplay, physical gamepad, SRAM close/relaunch persistence, visual OCR/study/translation flow, offline behavior, and remote GitHub Actions run.

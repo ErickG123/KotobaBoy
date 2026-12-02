@@ -1,0 +1,18 @@
+[workspace]
+resolver = "3"
+members = [
+    "apps/desktop/src-tauri",
+    "crates/emulator-contracts",
+    "crates/emulator-mgba-sys",
+    "crates/emulator-mgba",
+    "crates/emulator-runtime",
+    "crates/storage",
+    "crates/ocr-runtime",
+    "crates/japanese-nlp",
+    "crates/translation-runtime",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"

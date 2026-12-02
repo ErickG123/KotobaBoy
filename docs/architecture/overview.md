@@ -1,0 +1,44 @@
+# Architecture overview
+
+## Current application
+
+KotobaBoy is a local-first Windows x64 desktop study app built with Angular, Tauri 2, Rust and a pinned mGBA C core. The app accepts user-selected GB/GBC/GBA ROM files; it does not distribute ROMs or BIOS.
+
+```text
+Angular WebView
+  | Tauri IPC: controls, frame/audio batches, OCR, study and dictionary commands
+Tauri Rust application
+  | emulator-runtime worker owns the core thread
+emulator-mgba Rust adapter
+  | narrow C ABI, fixed-size buffers and explicit status values
+mGBA static core
+
+Local app data: SQLite catalog/history, per-ROM state/SRAM files, optional dictionary DB
+Optional local processes: Python OCR worker; Ollama on loopback after explicit text opt-in
+```
+
+## Emulator
+
+The emulator runtime owns the mGBA handle on a dedicated thread. Commands use a bounded synchronous channel. Frame timing comes from the active core. Native frames are copied to bounded RGBA snapshots for Canvas; interleaved 96 kHz stereo samples are drained from mGBA and scheduled through Web Audio after a user gesture. Keyboard and standard Gamepad API states map to GB/GBC/GBA keys.
+
+Save states and SRAM are local and bound to the ROM SHA-256. SRAM checkpoints are atomically written every five seconds, before changing ROM, and during window close. The current implementation is not yet verified with an audible session or physical gamepad.
+
+## Study flow
+
+1. The user selects a ROM and a screen region.
+2. The optional local Python worker recognizes the crop; the user reviews/corrects its output.
+3. Lindera/IPADIC segments Japanese locally. JMdict and KANJIDIC2 queries use a read-only SQLite database imported from hash-pinned sources.
+4. Dialogues, corrections, vocabulary entries with their source phrases, and optional translations are stored locally and can be browsed by game.
+5. Optional Ollama translation sends only the reviewed Japanese text to `127.0.0.1` after explicit consent. ROMs, frames, saves and file paths are excluded.
+
+## Privacy and lifecycle
+
+- No telemetry is configured. ROMs, frames and saves are not sent to remote services.
+- OCR model and Python environment are separate optional local components; they are not bundled in the NSIS package.
+- Ollama redirects and environment proxies are disabled in the loopback client.
+- Tauri exposes explicit commands; there is no generic shell or remote filesystem command.
+- SQLite uses versioned migrations; dictionary files open read-only.
+
+## Validation limits
+
+Native fixtures, Rust/Angular tests, data import, package installation and basic process startup have passed. Visual play, audio audibility/latency, physical gamepad, installed-app SRAM persistence, OCR capture/correction interaction, full study-flow interaction and remote CI remain unverified. The real-model OCR cancellation test passed; it does not verify capture UI behavior. See the [acceptance matrix](../development/acceptance-matrix.md) and [development status](../development/status.md).

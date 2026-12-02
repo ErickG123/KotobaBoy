@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "dependencies": [
+    {
+      "name": "mgba",
+      "repository": "https://github.com/mgba-emu/mgba.git",
+      "tag": "0.10.5",
+      "commit": "26b7884bc25a5933960f3cdcd98bac1ae14d42e2",
+      "license": "MPL-2.0",
+      "directory": "native/dependencies/mgba",
+      "localPatches": []
+    }
+  ]
+}

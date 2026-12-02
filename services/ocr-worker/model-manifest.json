@@ -1,0 +1,17 @@
+{
+  "repository": "kha-white/manga-ocr-base",
+  "revision": "aa6573bd10b0d446cbf622e29c3e084914df9741",
+  "modelLicense": "Apache-2.0 (as declared by the model publisher)",
+  "trainingDataDeclaredByPublisher": [
+    "Manga109-s",
+    "CC-100"
+  ],
+  "files": [
+    {
+      "path": "pytorch_model.bin",
+      "sizeBytes": 444135475,
+      "sha256": "c63e0bb5b3ff798c5991de18a8e0956c7ee6d1563aca6729029815eda6f5c2eb"
+    }
+  ],
+  "redistribution": "Weights are cached locally by explicit developer setup and are not bundled in the installer. Assess training-data terms separately before any redistribution or commercial deployment."
+}

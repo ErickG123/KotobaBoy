@@ -1,0 +1,9 @@
+[package]
+name = "emulator-runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+emulator-contracts = { path = "../emulator-contracts" }
+emulator-mgba = { path = "../emulator-mgba" }

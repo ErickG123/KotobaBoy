@@ -1,0 +1,45 @@
+# Local dependencies and build output
+node_modules/
+**/node_modules/
+dist/
+target/
+**/target/
+**/.angular/
+**/.cache/
+**/.venv/
+.venv/
+
+# Local game data and private files
+*.gb
+*.gbc
+*.gba
+*.sav
+*.state
+*.rom
+*.bios
+data/models/
+tests/fixtures/ocr-generated/
+tools/ocr-benchmark/output/
+data/cache/
+data/language/
+data/roms/
+data/saves/
+native/dependencies/mgba/
+native/build/
+native/mgba-shim/build/
+tests/fixtures/generated/
+.env
+.env.*
+!.env.example
+
+# IDE/OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+.DS_Store
+Thumbs.db
+TestResults/
+__pycache__/
+*.py[cod]

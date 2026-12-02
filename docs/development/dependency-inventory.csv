@@ -1,0 +1,1111 @@
+ecosystem,name,version,license,source
+cargo,adler2,2.0.1,0BSD OR MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,aho-corasick,1.1.5,Unlicense OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,alloc-no-stdlib,3.0.0,BSD-3-Clause,registry+https://github.com/rust-lang/crates.io-index
+cargo,alloc-stdlib,0.3.0,BSD-3-Clause,registry+https://github.com/rust-lang/crates.io-index
+cargo,allocator-api2,0.2.22,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,android_system_properties,0.1.6,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,anyhow,1.0.105,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,async-channel,2.5.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,atk,0.19.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,atk-sys,0.19.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,atomic-waker,1.1.2,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,autocfg,1.5.1,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,base64,0.21.7,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,base64,0.23.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,bit-set,0.11.1,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,bit-vec,0.10.2,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,bitflags,1.3.2,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,bitflags,2.13.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,block-buffer,0.10.4,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,block-buffer,0.12.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,block2,0.6.2,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,brotli,9.1.3,BSD-3-Clause AND MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,brotli-decompressor,6.4.1,BSD-3-Clause/MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,bs58,0.5.1,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,bumpalo,3.20.4,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,bytecheck,0.8.3,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,bytecheck_derive,0.8.3,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,bytemuck,1.25.2,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,byteorder,1.5.1,Unlicense OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,bytes,1.12.2,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,cairo-rs,0.22.11,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,cairo-sys-rs,0.22.9,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,camino,1.2.6,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,cargo-platform,0.3.3,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,cargo_metadata,0.23.1,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,cargo_toml,1.0.1,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,cc,1.12.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,cesu8,1.1.0,Apache-2.0/MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,cfb,0.14.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,cfg-expr,0.20.11,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,cfg-if,1.0.5,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,cfg_aliases,0.2.2,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,chrono,0.4.45,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,combine,4.6.9,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,concurrent-queue,2.5.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,const-oid,0.10.3,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,constant_time_eq,0.6.2,CC0-1.0 OR MIT-0 OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,cookie,0.18.3,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,cookie_store,0.22.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,core-foundation,0.10.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,core-foundation-sys,0.8.7,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,core-graphics,0.25.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,core-graphics-types,0.2.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,core_detect,1.0.0,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,cpufeatures,0.2.17,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,cpufeatures,0.3.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,crawdad,0.4.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,crc32fast,1.5.6,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,crossbeam-channel,0.5.17,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,crossbeam-deque,0.8.8,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,crossbeam-epoch,0.9.21,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,crossbeam-utils,0.8.23,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,crypto-common,0.1.7,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,crypto-common,0.2.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,cssparser,0.38.0,MPL-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,cssparser-macros,0.7.1,MPL-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,csv,1.4.0,Unlicense/MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,csv-core,0.1.13,Unlicense/MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,ctor,1.0.14,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,daachorse,5.1.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,darling,0.24.1,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,darling_core,0.24.1,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,darling_macro,0.24.1,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,dbus,0.9.12,Apache-2.0/MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,deranged,0.5.9,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,derive_more,2.1.1,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,derive_more-impl,2.1.1,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,digest,0.10.7,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,digest,0.11.3,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,dirs,7.0.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,dirs-sys,0.5.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,dispatch2,0.3.1,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,displaydoc,0.2.7,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,dlopen2,0.8.2,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,dlopen2_derive,0.4.3,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,document-features,0.2.12,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,dom_query,0.30.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,dpi,0.1.2,Apache-2.0 AND MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,dtoa,1.0.11,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,dtoa-short,0.3.5,MPL-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,dunce,1.0.5,CC0-1.0 OR MIT-0 OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,dyn-clone,1.0.20,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,either,1.19.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,embed-resource,3.0.12,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,embed_plist,1.2.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,emulator-contracts,0.1.0,workspace,workspace
+cargo,emulator-mgba,0.1.0,workspace,workspace
+cargo,emulator-mgba-sys,0.1.0,workspace,workspace
+cargo,emulator-runtime,0.1.0,workspace,workspace
+cargo,encoding_rs,0.8.44,(Apache-2.0 OR MIT) AND BSD-3-Clause,registry+https://github.com/rust-lang/crates.io-index
+cargo,encoding_rs_io,0.1.8,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,equivalent,1.0.3,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,erased-serde,0.4.11,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,errno,0.3.15,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,event-listener,5.4.2,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,event-listener-strategy,0.5.4,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,fallible-iterator,0.3.0,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,fallible-streaming-iterator,0.1.9,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,fastrand,2.5.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,fdeflate,0.3.7,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,field-offset,0.3.6,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,filetime,0.2.30,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,find-msvc-tools,0.1.16,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,flate2,1.1.11,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,fnv,1.0.7,Apache-2.0 / MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,foldhash,0.2.0,Zlib,registry+https://github.com/rust-lang/crates.io-index
+cargo,foreign-types,0.5.0,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,foreign-types-macros,0.2.4,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,foreign-types-shared,0.3.1,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,form_urlencoded,1.2.3,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,futures-channel,0.3.34,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,futures-core,0.3.34,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,futures-executor,0.3.34,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,futures-io,0.3.34,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,futures-macro,0.3.34,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,futures-sink,0.3.34,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,futures-task,0.3.34,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,futures-util,0.3.34,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,gdk,0.19.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,gdk-pixbuf,0.22.11,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,gdk-pixbuf-sys,0.22.9,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,gdk-sys,0.19.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,gdkwayland-sys,0.19.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,gdkx11,0.19.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,gdkx11-sys,0.19.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,generic-array,0.14.7,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,getrandom,0.2.17,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,getrandom,0.3.4,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,getrandom,0.4.3,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,gio,0.22.11,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,gio-sys,0.22.11,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,glib,0.22.11,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,glib-macros,0.22.11,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,glib-sys,0.22.11,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,glob,0.3.4,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,gobject-sys,0.22.9,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,gtk,0.19.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,gtk-sys,0.19.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,gtk3-macros,0.19.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,hashbrown,0.12.3,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,hashbrown,0.17.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,hashlink,0.12.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,heck,0.5.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,hex,0.4.3,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,html5ever,0.40.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,http,1.6.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,http-body,1.1.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,http-body-util,0.1.5,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,httparse,1.10.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,hybrid-array,0.4.15,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,hyper,1.13.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,hyper-util,0.1.21,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,iana-time-zone,0.1.65,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,iana-time-zone-haiku,0.1.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,ico,0.6.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,icu_collections,2.4.0,Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,icu_locale_core,2.4.0,Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,icu_normalizer,2.4.0,Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,icu_normalizer_data,2.4.0,Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,icu_properties,2.4.0,Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,icu_properties_data,2.4.0,Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,icu_provider,2.4.0,Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,ident_case,1.0.1,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,idna,1.1.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,idna_adapter,1.2.2,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,indexmap,1.9.3,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,indexmap,2.14.2,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,infer,0.22.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,ipnet,2.12.3,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,itoa,1.0.19,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,javascriptcore-rs,2.0.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,javascriptcore-rs-sys,2.0.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,jiff,0.2.46,Unlicense OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,jiff,1.0.3,Unlicense OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,jiff-core,0.1.8,Unlicense OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,jiff-core,1.0.2,Unlicense OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,jiff-static,0.2.46,Unlicense OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,jiff-static,1.0.3,Unlicense OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,jiff-tzdb,0.1.10,Unlicense OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,jiff-tzdb,1.0.0,Unlicense OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,jiff-tzdb-platform,0.1.3,Unlicense OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,jiff-tzdb-platform,1.0.0,Unlicense OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,jni,0.21.1,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,jni-sys,0.3.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,jni-sys,0.4.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,jni-sys-macros,0.4.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,js-sys,0.3.107,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,json-patch,5.0.0,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,jsonptr,0.8.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,kanaria,0.2.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,keyboard-types,0.8.3,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,kotobaboy-desktop,0.1.0,workspace,workspace
+cargo,kotobaboy-japanese-nlp,0.1.0,workspace,workspace
+cargo,kotobaboy-ocr-runtime,0.1.0,workspace,workspace
+cargo,kotobaboy-storage,0.1.0,workspace,workspace
+cargo,kotobaboy-translation-runtime,0.1.0,workspace,workspace
+cargo,libappindicator,0.10.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,libappindicator-sys,0.10.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,libc,0.2.191,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,libdbus-sys,0.2.7,Apache-2.0/MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,libloading,0.9.1,ISC,registry+https://github.com/rust-lang/crates.io-index
+cargo,libredox,0.1.25,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,libsqlite3-sys,0.40.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,lindera,7.0.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,lindera-analysis,7.2.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,lindera-crf,7.2.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,lindera-dictionary,7.2.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,lindera-ipadic,7.2.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,lindera-segmenter,7.2.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,link-section,0.19.4,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,linux-raw-sys,0.12.1,Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,litemap,0.8.3,Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,litrs,1.0.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,lock_api,0.4.14,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,log,0.4.35,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,markup5ever,0.40.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,md5,0.8.1,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,memchr,2.8.3,Unlicense OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,memmap2,0.9.12,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,memoffset,0.9.1,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,mime,0.3.18,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,miniz_oxide,0.8.9,MIT OR Zlib OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,miniz_oxide,0.9.1,MIT OR Zlib OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,mio,1.2.5,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,muda,0.22.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,multiversion_no_op,1.0.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,munge,0.4.7,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,munge_macro,0.4.7,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,ndk,0.9.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,ndk-context,0.1.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,ndk-sys,0.6.0+11769913,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,new_debug_unreachable,1.0.6,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,nix,0.32.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,num-conv,0.2.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,num-traits,0.2.19,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,num_enum,0.7.6,BSD-3-Clause OR MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,num_enum_derive,0.7.6,BSD-3-Clause OR MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,objc2,0.6.5,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,objc2-app-kit,0.3.2,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,objc2-cloud-kit,0.3.2,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,objc2-core-data,0.3.2,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,objc2-core-foundation,0.3.2,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,objc2-core-graphics,0.3.2,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,objc2-core-image,0.3.2,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,objc2-core-location,0.3.2,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,objc2-core-text,0.3.2,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,objc2-encode,4.1.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,objc2-exception-helper,0.1.1,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,objc2-foundation,0.3.2,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,objc2-io-surface,0.3.2,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,objc2-quartz-core,0.3.2,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,objc2-ui-kit,0.3.2,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,objc2-uniform-type-identifiers,0.3.2,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,objc2-user-notifications,0.3.2,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,objc2-web-kit,0.3.2,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,once_cell,1.21.4,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,option-ext,0.2.0,MPL-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,pango,0.22.9,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,pango-sys,0.22.11,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,parking,2.2.1,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,parking_lot,0.12.5,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,parking_lot_core,0.9.12,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,percent-encoding,2.3.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,phf,0.14.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,phf_codegen,0.14.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,phf_generator,0.14.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,phf_macros,0.14.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,phf_shared,0.14.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,pin-project-lite,0.2.18,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,pkg-config,0.3.34,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,plist,1.10.5,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,png,0.18.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,portable-atomic,1.15.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,portable-atomic-util,0.2.8,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,potential_utf,0.1.6,Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,powerfmt,0.2.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,precomputed-hash,0.1.1,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,proc-macro-crate,3.5.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,proc-macro2,1.0.107,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,ptr_meta,0.3.2,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,ptr_meta_derive,0.3.2,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,quick-xml,0.42.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,quote,1.0.47,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,r-efi,5.3.0,MIT OR Apache-2.0 OR LGPL-2.1-or-later,registry+https://github.com/rust-lang/crates.io-index
+cargo,r-efi,6.0.0,MIT OR Apache-2.0 OR LGPL-2.1-or-later,registry+https://github.com/rust-lang/crates.io-index
+cargo,rancor,0.1.3,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,rand,0.10.4,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,rand_core,0.10.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,raw-window-handle,0.6.2,MIT OR Apache-2.0 OR Zlib,registry+https://github.com/rust-lang/crates.io-index
+cargo,rayon,1.12.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,rayon-core,1.13.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,redox_syscall,0.5.18,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,redox_users,0.5.3,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,ref-cast,1.0.27,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,ref-cast-impl,1.0.27,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,regex,1.13.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,regex-automata,0.4.19,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,regex-syntax,0.8.12,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,rend,0.5.4,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,reqwest,0.13.5,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,rfd,0.18.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,ring,0.17.14,Apache-2.0 AND ISC,registry+https://github.com/rust-lang/crates.io-index
+cargo,rkyv,0.8.18,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,rkyv_derive,0.8.18,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,rsqlite-vfs,0.2.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,rusqlite,0.43.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,rustc-hash,2.1.3,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,rustc_version,0.4.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,rustix,1.1.6,Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,rustls,0.23.46,Apache-2.0 OR ISC OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,rustls-pki-types,1.16.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,rustls-webpki,0.103.17,ISC,registry+https://github.com/rust-lang/crates.io-index
+cargo,rustversion,1.0.23,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,ryu,1.0.23,Apache-2.0 OR BSL-1.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,same-file,1.0.6,Unlicense/MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,schemars,0.8.22,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,schemars,0.9.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,schemars,1.2.3,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,schemars_derive,0.8.22,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,scopeguard,1.2.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,selectors,0.41.0,MPL-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,semver,1.0.28,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,serde,1.0.229,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,serde-untagged,0.1.9,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,serde_core,1.0.229,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,serde_derive,1.0.229,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,serde_derive_internals,0.29.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,serde_json,1.0.154,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,serde_repr,0.1.21,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,serde_spanned,1.1.3,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,serde_with,3.25.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,serde_with_macros,3.25.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,serde_yaml_ng,0.10.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,serialize-to-javascript,0.1.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,serialize-to-javascript-impl,0.1.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,servo_arc,0.5.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,sha2,0.10.9,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,sha2,0.11.3,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,shlex,2.0.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,simd-adler32,0.3.10,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,simdutf8,0.1.5,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,siphasher,1.0.4,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,slab,0.4.12,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,smallvec,1.16.6,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,socket2,0.6.5,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,softbuffer,0.4.8,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,soup3,0.9.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,soup3-sys,0.9.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,sqlite-wasm-rs,0.6.3,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,stable_deref_trait,1.2.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,static_vcruntime,3.0.0,MIT OR Apache-2.0 OR Zlib,registry+https://github.com/rust-lang/crates.io-index
+cargo,string_cache,0.11.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,string_cache_codegen,0.11.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,strsim,0.11.1,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,strum,0.28.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,strum_macros,0.28.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,subtle,2.6.1,BSD-3-Clause,registry+https://github.com/rust-lang/crates.io-index
+cargo,swift-rs,1.0.9,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,syn,2.0.119,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,syn,3.0.10,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,sync_wrapper,1.0.2,Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,synstructure,0.14.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,system-deps,7.0.8,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,system-deps,9.0.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,tao,0.38.0,Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,tao-macros,0.1.4,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,tar,0.4.46,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,target-lexicon,0.13.5,Apache-2.0 WITH LLVM-exception,registry+https://github.com/rust-lang/crates.io-index
+cargo,tauri,2.13.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tauri-build,2.8.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tauri-codegen,2.8.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tauri-macros,2.8.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tauri-plugin,2.8.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tauri-plugin-dialog,2.9.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tauri-plugin-fs,2.8.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tauri-runtime,2.13.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tauri-runtime-wry,2.13.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tauri-utils,2.11.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tauri-winres,0.3.7,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tempfile,3.24.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,tendril,0.5.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,thiserror,1.0.69,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,thiserror,2.0.21,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,thiserror-impl,1.0.69,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,thiserror-impl,2.0.21,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,time,0.3.55,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,time-core,0.1.9,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,time-macros,0.2.32,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,tinystr,0.8.5,Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,tinyvec,1.13.3,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tokio,1.54.1,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tokio-util,0.7.20,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,toml,1.2.3+spec-1.1.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,toml_datetime,1.1.3+spec-1.1.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,toml_edit,0.25.21+spec-1.1.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,toml_parser,1.1.7+spec-1.1.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,toml_writer,1.2.0+spec-1.1.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,tower,0.5.3,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tower-http,0.6.11,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tower-layer,0.3.3,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tower-service,0.3.3,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tracing,0.1.44,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tracing-core,0.1.36,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,tray-icon,0.27.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,try-lock,0.2.5,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,typed-path,0.13.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,typeid,1.0.3,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,typenum,1.20.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,unicode-blocks,0.1.11,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,unicode-ident,1.0.27,(MIT OR Apache-2.0) AND Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,unicode-normalization,0.1.26,(MIT OR Apache-2.0) AND Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,unicode-segmentation,1.13.3,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,unsafe-libyaml,0.2.11,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,untrusted,0.9.0,ISC,registry+https://github.com/rust-lang/crates.io-index
+cargo,ureq,3.5.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,ureq-proto,0.7.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,url,2.5.9,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,urlpattern,0.6.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,utf8-zero,0.8.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,utf8_iter,1.1.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,utf_types,1.0.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,uuid,1.29.3,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,vcpkg,0.2.15,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,version-compare,0.2.1,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,version_check,0.9.5,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,vswhom,0.1.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,vswhom-sys,0.1.3,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,walkdir,2.5.1,Unlicense/MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,want,0.3.2,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,wasi,0.11.1+wasi-snapshot-preview1,Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,wasip2,1.0.4+wasi-0.2.12,Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,wasm-bindgen,0.2.130,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,wasm-bindgen-futures,0.4.80,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,wasm-bindgen-macro,0.2.130,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,wasm-bindgen-macro-support,0.2.130,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,wasm-bindgen-shared,0.2.130,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,wasm-streams,0.5.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,web-sys,0.3.107,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,web-time,1.1.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,web_atoms,0.3.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,webkit2gtk,3.0.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,webkit2gtk-sys,3.0.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,webpki-roots,1.0.12,CDLA-Permissive-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,webview2-com,0.39.1,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,webview2-com-macros,0.8.1,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,webview2-com-sys,0.39.1,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,winapi,0.3.9,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,winapi-i686-pc-windows-gnu,0.4.0,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,winapi-util,0.1.11,Unlicense OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,winapi-x86_64-pc-windows-gnu,0.4.0,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,window-vibrancy,0.8.1,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows,0.62.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows-collections,0.3.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows-core,0.62.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows-future,0.3.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows-implement,0.60.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows-interface,0.59.3,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows-link,0.101.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows-link,0.2.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows-numerics,0.3.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows-result,0.4.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows-strings,0.5.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows-sys,0.101.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows-sys,0.45.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows-sys,0.52.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows-sys,0.61.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows-targets,0.42.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows-targets,0.52.6,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows-threading,0.2.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows-version,0.1.7,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows_aarch64_gnullvm,0.42.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows_aarch64_gnullvm,0.52.6,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows_aarch64_msvc,0.42.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows_aarch64_msvc,0.52.6,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows_i686_gnu,0.42.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows_i686_gnu,0.52.6,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows_i686_gnullvm,0.52.6,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows_i686_msvc,0.42.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows_i686_msvc,0.52.6,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows_x86_64_gnu,0.42.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows_x86_64_gnu,0.52.6,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows_x86_64_gnullvm,0.42.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows_x86_64_gnullvm,0.52.6,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows_x86_64_msvc,0.42.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,windows_x86_64_msvc,0.52.6,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,winnow,1.0.5,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,winreg,0.56.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,wit-bindgen,0.57.1,Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,writeable,0.6.4,Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,wry,0.58.2,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,x11,2.21.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,x11-dl,2.21.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,xattr,1.7.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,yoke,0.8.4,Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,yoke-derive,0.8.4,Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,zerofrom,0.1.8,Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,zerofrom-derive,0.1.8,Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,zeroize,1.9.2,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,zeroize_derive,1.5.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,zerotrie,0.2.5,Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,zerovec,0.11.9,Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,zerovec-derive,0.11.7,Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index
+cargo,zip,9.9.0,MIT,registry+https://github.com/rust-lang/crates.io-index
+cargo,zlib-rs,0.6.9,Zlib,registry+https://github.com/rust-lang/crates.io-index
+cargo,zmij,1.0.23,MIT,registry+https://github.com/rust-lang/crates.io-index
+npm,@ampproject/remapping,2.3.0,Apache-2.0,https://registry.npmjs.org/@ampproject/remapping/-/remapping-2.3.0.tgz
+npm,@angular-devkit/architect,0.2203.0,MIT,https://registry.npmjs.org/@angular-devkit/architect/-/architect-0.2203.0.tgz
+npm,@angular-devkit/core,22.3.0,MIT,https://registry.npmjs.org/@angular-devkit/core/-/core-22.3.0.tgz
+npm,@angular-devkit/schematics,22.3.0,MIT,https://registry.npmjs.org/@angular-devkit/schematics/-/schematics-22.3.0.tgz
+npm,@angular-eslint/builder,22.8.0,MIT,https://registry.npmjs.org/@angular-eslint/builder/-/builder-22.8.0.tgz
+npm,@angular-eslint/bundled-angular-compiler,22.8.0,MIT,https://registry.npmjs.org/@angular-eslint/bundled-angular-compiler/-/bundled-angular-compiler-22.8.0.tgz
+npm,@angular-eslint/eslint-plugin,22.8.0,MIT,https://registry.npmjs.org/@angular-eslint/eslint-plugin/-/eslint-plugin-22.8.0.tgz
+npm,@angular-eslint/eslint-plugin-template,22.8.0,MIT,https://registry.npmjs.org/@angular-eslint/eslint-plugin-template/-/eslint-plugin-template-22.8.0.tgz
+npm,@angular-eslint/schematics,22.8.0,MIT,https://registry.npmjs.org/@angular-eslint/schematics/-/schematics-22.8.0.tgz
+npm,@angular-eslint/template-parser,22.8.0,MIT,https://registry.npmjs.org/@angular-eslint/template-parser/-/template-parser-22.8.0.tgz
+npm,@angular-eslint/utils,22.8.0,MIT,https://registry.npmjs.org/@angular-eslint/utils/-/utils-22.8.0.tgz
+npm,@angular/build,22.3.0,MIT,https://registry.npmjs.org/@angular/build/-/build-22.3.0.tgz
+npm,@angular/cli,22.3.0,MIT,https://registry.npmjs.org/@angular/cli/-/cli-22.3.0.tgz
+npm,@angular/common,22.3.2,MIT,https://registry.npmjs.org/@angular/common/-/common-22.3.2.tgz
+npm,@angular/compiler,22.3.2,MIT,https://registry.npmjs.org/@angular/compiler/-/compiler-22.3.2.tgz
+npm,@angular/compiler-cli,22.3.2,MIT,https://registry.npmjs.org/@angular/compiler-cli/-/compiler-cli-22.3.2.tgz
+npm,@angular/core,22.3.2,MIT,https://registry.npmjs.org/@angular/core/-/core-22.3.2.tgz
+npm,@angular/forms,22.3.2,MIT,https://registry.npmjs.org/@angular/forms/-/forms-22.3.2.tgz
+npm,@angular/platform-browser,22.3.2,MIT,https://registry.npmjs.org/@angular/platform-browser/-/platform-browser-22.3.2.tgz
+npm,@angular/router,22.3.2,MIT,https://registry.npmjs.org/@angular/router/-/router-22.3.2.tgz
+npm,@babel/code-frame,8.0.6,MIT,https://registry.npmjs.org/@babel/code-frame/-/code-frame-8.0.6.tgz
+npm,@babel/compat-data,8.1.2,MIT,https://registry.npmjs.org/@babel/compat-data/-/compat-data-8.1.2.tgz
+npm,@babel/core,8.1.0,MIT,https://registry.npmjs.org/@babel/core/-/core-8.1.0.tgz
+npm,@babel/core/node_modules/convert-source-map,2.0.0,MIT,https://registry.npmjs.org/convert-source-map/-/convert-source-map-2.0.0.tgz
+npm,@babel/generator,8.1.4,MIT,https://registry.npmjs.org/@babel/generator/-/generator-8.1.4.tgz
+npm,@babel/generator/node_modules/@jridgewell/gen-mapping,0.4.0-beta.0,MIT,https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.4.0-beta.0.tgz
+npm,@babel/helper-compilation-targets,8.0.7,MIT,https://registry.npmjs.org/@babel/helper-compilation-targets/-/helper-compilation-targets-8.0.7.tgz
+npm,@babel/helper-globals,8.0.6,MIT,https://registry.npmjs.org/@babel/helper-globals/-/helper-globals-8.0.6.tgz
+npm,@babel/helper-string-parser,8.1.3,MIT,https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-8.1.3.tgz
+npm,@babel/helper-validator-identifier,8.0.6,MIT,https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-8.0.6.tgz
+npm,@babel/helper-validator-option,8.0.0,MIT,https://registry.npmjs.org/@babel/helper-validator-option/-/helper-validator-option-8.0.0.tgz
+npm,@babel/helpers,8.1.4,MIT,https://registry.npmjs.org/@babel/helpers/-/helpers-8.1.4.tgz
+npm,@babel/parser,8.1.3,MIT,https://registry.npmjs.org/@babel/parser/-/parser-8.1.3.tgz
+npm,@babel/template,8.1.2,MIT,https://registry.npmjs.org/@babel/template/-/template-8.1.2.tgz
+npm,@babel/traverse,8.1.4,MIT,https://registry.npmjs.org/@babel/traverse/-/traverse-8.1.4.tgz
+npm,@babel/types,8.1.3,MIT,https://registry.npmjs.org/@babel/types/-/types-8.1.3.tgz
+npm,@bufbuild/protobuf,2.17.0,(Apache-2.0 AND BSD-3-Clause),https://registry.npmjs.org/@bufbuild/protobuf/-/protobuf-2.17.0.tgz
+npm,@cacheable/memory,2.2.0,MIT,https://registry.npmjs.org/@cacheable/memory/-/memory-2.2.0.tgz
+npm,@cacheable/utils,2.5.0,MIT,https://registry.npmjs.org/@cacheable/utils/-/utils-2.5.0.tgz
+npm,@emnapi/core,2.0.0-alpha.6,MIT,https://registry.npmjs.org/@emnapi/core/-/core-2.0.0-alpha.6.tgz
+npm,@emnapi/runtime,2.0.0-alpha.6,MIT,https://registry.npmjs.org/@emnapi/runtime/-/runtime-2.0.0-alpha.6.tgz
+npm,@emnapi/wasi-threads,2.2.0,MIT,https://registry.npmjs.org/@emnapi/wasi-threads/-/wasi-threads-2.2.0.tgz
+npm,@esbuild/aix-ppc64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/aix-ppc64/-/aix-ppc64-0.28.2.tgz
+npm,@esbuild/android-arm,0.28.2,MIT,https://registry.npmjs.org/@esbuild/android-arm/-/android-arm-0.28.2.tgz
+npm,@esbuild/android-arm64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/android-arm64/-/android-arm64-0.28.2.tgz
+npm,@esbuild/android-x64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/android-x64/-/android-x64-0.28.2.tgz
+npm,@esbuild/darwin-arm64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/darwin-arm64/-/darwin-arm64-0.28.2.tgz
+npm,@esbuild/darwin-x64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/darwin-x64/-/darwin-x64-0.28.2.tgz
+npm,@esbuild/freebsd-arm64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/freebsd-arm64/-/freebsd-arm64-0.28.2.tgz
+npm,@esbuild/freebsd-x64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/freebsd-x64/-/freebsd-x64-0.28.2.tgz
+npm,@esbuild/linux-arm,0.28.2,MIT,https://registry.npmjs.org/@esbuild/linux-arm/-/linux-arm-0.28.2.tgz
+npm,@esbuild/linux-arm64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/linux-arm64/-/linux-arm64-0.28.2.tgz
+npm,@esbuild/linux-ia32,0.28.2,MIT,https://registry.npmjs.org/@esbuild/linux-ia32/-/linux-ia32-0.28.2.tgz
+npm,@esbuild/linux-loong64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/linux-loong64/-/linux-loong64-0.28.2.tgz
+npm,@esbuild/linux-mips64el,0.28.2,MIT,https://registry.npmjs.org/@esbuild/linux-mips64el/-/linux-mips64el-0.28.2.tgz
+npm,@esbuild/linux-ppc64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/linux-ppc64/-/linux-ppc64-0.28.2.tgz
+npm,@esbuild/linux-riscv64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/linux-riscv64/-/linux-riscv64-0.28.2.tgz
+npm,@esbuild/linux-s390x,0.28.2,MIT,https://registry.npmjs.org/@esbuild/linux-s390x/-/linux-s390x-0.28.2.tgz
+npm,@esbuild/linux-x64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.28.2.tgz
+npm,@esbuild/netbsd-arm64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/netbsd-arm64/-/netbsd-arm64-0.28.2.tgz
+npm,@esbuild/netbsd-x64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/netbsd-x64/-/netbsd-x64-0.28.2.tgz
+npm,@esbuild/openbsd-arm64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/openbsd-arm64/-/openbsd-arm64-0.28.2.tgz
+npm,@esbuild/openbsd-x64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/openbsd-x64/-/openbsd-x64-0.28.2.tgz
+npm,@esbuild/openharmony-arm64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/openharmony-arm64/-/openharmony-arm64-0.28.2.tgz
+npm,@esbuild/sunos-x64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/sunos-x64/-/sunos-x64-0.28.2.tgz
+npm,@esbuild/win32-arm64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/win32-arm64/-/win32-arm64-0.28.2.tgz
+npm,@esbuild/win32-ia32,0.28.2,MIT,https://registry.npmjs.org/@esbuild/win32-ia32/-/win32-ia32-0.28.2.tgz
+npm,@esbuild/win32-x64,0.28.2,MIT,https://registry.npmjs.org/@esbuild/win32-x64/-/win32-x64-0.28.2.tgz
+npm,@eslint-community/eslint-utils,4.10.1,MIT,https://registry.npmjs.org/@eslint-community/eslint-utils/-/eslint-utils-4.10.1.tgz
+npm,@eslint-community/regexpp,4.12.4,MIT,https://registry.npmjs.org/@eslint-community/regexpp/-/regexpp-4.12.4.tgz
+npm,@eslint/config-array,0.23.7,Apache-2.0,https://registry.npmjs.org/@eslint/config-array/-/config-array-0.23.7.tgz
+npm,@eslint/config-helpers,0.7.0,Apache-2.0,https://registry.npmjs.org/@eslint/config-helpers/-/config-helpers-0.7.0.tgz
+npm,@eslint/core,1.2.1,Apache-2.0,https://registry.npmjs.org/@eslint/core/-/core-1.2.1.tgz
+npm,@eslint/object-schema,3.0.5,Apache-2.0,https://registry.npmjs.org/@eslint/object-schema/-/object-schema-3.0.5.tgz
+npm,@eslint/plugin-kit,0.7.3,Apache-2.0,https://registry.npmjs.org/@eslint/plugin-kit/-/plugin-kit-0.7.3.tgz
+npm,@exodus/bytes,1.16.0,MIT,https://registry.npmjs.org/@exodus/bytes/-/bytes-1.16.0.tgz
+npm,@harperfast/extended-iterable,1.0.5,Apache-2.0,https://registry.npmjs.org/@harperfast/extended-iterable/-/extended-iterable-1.0.5.tgz
+npm,@humanfs/core,0.19.2,Apache-2.0,https://registry.npmjs.org/@humanfs/core/-/core-0.19.2.tgz
+npm,@humanfs/node,0.16.8,Apache-2.0,https://registry.npmjs.org/@humanfs/node/-/node-0.16.8.tgz
+npm,@humanfs/types,0.15.0,Apache-2.0,https://registry.npmjs.org/@humanfs/types/-/types-0.15.0.tgz
+npm,@humanwhocodes/module-importer,1.0.1,Apache-2.0,https://registry.npmjs.org/@humanwhocodes/module-importer/-/module-importer-1.0.1.tgz
+npm,@humanwhocodes/retry,0.4.3,Apache-2.0,https://registry.npmjs.org/@humanwhocodes/retry/-/retry-0.4.3.tgz
+npm,@inquirer/ansi,2.1.1,MIT,https://registry.npmjs.org/@inquirer/ansi/-/ansi-2.1.1.tgz
+npm,@inquirer/checkbox,5.3.1,MIT,https://registry.npmjs.org/@inquirer/checkbox/-/checkbox-5.3.1.tgz
+npm,@inquirer/checkbox/node_modules/@inquirer/type,4.3.1,MIT,https://registry.npmjs.org/@inquirer/type/-/type-4.3.1.tgz
+npm,@inquirer/confirm,6.4.0,MIT,https://registry.npmjs.org/@inquirer/confirm/-/confirm-6.4.0.tgz
+npm,@inquirer/core,12.1.1,MIT,https://registry.npmjs.org/@inquirer/core/-/core-12.1.1.tgz
+npm,@inquirer/core/node_modules/@inquirer/type,4.3.1,MIT,https://registry.npmjs.org/@inquirer/type/-/type-4.3.1.tgz
+npm,@inquirer/editor,5.5.0,MIT,https://registry.npmjs.org/@inquirer/editor/-/editor-5.5.0.tgz
+npm,@inquirer/editor/node_modules/@inquirer/type,4.3.1,MIT,https://registry.npmjs.org/@inquirer/type/-/type-4.3.1.tgz
+npm,@inquirer/expand,5.2.1,MIT,https://registry.npmjs.org/@inquirer/expand/-/expand-5.2.1.tgz
+npm,@inquirer/expand/node_modules/@inquirer/type,4.3.1,MIT,https://registry.npmjs.org/@inquirer/type/-/type-4.3.1.tgz
+npm,@inquirer/external-editor,3.1.1,MIT,https://registry.npmjs.org/@inquirer/external-editor/-/external-editor-3.1.1.tgz
+npm,@inquirer/figures,2.1.1,MIT,https://registry.npmjs.org/@inquirer/figures/-/figures-2.1.1.tgz
+npm,@inquirer/input,5.2.1,MIT,https://registry.npmjs.org/@inquirer/input/-/input-5.2.1.tgz
+npm,@inquirer/input/node_modules/@inquirer/type,4.3.1,MIT,https://registry.npmjs.org/@inquirer/type/-/type-4.3.1.tgz
+npm,@inquirer/number,4.3.1,MIT,https://registry.npmjs.org/@inquirer/number/-/number-4.3.1.tgz
+npm,@inquirer/number/node_modules/@inquirer/type,4.3.1,MIT,https://registry.npmjs.org/@inquirer/type/-/type-4.3.1.tgz
+npm,@inquirer/password,5.3.1,MIT,https://registry.npmjs.org/@inquirer/password/-/password-5.3.1.tgz
+npm,@inquirer/password/node_modules/@inquirer/type,4.3.1,MIT,https://registry.npmjs.org/@inquirer/type/-/type-4.3.1.tgz
+npm,@inquirer/prompts,8.8.0,MIT,https://registry.npmjs.org/@inquirer/prompts/-/prompts-8.8.0.tgz
+npm,@inquirer/rawlist,5.4.1,MIT,https://registry.npmjs.org/@inquirer/rawlist/-/rawlist-5.4.1.tgz
+npm,@inquirer/rawlist/node_modules/@inquirer/type,4.3.1,MIT,https://registry.npmjs.org/@inquirer/type/-/type-4.3.1.tgz
+npm,@inquirer/search,4.4.1,MIT,https://registry.npmjs.org/@inquirer/search/-/search-4.4.1.tgz
+npm,@inquirer/search/node_modules/@inquirer/type,4.3.1,MIT,https://registry.npmjs.org/@inquirer/type/-/type-4.3.1.tgz
+npm,@inquirer/select,5.3.1,MIT,https://registry.npmjs.org/@inquirer/select/-/select-5.3.1.tgz
+npm,@inquirer/select/node_modules/@inquirer/type,4.3.1,MIT,https://registry.npmjs.org/@inquirer/type/-/type-4.3.1.tgz
+npm,@inquirer/type,4.3.0,MIT,https://registry.npmjs.org/@inquirer/type/-/type-4.3.0.tgz
+npm,@isaacs/nonrecursive-glob-match,1.1.0,BlueOak-1.0.0,https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.0.tgz
+npm,@jridgewell/gen-mapping,0.3.13,MIT,https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz
+npm,@jridgewell/resolve-uri,3.1.3,MIT,https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.3.tgz
+npm,@jridgewell/sourcemap-codec,1.6.0,MIT,https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz
+npm,@jridgewell/trace-mapping,0.3.31,MIT,https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz
+npm,@keyv/bigmap,1.3.1,MIT,https://registry.npmjs.org/@keyv/bigmap/-/bigmap-1.3.1.tgz
+npm,@keyv/serialize,1.1.1,MIT,https://registry.npmjs.org/@keyv/serialize/-/serialize-1.1.1.tgz
+npm,@listr2/prompt-adapter-inquirer,4.3.4,MIT,https://registry.npmjs.org/@listr2/prompt-adapter-inquirer/-/prompt-adapter-inquirer-4.3.4.tgz
+npm,@lmdb/lmdb-darwin-arm64,3.5.9,MIT,https://registry.npmjs.org/@lmdb/lmdb-darwin-arm64/-/lmdb-darwin-arm64-3.5.9.tgz
+npm,@lmdb/lmdb-darwin-x64,3.5.9,MIT,https://registry.npmjs.org/@lmdb/lmdb-darwin-x64/-/lmdb-darwin-x64-3.5.9.tgz
+npm,@lmdb/lmdb-linux-arm,3.5.9,MIT,https://registry.npmjs.org/@lmdb/lmdb-linux-arm/-/lmdb-linux-arm-3.5.9.tgz
+npm,@lmdb/lmdb-linux-arm64,3.5.9,MIT,https://registry.npmjs.org/@lmdb/lmdb-linux-arm64/-/lmdb-linux-arm64-3.5.9.tgz
+npm,@lmdb/lmdb-linux-x64,3.5.9,MIT,https://registry.npmjs.org/@lmdb/lmdb-linux-x64/-/lmdb-linux-x64-3.5.9.tgz
+npm,@lmdb/lmdb-win32-arm64,3.5.9,MIT,https://registry.npmjs.org/@lmdb/lmdb-win32-arm64/-/lmdb-win32-arm64-3.5.9.tgz
+npm,@lmdb/lmdb-win32-x64,3.5.9,MIT,https://registry.npmjs.org/@lmdb/lmdb-win32-x64/-/lmdb-win32-x64-3.5.9.tgz
+npm,@modelcontextprotocol/core,2.4.0,Apache-2.0,https://registry.npmjs.org/@modelcontextprotocol/core/-/core-2.4.0.tgz
+npm,@modelcontextprotocol/server,2.4.0,Apache-2.0,https://registry.npmjs.org/@modelcontextprotocol/server/-/server-2.4.0.tgz
+npm,@msgpackr-extract/msgpackr-extract-darwin-arm64,3.0.7,MIT,https://registry.npmjs.org/@msgpackr-extract/msgpackr-extract-darwin-arm64/-/msgpackr-extract-darwin-arm64-3.0.7.tgz
+npm,@msgpackr-extract/msgpackr-extract-darwin-x64,3.0.7,MIT,https://registry.npmjs.org/@msgpackr-extract/msgpackr-extract-darwin-x64/-/msgpackr-extract-darwin-x64-3.0.7.tgz
+npm,@msgpackr-extract/msgpackr-extract-linux-arm,3.0.7,MIT,https://registry.npmjs.org/@msgpackr-extract/msgpackr-extract-linux-arm/-/msgpackr-extract-linux-arm-3.0.7.tgz
+npm,@msgpackr-extract/msgpackr-extract-linux-arm64,3.0.7,MIT,https://registry.npmjs.org/@msgpackr-extract/msgpackr-extract-linux-arm64/-/msgpackr-extract-linux-arm64-3.0.7.tgz
+npm,@msgpackr-extract/msgpackr-extract-linux-x64,3.0.7,MIT,https://registry.npmjs.org/@msgpackr-extract/msgpackr-extract-linux-x64/-/msgpackr-extract-linux-x64-3.0.7.tgz
+npm,@msgpackr-extract/msgpackr-extract-win32-x64,3.0.7,MIT,https://registry.npmjs.org/@msgpackr-extract/msgpackr-extract-win32-x64/-/msgpackr-extract-win32-x64-3.0.7.tgz
+npm,@napi-rs/nice,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice/-/nice-1.1.1.tgz
+npm,@napi-rs/nice-android-arm-eabi,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-android-arm-eabi/-/nice-android-arm-eabi-1.1.1.tgz
+npm,@napi-rs/nice-android-arm64,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-android-arm64/-/nice-android-arm64-1.1.1.tgz
+npm,@napi-rs/nice-darwin-arm64,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-darwin-arm64/-/nice-darwin-arm64-1.1.1.tgz
+npm,@napi-rs/nice-darwin-x64,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-darwin-x64/-/nice-darwin-x64-1.1.1.tgz
+npm,@napi-rs/nice-freebsd-x64,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-freebsd-x64/-/nice-freebsd-x64-1.1.1.tgz
+npm,@napi-rs/nice-linux-arm-gnueabihf,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-linux-arm-gnueabihf/-/nice-linux-arm-gnueabihf-1.1.1.tgz
+npm,@napi-rs/nice-linux-arm64-gnu,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-linux-arm64-gnu/-/nice-linux-arm64-gnu-1.1.1.tgz
+npm,@napi-rs/nice-linux-arm64-musl,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-linux-arm64-musl/-/nice-linux-arm64-musl-1.1.1.tgz
+npm,@napi-rs/nice-linux-ppc64-gnu,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-linux-ppc64-gnu/-/nice-linux-ppc64-gnu-1.1.1.tgz
+npm,@napi-rs/nice-linux-riscv64-gnu,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-linux-riscv64-gnu/-/nice-linux-riscv64-gnu-1.1.1.tgz
+npm,@napi-rs/nice-linux-s390x-gnu,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-linux-s390x-gnu/-/nice-linux-s390x-gnu-1.1.1.tgz
+npm,@napi-rs/nice-linux-x64-gnu,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-linux-x64-gnu/-/nice-linux-x64-gnu-1.1.1.tgz
+npm,@napi-rs/nice-linux-x64-musl,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-linux-x64-musl/-/nice-linux-x64-musl-1.1.1.tgz
+npm,@napi-rs/nice-openharmony-arm64,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-openharmony-arm64/-/nice-openharmony-arm64-1.1.1.tgz
+npm,@napi-rs/nice-win32-arm64-msvc,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-win32-arm64-msvc/-/nice-win32-arm64-msvc-1.1.1.tgz
+npm,@napi-rs/nice-win32-ia32-msvc,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-win32-ia32-msvc/-/nice-win32-ia32-msvc-1.1.1.tgz
+npm,@napi-rs/nice-win32-x64-msvc,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-win32-x64-msvc/-/nice-win32-x64-msvc-1.1.1.tgz
+npm,@napi-rs/wasm-runtime,1.2.7,MIT,https://registry.npmjs.org/@napi-rs/wasm-runtime/-/wasm-runtime-1.2.7.tgz
+npm,@oxc-parser/binding-android-arm-eabi,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-android-arm-eabi/-/binding-android-arm-eabi-0.158.0.tgz
+npm,@oxc-parser/binding-android-arm64,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-android-arm64/-/binding-android-arm64-0.158.0.tgz
+npm,@oxc-parser/binding-darwin-arm64,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-darwin-arm64/-/binding-darwin-arm64-0.158.0.tgz
+npm,@oxc-parser/binding-darwin-x64,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-darwin-x64/-/binding-darwin-x64-0.158.0.tgz
+npm,@oxc-parser/binding-freebsd-x64,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-freebsd-x64/-/binding-freebsd-x64-0.158.0.tgz
+npm,@oxc-parser/binding-linux-arm-gnueabihf,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-linux-arm-gnueabihf/-/binding-linux-arm-gnueabihf-0.158.0.tgz
+npm,@oxc-parser/binding-linux-arm-musleabihf,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-linux-arm-musleabihf/-/binding-linux-arm-musleabihf-0.158.0.tgz
+npm,@oxc-parser/binding-linux-arm64-gnu,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-0.158.0.tgz
+npm,@oxc-parser/binding-linux-arm64-musl,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-linux-arm64-musl/-/binding-linux-arm64-musl-0.158.0.tgz
+npm,@oxc-parser/binding-linux-ppc64-gnu,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-linux-ppc64-gnu/-/binding-linux-ppc64-gnu-0.158.0.tgz
+npm,@oxc-parser/binding-linux-riscv64-gnu,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-linux-riscv64-gnu/-/binding-linux-riscv64-gnu-0.158.0.tgz
+npm,@oxc-parser/binding-linux-riscv64-musl,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-linux-riscv64-musl/-/binding-linux-riscv64-musl-0.158.0.tgz
+npm,@oxc-parser/binding-linux-s390x-gnu,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-linux-s390x-gnu/-/binding-linux-s390x-gnu-0.158.0.tgz
+npm,@oxc-parser/binding-linux-x64-gnu,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-linux-x64-gnu/-/binding-linux-x64-gnu-0.158.0.tgz
+npm,@oxc-parser/binding-linux-x64-musl,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-linux-x64-musl/-/binding-linux-x64-musl-0.158.0.tgz
+npm,@oxc-parser/binding-openharmony-arm64,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-openharmony-arm64/-/binding-openharmony-arm64-0.158.0.tgz
+npm,@oxc-parser/binding-wasm32-wasi,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-wasm32-wasi/-/binding-wasm32-wasi-0.158.0.tgz
+npm,@oxc-parser/binding-win32-arm64-msvc,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-win32-arm64-msvc/-/binding-win32-arm64-msvc-0.158.0.tgz
+npm,@oxc-parser/binding-win32-ia32-msvc,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-win32-ia32-msvc/-/binding-win32-ia32-msvc-0.158.0.tgz
+npm,@oxc-parser/binding-win32-x64-msvc,0.158.0,MIT,https://registry.npmjs.org/@oxc-parser/binding-win32-x64-msvc/-/binding-win32-x64-msvc-0.158.0.tgz
+npm,@oxc-project/types,0.158.0,MIT,https://registry.npmjs.org/@oxc-project/types/-/types-0.158.0.tgz
+npm,@parcel/watcher,2.6.0,MIT,https://registry.npmjs.org/@parcel/watcher/-/watcher-2.6.0.tgz
+npm,@parcel/watcher-android-arm64,2.6.0,MIT,https://registry.npmjs.org/@parcel/watcher-android-arm64/-/watcher-android-arm64-2.6.0.tgz
+npm,@parcel/watcher-darwin-arm64,2.6.0,MIT,https://registry.npmjs.org/@parcel/watcher-darwin-arm64/-/watcher-darwin-arm64-2.6.0.tgz
+npm,@parcel/watcher-darwin-x64,2.6.0,MIT,https://registry.npmjs.org/@parcel/watcher-darwin-x64/-/watcher-darwin-x64-2.6.0.tgz
+npm,@parcel/watcher-freebsd-x64,2.6.0,MIT,https://registry.npmjs.org/@parcel/watcher-freebsd-x64/-/watcher-freebsd-x64-2.6.0.tgz
+npm,@parcel/watcher-linux-arm-glibc,2.6.0,MIT,https://registry.npmjs.org/@parcel/watcher-linux-arm-glibc/-/watcher-linux-arm-glibc-2.6.0.tgz
+npm,@parcel/watcher-linux-arm-musl,2.6.0,MIT,https://registry.npmjs.org/@parcel/watcher-linux-arm-musl/-/watcher-linux-arm-musl-2.6.0.tgz
+npm,@parcel/watcher-linux-arm64-glibc,2.6.0,MIT,https://registry.npmjs.org/@parcel/watcher-linux-arm64-glibc/-/watcher-linux-arm64-glibc-2.6.0.tgz
+npm,@parcel/watcher-linux-arm64-musl,2.6.0,MIT,https://registry.npmjs.org/@parcel/watcher-linux-arm64-musl/-/watcher-linux-arm64-musl-2.6.0.tgz
+npm,@parcel/watcher-linux-x64-glibc,2.6.0,MIT,https://registry.npmjs.org/@parcel/watcher-linux-x64-glibc/-/watcher-linux-x64-glibc-2.6.0.tgz
+npm,@parcel/watcher-linux-x64-musl,2.6.0,MIT,https://registry.npmjs.org/@parcel/watcher-linux-x64-musl/-/watcher-linux-x64-musl-2.6.0.tgz
+npm,@parcel/watcher-win32-arm64,2.6.0,MIT,https://registry.npmjs.org/@parcel/watcher-win32-arm64/-/watcher-win32-arm64-2.6.0.tgz
+npm,@parcel/watcher-win32-x64,2.6.0,MIT,https://registry.npmjs.org/@parcel/watcher-win32-x64/-/watcher-win32-x64-2.6.0.tgz
+npm,@rolldown/binding-android-arm-eabi,1.3.1,MIT,https://registry.npmjs.org/@rolldown/binding-android-arm-eabi/-/binding-android-arm-eabi-1.3.1.tgz
+npm,@rolldown/binding-android-arm64,1.3.1,MIT,https://registry.npmjs.org/@rolldown/binding-android-arm64/-/binding-android-arm64-1.3.1.tgz
+npm,@rolldown/binding-darwin-arm64,1.3.1,MIT,https://registry.npmjs.org/@rolldown/binding-darwin-arm64/-/binding-darwin-arm64-1.3.1.tgz
+npm,@rolldown/binding-darwin-x64,1.3.1,MIT,https://registry.npmjs.org/@rolldown/binding-darwin-x64/-/binding-darwin-x64-1.3.1.tgz
+npm,@rolldown/binding-freebsd-x64,1.3.1,MIT,https://registry.npmjs.org/@rolldown/binding-freebsd-x64/-/binding-freebsd-x64-1.3.1.tgz
+npm,@rolldown/binding-linux-arm-gnueabihf,1.3.1,MIT,https://registry.npmjs.org/@rolldown/binding-linux-arm-gnueabihf/-/binding-linux-arm-gnueabihf-1.3.1.tgz
+npm,@rolldown/binding-linux-arm64-gnu,1.3.1,MIT,https://registry.npmjs.org/@rolldown/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-1.3.1.tgz
+npm,@rolldown/binding-linux-arm64-musl,1.3.1,MIT,https://registry.npmjs.org/@rolldown/binding-linux-arm64-musl/-/binding-linux-arm64-musl-1.3.1.tgz
+npm,@rolldown/binding-linux-ppc64-gnu,1.3.1,MIT,https://registry.npmjs.org/@rolldown/binding-linux-ppc64-gnu/-/binding-linux-ppc64-gnu-1.3.1.tgz
+npm,@rolldown/binding-linux-s390x-gnu,1.3.1,MIT,https://registry.npmjs.org/@rolldown/binding-linux-s390x-gnu/-/binding-linux-s390x-gnu-1.3.1.tgz
+npm,@rolldown/binding-linux-x64-gnu,1.3.1,MIT,https://registry.npmjs.org/@rolldown/binding-linux-x64-gnu/-/binding-linux-x64-gnu-1.3.1.tgz
+npm,@rolldown/binding-linux-x64-musl,1.3.1,MIT,https://registry.npmjs.org/@rolldown/binding-linux-x64-musl/-/binding-linux-x64-musl-1.3.1.tgz
+npm,@rolldown/binding-openharmony-arm64,1.3.1,MIT,https://registry.npmjs.org/@rolldown/binding-openharmony-arm64/-/binding-openharmony-arm64-1.3.1.tgz
+npm,@rolldown/binding-wasm32-wasi,1.3.1,MIT,https://registry.npmjs.org/@rolldown/binding-wasm32-wasi/-/binding-wasm32-wasi-1.3.1.tgz
+npm,@rolldown/binding-wasm32-wasi/node_modules/@emnapi/core,2.0.0-beta.2,MIT,https://registry.npmjs.org/@emnapi/core/-/core-2.0.0-beta.2.tgz
+npm,@rolldown/binding-wasm32-wasi/node_modules/@emnapi/runtime,2.0.0-beta.2,MIT,https://registry.npmjs.org/@emnapi/runtime/-/runtime-2.0.0-beta.2.tgz
+npm,@rolldown/binding-wasm32-wasi/node_modules/@napi-rs/wasm-runtime,1.2.6,MIT,https://registry.npmjs.org/@napi-rs/wasm-runtime/-/wasm-runtime-1.2.6.tgz
+npm,@rolldown/binding-win32-arm64-msvc,1.3.1,MIT,https://registry.npmjs.org/@rolldown/binding-win32-arm64-msvc/-/binding-win32-arm64-msvc-1.3.1.tgz
+npm,@rolldown/binding-win32-x64-msvc,1.3.1,MIT,https://registry.npmjs.org/@rolldown/binding-win32-x64-msvc/-/binding-win32-x64-msvc-1.3.1.tgz
+npm,@rolldown/pluginutils,1.1.1,MIT,https://registry.npmjs.org/@rolldown/pluginutils/-/pluginutils-1.1.1.tgz
+npm,@schematics/angular,22.3.0,MIT,https://registry.npmjs.org/@schematics/angular/-/angular-22.3.0.tgz
+npm,@standard-schema/spec,1.1.0,MIT,https://registry.npmjs.org/@standard-schema/spec/-/spec-1.1.0.tgz
+npm,@tauri-apps/api,2.13.0,Apache-2.0 OR MIT,https://registry.npmjs.org/@tauri-apps/api/-/api-2.13.0.tgz
+npm,@tauri-apps/cli,2.13.0,Apache-2.0 OR MIT,https://registry.npmjs.org/@tauri-apps/cli/-/cli-2.13.0.tgz
+npm,@tauri-apps/cli-darwin-arm64,2.13.0,Apache-2.0 OR MIT,https://registry.npmjs.org/@tauri-apps/cli-darwin-arm64/-/cli-darwin-arm64-2.13.0.tgz
+npm,@tauri-apps/cli-darwin-x64,2.13.0,Apache-2.0 OR MIT,https://registry.npmjs.org/@tauri-apps/cli-darwin-x64/-/cli-darwin-x64-2.13.0.tgz
+npm,@tauri-apps/cli-linux-arm-gnueabihf,2.13.0,Apache-2.0 OR MIT,https://registry.npmjs.org/@tauri-apps/cli-linux-arm-gnueabihf/-/cli-linux-arm-gnueabihf-2.13.0.tgz
+npm,@tauri-apps/cli-linux-arm64-gnu,2.13.0,Apache-2.0 OR MIT,https://registry.npmjs.org/@tauri-apps/cli-linux-arm64-gnu/-/cli-linux-arm64-gnu-2.13.0.tgz
+npm,@tauri-apps/cli-linux-arm64-musl,2.13.0,Apache-2.0 OR MIT,https://registry.npmjs.org/@tauri-apps/cli-linux-arm64-musl/-/cli-linux-arm64-musl-2.13.0.tgz
+npm,@tauri-apps/cli-linux-riscv64-gnu,2.13.0,Apache-2.0 OR MIT,https://registry.npmjs.org/@tauri-apps/cli-linux-riscv64-gnu/-/cli-linux-riscv64-gnu-2.13.0.tgz
+npm,@tauri-apps/cli-linux-x64-gnu,2.13.0,Apache-2.0 OR MIT,https://registry.npmjs.org/@tauri-apps/cli-linux-x64-gnu/-/cli-linux-x64-gnu-2.13.0.tgz
+npm,@tauri-apps/cli-linux-x64-musl,2.13.0,Apache-2.0 OR MIT,https://registry.npmjs.org/@tauri-apps/cli-linux-x64-musl/-/cli-linux-x64-musl-2.13.0.tgz
+npm,@tauri-apps/cli-win32-arm64-msvc,2.13.0,Apache-2.0 OR MIT,https://registry.npmjs.org/@tauri-apps/cli-win32-arm64-msvc/-/cli-win32-arm64-msvc-2.13.0.tgz
+npm,@tauri-apps/cli-win32-ia32-msvc,2.13.0,Apache-2.0 OR MIT,https://registry.npmjs.org/@tauri-apps/cli-win32-ia32-msvc/-/cli-win32-ia32-msvc-2.13.0.tgz
+npm,@tauri-apps/cli-win32-x64-msvc,2.13.0,Apache-2.0 OR MIT,https://registry.npmjs.org/@tauri-apps/cli-win32-x64-msvc/-/cli-win32-x64-msvc-2.13.0.tgz
+npm,@tauri-apps/plugin-dialog,2.9.0,MIT OR Apache-2.0,https://registry.npmjs.org/@tauri-apps/plugin-dialog/-/plugin-dialog-2.9.0.tgz
+npm,@tybys/wasm-util,0.10.5,MIT,https://registry.npmjs.org/@tybys/wasm-util/-/wasm-util-0.10.5.tgz
+npm,@types/chai,5.2.3,MIT,https://registry.npmjs.org/@types/chai/-/chai-5.2.3.tgz
+npm,@types/deep-eql,4.0.2,MIT,https://registry.npmjs.org/@types/deep-eql/-/deep-eql-4.0.2.tgz
+npm,@types/esrecurse,4.3.1,MIT,https://registry.npmjs.org/@types/esrecurse/-/esrecurse-4.3.1.tgz
+npm,@types/estree,1.0.11,MIT,https://registry.npmjs.org/@types/estree/-/estree-1.0.11.tgz
+npm,@types/gensync,1.0.5,MIT,https://registry.npmjs.org/@types/gensync/-/gensync-1.0.5.tgz
+npm,@types/jsesc,2.5.1,MIT,https://registry.npmjs.org/@types/jsesc/-/jsesc-2.5.1.tgz
+npm,@types/json-schema,7.0.15,MIT,https://registry.npmjs.org/@types/json-schema/-/json-schema-7.0.15.tgz
+npm,@typescript-eslint/eslint-plugin,8.74.0,MIT,https://registry.npmjs.org/@typescript-eslint/eslint-plugin/-/eslint-plugin-8.74.0.tgz
+npm,@typescript-eslint/parser,8.74.0,MIT,https://registry.npmjs.org/@typescript-eslint/parser/-/parser-8.74.0.tgz
+npm,@typescript-eslint/project-service,8.74.0,MIT,https://registry.npmjs.org/@typescript-eslint/project-service/-/project-service-8.74.0.tgz
+npm,@typescript-eslint/scope-manager,8.74.0,MIT,https://registry.npmjs.org/@typescript-eslint/scope-manager/-/scope-manager-8.74.0.tgz
+npm,@typescript-eslint/tsconfig-utils,8.74.0,MIT,https://registry.npmjs.org/@typescript-eslint/tsconfig-utils/-/tsconfig-utils-8.74.0.tgz
+npm,@typescript-eslint/type-utils,8.74.0,MIT,https://registry.npmjs.org/@typescript-eslint/type-utils/-/type-utils-8.74.0.tgz
+npm,@typescript-eslint/types,8.74.0,MIT,https://registry.npmjs.org/@typescript-eslint/types/-/types-8.74.0.tgz
+npm,@typescript-eslint/typescript-estree,8.74.0,MIT,https://registry.npmjs.org/@typescript-eslint/typescript-estree/-/typescript-estree-8.74.0.tgz
+npm,@typescript-eslint/utils,8.74.0,MIT,https://registry.npmjs.org/@typescript-eslint/utils/-/utils-8.74.0.tgz
+npm,@typescript-eslint/visitor-keys,8.74.0,MIT,https://registry.npmjs.org/@typescript-eslint/visitor-keys/-/visitor-keys-8.74.0.tgz
+npm,@typescript-eslint/visitor-keys/node_modules/eslint-visitor-keys,5.0.1,Apache-2.0,https://registry.npmjs.org/eslint-visitor-keys/-/eslint-visitor-keys-5.0.1.tgz
+npm,@vitejs/plugin-basic-ssl,2.3.0,MIT,https://registry.npmjs.org/@vitejs/plugin-basic-ssl/-/plugin-basic-ssl-2.3.0.tgz
+npm,@vitest/mocker,5.1.2,MIT,https://registry.npmjs.org/@vitest/mocker/-/mocker-5.1.2.tgz
+npm,@vitest/spy,5.1.2,MIT,https://registry.npmjs.org/@vitest/spy/-/spy-5.1.2.tgz
+npm,@yuku-toolchain/darwin-arm64,0.27.0,MIT,https://registry.npmjs.org/@yuku-toolchain/darwin-arm64/-/darwin-arm64-0.27.0.tgz
+npm,@yuku-toolchain/darwin-x64,0.27.0,MIT,https://registry.npmjs.org/@yuku-toolchain/darwin-x64/-/darwin-x64-0.27.0.tgz
+npm,@yuku-toolchain/linux-arm64,0.27.0,MIT,https://registry.npmjs.org/@yuku-toolchain/linux-arm64/-/linux-arm64-0.27.0.tgz
+npm,@yuku-toolchain/linux-x64,0.27.0,MIT,https://registry.npmjs.org/@yuku-toolchain/linux-x64/-/linux-x64-0.27.0.tgz
+npm,@yuku-toolchain/win32-arm64,0.27.0,MIT,https://registry.npmjs.org/@yuku-toolchain/win32-arm64/-/win32-arm64-0.27.0.tgz
+npm,@yuku-toolchain/win32-x64,0.27.0,MIT,https://registry.npmjs.org/@yuku-toolchain/win32-x64/-/win32-x64-0.27.0.tgz
+npm,acorn,8.19.0,MIT,https://registry.npmjs.org/acorn/-/acorn-8.19.0.tgz
+npm,acorn-jsx,5.3.2,MIT,https://registry.npmjs.org/acorn-jsx/-/acorn-jsx-5.3.2.tgz
+npm,agent-base,9.0.0,MIT,https://registry.npmjs.org/agent-base/-/agent-base-9.0.0.tgz
+npm,ajv,8.20.0,MIT,https://registry.npmjs.org/ajv/-/ajv-8.20.0.tgz
+npm,ajv-formats,3.0.1,MIT,https://registry.npmjs.org/ajv-formats/-/ajv-formats-3.0.1.tgz
+npm,angular-eslint,22.8.0,MIT,https://registry.npmjs.org/angular-eslint/-/angular-eslint-22.8.0.tgz
+npm,ansi-escapes,7.3.0,MIT,https://registry.npmjs.org/ansi-escapes/-/ansi-escapes-7.3.0.tgz
+npm,ansi-regex,6.6.0,MIT,https://registry.npmjs.org/ansi-regex/-/ansi-regex-6.6.0.tgz
+npm,ansi-styles,7.0.0,MIT,https://registry.npmjs.org/ansi-styles/-/ansi-styles-7.0.0.tgz
+npm,aria-query,5.3.2,Apache-2.0,https://registry.npmjs.org/aria-query/-/aria-query-5.3.2.tgz
+npm,assertion-error,2.0.1,MIT,https://registry.npmjs.org/assertion-error/-/assertion-error-2.0.1.tgz
+npm,axobject-query,4.1.0,Apache-2.0,https://registry.npmjs.org/axobject-query/-/axobject-query-4.1.0.tgz
+npm,balanced-match,4.0.4,MIT,https://registry.npmjs.org/balanced-match/-/balanced-match-4.0.4.tgz
+npm,baseline-browser-mapping,2.11.41,Apache-2.0,https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.11.41.tgz
+npm,bcp-47,2.1.2,MIT,https://registry.npmjs.org/bcp-47/-/bcp-47-2.1.2.tgz
+npm,bcp-47-match,2.0.3,MIT,https://registry.npmjs.org/bcp-47-match/-/bcp-47-match-2.0.3.tgz
+npm,beasties,0.5.5,Apache-2.0,https://registry.npmjs.org/beasties/-/beasties-0.5.5.tgz
+npm,boolbase,2.0.0,ISC,https://registry.npmjs.org/boolbase/-/boolbase-2.0.0.tgz
+npm,brace-expansion,5.1.2,MIT,https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.1.2.tgz
+npm,browserslist,4.29.6,MIT,https://registry.npmjs.org/browserslist/-/browserslist-4.29.6.tgz
+npm,buffer-from,1.1.2,MIT,https://registry.npmjs.org/buffer-from/-/buffer-from-1.1.2.tgz
+npm,cacheable,2.5.0,MIT,https://registry.npmjs.org/cacheable/-/cacheable-2.5.0.tgz
+npm,caniuse-lite,1.0.30001829,CC-BY-4.0,https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001829.tgz
+npm,chai,6.3.0,MIT,https://registry.npmjs.org/chai/-/chai-6.3.0.tgz
+npm,chalk,6.0.1,MIT,https://registry.npmjs.org/chalk/-/chalk-6.0.1.tgz
+npm,chardet,2.2.0,MIT,https://registry.npmjs.org/chardet/-/chardet-2.2.0.tgz
+npm,chokidar,6.0.0,MIT,https://registry.npmjs.org/chokidar/-/chokidar-6.0.0.tgz
+npm,cli-cursor,5.0.0,MIT,https://registry.npmjs.org/cli-cursor/-/cli-cursor-5.0.0.tgz
+npm,cli-spinners,3.4.0,MIT,https://registry.npmjs.org/cli-spinners/-/cli-spinners-3.4.0.tgz
+npm,cli-truncate,6.2.0,MIT,https://registry.npmjs.org/cli-truncate/-/cli-truncate-6.2.0.tgz
+npm,cli-width,4.1.0,ISC,https://registry.npmjs.org/cli-width/-/cli-width-4.1.0.tgz
+npm,cliui,9.0.1,ISC,https://registry.npmjs.org/cliui/-/cliui-9.0.1.tgz
+npm,cliui/node_modules/ansi-styles,6.2.3,MIT,https://registry.npmjs.org/ansi-styles/-/ansi-styles-6.2.3.tgz
+npm,cliui/node_modules/string-width,7.2.0,MIT,https://registry.npmjs.org/string-width/-/string-width-7.2.0.tgz
+npm,cliui/node_modules/wrap-ansi,9.0.2,MIT,https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-9.0.2.tgz
+npm,colorjs.io,0.7.1,MIT,https://registry.npmjs.org/colorjs.io/-/colorjs.io-0.7.1.tgz
+npm,convert-source-map,1.9.0,MIT,https://registry.npmjs.org/convert-source-map/-/convert-source-map-1.9.0.tgz
+npm,cross-spawn,7.1.2,MIT,https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz
+npm,css-select,7.0.0,BSD-2-Clause,https://registry.npmjs.org/css-select/-/css-select-7.0.0.tgz
+npm,css-what,8.0.0,BSD-2-Clause,https://registry.npmjs.org/css-what/-/css-what-8.0.0.tgz
+npm,data-urls,8.0.0,MIT,https://registry.npmjs.org/data-urls/-/data-urls-8.0.0.tgz
+npm,debug,4.4.3,MIT,https://registry.npmjs.org/debug/-/debug-4.4.3.tgz
+npm,decimal.js,10.6.0,MIT,https://registry.npmjs.org/decimal.js/-/decimal.js-10.6.0.tgz
+npm,deep-is,0.1.4,MIT,https://registry.npmjs.org/deep-is/-/deep-is-0.1.4.tgz
+npm,detect-libc,2.1.2,Apache-2.0,https://registry.npmjs.org/detect-libc/-/detect-libc-2.1.2.tgz
+npm,dom-serializer,3.1.1,MIT,https://registry.npmjs.org/dom-serializer/-/dom-serializer-3.1.1.tgz
+npm,domelementtype,3.0.0,BSD-2-Clause,https://registry.npmjs.org/domelementtype/-/domelementtype-3.0.0.tgz
+npm,domhandler,6.0.1,BSD-2-Clause,https://registry.npmjs.org/domhandler/-/domhandler-6.0.1.tgz
+npm,domutils,4.0.2,BSD-2-Clause,https://registry.npmjs.org/domutils/-/domutils-4.0.2.tgz
+npm,dts-resolver,3.0.0,MIT,https://registry.npmjs.org/dts-resolver/-/dts-resolver-3.0.0.tgz
+npm,electron-to-chromium,1.5.496,ISC,https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.496.tgz
+npm,emoji-regex,10.6.0,MIT,https://registry.npmjs.org/emoji-regex/-/emoji-regex-10.6.0.tgz
+npm,empathic,2.1.0,MIT,https://registry.npmjs.org/empathic/-/empathic-2.1.0.tgz
+npm,entities,8.1.0,BSD-2-Clause,https://registry.npmjs.org/entities/-/entities-8.1.0.tgz
+npm,environment,1.1.0,MIT,https://registry.npmjs.org/environment/-/environment-1.1.0.tgz
+npm,es-module-lexer,2.3.2,MIT,https://registry.npmjs.org/es-module-lexer/-/es-module-lexer-2.3.2.tgz
+npm,esbuild,0.28.2,MIT,https://registry.npmjs.org/esbuild/-/esbuild-0.28.2.tgz
+npm,escalade,3.2.0,MIT,https://registry.npmjs.org/escalade/-/escalade-3.2.0.tgz
+npm,escape-string-regexp,4.0.0,MIT,https://registry.npmjs.org/escape-string-regexp/-/escape-string-regexp-4.0.0.tgz
+npm,eslint,10.16.0,MIT,https://registry.npmjs.org/eslint/-/eslint-10.16.0.tgz
+npm,eslint-scope,9.1.2,BSD-2-Clause,https://registry.npmjs.org/eslint-scope/-/eslint-scope-9.1.2.tgz
+npm,eslint-visitor-keys,3.4.3,Apache-2.0,https://registry.npmjs.org/eslint-visitor-keys/-/eslint-visitor-keys-3.4.3.tgz
+npm,eslint/node_modules/ajv,6.15.0,MIT,https://registry.npmjs.org/ajv/-/ajv-6.15.0.tgz
+npm,eslint/node_modules/eslint-visitor-keys,5.0.1,Apache-2.0,https://registry.npmjs.org/eslint-visitor-keys/-/eslint-visitor-keys-5.0.1.tgz
+npm,eslint/node_modules/ignore,5.3.2,MIT,https://registry.npmjs.org/ignore/-/ignore-5.3.2.tgz
+npm,eslint/node_modules/json-schema-traverse,0.4.1,MIT,https://registry.npmjs.org/json-schema-traverse/-/json-schema-traverse-0.4.1.tgz
+npm,espree,11.2.0,BSD-2-Clause,https://registry.npmjs.org/espree/-/espree-11.2.0.tgz
+npm,espree/node_modules/eslint-visitor-keys,5.0.1,Apache-2.0,https://registry.npmjs.org/eslint-visitor-keys/-/eslint-visitor-keys-5.0.1.tgz
+npm,esquery,1.7.0,BSD-3-Clause,https://registry.npmjs.org/esquery/-/esquery-1.7.0.tgz
+npm,esrecurse,4.3.0,BSD-2-Clause,https://registry.npmjs.org/esrecurse/-/esrecurse-4.3.0.tgz
+npm,estraverse,5.3.0,BSD-2-Clause,https://registry.npmjs.org/estraverse/-/estraverse-5.3.0.tgz
+npm,estree-walker,3.0.3,MIT,https://registry.npmjs.org/estree-walker/-/estree-walker-3.0.3.tgz
+npm,esutils,2.0.3,BSD-2-Clause,https://registry.npmjs.org/esutils/-/esutils-2.0.3.tgz
+npm,expect-type,1.4.0,Apache-2.0,https://registry.npmjs.org/expect-type/-/expect-type-1.4.0.tgz
+npm,fast-deep-equal,3.1.3,MIT,https://registry.npmjs.org/fast-deep-equal/-/fast-deep-equal-3.1.3.tgz
+npm,fast-json-stable-stringify,2.1.0,MIT,https://registry.npmjs.org/fast-json-stable-stringify/-/fast-json-stable-stringify-2.1.0.tgz
+npm,fast-levenshtein,2.0.6,MIT,https://registry.npmjs.org/fast-levenshtein/-/fast-levenshtein-2.0.6.tgz
+npm,fast-string-truncated-width,3.0.3,MIT,https://registry.npmjs.org/fast-string-truncated-width/-/fast-string-truncated-width-3.0.3.tgz
+npm,fast-string-width,3.0.2,MIT,https://registry.npmjs.org/fast-string-width/-/fast-string-width-3.0.2.tgz
+npm,fast-uri,3.1.9,BSD-3-Clause,https://registry.npmjs.org/fast-uri/-/fast-uri-3.1.9.tgz
+npm,fast-wrap-ansi,0.2.2,MIT,https://registry.npmjs.org/fast-wrap-ansi/-/fast-wrap-ansi-0.2.2.tgz
+npm,fdir,6.5.0,MIT,https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz
+npm,file-entry-cache,11.1.5,MIT,https://registry.npmjs.org/file-entry-cache/-/file-entry-cache-11.1.5.tgz
+npm,find-up,5.0.0,MIT,https://registry.npmjs.org/find-up/-/find-up-5.0.0.tgz
+npm,flat-cache,6.1.23,MIT,https://registry.npmjs.org/flat-cache/-/flat-cache-6.1.23.tgz
+npm,flatted,3.5.1,ISC,https://registry.npmjs.org/flatted/-/flatted-3.5.1.tgz
+npm,flru,1.0.2,MIT,https://registry.npmjs.org/flru/-/flru-1.0.2.tgz
+npm,fsevents,2.3.3,MIT,https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz
+npm,gensync,1.0.0-beta.2,MIT,https://registry.npmjs.org/gensync/-/gensync-1.0.0-beta.2.tgz
+npm,get-caller-file,2.0.5,ISC,https://registry.npmjs.org/get-caller-file/-/get-caller-file-2.0.5.tgz
+npm,get-east-asian-width,1.7.0,MIT,https://registry.npmjs.org/get-east-asian-width/-/get-east-asian-width-1.7.0.tgz
+npm,get-tsconfig,5.0.0-beta.6,MIT,https://registry.npmjs.org/get-tsconfig/-/get-tsconfig-5.0.0-beta.6.tgz
+npm,glob-parent,6.0.2,ISC,https://registry.npmjs.org/glob-parent/-/glob-parent-6.0.2.tgz
+npm,has-flag,4.0.0,MIT,https://registry.npmjs.org/has-flag/-/has-flag-4.0.0.tgz
+npm,hashery,1.5.1,MIT,https://registry.npmjs.org/hashery/-/hashery-1.5.1.tgz
+npm,hookified,1.15.1,MIT,https://registry.npmjs.org/hookified/-/hookified-1.15.1.tgz
+npm,hosted-git-info,10.1.1,ISC,https://registry.npmjs.org/hosted-git-info/-/hosted-git-info-10.1.1.tgz
+npm,html-encoding-sniffer,7.0.0,MIT,https://registry.npmjs.org/html-encoding-sniffer/-/html-encoding-sniffer-7.0.0.tgz
+npm,htmlparser2,12.0.0,MIT,https://registry.npmjs.org/htmlparser2/-/htmlparser2-12.0.0.tgz
+npm,https-proxy-agent,9.1.0,MIT,https://registry.npmjs.org/https-proxy-agent/-/https-proxy-agent-9.1.0.tgz
+npm,iconv-lite,0.7.3,MIT,https://registry.npmjs.org/iconv-lite/-/iconv-lite-0.7.3.tgz
+npm,ignore,7.0.14,MIT,https://registry.npmjs.org/ignore/-/ignore-7.0.14.tgz
+npm,immutable,5.2.1,MIT,https://registry.npmjs.org/immutable/-/immutable-5.2.1.tgz
+npm,import-meta-resolve,4.2.0,MIT,https://registry.npmjs.org/import-meta-resolve/-/import-meta-resolve-4.2.0.tgz
+npm,imurmurhash,0.1.4,MIT,https://registry.npmjs.org/imurmurhash/-/imurmurhash-0.1.4.tgz
+npm,is-alphabetical,2.0.1,MIT,https://registry.npmjs.org/is-alphabetical/-/is-alphabetical-2.0.1.tgz
+npm,is-alphanumerical,2.0.1,MIT,https://registry.npmjs.org/is-alphanumerical/-/is-alphanumerical-2.0.1.tgz
+npm,is-decimal,2.0.1,MIT,https://registry.npmjs.org/is-decimal/-/is-decimal-2.0.1.tgz
+npm,is-extglob,2.1.1,MIT,https://registry.npmjs.org/is-extglob/-/is-extglob-2.1.1.tgz
+npm,is-fullwidth-code-point,5.1.0,MIT,https://registry.npmjs.org/is-fullwidth-code-point/-/is-fullwidth-code-point-5.1.0.tgz
+npm,is-glob,4.0.3,MIT,https://registry.npmjs.org/is-glob/-/is-glob-4.0.3.tgz
+npm,is-interactive,2.0.0,MIT,https://registry.npmjs.org/is-interactive/-/is-interactive-2.0.0.tgz
+npm,is-potential-custom-element-name,1.0.1,MIT,https://registry.npmjs.org/is-potential-custom-element-name/-/is-potential-custom-element-name-1.0.1.tgz
+npm,is-unicode-supported,2.1.0,MIT,https://registry.npmjs.org/is-unicode-supported/-/is-unicode-supported-2.1.0.tgz
+npm,isexe,2.0.0,ISC,https://registry.npmjs.org/isexe/-/isexe-2.0.0.tgz
+npm,js-tokens,10.0.2,MIT,https://registry.npmjs.org/js-tokens/-/js-tokens-10.0.2.tgz
+npm,jsdom,31.0.1,MIT,https://registry.npmjs.org/jsdom/-/jsdom-31.0.1.tgz
+npm,jsesc,3.1.0,MIT,https://registry.npmjs.org/jsesc/-/jsesc-3.1.0.tgz
+npm,json-schema-traverse,1.0.0,MIT,https://registry.npmjs.org/json-schema-traverse/-/json-schema-traverse-1.0.0.tgz
+npm,json-stable-stringify-without-jsonify,1.0.1,MIT,https://registry.npmjs.org/json-stable-stringify-without-jsonify/-/json-stable-stringify-without-jsonify-1.0.1.tgz
+npm,json5,2.2.3,MIT,https://registry.npmjs.org/json5/-/json5-2.2.3.tgz
+npm,jsonc-parser,3.3.1,MIT,https://registry.npmjs.org/jsonc-parser/-/jsonc-parser-3.3.1.tgz
+npm,keyv,5.6.0,MIT,https://registry.npmjs.org/keyv/-/keyv-5.6.0.tgz
+npm,levn,0.4.1,MIT,https://registry.npmjs.org/levn/-/levn-0.4.1.tgz
+npm,lightningcss,1.33.0,MPL-2.0,https://registry.npmjs.org/lightningcss/-/lightningcss-1.33.0.tgz
+npm,lightningcss-android-arm64,1.33.0,MPL-2.0,https://registry.npmjs.org/lightningcss-android-arm64/-/lightningcss-android-arm64-1.33.0.tgz
+npm,lightningcss-darwin-arm64,1.33.0,MPL-2.0,https://registry.npmjs.org/lightningcss-darwin-arm64/-/lightningcss-darwin-arm64-1.33.0.tgz
+npm,lightningcss-darwin-x64,1.33.0,MPL-2.0,https://registry.npmjs.org/lightningcss-darwin-x64/-/lightningcss-darwin-x64-1.33.0.tgz
+npm,lightningcss-freebsd-x64,1.33.0,MPL-2.0,https://registry.npmjs.org/lightningcss-freebsd-x64/-/lightningcss-freebsd-x64-1.33.0.tgz
+npm,lightningcss-linux-arm-gnueabihf,1.33.0,MPL-2.0,https://registry.npmjs.org/lightningcss-linux-arm-gnueabihf/-/lightningcss-linux-arm-gnueabihf-1.33.0.tgz
+npm,lightningcss-linux-arm64-gnu,1.33.0,MPL-2.0,https://registry.npmjs.org/lightningcss-linux-arm64-gnu/-/lightningcss-linux-arm64-gnu-1.33.0.tgz
+npm,lightningcss-linux-arm64-musl,1.33.0,MPL-2.0,https://registry.npmjs.org/lightningcss-linux-arm64-musl/-/lightningcss-linux-arm64-musl-1.33.0.tgz
+npm,lightningcss-linux-x64-gnu,1.33.0,MPL-2.0,https://registry.npmjs.org/lightningcss-linux-x64-gnu/-/lightningcss-linux-x64-gnu-1.33.0.tgz
+npm,lightningcss-linux-x64-musl,1.33.0,MPL-2.0,https://registry.npmjs.org/lightningcss-linux-x64-musl/-/lightningcss-linux-x64-musl-1.33.0.tgz
+npm,lightningcss-win32-arm64-msvc,1.33.0,MPL-2.0,https://registry.npmjs.org/lightningcss-win32-arm64-msvc/-/lightningcss-win32-arm64-msvc-1.33.0.tgz
+npm,lightningcss-win32-x64-msvc,1.33.0,MPL-2.0,https://registry.npmjs.org/lightningcss-win32-x64-msvc/-/lightningcss-win32-x64-msvc-1.33.0.tgz
+npm,listr2,11.4.1,MIT,https://registry.npmjs.org/listr2/-/listr2-11.4.1.tgz
+npm,lmdb,3.5.9,MIT,https://registry.npmjs.org/lmdb/-/lmdb-3.5.9.tgz
+npm,lmdb/node_modules/node-addon-api,6.1.0,MIT,https://registry.npmjs.org/node-addon-api/-/node-addon-api-6.1.0.tgz
+npm,locate-path,6.0.0,MIT,https://registry.npmjs.org/locate-path/-/locate-path-6.0.0.tgz
+npm,log-symbols,7.0.1,MIT,https://registry.npmjs.org/log-symbols/-/log-symbols-7.0.1.tgz
+npm,log-update,8.0.0,MIT,https://registry.npmjs.org/log-update/-/log-update-8.0.0.tgz
+npm,log-update/node_modules/ansi-styles,6.2.3,MIT,https://registry.npmjs.org/ansi-styles/-/ansi-styles-6.2.3.tgz
+npm,log-update/node_modules/slice-ansi,9.0.1,MIT,https://registry.npmjs.org/slice-ansi/-/slice-ansi-9.0.1.tgz
+npm,lru-cache,11.5.4,BlueOak-1.0.0,https://registry.npmjs.org/lru-cache/-/lru-cache-11.5.4.tgz
+npm,magic-string,1.4.5,MIT,https://registry.npmjs.org/magic-string/-/magic-string-1.4.5.tgz
+npm,mimic-function,5.0.1,MIT,https://registry.npmjs.org/mimic-function/-/mimic-function-5.0.1.tgz
+npm,minimatch,11.0.10,BlueOak-1.0.0,https://registry.npmjs.org/minimatch/-/minimatch-11.0.10.tgz
+npm,mrmime,2.0.1,MIT,https://registry.npmjs.org/mrmime/-/mrmime-2.0.1.tgz
+npm,ms,2.1.3,MIT,https://registry.npmjs.org/ms/-/ms-2.1.3.tgz
+npm,msgpackr,1.12.1,MIT,https://registry.npmjs.org/msgpackr/-/msgpackr-1.12.1.tgz
+npm,msgpackr-extract,3.0.7,MIT,https://registry.npmjs.org/msgpackr-extract/-/msgpackr-extract-3.0.7.tgz
+npm,mute-stream,3.0.0,ISC,https://registry.npmjs.org/mute-stream/-/mute-stream-3.0.0.tgz
+npm,nanoid,3.3.20,MIT,https://registry.npmjs.org/nanoid/-/nanoid-3.3.20.tgz
+npm,natural-compare,1.4.0,MIT,https://registry.npmjs.org/natural-compare/-/natural-compare-1.4.0.tgz
+npm,node-addon-api,7.1.1,MIT,https://registry.npmjs.org/node-addon-api/-/node-addon-api-7.1.1.tgz
+npm,node-gyp-build-optional-packages,5.2.2,MIT,https://registry.npmjs.org/node-gyp-build-optional-packages/-/node-gyp-build-optional-packages-5.2.2.tgz
+npm,node-releases,2.0.67,MIT,https://registry.npmjs.org/node-releases/-/node-releases-2.0.67.tgz
+npm,npm-package-arg,14.0.0,ISC,https://registry.npmjs.org/npm-package-arg/-/npm-package-arg-14.0.0.tgz
+npm,nth-check,3.0.1,BSD-2-Clause,https://registry.npmjs.org/nth-check/-/nth-check-3.0.1.tgz
+npm,obug,3.0.0,MIT,https://registry.npmjs.org/obug/-/obug-3.0.0.tgz
+npm,onetime,7.0.0,MIT,https://registry.npmjs.org/onetime/-/onetime-7.0.0.tgz
+npm,optionator,0.9.4,MIT,https://registry.npmjs.org/optionator/-/optionator-0.9.4.tgz
+npm,ora,10.0.0,MIT,https://registry.npmjs.org/ora/-/ora-10.0.0.tgz
+npm,ordered-binary,1.6.3,MIT,https://registry.npmjs.org/ordered-binary/-/ordered-binary-1.6.3.tgz
+npm,oxc-parser,0.158.0,MIT,https://registry.npmjs.org/oxc-parser/-/oxc-parser-0.158.0.tgz
+npm,p-limit,3.1.0,MIT,https://registry.npmjs.org/p-limit/-/p-limit-3.1.0.tgz
+npm,p-locate,5.0.0,MIT,https://registry.npmjs.org/p-locate/-/p-locate-5.0.0.tgz
+npm,parse5,8.1.1,MIT,https://registry.npmjs.org/parse5/-/parse5-8.1.1.tgz
+npm,parse5-html-rewriting-stream,8.1.1,MIT,https://registry.npmjs.org/parse5-html-rewriting-stream/-/parse5-html-rewriting-stream-8.1.1.tgz
+npm,parse5-html-rewriting-stream/node_modules/entities,9.0.0,BSD-2-Clause,https://registry.npmjs.org/entities/-/entities-9.0.0.tgz
+npm,parse5-parser-stream,8.1.1,MIT,https://registry.npmjs.org/parse5-parser-stream/-/parse5-parser-stream-8.1.1.tgz
+npm,parse5-sax-parser,8.0.1,MIT,https://registry.npmjs.org/parse5-sax-parser/-/parse5-sax-parser-8.0.1.tgz
+npm,parse5/node_modules/entities,9.0.0,BSD-2-Clause,https://registry.npmjs.org/entities/-/entities-9.0.0.tgz
+npm,path-exists,4.0.0,MIT,https://registry.npmjs.org/path-exists/-/path-exists-4.0.0.tgz
+npm,path-key,3.1.1,MIT,https://registry.npmjs.org/path-key/-/path-key-3.1.1.tgz
+npm,picocolors,1.1.1,ISC,https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz
+npm,picomatch,4.0.7,MIT,https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz
+npm,piscina,5.3.2,MIT,https://registry.npmjs.org/piscina/-/piscina-5.3.2.tgz
+npm,postcss,8.5.34,MIT,https://registry.npmjs.org/postcss/-/postcss-8.5.34.tgz
+npm,postcss-media-query-parser,0.2.3,MIT,https://registry.npmjs.org/postcss-media-query-parser/-/postcss-media-query-parser-0.2.3.tgz
+npm,postcss-safe-parser,7.1.0,MIT,https://registry.npmjs.org/postcss-safe-parser/-/postcss-safe-parser-7.1.0.tgz
+npm,prelude-ls,1.2.1,MIT,https://registry.npmjs.org/prelude-ls/-/prelude-ls-1.2.1.tgz
+npm,prettier,3.10.1,MIT,https://registry.npmjs.org/prettier/-/prettier-3.10.1.tgz
+npm,proc-log,7.0.0,ISC,https://registry.npmjs.org/proc-log/-/proc-log-7.0.0.tgz
+npm,proxy-agent-negotiate,1.1.0,MIT,https://registry.npmjs.org/proxy-agent-negotiate/-/proxy-agent-negotiate-1.1.0.tgz
+npm,punycode,2.3.1,MIT,https://registry.npmjs.org/punycode/-/punycode-2.3.1.tgz
+npm,qified,0.10.1,MIT,https://registry.npmjs.org/qified/-/qified-0.10.1.tgz
+npm,qified/node_modules/hookified,2.2.0,MIT,https://registry.npmjs.org/hookified/-/hookified-2.2.0.tgz
+npm,readdirp,5.1.1,MIT,https://registry.npmjs.org/readdirp/-/readdirp-5.1.1.tgz
+npm,reflect-metadata,0.2.2,Apache-2.0,https://registry.npmjs.org/reflect-metadata/-/reflect-metadata-0.2.2.tgz
+npm,require-from-string,2.0.2,MIT,https://registry.npmjs.org/require-from-string/-/require-from-string-2.0.2.tgz
+npm,resolve-pkg-maps,1.0.0,MIT,https://registry.npmjs.org/resolve-pkg-maps/-/resolve-pkg-maps-1.0.0.tgz
+npm,restore-cursor,5.1.0,MIT,https://registry.npmjs.org/restore-cursor/-/restore-cursor-5.1.0.tgz
+npm,rolldown,1.3.1,MIT,https://registry.npmjs.org/rolldown/-/rolldown-1.3.1.tgz
+npm,rolldown-plugin-dts,0.30.1,MIT,https://registry.npmjs.org/rolldown-plugin-dts/-/rolldown-plugin-dts-0.30.1.tgz
+npm,rolldown/node_modules/@oxc-project/types,0.157.0,MIT,https://registry.npmjs.org/@oxc-project/types/-/types-0.157.0.tgz
+npm,rxjs,7.8.2,Apache-2.0,https://registry.npmjs.org/rxjs/-/rxjs-7.8.2.tgz
+npm,safer-buffer,2.1.2,MIT,https://registry.npmjs.org/safer-buffer/-/safer-buffer-2.1.2.tgz
+npm,sass,1.108.2,MIT,https://registry.npmjs.org/sass/-/sass-1.108.2.tgz
+npm,sass-embedded,1.108.2,MIT,https://registry.npmjs.org/sass-embedded/-/sass-embedded-1.108.2.tgz
+npm,sass-embedded-all-unknown,1.108.2,MIT,https://registry.npmjs.org/sass-embedded-all-unknown/-/sass-embedded-all-unknown-1.108.2.tgz
+npm,sass-embedded-android-arm,1.108.2,MIT,https://registry.npmjs.org/sass-embedded-android-arm/-/sass-embedded-android-arm-1.108.2.tgz
+npm,sass-embedded-android-arm64,1.108.2,MIT,https://registry.npmjs.org/sass-embedded-android-arm64/-/sass-embedded-android-arm64-1.108.2.tgz
+npm,sass-embedded-android-riscv64,1.108.2,MIT,https://registry.npmjs.org/sass-embedded-android-riscv64/-/sass-embedded-android-riscv64-1.108.2.tgz
+npm,sass-embedded-android-x64,1.108.2,MIT,https://registry.npmjs.org/sass-embedded-android-x64/-/sass-embedded-android-x64-1.108.2.tgz
+npm,sass-embedded-darwin-arm64,1.108.2,MIT,https://registry.npmjs.org/sass-embedded-darwin-arm64/-/sass-embedded-darwin-arm64-1.108.2.tgz
+npm,sass-embedded-darwin-x64,1.108.2,MIT,https://registry.npmjs.org/sass-embedded-darwin-x64/-/sass-embedded-darwin-x64-1.108.2.tgz
+npm,sass-embedded-linux-arm,1.108.2,MIT,https://registry.npmjs.org/sass-embedded-linux-arm/-/sass-embedded-linux-arm-1.108.2.tgz
+npm,sass-embedded-linux-arm64,1.108.2,MIT,https://registry.npmjs.org/sass-embedded-linux-arm64/-/sass-embedded-linux-arm64-1.108.2.tgz
+npm,sass-embedded-linux-musl-arm,1.108.2,MIT,https://registry.npmjs.org/sass-embedded-linux-musl-arm/-/sass-embedded-linux-musl-arm-1.108.2.tgz
+npm,sass-embedded-linux-musl-arm64,1.108.2,MIT,https://registry.npmjs.org/sass-embedded-linux-musl-arm64/-/sass-embedded-linux-musl-arm64-1.108.2.tgz
+npm,sass-embedded-linux-musl-riscv64,1.108.2,MIT,https://registry.npmjs.org/sass-embedded-linux-musl-riscv64/-/sass-embedded-linux-musl-riscv64-1.108.2.tgz
+npm,sass-embedded-linux-musl-x64,1.108.2,MIT,https://registry.npmjs.org/sass-embedded-linux-musl-x64/-/sass-embedded-linux-musl-x64-1.108.2.tgz
+npm,sass-embedded-linux-riscv64,1.108.2,MIT,https://registry.npmjs.org/sass-embedded-linux-riscv64/-/sass-embedded-linux-riscv64-1.108.2.tgz
+npm,sass-embedded-linux-x64,1.108.2,MIT,https://registry.npmjs.org/sass-embedded-linux-x64/-/sass-embedded-linux-x64-1.108.2.tgz
+npm,sass-embedded-unknown-all,1.108.2,MIT,https://registry.npmjs.org/sass-embedded-unknown-all/-/sass-embedded-unknown-all-1.108.2.tgz
+npm,sass-embedded-win32-arm64,1.108.2,MIT,https://registry.npmjs.org/sass-embedded-win32-arm64/-/sass-embedded-win32-arm64-1.108.2.tgz
+npm,sass-embedded-win32-x64,1.108.2,MIT,https://registry.npmjs.org/sass-embedded-win32-x64/-/sass-embedded-win32-x64-1.108.2.tgz
+npm,sass/node_modules/chokidar,5.0.0,MIT,https://registry.npmjs.org/chokidar/-/chokidar-5.0.0.tgz
+npm,saxes,6.0.0,ISC,https://registry.npmjs.org/saxes/-/saxes-6.0.0.tgz
+npm,semver,7.8.6,ISC,https://registry.npmjs.org/semver/-/semver-7.8.6.tgz
+npm,shebang-command,2.0.0,MIT,https://registry.npmjs.org/shebang-command/-/shebang-command-2.0.0.tgz
+npm,shebang-regex,3.0.0,MIT,https://registry.npmjs.org/shebang-regex/-/shebang-regex-3.0.0.tgz
+npm,signal-exit,4.1.0,ISC,https://registry.npmjs.org/signal-exit/-/signal-exit-4.1.0.tgz
+npm,slice-ansi,10.0.1,MIT,https://registry.npmjs.org/slice-ansi/-/slice-ansi-10.0.1.tgz
+npm,source-map,0.8.0,BSD-3-Clause,https://registry.npmjs.org/source-map/-/source-map-0.8.0.tgz
+npm,source-map-js,1.3.0,BSD-3-Clause,https://registry.npmjs.org/source-map-js/-/source-map-js-1.3.0.tgz
+npm,source-map-support,0.5.21,MIT,https://registry.npmjs.org/source-map-support/-/source-map-support-0.5.21.tgz
+npm,source-map-support/node_modules/source-map,0.6.1,BSD-3-Clause,https://registry.npmjs.org/source-map/-/source-map-0.6.1.tgz
+npm,std-env,4.3.0,MIT,https://registry.npmjs.org/std-env/-/std-env-4.3.0.tgz
+npm,stdin-discarder,0.3.2,MIT,https://registry.npmjs.org/stdin-discarder/-/stdin-discarder-0.3.2.tgz
+npm,string-width,8.3.0,MIT,https://registry.npmjs.org/string-width/-/string-width-8.3.0.tgz
+npm,strip-ansi,7.2.0,MIT,https://registry.npmjs.org/strip-ansi/-/strip-ansi-7.2.0.tgz
+npm,strip-json-comments,3.1.1,MIT,https://registry.npmjs.org/strip-json-comments/-/strip-json-comments-3.1.1.tgz
+npm,supports-color,8.1.1,MIT,https://registry.npmjs.org/supports-color/-/supports-color-8.1.1.tgz
+npm,sync-child-process,1.1.1,MIT,https://registry.npmjs.org/sync-child-process/-/sync-child-process-1.1.1.tgz
+npm,sync-message-port,1.2.0,MIT,https://registry.npmjs.org/sync-message-port/-/sync-message-port-1.2.0.tgz
+npm,tinybench,6.2.5,MIT,https://registry.npmjs.org/tinybench/-/tinybench-6.2.5.tgz
+npm,tinyexec,1.4.0,MIT,https://registry.npmjs.org/tinyexec/-/tinyexec-1.4.0.tgz
+npm,tinyglobby,0.2.17,MIT,https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.17.tgz
+npm,tldts,7.6.4,MIT,https://registry.npmjs.org/tldts/-/tldts-7.6.4.tgz
+npm,tldts-core,7.6.4,MIT,https://registry.npmjs.org/tldts-core/-/tldts-core-7.6.4.tgz
+npm,tough-cookie,6.1.0,BSD-3-Clause,https://registry.npmjs.org/tough-cookie/-/tough-cookie-6.1.0.tgz
+npm,tr46,7.0.0,MIT,https://registry.npmjs.org/tr46/-/tr46-7.0.0.tgz
+npm,ts-api-utils,2.5.0,MIT,https://registry.npmjs.org/ts-api-utils/-/ts-api-utils-2.5.0.tgz
+npm,tslib,2.9.1,0BSD,https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz
+npm,type-check,0.4.0,MIT,https://registry.npmjs.org/type-check/-/type-check-0.4.0.tgz
+npm,typescript,6.0.3,Apache-2.0,https://registry.npmjs.org/typescript/-/typescript-6.0.3.tgz
+npm,typescript-eslint,8.74.0,MIT,https://registry.npmjs.org/typescript-eslint/-/typescript-eslint-8.74.0.tgz
+npm,undici,8.14.0,MIT,https://registry.npmjs.org/undici/-/undici-8.14.0.tgz
+npm,update-browserslist-db,1.4.0,MIT,https://registry.npmjs.org/update-browserslist-db/-/update-browserslist-db-1.4.0.tgz
+npm,uri-js,4.4.1,BSD-2-Clause,https://registry.npmjs.org/uri-js/-/uri-js-4.4.1.tgz
+npm,validate-npm-package-name,8.0.0,ISC,https://registry.npmjs.org/validate-npm-package-name/-/validate-npm-package-name-8.0.0.tgz
+npm,varint,6.0.0,MIT,https://registry.npmjs.org/varint/-/varint-6.0.0.tgz
+npm,verkit,0.5.0,MIT,https://registry.npmjs.org/verkit/-/verkit-0.5.0.tgz
+npm,vite,8.3.8,MIT,https://registry.npmjs.org/vite/-/vite-8.3.8.tgz
+npm,vite/node_modules/@emnapi/core,2.0.0-beta.2,MIT,https://registry.npmjs.org/@emnapi/core/-/core-2.0.0-beta.2.tgz
+npm,vite/node_modules/@emnapi/runtime,2.0.0-beta.2,MIT,https://registry.npmjs.org/@emnapi/runtime/-/runtime-2.0.0-beta.2.tgz
+npm,vite/node_modules/@napi-rs/wasm-runtime,1.2.6,MIT,https://registry.npmjs.org/@napi-rs/wasm-runtime/-/wasm-runtime-1.2.6.tgz
+npm,vite/node_modules/@oxc-project/types,0.156.0,MIT,https://registry.npmjs.org/@oxc-project/types/-/types-0.156.0.tgz
+npm,vite/node_modules/@rolldown/binding-android-arm-eabi,1.2.19,MIT,https://registry.npmjs.org/@rolldown/binding-android-arm-eabi/-/binding-android-arm-eabi-1.2.19.tgz
+npm,vite/node_modules/@rolldown/binding-android-arm64,1.2.19,MIT,https://registry.npmjs.org/@rolldown/binding-android-arm64/-/binding-android-arm64-1.2.19.tgz
+npm,vite/node_modules/@rolldown/binding-darwin-arm64,1.2.19,MIT,https://registry.npmjs.org/@rolldown/binding-darwin-arm64/-/binding-darwin-arm64-1.2.19.tgz
+npm,vite/node_modules/@rolldown/binding-darwin-x64,1.2.19,MIT,https://registry.npmjs.org/@rolldown/binding-darwin-x64/-/binding-darwin-x64-1.2.19.tgz
+npm,vite/node_modules/@rolldown/binding-freebsd-x64,1.2.19,MIT,https://registry.npmjs.org/@rolldown/binding-freebsd-x64/-/binding-freebsd-x64-1.2.19.tgz
+npm,vite/node_modules/@rolldown/binding-linux-arm-gnueabihf,1.2.19,MIT,https://registry.npmjs.org/@rolldown/binding-linux-arm-gnueabihf/-/binding-linux-arm-gnueabihf-1.2.19.tgz
+npm,vite/node_modules/@rolldown/binding-linux-arm64-gnu,1.2.19,MIT,https://registry.npmjs.org/@rolldown/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-1.2.19.tgz
+npm,vite/node_modules/@rolldown/binding-linux-arm64-musl,1.2.19,MIT,https://registry.npmjs.org/@rolldown/binding-linux-arm64-musl/-/binding-linux-arm64-musl-1.2.19.tgz
+npm,vite/node_modules/@rolldown/binding-linux-ppc64-gnu,1.2.19,MIT,https://registry.npmjs.org/@rolldown/binding-linux-ppc64-gnu/-/binding-linux-ppc64-gnu-1.2.19.tgz
+npm,vite/node_modules/@rolldown/binding-linux-s390x-gnu,1.2.19,MIT,https://registry.npmjs.org/@rolldown/binding-linux-s390x-gnu/-/binding-linux-s390x-gnu-1.2.19.tgz
+npm,vite/node_modules/@rolldown/binding-linux-x64-gnu,1.2.19,MIT,https://registry.npmjs.org/@rolldown/binding-linux-x64-gnu/-/binding-linux-x64-gnu-1.2.19.tgz
+npm,vite/node_modules/@rolldown/binding-linux-x64-musl,1.2.19,MIT,https://registry.npmjs.org/@rolldown/binding-linux-x64-musl/-/binding-linux-x64-musl-1.2.19.tgz
+npm,vite/node_modules/@rolldown/binding-openharmony-arm64,1.2.19,MIT,https://registry.npmjs.org/@rolldown/binding-openharmony-arm64/-/binding-openharmony-arm64-1.2.19.tgz
+npm,vite/node_modules/@rolldown/binding-wasm32-wasi,1.2.19,MIT,https://registry.npmjs.org/@rolldown/binding-wasm32-wasi/-/binding-wasm32-wasi-1.2.19.tgz
+npm,vite/node_modules/@rolldown/binding-win32-arm64-msvc,1.2.19,MIT,https://registry.npmjs.org/@rolldown/binding-win32-arm64-msvc/-/binding-win32-arm64-msvc-1.2.19.tgz
+npm,vite/node_modules/@rolldown/binding-win32-x64-msvc,1.2.19,MIT,https://registry.npmjs.org/@rolldown/binding-win32-x64-msvc/-/binding-win32-x64-msvc-1.2.19.tgz
+npm,vite/node_modules/rolldown,1.2.19,MIT,https://registry.npmjs.org/rolldown/-/rolldown-1.2.19.tgz
+npm,vitest,5.1.2,MIT,https://registry.npmjs.org/vitest/-/vitest-5.1.2.tgz
+npm,w3c-xmlserializer,6.0.0,MIT,https://registry.npmjs.org/w3c-xmlserializer/-/w3c-xmlserializer-6.0.0.tgz
+npm,weak-lru-cache,1.2.3,MIT,https://registry.npmjs.org/weak-lru-cache/-/weak-lru-cache-1.2.3.tgz
+npm,webidl-conversions,8.0.1,BSD-2-Clause,https://registry.npmjs.org/webidl-conversions/-/webidl-conversions-8.0.1.tgz
+npm,whatwg-mimetype,5.0.0,MIT,https://registry.npmjs.org/whatwg-mimetype/-/whatwg-mimetype-5.0.0.tgz
+npm,whatwg-url,17.3.0,MIT,https://registry.npmjs.org/whatwg-url/-/whatwg-url-17.3.0.tgz
+npm,which,2.0.2,ISC,https://registry.npmjs.org/which/-/which-2.0.2.tgz
+npm,why-is-node-running,3.2.1,MIT,https://registry.npmjs.org/why-is-node-running/-/why-is-node-running-3.2.1.tgz
+npm,word-wrap,1.2.5,MIT,https://registry.npmjs.org/word-wrap/-/word-wrap-1.2.5.tgz
+npm,wrap-ansi,10.0.2,MIT,https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-10.0.2.tgz
+npm,wrap-ansi/node_modules/ansi-styles,6.2.3,MIT,https://registry.npmjs.org/ansi-styles/-/ansi-styles-6.2.3.tgz
+npm,xml-name-validator,5.0.0,Apache-2.0,https://registry.npmjs.org/xml-name-validator/-/xml-name-validator-5.0.0.tgz
+npm,xmlchars,2.2.0,MIT,https://registry.npmjs.org/xmlchars/-/xmlchars-2.2.0.tgz
+npm,xxhash-wasm,1.1.0,MIT,https://registry.npmjs.org/xxhash-wasm/-/xxhash-wasm-1.1.0.tgz
+npm,y18n,5.0.8,ISC,https://registry.npmjs.org/y18n/-/y18n-5.0.8.tgz
+npm,yargs,18.2.0,MIT,https://registry.npmjs.org/yargs/-/yargs-18.2.0.tgz
+npm,yargs-parser,22.0.0,ISC,https://registry.npmjs.org/yargs-parser/-/yargs-parser-22.0.0.tgz
+npm,yocto-queue,0.1.0,MIT,https://registry.npmjs.org/yocto-queue/-/yocto-queue-0.1.0.tgz
+npm,yoctocolors,2.2.0,MIT,https://registry.npmjs.org/yoctocolors/-/yoctocolors-2.2.0.tgz
+npm,yuku,0.27.0,MIT,https://registry.npmjs.org/yuku/-/yuku-0.27.0.tgz
+npm,zod,4.6.7,MIT,https://registry.npmjs.org/zod/-/zod-4.6.7.tgz
+python,annotated-doc,0.0.7,MIT,services/ocr-worker/requirements.lock
+python,annotated-types,0.8.0,MIT,services/ocr-worker/requirements.lock
+python,anyio,4.16.0,MIT,services/ocr-worker/requirements.lock
+python,certifi,2026.11.20,MPL-2.0,services/ocr-worker/requirements.lock
+python,colorama,0.4.6,BSD,services/ocr-worker/requirements.lock
+python,filelock,4.3.2,MIT,services/ocr-worker/requirements.lock
+python,fire,0.7.1,Apache-2.0,services/ocr-worker/requirements.lock
+python,fsspec,2026.9.0,BSD-3-Clause,services/ocr-worker/requirements.lock
+python,fugashi,1.5.2,MIT AND BSD-3-Clause,services/ocr-worker/requirements.lock
+python,h11,0.16.0,MIT,services/ocr-worker/requirements.lock
+python,hf-xet,1.8.0,Apache-2.0,services/ocr-worker/requirements.lock
+python,httpcore,1.0.9,BSD-3-Clause,services/ocr-worker/requirements.lock
+python,httpx,0.29.0,BSD-3-Clause,services/ocr-worker/requirements.lock
+python,huggingface_hub,1.5.0,Apache-2.0,services/ocr-worker/requirements.lock
+python,idna,3.20,BSD-3-Clause,services/ocr-worker/requirements.lock
+python,jaconv,0.5.0,MIT License,services/ocr-worker/requirements.lock
+python,Jinja2,3.1.6,BSD,services/ocr-worker/requirements.lock
+python,loguru,0.8.0,MIT,services/ocr-worker/requirements.lock
+python,manga-ocr,0.1.16,Apache-2.0,services/ocr-worker/requirements.lock
+python,markdown-it-py,4.3.0,MIT,services/ocr-worker/requirements.lock
+python,MarkupSafe,3.0.4,BSD-3-Clause,services/ocr-worker/requirements.lock
+python,mdurl,0.1.2,MIT,services/ocr-worker/requirements.lock
+python,mpmath,1.3.0,BSD,services/ocr-worker/requirements.lock
+python,networkx,3.7,BSD-3-Clause,services/ocr-worker/requirements.lock
+python,numpy,2.5.5,BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0,services/ocr-worker/requirements.lock
+python,packaging,26.4,Apache-2.0 OR BSD-2-Clause,services/ocr-worker/requirements.lock
+python,pillow,13.0.0,MIT-CMU,services/ocr-worker/requirements.lock
+python,pydantic,2.14.4,MIT,services/ocr-worker/requirements.lock
+python,pydantic_core,2.50.5,MIT,services/ocr-worker/requirements.lock
+python,Pygments,2.21.0,BSD-2-Clause,services/ocr-worker/requirements.lock
+python,pyperclip,1.11.0,BSD,services/ocr-worker/requirements.lock
+python,PyYAML,6.0.4,MIT,services/ocr-worker/requirements.lock
+python,regex,2026.11.30,Apache-2.0 AND CNRI-Python,services/ocr-worker/requirements.lock
+python,rich,15.0.0,MIT,services/ocr-worker/requirements.lock
+python,safetensors,0.8.0,Apache-2.0,services/ocr-worker/requirements.lock
+python,setuptools,84.2.1,MIT,services/ocr-worker/requirements.lock
+python,shellingham,1.5.4,ISC License,services/ocr-worker/requirements.lock
+python,sympy,1.14.0,BSD,services/ocr-worker/requirements.lock
+python,termcolor,3.3.0,MIT,services/ocr-worker/requirements.lock
+python,tokenizers,0.22.2,Apache-2.0,services/ocr-worker/requirements.lock
+python,torch,2.15.0+cpu,Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib,services/ocr-worker/requirements.lock
+python,tqdm,4.70.1,MPL-2.0 AND MIT,services/ocr-worker/requirements.lock
+python,transformers,5.13.1,Apache 2.0 License,services/ocr-worker/requirements.lock
+python,typer,0.29.3,MIT,services/ocr-worker/requirements.lock
+python,typing-inspection,0.4.5,MIT,services/ocr-worker/requirements.lock
+python,typing_extensions,4.16.0,PSF-2.0,services/ocr-worker/requirements.lock
+python,unidic-lite,1.0.8,MIT,services/ocr-worker/requirements.lock
+python,win32_setctime,1.2.1,MIT license,services/ocr-worker/requirements.lock
