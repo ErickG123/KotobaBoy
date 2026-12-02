@@ -50,7 +50,7 @@ jobs:
       - name: Check toolchain
         run: ./scripts/doctor.ps1
       - name: Test dependency compatibility policy
-        run: Invoke-Pester -Script ./scripts/tests/Toolchain.Tests.ps1 -EnableExit
+        run: Invoke-Pester -Path ./scripts/tests/Toolchain.Tests.ps1 -CI
       - name: Fetch pinned mGBA
         run: ./scripts/fetch-mgba.ps1
       - name: Build mGBA and run native fixture smoke
