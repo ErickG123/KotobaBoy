@@ -42,4 +42,5 @@ set(KOTOBA_FIXTURES "${CMAKE_CURRENT_LIST_DIR}/../../tests/fixtures/generated")
 add_test(NAME mgba-shim-smoke COMMAND mgba-shim-smoke
   "${KOTOBA_FIXTURES}/kotobaboy-homebrew.gb"
   "${KOTOBA_FIXTURES}/kotobaboy-homebrew.gbc"
-  "${KOTOBA_FIXTURES}/kotobaboy-homebrew.gba")
+  "${KOTOBA_FIXTURES}/kotobaboy-homebrew.gba"
+  "${KOTOBA_FIXTURES}/kotobaboy-homebrew-audio.gb")

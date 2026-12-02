@@ -56,6 +56,11 @@ kb_mgba_status kb_mgba_core_create(kb_mgba_platform platform, kb_mgba_core** out
     }
     mCoreInitConfig(native_core, "kotobaboy");
     mCoreLoadConfig(native_core);
+    /* mCoreCreate zero-initializes options; mGBA frontends normally supply
+       a non-zero volume. Keep game audio enabled and control user mute/gain
+       in the output backend instead of inheriting a silent default. */
+    mCoreConfigSetOverrideIntValue(&native_core->config, "volume", 0x100);
+    mCoreConfigSetOverrideValue(&native_core->config, "mute", "false");
     mCoreConfigSetUIntValue(&native_core->config, "sampleRate", KOTOBA_MGBA_AUDIO_SAMPLE_RATE_HZ);
     mCoreConfigSetUIntValue(&native_core->config, "audioBuffers", 4096);
     mCoreLoadForeignConfig(native_core, &native_core->config);

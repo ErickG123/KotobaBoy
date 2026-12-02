@@ -501,6 +501,8 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     if (!canvas || !selection || !this.state.ocrReady() || this.ocrBusy() || this.dialogSaving()) {
       return;
     }
+    const sourceSession = this.state.activeRom()?.sha256;
+    if (!sourceSession) return;
     const sx = Math.round((selection.left / 100) * canvas.width);
     const sy = Math.round((selection.top / 100) * canvas.height);
     const sw = Math.max(1, Math.round((selection.width / 100) * canvas.width));
@@ -538,6 +540,7 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
       }>('recognize_crop', new Uint8Array(await blob.arrayBuffer()), {
         headers: { 'content-type': 'image/png' },
       });
+      if (this.state.activeRom()?.sha256 !== sourceSession) return;
       this.ocrText.set(result.text);
       this.ocrRawText.set(result.text);
       this.ocrRevision.set(result.modelRevision);
@@ -558,7 +561,11 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : String(error));
     } finally {
-      if (resumeAfterCapture && this.state.emulatorPaused()) {
+      if (
+        resumeAfterCapture &&
+        this.state.activeRom()?.sha256 === sourceSession &&
+        this.state.emulatorPaused()
+      ) {
         try {
           await this.tauri.invoke('resume_emulator');
           this.state.emulatorPaused.set(false);

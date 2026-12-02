@@ -18,6 +18,14 @@ Aplicativo desktop local-first para aprender japonês com jogos GB/GBC/GBA. Fron
 - Mantenha OCR Python isolado, com protocolo tipado, dependências fixadas e testes. Não mova processamento entre Rust e Python sem motivo técnico.
 - UI em pt-BR, japonês preservado e ícones em vez de emojis. Preserve o Design System, acessibilidade e funcionamento do emulador.
 
+## Regras permanentes de áudio e OCR
+
+- Não execute OCR, tradução, persistência ou I/O no loop/thread do mGBA. Copie o framebuffer para um snapshot próprio e libere o core antes de processá-lo; associe resultados à sessão que originou a captura.
+- Comandos Tauri de inferência devem ser assíncronos e mover trabalho bloqueante para worker limitado (`spawn_blocking` ou mecanismo equivalente). Preserve o worker Python persistente, limites de concorrência, timeout, cancelamento e encerramento controlado; não mantenha locks durante inferência ou I/O.
+- O callback de áudio deve apenas consumir PCM e preencher o buffer de saída; não execute IPC, alocações recorrentes, banco, OCR, logging bloqueante ou locks evitáveis nele. Mantenha buffers limitados e descarte áudio obsoleto ao pausar, resetar, carregar estado ou trocar ROM.
+- Configure o mGBA com volume de origem não silencioso; controles de volume e mute do usuário pertencem à saída de áudio. Samples produzidos não provam reprodução audível: registre separadamente o teste de dispositivo/saída.
+- Não transporte PCM continuamente por IPC para reprodução se houver uma saída nativa adequada; preserve a arquitetura existente até uma migração de backend ser tecnicamente necessária e validada.
+
 ## Trabalho e segurança
 
 - Leia estas instruções e as instruções locais aplicáveis antes de editar. Inspecione `git status`, código, documentação e toolchains; preserve todas as alterações locais. Não use reset/clean destrutivo nem faça commit/push sem pedido.

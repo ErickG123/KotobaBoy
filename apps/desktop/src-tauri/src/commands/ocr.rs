@@ -141,14 +141,19 @@ pub(crate) fn cancel_ocr(runtime: State<'_, kotobaboy_ocr_runtime::OcrRuntime>) 
 }
 
 #[tauri::command]
-pub(crate) fn recognize_crop(
+pub(crate) async fn recognize_crop(
     request: tauri::ipc::Request<'_>,
     runtime: State<'_, kotobaboy_ocr_runtime::OcrRuntime>,
 ) -> Result<kotobaboy_ocr_runtime::OcrResult, String> {
     match request.body() {
-        tauri::ipc::InvokeBody::Raw(bytes) => runtime
-            .recognize_png(bytes)
-            .map_err(|error| error.to_string()),
+        tauri::ipc::InvokeBody::Raw(bytes) => {
+            let runtime = runtime.inner().clone();
+            let png = bytes.to_vec();
+            tauri::async_runtime::spawn_blocking(move || runtime.recognize_png(&png))
+                .await
+                .map_err(|error| format!("Tarefa OCR encerrou inesperadamente: {error}"))?
+                .map_err(|error| error.to_string())
+        }
         tauri::ipc::InvokeBody::Json(_) => {
             Err("A captura OCR deve ser enviada como PNG binário.".into())
         }

@@ -5,7 +5,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Child, ChildStdin, Command, Stdio},
     sync::{
-        Mutex,
+        Arc, Mutex,
         atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc::{self, Receiver},
     },
@@ -98,7 +98,10 @@ impl Drop for WorkerProcess {
     }
 }
 
-pub struct OcrRuntime {
+#[derive(Clone)]
+pub struct OcrRuntime(Arc<RuntimeInner>);
+
+struct RuntimeInner {
     configuration: Option<Configuration>,
     worker: Mutex<Option<WorkerProcess>>,
     in_flight: AtomicBool,
@@ -119,25 +122,29 @@ impl OcrRuntime {
                 && config.worker.is_file()
                 && config.model.join("pytorch_model.bin").is_file()
         });
-        Self {
+        Self(Arc::new(RuntimeInner {
             configuration,
             worker: Mutex::new(None),
             in_flight: AtomicBool::new(false),
             next_id: AtomicU64::new(1),
             cancel_generation: AtomicU64::new(0),
-        }
+        }))
     }
 
     pub fn is_configured(&self) -> bool {
-        self.configuration.is_some()
+        self.0.configuration.is_some()
     }
 
     pub fn cancel(&self) {
-        self.cancel_generation.fetch_add(1, Ordering::AcqRel);
+        self.0.cancel_generation.fetch_add(1, Ordering::AcqRel);
     }
 
     pub fn recognize_png(&self, png: &[u8]) -> Result<OcrResult, OcrError> {
-        let config = self.configuration.as_ref().ok_or(OcrError::NotConfigured)?;
+        let config = self
+            .0
+            .configuration
+            .as_ref()
+            .ok_or(OcrError::NotConfigured)?;
         if png.len() < 24 || png.len() > MAX_IMAGE_BYTES || !png.starts_with(b"\x89PNG\r\n\x1a\n") {
             return Err(OcrError::InvalidImage(
                 "captura PNG vazia, inválida ou acima de 8 MiB".into(),
@@ -151,22 +158,23 @@ impl OcrRuntime {
             ));
         }
         if self
+            .0
             .in_flight
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
             .is_err()
         {
             return Err(OcrError::Busy);
         }
-        let _busy = BusyGuard(&self.in_flight);
+        let _busy = BusyGuard(&self.0.in_flight);
         fs::create_dir_all(&config.temp)?;
-        let id = self.next_id.fetch_add(1, Ordering::Relaxed);
+        let id = self.0.next_id.fetch_add(1, Ordering::Relaxed);
         let image_path = config.temp.join(format!("capture-{id}.png"));
         let mut file = File::create(&image_path)?;
         file.write_all(png)?;
         file.sync_all()?;
         drop(file);
 
-        let generation = self.cancel_generation.load(Ordering::Acquire);
+        let generation = self.0.cancel_generation.load(Ordering::Acquire);
         let result = self.send_request(config, id, &image_path, generation);
         let _ = fs::remove_file(&image_path);
         result
@@ -180,6 +188,7 @@ impl OcrRuntime {
         generation: u64,
     ) -> Result<OcrResult, OcrError> {
         let mut worker_guard = self
+            .0
             .worker
             .lock()
             .map_err(|_| OcrError::Worker("lock do worker OCR indisponível".into()))?;
@@ -199,7 +208,7 @@ impl OcrRuntime {
         process.stdin.flush()?;
         let deadline = Instant::now() + REQUEST_TIMEOUT;
         let line = loop {
-            if self.cancel_generation.load(Ordering::Acquire) != generation {
+            if self.0.cancel_generation.load(Ordering::Acquire) != generation {
                 worker_guard.take();
                 return Err(OcrError::Cancelled);
             }
@@ -317,13 +326,13 @@ mod tests {
 
     #[test]
     fn reports_unconfigured_worker_and_rejects_invalid_images() {
-        let runtime = OcrRuntime {
+        let runtime = OcrRuntime(Arc::new(RuntimeInner {
             configuration: None,
             worker: Mutex::new(None),
             in_flight: AtomicBool::new(false),
             next_id: AtomicU64::new(1),
             cancel_generation: AtomicU64::new(0),
-        };
+        }));
         assert!(matches!(
             runtime.recognize_png(b""),
             Err(OcrError::NotConfigured)
@@ -332,7 +341,7 @@ mod tests {
 
     #[test]
     fn rejects_non_png_without_spawning_python() {
-        let runtime = OcrRuntime {
+        let runtime = OcrRuntime(Arc::new(RuntimeInner {
             configuration: Some(Configuration {
                 python: PathBuf::from("not-run"),
                 worker: PathBuf::from("not-run"),
@@ -343,7 +352,7 @@ mod tests {
             in_flight: AtomicBool::new(false),
             next_id: AtomicU64::new(1),
             cancel_generation: AtomicU64::new(0),
-        };
+        }));
         assert!(matches!(
             runtime.recognize_png(b"not a png"),
             Err(OcrError::InvalidImage(_))

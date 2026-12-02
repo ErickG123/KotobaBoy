@@ -19,14 +19,14 @@ Optional local processes: Python OCR worker; Ollama on loopback after explicit t
 
 ## Emulator
 
-The emulator runtime owns the mGBA handle on a dedicated thread. Commands use a bounded synchronous channel. Frame timing comes from the active core. Native frames are copied to bounded RGBA snapshots for Canvas; interleaved 96 kHz stereo samples are drained from mGBA and scheduled through Web Audio after a user gesture. Keyboard and standard Gamepad API states map to GB/GBC/GBA keys.
+The emulator runtime owns the mGBA handle on a dedicated thread. Commands use a bounded synchronous channel. Frame timing comes from the active core. Native frames are copied to bounded RGBA snapshots for Canvas; interleaved 96 kHz stereo samples are drained through Tauri IPC and scheduled through Web Audio after a user gesture. The mGBA shim explicitly configures a nonzero source volume because mGBA's zero-initialized core otherwise produces silence. The native fixture now verifies non-silent PCM, but audible device playback and latency still require manual validation. Keyboard and standard Gamepad API states map to GB/GBC/GBA keys.
 
 Save states and SRAM are local and bound to the ROM SHA-256. SRAM checkpoints are atomically written every five seconds, before changing ROM, and during window close. The current implementation is not yet verified with an audible session or physical gamepad.
 
 ## Study flow
 
 1. The user selects a ROM and a screen region.
-2. The optional local Python worker recognizes the crop; the user reviews/corrects its output.
+2. The optional persistent local Python worker recognizes the crop off the Tauri main thread; the user reviews/corrects its output. The current UI awaits the asynchronous command response while remaining interactive, and discards the result if its ROM session has changed.
 3. Lindera/IPADIC segments Japanese locally. JMdict and KANJIDIC2 queries use a read-only SQLite database imported from hash-pinned sources.
 4. Dialogues, corrections, vocabulary entries with their source phrases, and optional translations are stored locally and can be browsed by game.
 5. Optional Ollama translation sends only the reviewed Japanese text to `127.0.0.1` after explicit consent. ROMs, frames, saves and file paths are excluded.

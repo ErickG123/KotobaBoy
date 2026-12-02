@@ -35,6 +35,14 @@ O Rust está em um Cargo workspace. `emulator-contracts` define contratos, `emul
 
 Os comandos Tauri são pontos de entrada, não locais para lógica extensa de domínio. Em mudanças que afetem persistência, tradução, OCR ou emulação, prefira delegar ao crate/serviço dono da responsabilidade e mantenha a API IPC estável.
 
+## Runtime de emulação, áudio e OCR
+
+O loop do `emulator-runtime` é dono do core mGBA e do frame pacing. Nele são permitidos apenas comandos do core, cópia do frame e leitura/encaminhamento limitado do PCM. Não execute OCR, NLP, tradução, persistência ou I/O nesse caminho. Workers auxiliares recebem snapshots próprios, nunca ponteiros emprestados do framebuffer, e não mantêm locks do core durante processamento.
+
+O mGBA deve iniciar com volume de origem não silencioso. Volume e mute de usuário são controles da saída. A geração de PCM pelo core e sua reprodução no dispositivo são evidências diferentes; validar a primeira não permite afirmar que a segunda está funcionando. Se houver migração futura para callback nativo, ele deve consumir apenas um buffer limitado e não bloquear, alocar repetidamente nem acessar IPC, storage ou OCR.
+
+`recognize_crop` é um comando Tauri assíncrono: copia o payload IPC e envia escrita/inferência ao worker bloqueante do runtime OCR, sem ocupar a thread principal do Tauri. O runtime mantém um único processo Python e serializa inferências; a interface mantém estado de carregamento localizado. Resultados só podem atualizar a tela enquanto o hash da ROM de origem ainda for a sessão ativa. Cancelamento, timeout e falha devem liberar o worker ou permitir reinício controlado.
+
 ## Python OCR
 
 `services/ocr-worker/worker.py` implementa o protocolo de processo isolado e `tests/` mantém seus testes de contrato. Dependências são declaradas e lockadas no diretório do serviço; modelos/caches permanecem locais e fora do pacote do frontend. Não envie frames, ROMs ou saves a serviços externos.

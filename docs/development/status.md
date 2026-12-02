@@ -18,6 +18,7 @@ Updated 2026-12-02 in the Windows x64 workspace.
 | KB-09 CI and packaging | PARTIAL | Release Tauri/NSIS build passed locally (26.64 MiB), with package notices and exact mGBA source; local install/startup/schema v5 smoke passed. Workflow repair and runner diagnostics are implemented; remote GitHub Actions and screenshot-based desktop validation remain. |
 | ARCH-01 code organization and governance | PARTIAL | External Angular templates/styles, domain-local models, AST architecture checks, ESLint, Copilot guidance and CI gates added. Follow-up extracted emulator audio and split Tauri commands into domain modules; architecture/frontend/Rust validations and `npm run dev` startup passed. Visual/manual acceptance and remote CI remain. |
 | KB-10 Audio playback startup | PARTIAL | Fixed Web Audio activation so the initial user gesture unlocks playback before ROM load, including gamepad-first play; PCM polling remains gated by an active ROM. Angular tests and production build pass. Audible output still needs confirmation with the user's ROM/device. See `docs/development/reports/KB-10-audio-playback.md`. |
+| KB-RUNTIME-01 Audio and asynchronous OCR | PARTIAL | Fixed mGBA's zero-volume configuration and added a homebrew C smoke fixture that asserts non-silent PCM. OCR inference now runs off the Tauri main thread on shared persistent runtime state, and Angular discards results after a ROM change. CTest 1/1, Rust workspace tests (40 passed/3 ignored), Clippy, Tauri cargo check/release build, architecture 9/9, lint/format and Angular 19/19 passed. Physical audio, live OCR during play, comparative performance metrics and a native device backend remain pending. See `docs/development/reports/KB-RUNTIME-01-audio-and-async-ocr.md`. |
 
 ## Validations
 
@@ -62,7 +63,7 @@ Updated 2026-12-02 in the Windows x64 workspace.
 
 ## Remaining work
 
-Validate audible output and physical controls in the app; measure Tauri IPC latency and app CPU/memory under gameplay load; verify SRAM persistence through installed-app exit/relaunch; validate OCR capture/correction visually; exercise the complete OCR/study/translation flow; publish a commit and run CI remotely; finish the manual acceptance matrix.
+Validate audible output and physical controls in the app; measure Tauri IPC latency and app CPU/memory under gameplay load; verify SRAM persistence through installed-app exit/relaunch; validate OCR capture/correction visually and OCR responsiveness during gameplay; exercise the complete OCR/study/translation flow; publish a commit and run CI remotely; finish the manual acceptance matrix. For KB-RUNTIME-01 specifically, see its report for the native audio backend, live OCR concurrency, device failure handling, and comparative metrics still pending.
 
 - Reexecutados testes de integracao local em 2026-12-02: OCR live 1/1 em 20,94 s; Ollama live 2/2 em 8,80 s. Esses resultados nao substituem a validacao interativa da UI instalada.
 - Na máquina de substituição, `cargo test -p kotobaboy-ocr-runtime --test live_cancellation --locked -- --ignored --nocapture` passou 1/1 usando OCR CPU real e cancelamento do worker. A fixture japonesa foi reconhecida exatamente. `npm run package` gerou NSIS x64 de 26,64 MiB. Captura visual ainda não foi possível.
