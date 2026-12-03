@@ -7,6 +7,7 @@ use std::{
 
 use emulator_contracts::{Platform, RomIdentity};
 use rusqlite::{Connection, OptionalExtension, params};
+use unicode_normalization::UnicodeNormalization;
 
 #[derive(Debug)]
 pub enum StorageError {
@@ -272,6 +273,39 @@ pub struct StudyCardInput {
     pub game_sha256: Option<String>,
     pub dialog_id: Option<i64>,
     pub created_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StudyAttemptInput {
+    pub event_id: String,
+    pub profile_id: String,
+    pub objective: String,
+    pub answer: String,
+    pub correct: bool,
+    pub exercise_snapshot: String,
+    pub rubric_snapshot: String,
+    pub item: LearningItemKey,
+    pub game_sha256: String,
+    pub dialog_id: i64,
+    pub source_text: String,
+    pub occurred_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StudyAttempt {
+    pub event_id: String,
+    pub profile_id: String,
+    pub objective: String,
+    pub answer: String,
+    pub correct: bool,
+    pub exercise_snapshot: String,
+    pub rubric_snapshot: String,
+    pub item: LearningItemKey,
+    pub game_sha256: String,
+    pub dialog_id: Option<i64>,
+    pub occurred_at: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -617,6 +651,7 @@ impl AppStorage {
             ("learning_events", 8),
             ("study_cards", 9),
             ("study_review_events", 9),
+            ("study_attempts", 13),
             ("personal_notes", 10),
             ("context_bookmarks", 10),
             ("study_goals", 11),
@@ -2036,6 +2071,148 @@ impl AppStorage {
         rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
     }
 
+    pub fn record_study_attempt(&self, attempt: &StudyAttemptInput) -> Result<bool, StorageError> {
+        validate_study_attempt(attempt)?;
+        let dimension = if attempt.objective == "kanji-reading" {
+            KnowledgeDimension::Reading
+        } else {
+            KnowledgeDimension::SentenceUse
+        };
+        let mut connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let transaction = connection.transaction()?;
+        let existing: Option<StudyAttempt> = transaction
+            .query_row(
+                "SELECT event_id, profile_id, objective, answer, correct, exercise_snapshot, rubric_snapshot, item_type, lemma, reading, game_sha256, dialog_id, occurred_at FROM study_attempts WHERE event_id=?1",
+                [&attempt.event_id],
+                |row| {
+                    let reading: String = row.get(9)?;
+                    Ok(StudyAttempt {
+                        event_id: row.get(0)?,
+                        profile_id: row.get(1)?,
+                        objective: row.get(2)?,
+                        answer: row.get(3)?,
+                        correct: row.get(4)?,
+                        exercise_snapshot: row.get(5)?,
+                        rubric_snapshot: row.get(6)?,
+                        item: LearningItemKey {
+                            item_type: row.get(7)?,
+                            lemma: row.get(8)?,
+                            reading: (!reading.is_empty()).then_some(reading),
+                            sense_key: None,
+                        },
+                        game_sha256: row.get(10)?,
+                        dialog_id: row.get(11)?,
+                        occurred_at: row.get(12)?,
+                    })
+                },
+            )
+            .optional()?;
+        if let Some(existing) = existing {
+            let candidate = StudyAttempt {
+                event_id: attempt.event_id.clone(),
+                profile_id: attempt.profile_id.clone(),
+                objective: attempt.objective.clone(),
+                answer: attempt.answer.clone(),
+                correct: attempt.correct,
+                exercise_snapshot: attempt.exercise_snapshot.clone(),
+                rubric_snapshot: attempt.rubric_snapshot.clone(),
+                item: LearningItemKey {
+                    item_type: attempt.item.item_type.clone(),
+                    lemma: attempt.item.lemma.clone(),
+                    reading: attempt.item.reading.clone(),
+                    sense_key: None,
+                },
+                game_sha256: attempt.game_sha256.clone(),
+                dialog_id: Some(attempt.dialog_id),
+                occurred_at: attempt.occurred_at,
+            };
+            if existing != candidate {
+                return Err(StorageError::InvalidInput(
+                    "identificador de tentativa reutilizado com outros dados",
+                ));
+            }
+            transaction.commit()?;
+            return Ok(false);
+        }
+
+        let source_valid: bool = transaction.query_row(
+            "SELECT EXISTS(SELECT 1 FROM dialogs WHERE id=?1 AND game_sha256=?2 AND correction_confirmed=1 AND corrected_text=?3)",
+            params![attempt.dialog_id, attempt.game_sha256, attempt.source_text],
+            |row| row.get(0),
+        )?;
+        if !source_valid {
+            return Err(StorageError::InvalidInput(
+                "tentativa exige uma frase corrigida confirmada da captura indicada",
+            ));
+        }
+        transaction.execute(
+            "INSERT INTO learning_items (profile_id, item_type, lemma, reading, sense_key) VALUES (?1, ?2, ?3, ?4, '') ON CONFLICT(profile_id, item_type, lemma, reading, sense_key) DO NOTHING",
+            params![attempt.profile_id, attempt.item.item_type, attempt.item.lemma, attempt.item.reading.as_deref().unwrap_or("")],
+        )?;
+        let item_id: i64 = transaction.query_row(
+            "SELECT id FROM learning_items WHERE profile_id=?1 AND item_type=?2 AND lemma=?3 AND reading=?4 AND sense_key=''",
+            params![attempt.profile_id, attempt.item.item_type, attempt.item.lemma, attempt.item.reading.as_deref().unwrap_or("")],
+            |row| row.get(0),
+        )?;
+        let inserted = transaction.execute(
+            "INSERT OR IGNORE INTO learning_events (event_id, profile_id, item_id, dimension, event_type, correct, game_sha256, dialog_id, occurred_at) VALUES (?1, ?2, ?3, ?4, 'answer', ?5, ?6, ?7, ?8)",
+            params![attempt.event_id, attempt.profile_id, item_id, dimension_name(dimension), i64::from(attempt.correct), attempt.game_sha256, attempt.dialog_id, attempt.occurred_at],
+        )?;
+        if inserted != 1 {
+            return Err(StorageError::InvalidInput(
+                "identificador de tentativa já pertence a outra evidência",
+            ));
+        }
+        transaction.execute(
+            "INSERT INTO study_attempts (event_id, profile_id, objective, answer, correct, exercise_snapshot, rubric_snapshot, item_type, lemma, reading, game_sha256, dialog_id, occurred_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+            params![attempt.event_id, attempt.profile_id, attempt.objective, attempt.answer, i64::from(attempt.correct), attempt.exercise_snapshot, attempt.rubric_snapshot, attempt.item.item_type, attempt.item.lemma, attempt.item.reading.as_deref().unwrap_or(""), attempt.game_sha256, attempt.dialog_id, attempt.occurred_at],
+        )?;
+        transaction.commit()?;
+        Ok(true)
+    }
+
+    pub fn list_study_attempts(
+        &self,
+        profile_id: &str,
+        limit: usize,
+    ) -> Result<Vec<StudyAttempt>, StorageError> {
+        if profile_id.is_empty() || profile_id.len() > 64 {
+            return Err(StorageError::InvalidInput("perfil inválido"));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare(
+            "SELECT event_id, profile_id, objective, answer, correct, exercise_snapshot, rubric_snapshot, item_type, lemma, reading, game_sha256, dialog_id, occurred_at FROM study_attempts WHERE profile_id=?1 ORDER BY occurred_at DESC, event_id DESC LIMIT ?2",
+        )?;
+        let rows = statement.query_map(
+            params![
+                profile_id,
+                i64::try_from(limit.clamp(1, 100)).unwrap_or(100)
+            ],
+            |row| {
+                let reading: String = row.get(9)?;
+                Ok(StudyAttempt {
+                    event_id: row.get(0)?,
+                    profile_id: row.get(1)?,
+                    objective: row.get(2)?,
+                    answer: row.get(3)?,
+                    correct: row.get(4)?,
+                    exercise_snapshot: row.get(5)?,
+                    rubric_snapshot: row.get(6)?,
+                    item: LearningItemKey {
+                        item_type: row.get(7)?,
+                        lemma: row.get(8)?,
+                        reading: (!reading.is_empty()).then_some(reading),
+                        sense_key: None,
+                    },
+                    game_sha256: row.get(10)?,
+                    dialog_id: row.get(11)?,
+                    occurred_at: row.get(12)?,
+                })
+            },
+        )?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
     pub fn review_study_card(
         &self,
         profile_id: &str,
@@ -2192,7 +2369,7 @@ fn validate_glossary_entry(entry: &GlossaryEntry) -> Result<(), StorageError> {
 
 fn migrate(connection: &Connection) -> Result<(), StorageError> {
     let mut version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 12 {
+    if version > 13 {
         return Err(StorageError::UnsupportedSchema(version));
     }
     if version == 0 {
@@ -2476,6 +2653,30 @@ fn migrate(connection: &Connection) -> Result<(), StorageError> {
         )?;
         transaction.commit()?;
     }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version == 12 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE study_attempts (
+                event_id TEXT PRIMARY KEY NOT NULL REFERENCES learning_events(event_id) ON DELETE CASCADE,
+                profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                objective TEXT NOT NULL CHECK(objective IN ('particle-cloze','conjugation-cloze','kanji-reading')),
+                answer TEXT NOT NULL CHECK(length(answer)<=2000),
+                correct INTEGER NOT NULL CHECK(correct IN (0,1)),
+                exercise_snapshot TEXT NOT NULL CHECK(length(exercise_snapshot)<=65536),
+                rubric_snapshot TEXT NOT NULL CHECK(length(rubric_snapshot)<=16384),
+                item_type TEXT NOT NULL CHECK(item_type='lexeme'),
+                lemma TEXT NOT NULL CHECK(length(lemma) BETWEEN 1 AND 100),
+                reading TEXT NOT NULL DEFAULT '' CHECK(length(reading)<=100),
+                game_sha256 TEXT NOT NULL CHECK(length(game_sha256)=64),
+                dialog_id INTEGER NOT NULL CHECK(dialog_id>0),
+                occurred_at INTEGER NOT NULL CHECK(occurred_at>0)
+             );
+             CREATE INDEX study_attempt_history_idx ON study_attempts(profile_id, occurred_at DESC, event_id DESC);
+             PRAGMA user_version=13;",
+        )?;
+        transaction.commit()?;
+    }
     Ok(())
 }
 
@@ -2610,6 +2811,136 @@ fn validate_learning_evidence(evidence: &LearningEvidence) -> Result<(), Storage
     Ok(())
 }
 
+fn validate_study_attempt(attempt: &StudyAttemptInput) -> Result<(), StorageError> {
+    if attempt.event_id.is_empty()
+        || attempt.event_id.len() > 128
+        || !attempt
+            .event_id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        || attempt.profile_id.is_empty()
+        || attempt.profile_id.len() > 64
+        || !attempt
+            .profile_id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        || !matches!(
+            attempt.objective.as_str(),
+            "particle-cloze" | "conjugation-cloze" | "kanji-reading"
+        )
+        || attempt.answer.trim().is_empty()
+        || attempt.answer.chars().count() > 2_000
+        || attempt.source_text.trim().is_empty()
+        || attempt.source_text.chars().count() > 20_000
+        || attempt.dialog_id <= 0
+        || attempt.occurred_at <= 0
+        || attempt.item.item_type != "lexeme"
+        || attempt.item.lemma.trim().is_empty()
+        || attempt.item.lemma.chars().count() > 100
+        || attempt
+            .item
+            .reading
+            .as_ref()
+            .is_some_and(|value| value.chars().count() > 100)
+        || validate_game_hash(&attempt.game_sha256).is_err()
+        || attempt.exercise_snapshot.len() > 65_536
+        || attempt.rubric_snapshot.len() > 16_384
+    {
+        return Err(StorageError::InvalidInput(
+            "snapshot ou dados da tentativa de estudo fora dos limites",
+        ));
+    }
+    let exercise: serde_json::Value = serde_json::from_str(&attempt.exercise_snapshot)
+        .map_err(|_| StorageError::InvalidInput("snapshot do exercício inválido"))?;
+    let rubric: serde_json::Value = serde_json::from_str(&attempt.rubric_snapshot)
+        .map_err(|_| StorageError::InvalidInput("snapshot da rubrica inválido"))?;
+    let template = &exercise["template"];
+    let target = &exercise["target"];
+    if !exercise.is_object()
+        || !rubric.is_object()
+        || template["objective"].as_str() != Some(attempt.objective.as_str())
+        || template["version"].as_str() != Some("kotobaboy-study-exercise-v1")
+        || template["rubric"] != rubric
+        || template["source"]["dialogId"].as_i64() != Some(attempt.dialog_id)
+        || template["source"]["gameSha256"].as_str() != Some(attempt.game_sha256.as_str())
+        || template["source"]["correctedText"].as_str() != Some(attempt.source_text.as_str())
+        || target["surface"].as_str().is_none_or(str::is_empty)
+        || target["lemma"]
+            .as_str()
+            .is_some_and(|lemma| lemma != attempt.item.lemma)
+        || target["reading"].as_str() != attempt.item.reading.as_deref()
+    {
+        return Err(StorageError::InvalidInput(
+            "snapshot do exercício não corresponde à tentativa ou fonte confirmada",
+        ));
+    }
+    if rubric["method"].as_str() != Some("exact-nfc-trim") {
+        return Err(StorageError::InvalidInput(
+            "método de avaliação da tentativa não suportado",
+        ));
+    }
+    let normalized_answer = attempt.answer.trim().nfc().collect::<String>();
+    let accepted_answers =
+        rubric["acceptedAnswers"]
+            .as_array()
+            .ok_or(StorageError::InvalidInput(
+                "respostas aceitas ausentes na rubrica",
+            ))?;
+    let target_surface = target["surface"]
+        .as_str()
+        .ok_or(StorageError::InvalidInput("alvo ausente no snapshot"))?;
+    let mut expected_answers = if attempt.objective == "kanji-reading" {
+        let reading = target["reading"]
+            .as_str()
+            .filter(|reading| !reading.trim().is_empty())
+            .ok_or(StorageError::InvalidInput("leitura ausente no snapshot"))?;
+        vec![reading.to_owned(), katakana_to_hiragana(reading)]
+    } else {
+        vec![target_surface.to_owned()]
+    };
+    expected_answers.dedup();
+    let actual_answers = accepted_answers
+        .iter()
+        .map(|answer| {
+            answer
+                .as_str()
+                .map(str::to_owned)
+                .ok_or(StorageError::InvalidInput(
+                    "resposta aceita inválida na rubrica",
+                ))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    if actual_answers != expected_answers {
+        return Err(StorageError::InvalidInput(
+            "respostas aceitas não correspondem ao alvo do exercício",
+        ));
+    }
+    let expected_correct = accepted_answers
+        .iter()
+        .filter_map(serde_json::Value::as_str)
+        .any(|answer| answer.trim().nfc().collect::<String>() == normalized_answer);
+    if expected_correct != attempt.correct {
+        return Err(StorageError::InvalidInput(
+            "resultado da tentativa não corresponde à rubrica exata",
+        ));
+    }
+    Ok(())
+}
+
+fn katakana_to_hiragana(reading: &str) -> String {
+    reading
+        .chars()
+        .map(|character| {
+            let code_point = character as u32;
+            if (0x30a1..=0x30f6).contains(&code_point) {
+                char::from_u32(code_point - 0x60).unwrap_or(character)
+            } else {
+                character
+            }
+        })
+        .collect()
+}
+
 fn validate_personal_context(
     profile_id: &str,
     game_sha256: Option<&str>,
@@ -2701,6 +3032,73 @@ mod tests {
         assert_eq!(games.len(), 1);
         assert_eq!(games[0].path, PathBuf::from("D:/moved/one.gb"));
         assert_eq!(games[0].platform, Platform::Gb);
+        assert_eq!(storage.schema_version().unwrap(), 13);
+        let attempts_table: bool = storage
+            .connection
+            .lock()
+            .unwrap()
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='study_attempts')",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(attempts_table);
+    }
+
+    #[test]
+    fn schema_twelve_migrates_to_attempt_snapshots_without_changing_existing_events() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("study-v12.sqlite3");
+        let storage = AppStorage::open(&path).unwrap();
+        let profile = LearnerProfile {
+            id: "migration-profile".into(),
+            name: "Migratione".into(),
+            created_at: 1,
+        };
+        storage.create_learner_profile(&profile).unwrap();
+        let existing = LearningEvidence {
+            event_id: "legacy-event".into(),
+            profile_id: profile.id,
+            item: LearningItemKey {
+                item_type: "lexeme".into(),
+                lemma: "猫".into(),
+                reading: Some("ねこ".into()),
+                sense_key: None,
+            },
+            dimension: KnowledgeDimension::Meaning,
+            event_type: "answer".into(),
+            correct: Some(true),
+            game_sha256: None,
+            dialog_id: None,
+            occurred_at: 10,
+        };
+        storage.record_learning_evidence(&existing).unwrap();
+        {
+            let connection = storage.connection.lock().unwrap();
+            connection
+                .execute_batch("DROP TABLE study_attempts; PRAGMA user_version=12;")
+                .unwrap();
+        }
+        drop(storage);
+
+        let migrated = AppStorage::open(&path).unwrap();
+        assert_eq!(migrated.schema_version().unwrap(), 13);
+        assert!(
+            migrated
+                .list_study_attempts(&existing.profile_id, 20)
+                .unwrap()
+                .is_empty()
+        );
+        let estimates = migrated.learning_estimates(&existing.profile_id).unwrap();
+        assert_eq!(
+            estimates
+                .iter()
+                .find(|estimate| estimate.dimension == KnowledgeDimension::Meaning)
+                .unwrap()
+                .evidence_count,
+            1
+        );
     }
 
     #[test]
@@ -3007,7 +3405,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 12);
+        assert_eq!(version, 13);
         assert!(has_roi);
         let has_correction_confirmation: bool = connection
             .query_row(
@@ -3438,13 +3836,13 @@ mod tests {
             )
             .unwrap();
         assert_eq!(integrity, "ok");
-        assert_eq!(schema, 12);
+        assert_eq!(schema, 13);
         assert_eq!(created_at, 1_704_240_000);
         assert_eq!(format, 1);
 
-        let preview = AppStorage::inspect_database_backup(&backup_path, 12).unwrap();
-        assert_eq!(preview.schema_version, 12);
-        assert_eq!(preview.supported_schema_version, 12);
+        let preview = AppStorage::inspect_database_backup(&backup_path, 13).unwrap();
+        assert_eq!(preview.schema_version, 13);
+        assert_eq!(preview.supported_schema_version, 13);
         assert_eq!(preview.format_version, 1);
         assert_eq!(preview.created_at, 1_704_240_000);
         assert!(!preview.requires_migration);
@@ -3455,31 +3853,31 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let corrupt_path = directory.path().join("corrupt.kbbackup");
         std::fs::write(&corrupt_path, b"not a sqlite database").unwrap();
-        assert!(AppStorage::inspect_database_backup(&corrupt_path, 12).is_err());
+        assert!(AppStorage::inspect_database_backup(&corrupt_path, 13).is_err());
 
         let newer_path = directory.path().join("newer.kbbackup");
         let newer = Connection::open(&newer_path).unwrap();
         newer.execute_batch(
             "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
-             INSERT INTO kotobaboy_backup_manifest VALUES (13, 1, 1);
-             PRAGMA user_version=13;",
+             INSERT INTO kotobaboy_backup_manifest VALUES (14, 1, 1);
+             PRAGMA user_version=14;",
         ).unwrap();
         drop(newer);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&newer_path, 12),
-            Err(StorageError::UnsupportedSchema(13))
+            AppStorage::inspect_database_backup(&newer_path, 13),
+            Err(StorageError::UnsupportedSchema(14))
         ));
 
         let incomplete_path = directory.path().join("incomplete.kbbackup");
         let incomplete = Connection::open(&incomplete_path).unwrap();
         incomplete.execute_batch(
             "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
-             INSERT INTO kotobaboy_backup_manifest VALUES (12, 1, 1);
-             PRAGMA user_version=12;",
+             INSERT INTO kotobaboy_backup_manifest VALUES (13, 1, 1);
+             PRAGMA user_version=13;",
         ).unwrap();
         drop(incomplete);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&incomplete_path, 12),
+            AppStorage::inspect_database_backup(&incomplete_path, 13),
             Err(StorageError::InvalidInput(_))
         ));
     }
@@ -3661,6 +4059,119 @@ mod tests {
         );
         assert!(storage.delete_learner_profile(&profile.id).unwrap());
         assert!(storage.learning_estimates(&profile.id).unwrap().is_empty());
+    }
+
+    #[test]
+    fn study_attempt_is_snapshotted_idempotent_and_projected_to_knowledge() {
+        let storage = AppStorage::in_memory().unwrap();
+        let game = identity();
+        storage
+            .register_game(&game, Path::new("homebrew.gb"))
+            .unwrap();
+        let dialog_id = storage
+            .save_dialog(
+                &game.sha256,
+                "明日までに準備しとく。",
+                "明日までに準備しとく。",
+                "fixture",
+            )
+            .unwrap();
+        storage
+            .update_dialog_correction(dialog_id, "明日までに準備しとく。")
+            .unwrap();
+        let profile = LearnerProfile {
+            id: "study-attempt-profile".into(),
+            name: "Tentativas".into(),
+            created_at: 1,
+        };
+        storage.create_learner_profile(&profile).unwrap();
+        let exercise_snapshot = format!(
+            r#"{{"prompt":"明日までに＿＿＿しとく。","target":{{"surface":"準備","lemma":"準備","reading":"ジュンビ"}},"template":{{"objective":"kanji-reading","version":"kotobaboy-study-exercise-v1","source":{{"dialogId":{dialog_id},"gameSha256":"{}","correctedText":"明日までに準備しとく。"}},"rubric":{{"method":"exact-nfc-trim","acceptedAnswers":["ジュンビ","じゅんび"]}}}}}}"#,
+            game.sha256
+        );
+        let rubric_snapshot =
+            r#"{"method":"exact-nfc-trim","acceptedAnswers":["ジュンビ","じゅんび"]}"#.to_owned();
+        let attempt = StudyAttemptInput {
+            event_id: "study-reading-attempt-1".into(),
+            profile_id: profile.id.clone(),
+            objective: "kanji-reading".into(),
+            answer: "じゅんび".into(),
+            correct: true,
+            exercise_snapshot,
+            rubric_snapshot,
+            item: LearningItemKey {
+                item_type: "lexeme".into(),
+                lemma: "準備".into(),
+                reading: Some("ジュンビ".into()),
+                sense_key: None,
+            },
+            game_sha256: game.sha256.clone(),
+            dialog_id,
+            source_text: "明日までに準備しとく。".into(),
+            occurred_at: 100,
+        };
+
+        assert!(storage.record_study_attempt(&attempt).unwrap());
+        assert!(!storage.record_study_attempt(&attempt).unwrap());
+        let mut conflicting_retry = attempt.clone();
+        conflicting_retry.answer = "じゅんぴ".into();
+        conflicting_retry.correct = false;
+        assert!(storage.record_study_attempt(&conflicting_retry).is_err());
+        let mut forged_result = attempt.clone();
+        forged_result.event_id = "study-reading-forged-result".into();
+        forged_result.correct = false;
+        assert!(storage.record_study_attempt(&forged_result).is_err());
+        let mut incorrect_answer = attempt.clone();
+        incorrect_answer.event_id = "study-reading-attempt-2".into();
+        incorrect_answer.answer = "じゅんぴ".into();
+        incorrect_answer.correct = false;
+        assert!(storage.record_study_attempt(&incorrect_answer).unwrap());
+        let attempts = storage.list_study_attempts(&profile.id, 20).unwrap();
+        assert_eq!(attempts.len(), 2);
+        let saved_correct = attempts
+            .iter()
+            .find(|saved| saved.event_id == attempt.event_id)
+            .unwrap();
+        assert_eq!(saved_correct.answer, "じゅんび");
+        assert_eq!(saved_correct.rubric_snapshot, attempt.rubric_snapshot);
+        assert_eq!(saved_correct.exercise_snapshot, attempt.exercise_snapshot);
+        let estimates = storage.learning_estimates(&profile.id).unwrap();
+        let reading = estimates
+            .iter()
+            .find(|estimate| estimate.dimension == KnowledgeDimension::Reading)
+            .unwrap();
+        assert_eq!(reading.evidence_count, 2);
+        assert_eq!(reading.correct_count, 1);
+        assert_eq!(
+            storage
+                .daily_learning_analytics(&profile.id, 2, None, 86_500)
+                .unwrap()[0]
+                .answers,
+            2
+        );
+        let other_profile = LearnerProfile {
+            id: "study-attempt-other".into(),
+            name: "Outro".into(),
+            created_at: 1,
+        };
+        storage.create_learner_profile(&other_profile).unwrap();
+        assert!(
+            storage
+                .list_study_attempts(&other_profile.id, 20)
+                .unwrap()
+                .is_empty()
+        );
+        let mut unconfirmed = attempt;
+        unconfirmed.event_id = "study-reading-unconfirmed".into();
+        unconfirmed.profile_id = other_profile.id.clone();
+        unconfirmed.source_text = "Texto diferente".into();
+        assert!(storage.record_study_attempt(&unconfirmed).is_err());
+        assert!(
+            storage
+                .list_study_attempts(&other_profile.id, 20)
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]

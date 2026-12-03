@@ -5,6 +5,8 @@ import type {
   StudyCard,
   StudyCardInput,
   StudyCorrectedSource,
+  StudyAttempt,
+  StudyAttemptInput,
   StudyExerciseToken,
   StudyGrade,
   StudySchedule,
@@ -53,5 +55,13 @@ export class StudyService {
     reviewedAt: number,
   ): Promise<StudySchedule> {
     return this.tauri.invoke('review_study_card', { profileId, cardId, grade, reviewedAt });
+  }
+
+  recordAttempt(attempt: StudyAttemptInput): Promise<boolean> {
+    return this.tauri.invoke('record_study_attempt', { attempt });
+  }
+
+  attempts(profileId: string): Promise<StudyAttempt[]> {
+    return this.tauri.invoke('list_study_attempts', { profileId, limit: 20 });
   }
 }

@@ -10,6 +10,7 @@ import type {
   StudyCard,
   StudyCardType,
   StudyCorrectedSource,
+  StudyAttempt,
   StudyExerciseInstance,
   StudyExerciseToken,
   StudyGrade,
@@ -43,6 +44,7 @@ export class StudyPage implements OnInit {
   protected readonly cards = signal<StudyCard[]>([]);
   protected readonly allCards = signal<StudyCard[]>([]);
   protected readonly correctedSources = signal<StudyCorrectedSource[]>([]);
+  protected readonly exerciseAttempts = signal<StudyAttempt[]>([]);
   protected readonly selectedSourceId = signal('');
   protected readonly analyzedTokens = signal<StudyExerciseToken[]>([]);
   protected readonly exerciseType = signal<'cloze' | 'reading'>('cloze');
@@ -53,6 +55,8 @@ export class StudyPage implements OnInit {
   protected readonly exerciseFeedback = signal<'not-checked' | 'empty' | 'correct' | 'incorrect'>(
     'not-checked',
   );
+  protected readonly exerciseAttemptSaved = signal(false);
+  private exerciseAttemptId: string | null = null;
   protected readonly sourceLoading = signal(false);
   protected readonly sourceGameSha256 = signal<string | null>(null);
   protected readonly sourceDialogId = signal<number | null>(null);
@@ -235,6 +239,8 @@ export class StudyPage implements OnInit {
     this.currentExercise.set(null);
     this.exerciseRevealed.set(false);
     this.exerciseFeedback.set('not-checked');
+    this.exerciseAttemptSaved.set(false);
+    this.exerciseAttemptId = null;
     const source = this.correctedSources().find((item) => String(item.dialogId) === sourceId);
     if (!source) return;
     this.sourceLoading.set(true);
@@ -283,6 +289,8 @@ export class StudyPage implements OnInit {
       this.exerciseAnswer.set('');
       this.exerciseRevealed.set(false);
       this.exerciseFeedback.set('not-checked');
+      this.exerciseAttemptSaved.set(false);
+      this.exerciseAttemptId = null;
       this.error.set('');
     } catch (error) {
       this.setError(error);
@@ -292,21 +300,91 @@ export class StudyPage implements OnInit {
   protected setExerciseAnswer(event: Event): void {
     this.exerciseAnswer.set((event.target as HTMLTextAreaElement).value);
     this.exerciseFeedback.set('not-checked');
+    this.exerciseAttemptSaved.set(false);
+    this.exerciseAttemptId = null;
   }
 
-  protected checkExerciseAnswer(): void {
+  protected async checkExerciseAnswer(): Promise<void> {
     const exercise = this.currentExercise();
-    if (!exercise) return;
+    const profileId = this.selectedProfileId();
+    if (!exercise || !profileId || this.busy()) return;
     const result = evaluateExactClozeAnswer(
       this.exerciseAnswer(),
       exercise.template.rubric.acceptedAnswers,
     );
     this.exerciseFeedback.set(result);
-    if (result !== 'empty') this.exerciseRevealed.set(true);
+    if (result === 'empty') return;
+    this.exerciseRevealed.set(true);
+    if (this.exerciseAttemptSaved()) return;
+
+    this.exerciseAttemptId ??= crypto.randomUUID();
+    const token = exercise.target;
+    const attempt = {
+      eventId: this.exerciseAttemptId,
+      profileId,
+      objective: exercise.template.objective,
+      answer: this.exerciseAnswer(),
+      correct: result === 'correct',
+      exerciseSnapshot: JSON.stringify(exercise),
+      rubricSnapshot: JSON.stringify(exercise.template.rubric),
+      item: {
+        itemType: 'lexeme' as const,
+        lemma: token.lemma?.trim() || token.surface,
+        reading: token.reading,
+        senseKey: null,
+      },
+      gameSha256: exercise.template.source.gameSha256,
+      dialogId: exercise.template.source.dialogId,
+      sourceText: exercise.template.source.correctedText,
+      occurredAt: Math.floor(Date.now() / 1000),
+    };
+
+    this.busy.set(true);
+    try {
+      await this.study.recordAttempt(attempt);
+      this.exerciseAttemptSaved.set(true);
+      this.savedMessage.set('Tentativa salva localmente e associada ao conhecimento do perfil.');
+      this.error.set('');
+      if (this.selectedProfileId() === profileId) {
+        try {
+          this.exerciseAttempts.set(await this.study.attempts(profileId));
+        } catch {
+          this.error.set('Tentativa salva, mas o histórico local não pôde ser atualizado.');
+        }
+      }
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected revealExerciseAnswer(): void {
     this.exerciseRevealed.set(true);
+  }
+
+  protected exerciseObjectiveLabel(
+    objective: StudyExerciseInstance['template']['objective'],
+  ): string {
+    switch (objective) {
+      case 'particle-cloze':
+        return 'Lacuna de partícula';
+      case 'conjugation-cloze':
+        return 'Lacuna de conjugação';
+      case 'kanji-reading':
+        return 'Leitura de kanji';
+    }
+  }
+
+  protected formatAttemptDate(timestamp: number): string {
+    return new Intl.DateTimeFormat('pt-BR', {
+      dateStyle: 'short',
+      timeStyle: 'short',
+    }).format(new Date(timestamp * 1000));
+  }
+
+  protected attemptDateTime(timestamp: number): string {
+    return new Date(timestamp * 1000).toISOString();
   }
 
   protected useExerciseAsCard(): void {
@@ -367,14 +445,17 @@ export class StudyPage implements OnInit {
     if (!profileId) {
       this.cards.set([]);
       this.allCards.set([]);
+      this.exerciseAttempts.set([]);
       return;
     }
-    const [due, all] = await Promise.all([
+    const [due, all, attempts] = await Promise.all([
       this.study.dueCards(profileId, Math.floor(Date.now() / 1000)),
       this.study.allCards(profileId),
+      this.study.attempts(profileId),
     ]);
     this.cards.set(due);
     this.allCards.set(all);
+    this.exerciseAttempts.set(attempts);
   }
 
   private setError(error: unknown): void {

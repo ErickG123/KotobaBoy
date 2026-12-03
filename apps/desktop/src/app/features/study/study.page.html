@@ -162,12 +162,17 @@
 
     @if (currentExercise(); as exercise) {
       <article class="exercise-preview" aria-live="polite">
-        <p class="card-kind">{{ exercise.template.objective }} · dificuldade não estimada</p>
+        <p class="card-kind">
+          {{ exerciseObjectiveLabel(exercise.template.objective) }} · dificuldade não estimada
+        </p>
         <p class="card-text" lang="ja">{{ exercise.prompt }}</p>
         <p class="source-text">{{ exercise.template.rubric.description }}</p>
-        <label class="field-label" for="exercise-answer"
-          >Sua resposta (fica apenas nesta tela)</label
-        >
+        @if (!selectedProfileId()) {
+          <p class="empty-message" role="status">
+            Crie um perfil de estudo para salvar respostas e associá-las ao conhecimento.
+          </p>
+        }
+        <label class="field-label" for="exercise-answer">Sua resposta</label>
         <textarea
           id="exercise-answer"
           rows="2"
@@ -177,7 +182,13 @@
           lang="ja"
         ></textarea>
         <div class="rating-actions">
-          <button type="button" (click)="checkExerciseAnswer()">Verificar resposta exata</button>
+          <button
+            type="button"
+            [disabled]="busy() || !selectedProfileId()"
+            (click)="checkExerciseAnswer()"
+          >
+            Verificar e salvar tentativa local
+          </button>
           <button type="button" (click)="revealExerciseAnswer()">Revelar forma original</button>
         </div>
         @if (exerciseFeedback() === 'empty') {
@@ -211,6 +222,25 @@
         </button>
       </article>
     }
+    <section class="attempt-history" aria-labelledby="attempt-history-title">
+      <h3 id="attempt-history-title">Tentativas recentes deste perfil</h3>
+      @if (exerciseAttempts().length) {
+        <ol>
+          @for (attempt of exerciseAttempts(); track attempt.eventId) {
+            <li>
+              <span>{{ exerciseObjectiveLabel(attempt.objective) }}</span>
+              <span>{{ attempt.correct ? 'Correta' : 'Revisar resposta' }}</span>
+              <time [attr.datetime]="attemptDateTime(attempt.occurredAt)">
+                {{ formatAttemptDate(attempt.occurredAt) }}
+              </time>
+              <span class="attempt-answer" lang="ja">{{ attempt.answer || '—' }}</span>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="empty-message">As respostas aparecem aqui depois de verificadas.</p>
+      }
+    </section>
   </section>
 
   <section class="study-panel" aria-labelledby="new-card-title">

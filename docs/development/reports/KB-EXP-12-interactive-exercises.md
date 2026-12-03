@@ -18,12 +18,12 @@ EXP-08 já fornecia perfis locais e eventos de conhecimento qualitativos, mas n�
 |---|---|---|
 | Cartões por perfil e review diário vencido | SQLite v9, consultas limitadas e página Revisão diária | testes storage de deduplicação, perfil, due date e migração |
 | Autoavaliação em quatro níveis e agendamento determinístico | Scheduler SM-2 de quatro grades, versão persistida e horário recebido do comando | teste de sequência Good → Again, intervalos e overflow de timestamp |
-| Resposta antes da revelação | campo de tentativa temporário na tela; o texto digitado não é salvo | compilação Angular; QA de interação manual pendente |
+| Resposta antes da revelação | resposta é avaliada antes da revelação; ao verificar, a tentativa é salva no banco local com snapshot por perfil | teste storage idempotente/snapshot; QA de interação manual pendente |
 | Fonte de estudo sem OCR cru automático | criação manual e campo opcional “frase revisada” | revisão do caminho de UI e validação de tamanho no storage |
 | Portabilidade de cartões | Pacote JSON validado com importação transacional e deduplicação, CSV UTF-8 e TSV de três campos para import manual no Anki | testes utilitários e transacionais; sem mídia nem histórico de revisão no pacote |
 | Cloze de partícula/conjugação | Fonte selecionável apenas após correção explicitamente salva; Lindera local fornece candidatos e offsets UTF-16 preservados | teste de offsets/validação do gerador e teste de storage de proveniência |
-| Cloze, sentence builder, gerador de leitura, rubricas de paráfrase/semântica e tentativas reprocessáveis | Cloze de partícula/conjugação agora é gerado a partir de fonte confirmada; demais geradores e tentativas persistidas ainda pendem | teste local do gerador e de proveniência; sem snapshots de tentativas |
-| Atualização idempotente de EXP-08 | Ainda não ligada ao scheduler; os dois históricos permanecem separados para não classificar incorretamente cartões de frase | pendente de contrato de identidade e transação conjunta |
+| Cloze, sentence builder, gerador de leitura, rubricas de paráfrase/semântica e tentativas reprocessáveis | Cloze e leitura de kanji são gerados de fonte confirmada; tentativa guarda snapshot e resposta. Sentence builder, tradução livre e rubricas semânticas ainda pendem | testes de gerador, storage, migração e projeção de conhecimento |
+| Atualização idempotente de EXP-08 | Cada tentativa verificada cria evento `answer` na dimensão lexical `reading` ou `sentenceUse`, na mesma transação SQLite; SRS de cartões permanece avaliação independente | teste valida retry, colisão, perfil isolado, origem e contagem de conhecimento |
 
 ## Validação executada
 
@@ -35,13 +35,13 @@ EXP-08 já fornecia perfis locais e eventos de conhecimento qualitativos, mas n�
 
 ## Limitações, privacidade e recuperação
 
-O texto de tentativa fica apenas na memória do componente. A tabela de histórico guarda avaliação e agenda, mas não snapshots completos de resposta/rubrica. O formulário cria cartões sem `gameSha256`/`dialogId`; vínculo direto à captura, áudio em mídia, baralhos explícitos, exclusão/edição de cartão, export de histórico e backups continuam pendentes. A exportação CSV/JSON/TSV inclui apenas conteúdo; o JSON importado não restaura agenda SRS, histórico, fontes de ROM/captura ou mídia. Due dates são epochs UTC, sem definição do “dia de estudo” do fuso local/DST. A função de evidência EXP-08 não é chamada nesta fase.
+Tentativas verificadas ficam no banco local por perfil; o histórico expõe as 20 mais recentes e mantém snapshots completos para evolução futura da rubrica. Tentativas ainda não têm export dedicado nem reprocessamento com rubrica atualizada. O formulário cria cartões sem `gameSha256`/`dialogId`; vínculo direto a captura fora do fluxo de exercício, áudio em mídia, baralhos explícitos e exclusão/edição de cartão continuam pendentes. A exportação CSV/JSON/TSV inclui apenas conteúdo dos cartões; o JSON importado não restaura agenda SRS, revisões, tentativas, fontes de ROM/captura ou mídia. Due dates são epochs UTC, sem definição do “dia de estudo” do fuso local/DST. Exercícios objetivos projetam evidência em EXP-08; respostas abertas e revisão SRS de cartões ainda não são integradas.
 
-Rollback: não rebaixar `user_version` nem remover colunas/tabelas após migração. A migration v12 é aditiva; `correction_confirmed` começa em zero, sem reclassificar texto OCR antigo. O formulário não salva áudio nem transcrição.
+Rollback: não rebaixar `user_version` nem remover colunas/tabelas após migração. As migrations v12 e v13 são aditivas; `correction_confirmed` começa em zero, sem reclassificar texto OCR antigo. Tentativas e evidências são gravadas atomicamente e removidas em conjunto se o perfil for excluído. O formulário não salva áudio nem transcrição.
 
 ## Decisão
 
-**PARCIAL.** Persistência local, cartão manual, revisão vencida e scheduler testado estão operacionais. Os geradores variados, rubricas semânticas, export de histórico e integração de evidências permanecem para iteração posterior.
+**PARCIAL.** A revisão local e os cartões estão operacionais. Consulte as revalidações abaixo para o estado atual dos geradores, tentativas e projeção EXP-08; continuam pendentes as capacidades listadas em cada decisão posterior.
 
 ## Revalidação — 2026-12-03
 
@@ -53,6 +53,16 @@ Rollback: não rebaixar `user_version` nem remover colunas/tabelas após migraç
 - `npm run build` passou com Angular production e Tauri Release locked. Aviso atual não bloqueante: `emulator.page.scss` 10,90 KiB para limite 8 KiB.
 - QA manual de navegação, revisão SRS no app e import pelo Anki fica para o usuário. O TSV não inclui mídia nem é importado automaticamente pelo aplicativo; no Anki, mapear os três campos durante a importação.
 - Schema SQLite v12 adiciona `dialogs.correction_confirmed` (default `0` para registros antigos). Somente a ação explícita de correção/confirmar no histórico marca o texto elegível para exercícios; OCR inicial segue excluído.
-- O gerador cria cloze de partícula/forma conjugada e exercício de leitura de kanji a partir da leitura local do Lindera. Respostas de leitura aceitam apenas a grafia dicionarizada em katakana ou sua forma hiragana equivalente; cloze continua com validação exata (NFC/trim externo). Exercício e cartão opcional ficam ligados a `dialogId`/SHA da ROM. Dificuldade não é estimada e tentativas ficam em memória, sem gravação como `Attempt` nem projeção em EXP-08.
+- O gerador cria cloze de partícula/forma conjugada e exercício de leitura de kanji a partir da leitura local do Lindera. Respostas de leitura aceitam apenas a grafia dicionarizada em katakana ou sua forma hiragana equivalente; cloze continua com validação exata (NFC/trim externo). Exercício e cartão opcional ficam ligados a `dialogId`/SHA da ROM. Dificuldade não é estimada.
 
-**Decisão:** continua **PARCIAL**. Interpretação livre gerada, sentence builder, leitura contextual/compreensão, listening, rubricas semânticas, tentativas reprocessáveis, integração idempotente EXP-08, export de histórico, mídia e dia SRS por fuso/DST permanecem pendentes.
+**Decisão:** continua **PARCIAL**. Interpretação livre gerada, sentence builder, leitura contextual/compreensão, listening, rubricas semânticas, reprocessamento da rubrica histórica, export de tentativas/cartões com mídia e dia SRS por fuso/DST permanecem pendentes.
+
+## Tentativas e evidência EXP-08 — 2026-12-03
+
+- Schema v13 adiciona `study_attempts`; a migração v12→v13 não altera eventos de conhecimento ou revisões anteriores. Cada tentativa confirmada guarda resposta, resultado, template do exercício e snapshot separado da rubrica.
+- O comando Rust valida limites, formato/versão, respostas aceitas correspondentes ao alvo e a correspondência entre snapshot e diálogo confirmado; recalcula a resposta exata com trim + NFC e rejeita resultado contraditório. A gravação da tentativa e do evento `answer` de EXP-08 ocorre numa única transação SQLite; idempotência usa o mesmo `eventId`, e a reutilização com dados diferentes é rejeitada.
+- Exercícios de leitura alimentam a dimensão `reading`; cloze alimenta `sentenceUse`; ambos usam identidade lexical do token e origem `gameSha256`/`dialogId`. A tela lista as 20 tentativas recentes do perfil. Resposta vazia não é persistida; tentativa revelada sem verificação não é projetada como resposta.
+- `cargo test -p kotobaboy-storage --locked`: 30/30 passou; inclui migração, snapshot, isolamento por perfil, retry idempotente, colisão e evidência qualitativa.
+- `npm run check` passou: 134 arquivos TS no controle de arquitetura, 9 testes de arquitetura, Angular 74/74, formatação, lint, rustfmt, Clippy e testes do workspace Rust; as três integrações live opcionais foram ignoradas por dependerem de servidores locais.
+- `npm run build` passou: Angular production e Tauri Release locked. Aviso preexistente: `emulator.page.scss` 10,90 KiB para budget de 8 KiB.
+- Tradução livre ainda não é pontuada automaticamente: rubricas semânticas e paráfrases permanecem pendentes, evitando tratar coincidência lexical como equivalência de sentido.

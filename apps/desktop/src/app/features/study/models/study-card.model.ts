@@ -105,3 +105,41 @@ export interface StudyExerciseInstance {
   target: StudyExerciseToken;
   template: StudyExerciseTemplate;
 }
+
+export interface StudyAttemptInput {
+  eventId: string;
+  profileId: string;
+  objective: StudyExerciseObjective;
+  answer: string;
+  correct: boolean;
+  exerciseSnapshot: string;
+  rubricSnapshot: string;
+  item: {
+    itemType: 'lexeme';
+    lemma: string;
+    reading: string | null;
+    senseKey: null;
+  };
+  gameSha256: string;
+  dialogId: number;
+  sourceText: string;
+  occurredAt: number;
+}
+
+export interface StudyAttempt {
+  eventId: string;
+  objective: StudyExerciseObjective;
+  answer: string;
+  correct: boolean;
+  exerciseSnapshot: string;
+  rubricSnapshot: string;
+  item: {
+    itemType: string;
+    lemma: string;
+    reading: string | null;
+    senseKey: null;
+  };
+  gameSha256: string;
+  dialogId: number | null;
+  occurredAt: number;
+}

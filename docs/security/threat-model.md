@@ -5,7 +5,7 @@
 ## Ativos e fronteiras
 
 - ROM e saves escolhidos pelo usuário; core mGBA nativo chamado por um shim C ABI.
-- Banco SQLite em AppData, histórico, perfis, vocabulário, notas e backups `.kbbackup`.
+- Banco SQLite em AppData, histórico de jogos e tentativas de estudo, perfis, vocabulário, notas e backups `.kbbackup`.
 - Capturas PNG temporárias/persistidas e worker Python/Manga OCR local.
 - Texto de diálogo e contexto enviados, somente após ação explícita, ao serviço Ollama local em `127.0.0.1:11434`.
 - WebView Angular → comandos Tauri registrados em `apps/desktop/src-tauri/src/main.rs`.

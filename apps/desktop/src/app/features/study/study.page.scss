@@ -63,6 +63,26 @@
   border-radius: 0.8rem;
   background: var(--kb-control, #0e1419);
 }
+.attempt-history {
+  margin-top: 1.5rem;
+}
+.attempt-history h3 {
+  margin: 0 0 0.75rem;
+}
+.attempt-history ol {
+  display: grid;
+  gap: 0.55rem;
+  padding-left: 1.4rem;
+}
+.attempt-history li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) auto auto minmax(5rem, 2fr);
+  gap: 0.7rem;
+  align-items: center;
+}
+.attempt-answer {
+  overflow-wrap: anywhere;
+}
 .exercise-preview .card-text {
   margin: 0;
   font-size: 1.25rem;
@@ -165,5 +185,14 @@ button:disabled {
   }
   .profile-field {
     width: 100%;
+  }
+  .attempt-history li {
+    grid-template-columns: 1fr auto;
+  }
+  .attempt-history time {
+    grid-column: 1;
+  }
+  .attempt-answer {
+    grid-column: 2;
   }
 }

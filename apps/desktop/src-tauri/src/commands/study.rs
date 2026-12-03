@@ -453,6 +453,27 @@ pub(crate) fn list_corrected_study_sources(
 }
 
 #[tauri::command]
+pub(crate) fn record_study_attempt(
+    attempt: kotobaboy_storage::StudyAttemptInput,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<bool, String> {
+    storage
+        .record_study_attempt(&attempt)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn list_study_attempts(
+    profile_id: String,
+    limit: usize,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::StudyAttempt>, String> {
+    storage
+        .list_study_attempts(&profile_id, limit)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub(crate) fn review_study_card(
     profile_id: String,
     card_id: i64,

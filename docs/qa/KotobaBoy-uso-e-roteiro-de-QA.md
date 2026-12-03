@@ -144,6 +144,8 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 - [ ] Confirme que diálogo OCR não corrigido não aparece como fonte de exercício; depois salve correção no Histórico e confirme que passa a aparecer.
 - [ ] Gere cloze de partícula e forma conjugada. Teste resposta vazia, correta, forma alternativa/partícula trocada, negação alterada e caracteres japoneses compostos; nenhuma normalização deve aceitar mudança de sentido.
 - [ ] Gere exercício de leitura de kanji a partir de fonte confirmada; confira se a leitura vem do dicionário local e teste a leitura em katakana, sua equivalência em hiragana e uma leitura incorreta.
+- [ ] Verifique cloze e leitura: confirme que resposta correta/incorreta gera histórico do perfil selecionado, que resposta vazia e revelação sem verificação não geram tentativa, e que um retry não duplica o evento.
+- [ ] Troque de perfil e confirme isolamento do histórico. Edite o texto de origem depois de gerar a questão e confirme que uma tentativa nova com snapshot antigo é recusada.
 - [ ] Prepare cartão do exercício; confira vínculo ao diálogo e jogo corretos e que não foi criada tentativa SRS sem ação explícita.
 
 ## 4. Resultado da automação
@@ -156,7 +158,7 @@ npm run build
 cargo test -p kotobaboy-storage --locked
 ```
 
-O check local atualizado de 2026-12-03 passou com 74 testes Angular, 9 testes de arquitetura e 92 testes Rust; três integrações live de OCR/Ollama foram ignoradas por dependerem de recursos locais. npm run build passou para Angular production e Tauri Release. O teste live de OCR e o soak de 30 minutos passaram, com 2,30% de underruns (limite <5%). Aviso atual: emulator.page.scss tem 10,90 KiB contra budget de 8 KiB. O build e o soak não substituem as verificações manuais acima nem aprovação de release.
+Validação EXP-12 atualizada em 2026-12-03: `cargo test -p kotobaboy-storage --locked` passou com 30 testes de storage. `npm run check` passou (134 arquivos TS de arquitetura, regras 9/9, Angular 74/74, rustfmt, Clippy e workspace Rust; três integrações live opcionais ignoradas). `npm run build` passou Angular production e Tauri Release locked. Aviso existente: `emulator.page.scss` 10,90 KiB contra budget de 8 KiB. O teste live de OCR e o soak de 30 minutos já registrados passaram, com 2,30% de underruns (limite <5%). O build e o soak não substituem as verificações manuais acima nem aprovação de release.
 
 ## 5. Registro do QA
 

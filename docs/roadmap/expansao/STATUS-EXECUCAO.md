@@ -128,6 +128,10 @@ Adicionada listagem por perfil de até 5.000 cartões para exportar conteúdo em
 
 Schema v12 marca `correction_confirmed` somente quando o usuário salva explicitamente a correção no histórico; migração mantém registros anteriores não confirmados. `/study` lista até 100 fontes confirmadas e chama Lindera local para cloze de partícula/forma conjugada ou leitura de kanji, com offset UTF-16. Cloze aceita resposta exata após NFC/trim; leitura aceita a forma dicionarizada em katakana ou sua equivalência em hiragana. A página permite preparar cartão vinculado à captura. Exercício e resposta ficam na memória. Testes focados: storage 28/28 e gerador 4/4. `npm run check` passou (134 TS, arquitetura 9/9, Angular 74/74, Rust 92 passaram/3 integrações opcionais ignoradas); `npm run build` passou Angular production e Tauri Release. Dificuldade não estimada. Restam interpretação livre, sentence builder, leitura contextual, listening, rubrica semântica, persistência de tentativas, integração EXP-08, timezone e QA manual. Ver KB-EXP-12.
 
+#### Tentativas persistidas e projeção de conhecimento — 2026-12-03
+
+Schema v13 adiciona `study_attempts` com snapshots imutáveis do exercício e da rubrica. Respostas verificadas são registradas por perfil junto com evidência `answer` de EXP-08, atomicamente e por `eventId` idempotente. Leitura de kanji atualiza dimensão `reading`; cloze atualiza `sentenceUse`. A origem deve ser o texto corrigido explicitamente confirmado, ainda igual ao salvo. `/study` lista as 20 tentativas recentes locais. `cargo test -p kotobaboy-storage --locked` passou (30/30), incluindo migração v12, conflito de ID, isolamento e deduplicação. `npm run check` passou (134 TS, arquitetura 9/9, Angular 74/74, formatação/lint/rustfmt/Clippy/workspace Rust; 3 integrações opcionais ignoradas). `npm run build` passou Angular production e Tauri Release locked; aviso SCSS existente 10,90/8 KiB. Tradução livre, rubrica semântica e QA manual continuam pendentes.
+
 
 ## Revalidação EXP-09 — 2026-12-03
 
