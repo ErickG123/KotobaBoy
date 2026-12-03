@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { StudyExerciseSource, StudyExerciseToken } from '../models/study-card.model';
 import {
   createClozeExercise,
+  createKanjiReadingExercise,
   evaluateExactClozeAnswer,
   isClozeCandidate,
+  isKanjiReadingCandidate,
 } from './study-exercise.util';
 
 const source: StudyExerciseSource = {
@@ -49,5 +51,31 @@ describe('study exercise generation', () => {
     expect(evaluateExactClozeAnswer('行かない', ['行く'])).toBe('incorrect');
     expect(evaluateExactClozeAnswer('   ', ['に'])).toBe('empty');
     expect(evaluateExactClozeAnswer('か\u3099', ['が'])).toBe('correct');
+  });
+
+  it('creates kanji reading exercises with dictionary-backed kana script alternatives', () => {
+    const kanjiToken: StudyExerciseToken = {
+      ...token,
+      surface: '準備',
+      startUtf16: 5,
+      endUtf16: 7,
+      lemma: '準備',
+      reading: 'ジュンビ',
+      partOfSpeech: '名詞-普通名詞',
+      conjugationForm: null,
+    };
+    expect(isKanjiReadingCandidate(kanjiToken)).toBe(true);
+    const exercise = createKanjiReadingExercise(source.correctedText, kanjiToken, source);
+    expect(exercise.template.objective).toBe('kanji-reading');
+    expect(exercise.template.rubric.acceptedAnswers).toEqual(['ジュンビ', 'じゅんび']);
+    expect(evaluateExactClozeAnswer('じゅんび', exercise.template.rubric.acceptedAnswers)).toBe(
+      'correct',
+    );
+    expect(isKanjiReadingCandidate({ ...kanjiToken, surface: 'ひらがな', reading: null })).toBe(
+      false,
+    );
+    expect(() =>
+      createKanjiReadingExercise(source.correctedText, { ...kanjiToken, startUtf16: 4 }, source),
+    ).toThrow('validar');
   });
 });

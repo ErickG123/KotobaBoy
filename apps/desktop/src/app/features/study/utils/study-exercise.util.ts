@@ -10,6 +10,21 @@ export function isClozeCandidate(token: StudyExerciseToken): boolean {
   return Boolean(token.partOfSpeech?.startsWith('助詞')) || Boolean(token.conjugationForm?.trim());
 }
 
+export function isKanjiReadingCandidate(token: StudyExerciseToken): boolean {
+  return /\p{Script=Han}/u.test(token.surface) && Boolean(token.reading?.trim());
+}
+
+function katakanaToHiragana(value: string): string {
+  return [...value]
+    .map((character) => {
+      const codePoint = character.codePointAt(0);
+      return codePoint !== undefined && codePoint >= 0x30a1 && codePoint <= 0x30f6
+        ? String.fromCodePoint(codePoint - 0x60)
+        : character;
+    })
+    .join('');
+}
+
 export function createClozeExercise(
   correctedText: string,
   token: StudyExerciseToken,
@@ -46,7 +61,50 @@ export function createClozeExercise(
       explanation: `Complete o espaço com a forma ${token.partOfSpeech?.startsWith('助詞') ? 'da partícula' : 'conjugada'} presente na frase revisada.`,
       source,
       dictionaryVersion: token.dictionaryVersion,
-      version: 'kotobaboy-cloze-v1',
+      version: 'kotobaboy-study-exercise-v1',
+    },
+  };
+}
+
+export function createKanjiReadingExercise(
+  correctedText: string,
+  token: StudyExerciseToken,
+  source: StudyExerciseSource,
+): StudyExerciseInstance {
+  const start = token.startUtf16;
+  const end = token.endUtf16;
+  const reading = token.reading?.trim();
+  if (
+    !correctedText.trim() ||
+    correctedText !== source.correctedText ||
+    !Number.isInteger(start) ||
+    !Number.isInteger(end) ||
+    start < 0 ||
+    end <= start ||
+    end > correctedText.length ||
+    correctedText.slice(start, end) !== token.surface ||
+    !isKanjiReadingCandidate(token) ||
+    !reading
+  ) {
+    throw new Error('Não foi possível validar a leitura do kanji na frase revisada.');
+  }
+  const hiragana = katakanaToHiragana(reading);
+  return {
+    prompt: `Leia em kana: ${token.surface}`,
+    target: token,
+    template: {
+      objective: 'kanji-reading',
+      difficulty: 'unknown',
+      rubric: {
+        method: 'exact-nfc-trim',
+        acceptedAnswers: [...new Set([reading, hiragana])],
+        description:
+          'Aceita a leitura local do dicionário em katakana ou sua forma hiragana equivalente.',
+      },
+      explanation: `Leitura fornecida pelo dicionário local (${token.dictionaryVersion}).`,
+      source,
+      dictionaryVersion: token.dictionaryVersion,
+      version: 'kotobaboy-study-exercise-v1',
     },
   };
 }

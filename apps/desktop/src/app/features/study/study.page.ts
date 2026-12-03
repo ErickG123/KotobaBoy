@@ -24,8 +24,10 @@ import {
 } from './utils/study-export.util';
 import {
   createClozeExercise,
+  createKanjiReadingExercise,
   evaluateExactClozeAnswer,
   isClozeCandidate,
+  isKanjiReadingCandidate,
 } from './utils/study-exercise.util';
 
 @Component({
@@ -42,7 +44,8 @@ export class StudyPage implements OnInit {
   protected readonly allCards = signal<StudyCard[]>([]);
   protected readonly correctedSources = signal<StudyCorrectedSource[]>([]);
   protected readonly selectedSourceId = signal('');
-  protected readonly clozeTokens = signal<StudyExerciseToken[]>([]);
+  protected readonly analyzedTokens = signal<StudyExerciseToken[]>([]);
+  protected readonly exerciseType = signal<'cloze' | 'reading'>('cloze');
   protected readonly selectedTargetStart = signal('');
   protected readonly currentExercise = signal<StudyExerciseInstance | null>(null);
   protected readonly exerciseAnswer = signal('');
@@ -66,6 +69,11 @@ export class StudyPage implements OnInit {
   protected readonly currentCard = computed(() => this.cards()[this.currentIndex()] ?? null);
   protected readonly remaining = computed(() =>
     Math.max(0, this.cards().length - this.currentIndex()),
+  );
+  protected readonly candidateTokens = computed(() =>
+    this.exerciseType() === 'reading'
+      ? this.analyzedTokens().filter(isKanjiReadingCandidate)
+      : this.analyzedTokens().filter(isClozeCandidate),
   );
 
   async ngOnInit(): Promise<void> {
@@ -222,7 +230,7 @@ export class StudyPage implements OnInit {
   protected async selectCorrectedSource(event: Event): Promise<void> {
     const sourceId = (event.target as HTMLSelectElement).value;
     this.selectedSourceId.set(sourceId);
-    this.clozeTokens.set([]);
+    this.analyzedTokens.set([]);
     this.selectedTargetStart.set('');
     this.currentExercise.set(null);
     this.exerciseRevealed.set(false);
@@ -233,7 +241,7 @@ export class StudyPage implements OnInit {
     try {
       const tokens = await this.study.analyzeJapanese(source.correctedText);
       if (this.selectedSourceId() === sourceId) {
-        this.clozeTokens.set(tokens.filter(isClozeCandidate));
+        this.analyzedTokens.set(tokens);
       }
     } catch (error) {
       this.setError(error);
@@ -246,19 +254,31 @@ export class StudyPage implements OnInit {
     this.selectedTargetStart.set((event.target as HTMLSelectElement).value);
   }
 
-  protected generateCloze(): void {
+  protected setExerciseType(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.exerciseType.set(value === 'reading' ? 'reading' : 'cloze');
+    this.selectedTargetStart.set('');
+    this.currentExercise.set(null);
+    this.exerciseRevealed.set(false);
+    this.exerciseFeedback.set('not-checked');
+  }
+
+  protected generateExercise(): void {
     const source = this.selectedCorrectedSource();
-    const target = this.clozeTokens().find(
+    const target = this.candidateTokens().find(
       (token) => String(token.startUtf16) === this.selectedTargetStart(),
     );
     if (!source || !target) return;
     try {
+      const exerciseSource = {
+        dialogId: source.dialogId,
+        gameSha256: source.gameSha256,
+        correctedText: source.correctedText,
+      };
       this.currentExercise.set(
-        createClozeExercise(source.correctedText, target, {
-          dialogId: source.dialogId,
-          gameSha256: source.gameSha256,
-          correctedText: source.correctedText,
-        }),
+        this.exerciseType() === 'reading'
+          ? createKanjiReadingExercise(source.correctedText, target, exerciseSource)
+          : createClozeExercise(source.correctedText, target, exerciseSource),
       );
       this.exerciseAnswer.set('');
       this.exerciseRevealed.set(false);
@@ -292,8 +312,9 @@ export class StudyPage implements OnInit {
   protected useExerciseAsCard(): void {
     const exercise = this.currentExercise();
     if (!exercise) return;
-    this.cardType.set('phrase');
-    this.front.set(exercise.prompt);
+    const isReading = exercise.template.objective === 'kanji-reading';
+    this.cardType.set(isReading ? 'kanji' : 'phrase');
+    this.front.set(isReading ? exercise.target.surface : exercise.prompt);
     this.back.set(exercise.template.rubric.acceptedAnswers[0] ?? '');
     this.sourceText.set(exercise.template.source.correctedText);
     this.sourceGameSha256.set(exercise.template.source.gameSha256);

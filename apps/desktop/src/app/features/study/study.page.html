@@ -87,7 +87,7 @@
     <div class="section-heading">
       <div>
         <h2 id="exercise-title">Exercício de lacuna</h2>
-        <p>Escolha um diálogo corrigido e transforme uma partícula ou forma conjugada em lacuna.</p>
+        <p>Escolha um diálogo corrigido para gerar uma lacuna ou praticar a leitura de kanji.</p>
       </div>
     </div>
     @if (!correctedSources().length) {
@@ -100,6 +100,7 @@
       <select
         id="exercise-source"
         [value]="selectedSourceId()"
+        [disabled]="sourceLoading()"
         (change)="selectCorrectedSource($event)"
       >
         <option value="">Escolha um diálogo revisado</option>
@@ -112,28 +113,47 @@
       @if (sourceLoading()) {
         <p role="status">Analisando localmente a frase corrigida…</p>
       } @else if (selectedSourceId()) {
-        <label class="field-label" for="exercise-target">Trecho que ficará oculto</label>
+        <label class="field-label" for="exercise-type">Tipo de exercício</label>
+        <select id="exercise-type" [value]="exerciseType()" (change)="setExerciseType($event)">
+          <option value="cloze">Lacuna de partícula/conjugação</option>
+          <option value="reading">Leitura de kanji</option>
+        </select>
+        <label class="field-label" for="exercise-target">
+          {{ exerciseType() === 'reading' ? 'Palavra com kanji' : 'Trecho que ficará oculto' }}
+        </label>
         <select
           id="exercise-target"
           [value]="selectedTargetStart()"
           (change)="setClozeTarget($event)"
         >
-          <option value="">Escolha uma partícula ou forma conjugada</option>
-          @for (token of clozeTokens(); track token.startUtf16) {
+          <option value="">
+            {{
+              exerciseType() === 'reading'
+                ? 'Escolha uma palavra com leitura conhecida'
+                : 'Escolha uma partícula ou forma conjugada'
+            }}
+          </option>
+          @for (token of candidateTokens(); track token.startUtf16) {
             <option [value]="token.startUtf16" lang="ja">
               {{ token.surface }} · {{ token.partOfSpeech
               }}{{ token.reading ? ' · ' + token.reading : '' }}
             </option>
           }
         </select>
-        @if (!clozeTokens().length) {
-          <p class="empty-message">A frase não contém um trecho elegível para este exercício.</p>
+        @if (!candidateTokens().length) {
+          <p class="empty-message">
+            {{
+              exerciseType() === 'reading'
+                ? 'A frase não contém palavra com kanji e leitura local conhecida.'
+                : 'A frase não contém partícula ou forma conjugada elegível.'
+            }}
+          </p>
         }
         <button
           class="primary-button"
           type="button"
           [disabled]="!selectedTargetStart()"
-          (click)="generateCloze()"
+          (click)="generateExercise()"
         >
           Gerar exercício local
         </button>
@@ -173,8 +193,16 @@
         }
         @if (exerciseRevealed()) {
           <div class="answer-panel">
-            <h3>Forma original</h3>
-            <p lang="ja">{{ exercise.target.surface }}</p>
+            <h3>
+              {{ exercise.template.objective === 'kanji-reading' ? 'Leitura' : 'Forma original' }}
+            </h3>
+            <p lang="ja">
+              {{
+                exercise.template.objective === 'kanji-reading'
+                  ? exercise.template.rubric.acceptedAnswers[0]
+                  : exercise.target.surface
+              }}
+            </p>
             <p>{{ exercise.template.explanation }}</p>
           </div>
         }

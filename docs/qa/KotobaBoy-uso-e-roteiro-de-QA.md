@@ -143,6 +143,7 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 - [ ] Exporte JSON, CSV e TSV; confira campos japoneses, vírgulas, aspas e quebras de linha. Importe JSON válido, duplicado, corrompido, acima do limite e com tipo/schema não suportado; arquivos inválidos não devem alterar os cartões.
 - [ ] Confirme que diálogo OCR não corrigido não aparece como fonte de exercício; depois salve correção no Histórico e confirme que passa a aparecer.
 - [ ] Gere cloze de partícula e forma conjugada. Teste resposta vazia, correta, forma alternativa/partícula trocada, negação alterada e caracteres japoneses compostos; nenhuma normalização deve aceitar mudança de sentido.
+- [ ] Gere exercício de leitura de kanji a partir de fonte confirmada; confira se a leitura vem do dicionário local e teste a leitura em katakana, sua equivalência em hiragana e uma leitura incorreta.
 - [ ] Prepare cartão do exercício; confira vínculo ao diálogo e jogo corretos e que não foi criada tentativa SRS sem ação explícita.
 
 ## 4. Resultado da automação
@@ -155,7 +156,7 @@ npm run build
 cargo test -p kotobaboy-storage --locked
 ```
 
-O check local atualizado de 2026-12-03 passou com 73 testes Angular, 9 testes de arquitetura e 92 testes Rust; três integrações live de OCR/Ollama foram ignoradas por dependerem de recursos locais. npm run build passou para Angular production e Tauri Release. O teste live de OCR e o soak de 30 minutos passaram, com 2,30% de underruns (limite <5%). Aviso atual: emulator.page.scss tem 10,90 KiB contra budget de 8 KiB. O build e o soak não substituem as verificações manuais acima nem aprovação de release.
+O check local atualizado de 2026-12-03 passou com 74 testes Angular, 9 testes de arquitetura e 92 testes Rust; três integrações live de OCR/Ollama foram ignoradas por dependerem de recursos locais. npm run build passou para Angular production e Tauri Release. O teste live de OCR e o soak de 30 minutos passaram, com 2,30% de underruns (limite <5%). Aviso atual: emulator.page.scss tem 10,90 KiB contra budget de 8 KiB. O build e o soak não substituem as verificações manuais acima nem aprovação de release.
 
 ## 5. Registro do QA
 

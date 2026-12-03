@@ -75,7 +75,7 @@ export interface StudyExerciseToken {
   dictionaryVersion: string;
 }
 
-export type StudyExerciseObjective = 'particle-cloze' | 'conjugation-cloze';
+export type StudyExerciseObjective = 'particle-cloze' | 'conjugation-cloze' | 'kanji-reading';
 export type StudyExerciseDifficulty = 'unknown';
 
 export interface StudyExerciseSource {
@@ -97,7 +97,7 @@ export interface StudyExerciseTemplate {
   explanation: string;
   source: StudyExerciseSource;
   dictionaryVersion: string;
-  version: 'kotobaboy-cloze-v1';
+  version: 'kotobaboy-study-exercise-v1';
 }
 
 export interface StudyExerciseInstance {
