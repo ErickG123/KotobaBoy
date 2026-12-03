@@ -231,6 +231,13 @@
   font-size: var(--kb-text-lg);
 }
 
+.result-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .result-card > header {
   margin-bottom: 10px;
 }
@@ -242,8 +249,14 @@
 
 .result-comparison {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+}
+
+.cer-summary {
+  margin: 8px 0 0;
+  color: var(--kb-text-muted);
+  font-size: var(--kb-text-xs);
 }
 
 .result-comparison label {

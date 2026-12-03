@@ -8,7 +8,7 @@ Atualizado em 2026-12-03. Este arquivo registra o que ainda nao foi concluido ou
 - EXP-01 segue PARCIAL por QA físico/visual; renomeação de slots e calibração avançada de eixos foram implementadas localmente nesta retomada.
 - EXP-01A segue PARCIAL: WebM local sem áudio e cheats por API mGBA estão implementados; áudio A/V e validação de resultado/playback aguardam implementação/QA.
 - EXP-02 segue PARCIAL: heurística de estabilidade de região e OCR integrado, agora com contadores de candidatos/ignorados/amostras adiadas e latência; sem corpus rotulado ou precisão/recall.
-- EXP-03 segue PARCIAL: OCR Lab local com multi-região, ainda sem CER/holdout, providers alternativos ou aprendizado de glifos.
+- EXP-03 segue PARCIAL: OCR Lab com CER por referência manual e export JSON sem imagem; sem corpus holdout autorizado, providers alternativos, benchmark real ou aprendizado de glifos.
 - EXP-04 segue PARCIAL: perfis OCR declarativos locais por SHA e JSON validado; leitura de memória/tiles/hooks indisponível, sem fixture runner ou catálogo comunitário.
 - EXP-11 segue PARCIAL: a revalidação corrigiu callbacks de fala tardios e testou limites de repetição/atraso; falta QA manual de voz audível, fluxo de microfone, ducking real e requisitos de export/cache não suportados pela API Web Speech.
 - EXP-12 segue PARCIAL: exporta cartoes JSON/CSV/TSV Anki, importa JSON validado por transacao e gera cloze, leitura de kanji, listening local, sentence builder e significado baseado em glossario local em dialogos confirmados; tentativas imutaveis alimentam EXP-08. Ainda faltam interpretacao livre com rubrica semantica, compreensao contextual, reprocessamento de rubrica, export de historico/midia e calendario de estudo por fuso/DST.
@@ -204,3 +204,7 @@ Confirmação por inspeção: `MediaRecorder` recebe somente `canvas.captureStre
 ### EXP-02 — observabilidade da heurística — 2026-12-03
 
 Instrumentação volátil por sessão adicionada para candidatos, rejeições do usuário, amostras adiadas durante OCR e latência desde o começo da estabilidade. O teste sintético valida 500 ms a 4 Hz e reset ao trocar sessão; não constitui corpus nem mede precisão/recall ou perda de diálogos. `npm run check` passou (172 TS, arquitetura 9/9, Angular 147/147, Clippy/Rust 114 ativos; 3 integrações live ignoradas). `npm run build` passou Angular production e Tauri Release locked. EXP-02 permanece PARCIAL por corpus independente, máscaras/calibração e QA visual.
+
+### EXP-03 — CER manual no OCR Lab — 2026-12-03
+
+Referência digitada por região, CER por code point sem normalização Unicode e export JSON local opt-in de até 2 MiB sem imagem/nome de arquivo. Testes incluem dakuten, pontuação e limites. `npm run check` passou (172 TS, arquitetura 9/9, Angular 149/149, Rust 114 ativos; 3 integrações live ignoradas); `npm run build` passou Angular production e Tauri Release locked. Não há dataset train/holdout autorizado nem comparação de providers; nenhum resultado de qualidade geral é alegado. EXP-03 parcial.

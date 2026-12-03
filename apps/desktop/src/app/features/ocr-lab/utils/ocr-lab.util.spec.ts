@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rectangleFromPoints, regionFromSelection } from './ocr-lab.util';
+import { characterErrorRate, rectangleFromPoints, regionFromSelection } from './ocr-lab.util';
 
 describe('OCR Lab selection geometry', () => {
   it('keeps drag direction independent and maps normalized selection to source pixels', () => {
@@ -32,5 +32,19 @@ describe('OCR Lab selection geometry', () => {
         3,
       ),
     ).toBeNull();
+  });
+});
+
+describe('OCR Lab character error rate', () => {
+  it('compares Unicode code points without normalizing dakuten or punctuation', () => {
+    expect(characterErrorRate('が。', 'か。')).toBe(0.5);
+    expect(characterErrorRate('か\u3099', 'が')).toBe(1);
+    expect(characterErrorRate('猫。', '猫！')).toBe(0.5);
+  });
+
+  it('returns unavailable for missing or oversized references', () => {
+    expect(characterErrorRate('', 'text')).toBeNull();
+    expect(characterErrorRate('猫'.repeat(2049), '猫')).toBeNull();
+    expect(characterErrorRate('猫', '猫'.repeat(2049))).toBeNull();
   });
 });

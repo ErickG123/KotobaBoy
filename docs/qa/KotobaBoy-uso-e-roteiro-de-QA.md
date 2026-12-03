@@ -294,3 +294,10 @@ Validação automatizada da renomeação (2026-12-03): helper de nomes 2/2; test
 5. Com dois gamepads e duas ROMs, confirme que a calibração não vaza para outro perfil. Teste controles com centros deslocados e verifique a zona morta.
 
 Validação automatizada da calibração (2026-12-03): cálculo de mediana/limites, normalização assimétrica e persistência/validação do perfil incluídos; `npm run check` passou (172 arquivos TypeScript, arquitetura 9/9, Angular 146/146 e workspace Rust; 3 integrações live locais ignoradas). Isso não verifica controle físico, estabilidade do centro, alcance real dos eixos ou fluxo visual; esses itens continuam pendentes.
+
+### CER e exportação do OCR Lab (EXP-03)
+
+1. Em `/ocr-lab`, importe uma imagem autorizada, marque múltiplas regiões e execute o OCR local com a ordem atual.
+2. Para cada região, preencha manualmente o texto de referência e confira CER original/corrigido. A comparação usa code points Unicode exatos, sem NFC/NFKC, trim ou remoção de espaços; dakuten, pontuação e variantes contam como diferenças. Referência vazia ou acima de 2.048 code points mostra CER indisponível.
+3. Corrija o texto e exporte **métricas JSON**. Confira coordenadas da região, pré-processamento, latência, OCR original/corrigido, referência e CER. O arquivo não deve conter imagem ou nome do arquivo de origem e deve ser recusado acima de 2 MiB.
+4. Feche a página e confirme que a imagem, referência e correções não foram persistidas. Use apenas material que você tem autorização para avaliar; o CER de um exemplo individual não comprova desempenho geral.

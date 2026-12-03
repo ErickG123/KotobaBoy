@@ -146,7 +146,12 @@
 
   @if (results().length > 0) {
     <section class="result-list" aria-label="Resultados de OCR por região">
-      <h2>Resultados</h2>
+      <div class="result-list-heading">
+        <h2>Resultados</h2>
+        <button type="button" class="kb-btn kb-btn-sm" (click)="exportRunJson()">
+          Exportar métricas JSON
+        </button>
+      </div>
       @for (result of results(); track result.regionId) {
         <article class="result-card">
           <header>
@@ -171,7 +176,24 @@
                   rows="3"
                 ></textarea>
               </label>
+              <label>
+                <span>Texto de referência autorizado</span>
+                <textarea
+                  [value]="result.groundTruthText"
+                  (input)="setGroundTruth(result.regionId, $event)"
+                  maxlength="2048"
+                  rows="3"
+                  [attr.aria-label]="
+                    'Texto de referência para região ' + regionNumber(result.regionId)
+                  "
+                ></textarea>
+              </label>
             </div>
+            <p class="cer-summary">
+              CER por code point · original:
+              {{ cerPercent(result.groundTruthText, result.rawText) }} · corrigido:
+              {{ cerPercent(result.groundTruthText, result.correctedText) }}
+            </p>
           }
         </article>
       }

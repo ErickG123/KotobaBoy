@@ -16,9 +16,10 @@ import type {
   OcrLabPoint,
   OcrLabRegion,
   OcrLabResult,
+  OcrLabRunExport,
   OcrLabSelection,
 } from './models/ocr-lab.model';
-import { rectangleFromPoints, regionFromSelection } from './utils/ocr-lab.util';
+import { characterErrorRate, rectangleFromPoints, regionFromSelection } from './utils/ocr-lab.util';
 import { createOcrCanvas, ocrImageOptions } from '../../ocr-image.util';
 
 const PREPROCESSING_OPTIONS: ReadonlyArray<{ value: OcrPreprocessing; label: string }> = [
@@ -225,6 +226,7 @@ export class OcrLabPage implements OnDestroy, OnInit {
             regionId: region.id,
             rawText: response.text,
             correctedText: response.text,
+            groundTruthText: '',
             preprocessing,
             elapsedMs: response.elapsedMs,
             error: null,
@@ -238,6 +240,7 @@ export class OcrLabPage implements OnDestroy, OnInit {
             regionId: region.id,
             rawText: '',
             correctedText: '',
+            groundTruthText: '',
             preprocessing,
             elapsedMs: null,
             error: error instanceof Error ? error.message : String(error),
@@ -259,6 +262,69 @@ export class OcrLabPage implements OnDestroy, OnInit {
     this.results.update((items) =>
       items.map((item) => (item.regionId === regionId ? { ...item, correctedText: text } : item)),
     );
+  }
+
+  protected setGroundTruth(regionId: string, event: Event): void {
+    const text = (event.target as HTMLTextAreaElement).value;
+    this.results.update((items) =>
+      items.map((item) => (item.regionId === regionId ? { ...item, groundTruthText: text } : item)),
+    );
+  }
+
+  protected cerPercent(reference: string, hypothesis: string): string {
+    const rate = characterErrorRate(reference, hypothesis);
+    if (rate === null) return 'indisponível';
+    return `${(rate * 100).toFixed(2)}%`;
+  }
+
+  protected exportRunJson(): void {
+    const size = this.imageSize();
+    const exportData: OcrLabRunExport = {
+      schemaVersion: 1,
+      generatedAt: new Date().toISOString(),
+      engine: 'local-manga-ocr',
+      comparison:
+        'exact Unicode code points; no normalization; dakuten, punctuation and variants preserved',
+      imageSize: size,
+      preprocessing: this.preprocessing(),
+      results: this.results().flatMap((result) => {
+        const region = this.regions().find((item) => item.id === result.regionId);
+        if (!region) return [];
+        return [
+          {
+            order: region.order,
+            region: {
+              x: region.x,
+              y: region.y,
+              width: region.width,
+              height: region.height,
+            },
+            rawText: result.rawText,
+            correctedText: result.correctedText,
+            groundTruthText: result.groundTruthText,
+            rawCharacterErrorRate: result.groundTruthText
+              ? characterErrorRate(result.groundTruthText, result.rawText)
+              : null,
+            correctedCharacterErrorRate: result.groundTruthText
+              ? characterErrorRate(result.groundTruthText, result.correctedText)
+              : null,
+            elapsedMs: result.elapsedMs,
+            error: result.error,
+          },
+        ];
+      }),
+    };
+    const payload = new TextEncoder().encode(JSON.stringify(exportData, null, 2));
+    if (payload.byteLength > 2 * 1024 * 1024) {
+      this.error.set('O relatório excede o limite local de 2 MiB. Reduza o texto corrigido.');
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'kotobaboy-ocr-lab-run.json';
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
   protected regionNumber(regionId: string): number {
