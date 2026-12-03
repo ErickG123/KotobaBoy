@@ -92,3 +92,11 @@ Os gates manuais e CI remoto continuam pendentes, então esta revalidação não
 - `npm run build`: exit 0; Angular production e Tauri Release locked passaram. O aviso já conhecido do SCSS do emulador permanece em 10,90 KiB/8 KiB.
 - `npm run package`: exit 0; NSIS x64 29,49 MiB/30.925.205 bytes, SHA-256 `4C4D56C5C86605EC234DF1BE5F8ED6F9DD9DEAAAF583EE706B0C3722FBC41538`, `NotSigned`, não instalado/publicado.
 - Permanecem pendentes o uso em WebView instalada, Ollama real/cancelamento live, acessibilidade, instalação limpa/upgrade, benchmark pareado e CI remoto.
+
+
+## Revalidação após companion PWA offline — 2026-12-03
+
+- `npm run check`: exit 0; doctor, arquitetura 163 arquivos TypeScript/9 testes, Prettier, ESLint, Angular 128/128, rustfmt, Clippy e workspace Rust passaram. Três integrações live opcionais (OCR/Ollama) foram ignoradas por exigirem serviço/modelo local.
+- `npm run package`: exit 0; Angular/Tauri Release e NSIS x64 unsigned 29,47 MiB (30.905.235 bytes), SHA-256 `93F8A9D20E3368F5426E59977A52F80F262F158202FCE1264B127DEB9A4073E2`, `NotSigned`, não instalado/publicado.
+- A build web contém service worker/manifest; teste de artefato encontrou 6 recursos pré-carregados, 31 chunks sob demanda e zero data groups. Isto não verifica instalação em Android/iOS, modo avião real, WebView, leitores de tela nem atualização do worker.
+- EXP-22 segue PARCIAL por QA móvel/Desktop instalado, acessibilidade, áudio atual, instalação limpa/upgrade, benchmark pareado e CI remoto.

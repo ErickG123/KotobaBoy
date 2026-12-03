@@ -1,0 +1,247 @@
+:host {
+  display: block;
+  min-height: 100%;
+  background: var(--kb-bg-primary);
+}
+
+.mobile-page {
+  width: min(100%, 760px);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: clamp(18px, 5vw, 34px);
+  display: grid;
+  align-content: start;
+  gap: 18px;
+}
+
+.mobile-header,
+.section-heading,
+.transfer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.mobile-header h1 {
+  margin: 4px 0;
+  font-size: clamp(28px, 8vw, 38px);
+}
+
+.mobile-header p,
+.section-heading p,
+.privacy-note,
+.empty-state {
+  color: var(--kb-text-secondary);
+}
+
+.eyebrow,
+.card-type {
+  margin: 0;
+  color: var(--kb-primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.offline-badge,
+.card-count,
+.review-count {
+  flex: none;
+  padding: 7px 10px;
+  border: 1px solid var(--kb-border-subtle);
+  border-radius: var(--kb-radius-pill);
+  color: var(--kb-text-secondary);
+  font-size: 12px;
+}
+
+.offline-badge span {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--kb-success);
+}
+
+.transfer-panel,
+.review-panel,
+.flashcard {
+  padding: clamp(16px, 4vw, 24px);
+  border: 1px solid var(--kb-border-subtle);
+  border-radius: var(--kb-radius-lg);
+  background: var(--kb-bg-secondary);
+}
+
+.section-heading h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.section-heading p {
+  margin: 5px 0 0;
+  font-size: 13px;
+}
+
+.file-action,
+.secondary-button,
+.reveal-button,
+.grades button {
+  min-height: 42px;
+  padding: 10px 14px;
+  border: 1px solid var(--kb-border-default);
+  border-radius: var(--kb-radius-md);
+  color: var(--kb-text-primary);
+  background: var(--kb-bg-elevated);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.file-action,
+.reveal-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 18px;
+  color: var(--kb-primary);
+}
+
+.file-action:focus-within {
+  outline: 2px solid var(--kb-primary);
+  outline-offset: 3px;
+}
+
+.secondary-button:hover,
+.file-action:hover,
+.reveal-button:hover,
+.grades button:hover {
+  border-color: var(--kb-primary);
+}
+
+.secondary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.transfer-actions {
+  margin-top: 12px;
+  align-items: flex-start;
+}
+
+.source-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 420px;
+  color: var(--kb-text-secondary);
+  font-size: 13px;
+}
+
+.source-option input {
+  margin-top: 3px;
+}
+
+.privacy-note {
+  margin: 14px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.flashcard {
+  margin-top: 16px;
+  background: var(--kb-bg-primary);
+}
+
+.flashcard h3 {
+  margin: 12px 0 18px;
+  font-size: clamp(25px, 7vw, 34px);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.source-text {
+  padding: 12px;
+  border-left: 3px solid var(--kb-primary);
+  color: var(--kb-text-secondary);
+  line-height: 1.7;
+}
+
+.answer {
+  padding-top: 14px;
+  border-top: 1px solid var(--kb-border-subtle);
+}
+
+.answer h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--kb-text-muted);
+}
+
+.answer p {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.grades {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 20px;
+}
+
+.grades button {
+  min-width: 0;
+}
+
+.grade-again {
+  border-color: var(--kb-danger);
+}
+
+.grade-easy {
+  border-color: var(--kb-success);
+}
+
+.feedback,
+.empty-state {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--kb-border-subtle);
+  border-radius: var(--kb-radius-md);
+  background: var(--kb-bg-secondary);
+  line-height: 1.5;
+}
+
+.feedback.error {
+  border-color: var(--kb-danger);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 520px) {
+  .mobile-header,
+  .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .transfer-actions {
+    flex-direction: column;
+  }
+
+  .secondary-button,
+  .file-action {
+    width: 100%;
+  }
+}

@@ -11,8 +11,8 @@
     "lint": "ng lint",
     "check:architecture": "node scripts/check-architecture.mjs",
     "test:architecture": "node --test --test-isolation=none scripts/check-architecture.test.mjs",
-    "format": "prettier --write \"src/**/*.{ts,html,scss,json}\" \"scripts/**/*.mjs\" angular.json",
-    "format:check": "prettier --check \"src/**/*.{ts,html,scss,json}\" \"scripts/**/*.mjs\" angular.json"
+    "format": "prettier --write \"src/**/*.{ts,html,scss,json}\" \"scripts/**/*.mjs\" \"public/**/*.{json,webmanifest}\" angular.json ngsw-config.json",
+    "format:check": "prettier --check \"src/**/*.{ts,html,scss,json}\" \"scripts/**/*.mjs\" \"public/**/*.{json,webmanifest}\" angular.json ngsw-config.json"
   },
   "private": true,
   "packageManager": "npm@11.5.2",
@@ -23,6 +23,7 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@angular/service-worker": "22.3.2",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "fflate": "0.8.3",

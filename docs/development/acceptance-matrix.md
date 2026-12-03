@@ -43,3 +43,6 @@ Native runtime measurements on named Windows hardware are recorded in `docs/deve
 
 
 EXP-21A follow-up, 2026-12-03: local sentence translation from a reader token is now available behind explicit opt-in; the payload disables game, story and glossary context and no translation is persisted. Model discovery and inference run off the UI thread. Automated check/build/package passed; NSIS preview is unsigned, 29.49 MiB, SHA-256 `4C4D56C5C86605EC234DF1BE5F8ED6F9DD9DEAAAF583EE706B0C3722FBC41538`, not installed/published. Manual Ollama, WebView, accessibility and release gates remain open.
+
+
+EXP-20A mobile update, 2026-12-03: a browser-only companion PWA route now imports bounded card packages and keeps offline four-grade reviews and causal event parents locally in the browser origin. Service worker artifact generation passed (six shell files prefetched, lazy route chunks, no data groups); static deployment still requires an HTTPS host and SPA fallback. No mobile device QA, package of review events, merge to desktop, network pairing, or sync is implemented. Phase remains PARTIAL/BLOCKED for those gates.

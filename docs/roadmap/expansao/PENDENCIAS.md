@@ -179,3 +179,8 @@ A legenda agora tem contraste alto e restauração de todas as preferências por
 ### Revalidação EXP-21A e EXP-22 — tradução local opt-in (2026-12-03)
 
 O leitor agora permite traduzir localmente a frase do token após consentimento explícito, sem enviar contexto de jogo/glossário/história e sem salvar a tradução. Descoberta do Ollama e inferência/SQLite executam em worker bloqueante; cancelamento e descarte de resultados obsoletos estão cobertos por testes. `npm run check`, `npm run build` e `npm run package` passaram; preview unsigned de 29,49 MiB, SHA-256 `4C4D56C5C86605EC234DF1BE5F8ED6F9DD9DEAAAF583EE706B0C3722FBC41538`, não instalado/publicado. EXP-21A e EXP-22 continuam PARCIAIS até QA manual de Ollama/WebView/acessibilidade e demais gates de qualidade. Ver `KB-EXP-21A-reading-sources.md` e `KB-EXP-22-quality-assurance.md`.
+
+
+### Revalidação EXP-20A — companion PWA offline (2026-12-03)
+
+Implementado `/companion-mobile` com pacote manual limitado, revisão local de quatro notas, IDs/parentEventId para o histórico que fica apenas nesta origem, dedupe de conteúdo e recusa de conflito. PWA tem service worker com shell local/lazy chunks e nenhuma cache de dados; as rotas Tauri são bloqueadas no browser. Saída estática precisa ser hospedada em HTTPS com fallback SPA; nenhum servidor LAN ou serviço de sync foi criado. `npm run check` (Angular 128/128, arquitetura 163/9, workspace Rust) e `npm run package` passaram. NSIS local `NotSigned`, 29,47 MiB, SHA-256 `93F8A9D20E3368F5426E59977A52F80F262F158202FCE1264B127DEB9A4073E2`, não instalado/publicado. Android/iOS, modo avião, acessibilidade, host e merge causal desktop continuam pendentes; EXP-20A segue PARCIAL.

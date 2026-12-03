@@ -1,0 +1,100 @@
+<main class="mobile-page" aria-labelledby="mobile-title">
+  <header class="mobile-header">
+    <div>
+      <p class="eyebrow">COMPANION OFFLINE</p>
+      <h1 id="mobile-title">KotobaBoy</h1>
+      <p>Leve seus cartões e revise sem conexão.</p>
+    </div>
+    <span class="offline-badge"><span aria-hidden="true"></span> Dados neste dispositivo</span>
+  </header>
+
+  <section class="transfer-panel" aria-labelledby="transfer-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="transfer-title">Transferência manual</h2>
+        <p>Exporte cartões em JSON no desktop e abra o arquivo neste companion.</p>
+      </div>
+      <span class="card-count">{{ cards().length }} cartões</span>
+    </div>
+    <label class="file-action">
+      <input
+        id="mobile-study-package"
+        class="visually-hidden"
+        type="file"
+        accept="application/json,.json"
+        [disabled]="importBusy()"
+        (change)="importPackage($event)"
+      />
+      Importar pacote JSON
+    </label>
+    <div class="transfer-actions">
+      <label class="source-option">
+        <input type="checkbox" (change)="setIncludeSourceText($event)" />
+        Incluir frases de origem no próximo pacote exportado
+      </label>
+      <button
+        class="secondary-button"
+        type="button"
+        [disabled]="!cards().length"
+        (click)="exportPackage()"
+      >
+        Exportar cartões
+      </button>
+    </div>
+    <p class="privacy-note">
+      Nenhum jogo, save, perfil, histórico de revisão ou dado é enviado pela rede. A revisão deste
+      companion fica apenas neste navegador e não é sincronizada com o desktop.
+    </p>
+  </section>
+
+  @if (error()) {
+    <p class="feedback error" role="alert">{{ error() }}</p>
+  }
+  @if (message()) {
+    <p class="feedback" role="status">{{ message() }}</p>
+  }
+
+  <section class="review-panel" aria-labelledby="review-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="review-title">Revisão offline</h2>
+        <p>{{ dueCards().length }} cartões vencidos neste dispositivo</p>
+      </div>
+      @if (state(); as currentState) {
+        <span class="review-count">{{ currentState.reviewEvents.length }} revisões locais</span>
+      }
+    </div>
+
+    @if (currentCard(); as card) {
+      <article class="flashcard" aria-live="polite">
+        <p class="card-type">{{ card.cardType }}</p>
+        <h3 lang="ja">{{ card.front }}</h3>
+        @if (card.sourceText) {
+          <p class="source-text" lang="ja">{{ card.sourceText }}</p>
+        }
+        @if (revealed()) {
+          <div class="answer">
+            <h4>Resposta</h4>
+            <p>{{ card.back }}</p>
+          </div>
+          <div class="grades" aria-label="Avaliar revisão">
+            <button type="button" class="grade-again" (click)="grade(0)">De novo</button>
+            <button type="button" (click)="grade(1)">Difícil</button>
+            <button type="button" (click)="grade(2)">Lembrei</button>
+            <button type="button" class="grade-easy" (click)="grade(3)">Fácil</button>
+          </div>
+        } @else {
+          <button class="reveal-button" type="button" (click)="reveal()">Mostrar resposta</button>
+        }
+      </article>
+    } @else if (cards().length) {
+      <p class="empty-state" role="status">
+        Nenhum cartão vencido agora. Volte quando chegar a hora da próxima revisão.
+      </p>
+    } @else {
+      <p class="empty-state" role="status">
+        Importe um pacote JSON exportado pelo KotobaBoy desktop para começar.
+      </p>
+    }
+  </section>
+</main>

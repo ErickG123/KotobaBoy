@@ -42,3 +42,9 @@ Save states and SRAM are local and bound to the ROM SHA-256. SRAM checkpoints ar
 ## Validation limits
 
 Native fixtures, Rust/Angular tests, data import, package installation and basic process startup have passed. Visual play, audio audibility/latency, physical gamepad, installed-app SRAM persistence, OCR capture/correction interaction, full study-flow interaction and remote CI remain unverified. The real-model OCR cancellation test passed; it does not verify capture UI behavior. See the [acceptance matrix](../development/acceptance-matrix.md) and [development status](../development/status.md).
+
+
+
+## Mobile companion PWA
+
+The browser target is limited by route matching to `/companion-mobile`; desktop/Tauri routes are rejected before their page components load. Its Angular service worker pre-caches a small shell and fetches route chunks on demand, with no remote data groups. Static output requires an HTTPS host and SPA navigation fallback; the repository does not start a LAN server or expose desktop IPC to the PWA. Card packages move by explicit file import/export. Review events remain in origin-scoped browser storage with local causal parent IDs and are not merged to desktop. Device install, airplane-mode use, accessibility and HTTPS-host behavior still need manual validation.

@@ -1,0 +1,55 @@
+import { Injectable } from '@angular/core';
+import type { StudyGrade } from '../../study/public-api';
+import type { MobileStudyState } from '../models/mobile-study.model';
+import {
+  MOBILE_DEVICE_STORAGE_KEY,
+  MOBILE_STUDY_STORAGE_KEY,
+  createEmptyMobileStudyState,
+  mergeMobileCards,
+  parseMobileStudyState,
+  reviewMobileCard,
+  serializeMobileStudyState,
+} from '../utils/mobile-study.util';
+
+@Injectable({ providedIn: 'root' })
+export class MobileStudyStorageService {
+  load(): MobileStudyState {
+    const stored = localStorage.getItem(MOBILE_STUDY_STORAGE_KEY);
+    if (stored) {
+      const state = parseMobileStudyState(stored);
+      localStorage.setItem(MOBILE_DEVICE_STORAGE_KEY, state.deviceId);
+      return state;
+    }
+    return createEmptyMobileStudyState(this.loadDeviceId());
+  }
+
+  importCards(
+    state: MobileStudyState,
+    incoming: Parameters<typeof mergeMobileCards>[1],
+  ): MobileStudyState {
+    return this.save(mergeMobileCards(state, incoming));
+  }
+
+  review(
+    state: MobileStudyState,
+    cardId: string,
+    grade: StudyGrade,
+    reviewedAt: number,
+    eventId: string,
+  ): MobileStudyState {
+    return this.save(reviewMobileCard(state, cardId, grade, reviewedAt, eventId));
+  }
+
+  private loadDeviceId(): string {
+    const existing = localStorage.getItem(MOBILE_DEVICE_STORAGE_KEY);
+    if (existing) return existing;
+    const deviceId = crypto.randomUUID();
+    localStorage.setItem(MOBILE_DEVICE_STORAGE_KEY, deviceId);
+    return deviceId;
+  }
+
+  private save(state: MobileStudyState): MobileStudyState {
+    localStorage.setItem(MOBILE_STUDY_STORAGE_KEY, serializeMobileStudyState(state));
+    return state;
+  }
+}

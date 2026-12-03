@@ -1,6 +1,6 @@
 # KB-EXP-20A — Segunda tela e companion mobile
 
-**Status: PARCIAL / COMPANION DESKTOP IMPLEMENTADO; MOBILE E SYNC BLOQUEADOS.** O pacote manual v2 cobre cartões e a janela secundária agora espelha somente texto OCR/análise local por eventos; não há PWA/mobile nem sincronização de revisões.
+**Status: PARCIAL — janela companion desktop e PWA de revisão offline implementados; QA móvel e transferência causal bloqueados.**
 
 ## Evidência de bloqueio
 
@@ -52,3 +52,17 @@ Validação observada nesta retomada:
 - A suíte unitária do layout passou 3/3; o build inclui a integração Tauri. Não houve QA físico de múltiplos monitores, DPI nem WebView instalada.
 
 QA manual ainda necessário: abrir a segunda janela com ROM homebrew autorizada; observar captura/OCR novo e alteração manual; trocar ROM enquanto OCR termina; fechar/reabrir a janela e confirmar jogo/áudio continuam; testar dois monitores, DPI, desencaixe do monitor e comportamento de foco. Não foi feita validação visual em WebView nesta implementação.
+
+
+## Atualização — PWA companion com revisão offline local — 2026-12-03
+
+A implementação anterior desta seção registrava ausência de PWA; este complemento atualiza aquele estado. A build web agora inclui `/companion-mobile`, manifesto e Angular service worker. No navegador, um guard de rota impede que telas ligadas ao Tauri sejam carregadas; não há servidor LAN, endpoints, pareamento ou sync. O service worker pré-carrega seis arquivos do shell e baixa chunks quando necessários; o `ngsw.json` tem zero data groups. A saída estática fica em `apps/desktop/dist/desktop/browser` e requer host HTTPS com fallback de navegação para `index.html` em `/companion-mobile`. Nenhum host foi configurado/publicado.
+
+O companion importa pacotes v1/v2 de cartões, limita arquivo a 2 MiB/1.000 cartões e armazenamento a 4 MiB, revisa offline com as quatro notas e algoritmo local compatível com o desktop, e grava eventos com IDs, deviceId e parentEventId em `localStorage` da origem. Reimportação de mesmo conteúdo é idempotente; conteúdo divergente com o mesmo ID é recusado sem substituir o estado. O pacote de saída contém somente cartões; texto de origem continua opt-in. Eventos e estado SRS do mobile não são exportados/importados nem mesclados ao desktop. Limpar dados do navegador remove também a revisão local; manter export de cartões não faz backup do histórico móvel.
+
+Evidências observadas:
+
+- Testes do companion: 6/6; testes do guard de rota browser/Desktop: 2/2. `npm run check` passou: 163 arquivos TypeScript, 9/9 testes de arquitetura, Angular 128/128, lint/formato/rustfmt/Clippy/workspace Rust; três integrações live locais opcionais foram ignoradas.
+- `npm run package` passou. O NSIS x64 unsigned tem 29,47 MiB (30.905.235 bytes), SHA-256 `93F8A9D20E3368F5426E59977A52F80F262F158202FCE1264B127DEB9A4073E2`, Authenticode `NotSigned`; não instalado nem publicado.
+- Build gerou `ngsw-worker.js`, `manifest.webmanifest` e dois grupos de assets (shell: 6 arquivos pré-carregados; chunks: 31 arquivos por demanda; 0 grupos de dados). Isso comprova os artefatos gerados, não instalação/offline em dispositivo real.
+- `git diff --check` passou. Não foram validados dispositivo Android/iOS, origem HTTPS, modo avião, leitor de tela, atualização/remoção do service worker ou recuperação após limpeza/quota. EXP-20A continua PARCIAL e pareamento/merge causal permanece bloqueado.

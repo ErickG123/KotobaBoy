@@ -25,6 +25,10 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+.app-shell.mobile-companion-mode {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .sidebar {
   display: flex;
   flex-direction: column;
@@ -214,6 +218,10 @@
   flex-direction: column;
   min-width: 0;
   height: 100vh;
+}
+
+.mobile-companion-mode .workspace {
+  height: 100dvh;
 }
 
 .app-header {

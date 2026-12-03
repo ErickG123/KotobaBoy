@@ -38,3 +38,6 @@ O estado permanece **BLOQUEADO para publicação**. EXP-21A tem preview local va
 
 
 Revalidação posterior à tradução local opt-in no leitor: `npm run package` passou e gerou preview NSIS x64 de 29,49 MiB (30.925.205 bytes), SHA-256 `4C4D56C5C86605EC234DF1BE5F8ED6F9DD9DEAAAF583EE706B0C3722FBC41538`, Authenticode `NotSigned`. Não instalado nem publicado. Os gates de CI remoto, QA instalado, atualização/instalação limpa, acessibilidade, benchmark pareado, assinatura e revisão legal seguem pendentes; não houve release/tag.
+
+
+Nova prévia após companion PWA (2026-12-03): `npm run package` passou e gerou NSIS x64 local de 29,47 MiB (30.905.235 bytes), SHA-256 `93F8A9D20E3368F5426E59977A52F80F262F158202FCE1264B127DEB9A4073E2`, Authenticode `NotSigned`. Não instalada nem publicada. CI remoto, QA em dispositivos/desktop instalado, atualização/instalação limpa, acessibilidade, benchmark, assinatura e revisão legal continuam pendentes; nenhuma release/tag foi criada.

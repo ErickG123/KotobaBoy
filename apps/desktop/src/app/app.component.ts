@@ -40,6 +40,9 @@ export class App implements OnInit {
   private readonly router = inject(Router);
 
   protected readonly currentUrl = signal(this.router.url || '/library');
+  protected readonly isMobileCompanion = computed(() =>
+    this.currentUrl().startsWith('/companion-mobile'),
+  );
 
   protected readonly playNav: NavItem[] = [
     { label: 'Início', route: '/home', icon: 'home', exact: true },

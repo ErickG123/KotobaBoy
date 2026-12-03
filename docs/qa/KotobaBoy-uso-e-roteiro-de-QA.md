@@ -250,3 +250,15 @@ Validacao do objetivo vocabulary-meaning (2026-12-03): integrado no roteiro acim
 5. Confirme teclado/foco/leitor de tela para opt-in, seletor, traduzir/cancelar e mensagens de erro. O teste automatizado usa um serviço controlado; para validar o provider real, configure Ollama local e anote modelo/tempo sem incluir dados privados.
 
 Validação automatizada de tradução local (2026-12-03): `npm run check`, `npm run build` e `npm run package` passaram. A prévia unsigned não foi instalada; fluxo real, WebView e acessibilidade aguardam QA manual.
+
+
+### Companion PWA de revisão offline (EXP-20A)
+
+1. Gere a build web com `npm run build`; sirva somente `apps/desktop/dist/desktop/browser` em uma origem HTTPS controlada, com fallback de navegação para `index.html` em `/companion-mobile`. Não exponha `ng serve`, um servidor Tauri ou serviço de estudo na LAN.
+2. Em um Android e um iPhone/iPad identificados, abra `/companion-mobile` no navegador suportado e use a ação do próprio browser para adicionar à tela inicial/instalar. Confirme que nenhum menu desktop, emulador, biblioteca ou IPC aparece.
+3. No desktop, exporte cartões JSON sem texto de origem e depois com o opt-in de texto. Importe ambos no mobile; confira cards, limite de arquivo (2 MiB), limite de 1.000 cartões e mensagem para arquivo inválido. Reimporte o mesmo pacote e outro pacote com conteúdo repetido; a contagem não deve duplicar.
+4. Revise cartão com **De novo**, **Difícil**, **Lembrei** e **Fácil**. Confirme resposta escondida antes da ação, agenda coerente, reinício do navegador mantendo cartões/revisões e estado local em `localStorage`. O pacote exportado deve continuar omitindo histórico de revisão e origem por padrão.
+5. Após carregar shell e chunk mobile uma vez, ative modo avião e abra a PWA; navegue entre cartões e revise. Teste atualização da aplicação, armazenamento cheio/corrompido, limpeza dos dados do site, foco/teclado, leitor de tela, orientação e áreas seguras do aparelho. Registrar modelo do aparelho, OS, browser, origem e resultado; não inserir dados privados.
+6. Verifique que revisar no mobile não altera o desktop. O sistema ainda não transfere eventos SRS/causalidade para o banco desktop, não faz pareamento e não cria rede local.
+
+Validação automatizada do companion em 2026-12-03: testes focados 8/8; `npm run check` passou (163 TS, arquitetura 9/9, Angular 128/128 e workspace Rust); `npm run package` passou. A saída static/PWA não foi hospedada nem instalada; QA real de dispositivo continua pendente.
