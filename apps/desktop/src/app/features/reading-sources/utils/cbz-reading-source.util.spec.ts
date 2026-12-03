@@ -38,6 +38,19 @@ describe('local CBZ page reader', () => {
     for (const page of pages) URL.revokeObjectURL(page.objectUrl);
   });
 
+  it('inflates a DEFLATE-compressed page without extracting it to disk', async () => {
+    const compressedArchive = new File(
+      [zipSync({ 'page1.png': [onePixelPng, { level: 6 }] }, { level: 6 })],
+      'compressed.cbz',
+      { type: 'application/vnd.comicbook+zip' },
+    );
+    const pages = await renderCbzAsPngPages(compressedArchive);
+
+    expect(pages).toHaveLength(1);
+    expect(pages[0]?.bytes).toEqual(onePixelPng);
+    for (const page of pages) URL.revokeObjectURL(page.objectUrl);
+  });
+
   it('rejects path traversal in archive entry names', async () => {
     await expect(renderCbzAsPngPages(makeCbz({ '../escape.png': onePixelPng }))).rejects.toThrow(
       'caminho inseguro',

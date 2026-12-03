@@ -54,6 +54,9 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 7. Teste 51 arquivos PNG, conjunto PNG acima de 64 MiB, imagem acima de 8 MiB/16 MP e formato PNG inválido; confirme erro sem travar a tela.
 8. Cole texto japonês autorizado ou importe um `.txt` local. Confira o limite de 200.000 caracteres, nome da fonte e hash de conteúdo; execute **Analisar localmente** para tokenização e padrões gramaticais candidatos.
 9. Selecione um perfil e salve texto reconhecido. Confira que a ação salva snapshot e metadados localmente, sem persistir o PNG, CBZ ou PDF original. Troque de perfil, reabra um item, exclua e confirme o isolamento do histórico.
+10. Importe um EPUB local autorizado, sem DRM. Confira que os capítulos aparecem como texto na ordem declarada pelo spine, parágrafos permanecem separados e `<ruby>` preserva a leitura em parênteses. O EPUB original, HTML, CSS, imagens, áudio e outros recursos não devem ser persistidos, renderizados nem requisitados pela rede.
+11. Teste EPUB inválido/sem `container.xml`, OPF ou XHTML, XML com DTD/ENTITY, spine com referência ausente, referência HTTPS/absoluta, caminho escapado e entrada ZIP duplicada. Teste também 51 itens no spine, capítulo acima de 2 MiB, mais de 50 capítulos, ZIP acima de 64 MiB/2.000 entradas e texto acima de 200.000 caracteres; erros devem ser recuperáveis.
+12. Saia da rota enquanto um EPUB com muitos capítulos está sendo lido; confirme cancelamento e responsividade. Salve explicitamente um snapshot textual e confirme que reabrir histórico não restaura o EPUB nem seus arquivos originais.
 
 5. Cole texto japones autorizado ou importe um `.txt` local.
 6. Confira o limite de 200.000 caracteres, nome da fonte e hash de conteudo.
@@ -139,6 +142,11 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 - [ ] Importe CBZ com páginas PNG/JPEG; confirme ordem natural, conversão local de JPEG, OCR e posição por perfil.
 - [ ] Teste CBZ inválido, traversal (`../`), nome absoluto, entrada duplicada, mais de 500 entradas/50 páginas e página acima de 8 MiB/16 MP; confirme erro recuperável e sem extração para o disco.
 - [ ] Cancele leitura de CBZ ao sair da rota; confirme que tarefas de descompactação param, a interface responde e recursos temporários são liberados.
+- [ ] Importe um EPUB autorizado sem DRM; confira ordem do spine, parágrafos, ruby textual e exibição em texto simples, sem imagem/paginação EPUB.
+- [ ] Teste EPUB com scripts/estilos/imagens e referências externas; confirme que não são executados, exibidos ou buscados. Confirme offline que nenhum conteúdo sai do app.
+- [ ] Teste container/OPF/XHTML inválidos, DTD/ENTITY, caminho absoluto/escapado, URL externa, entrada duplicada e alvo de spine ausente; confirme erro recuperável.
+- [ ] Teste EPUB nos limites: 64 MiB/2.000 entradas, controle 1 MiB, capítulo 2 MiB, 50 capítulos/32 MiB do spine e 200.000 caracteres; cada excesso deve ser recusado sem travar a tela.
+- [ ] Cancele leitura de EPUB ao sair da rota; salve e reabra somente o snapshot textual para confirmar que o EPUB original não é retido.
 - [ ] Corrija o texto reconhecido, analise-o e confirme tokens/gramática.
 - [ ] Tente PNG inválido, acima do limite e dimensões excessivas; a UI deve reportar erro recuperável.
 - [ ] Cancele OCR ou troque de fonte durante a inferência; resultado obsoleto não pode reaparecer.
@@ -177,7 +185,7 @@ npm run package
 cargo test -p kotobaboy-storage --locked
 ```
 
-Validação local de 2026-12-03 para PDF/CBZ: `npm run check` passou (Angular 99/99; arquitetura, formatação, lint, Rust fmt, Clippy e workspace testados); `npm run build` passou com Angular production e Tauri Release; `npm run package` gerou preview NSIS x64 de 29,47 MiB, SHA-256 `A776F2899A3B5857F57B95B1998A00C589C12BB3696D6870ED8F17F72F53F773`, sem assinatura. O preview ainda não foi instalado. Esses resultados não comprovam renderização/OCR de PDFs ou CBZ reais na WebView, conversão JPEG nem worker/csp Tauri; faça os itens de QA manual da seção G antes de aprovar a fase.
+Validação local EPUB/PDF/CBZ em 2026-12-03: `npm run check` passou (arquitetura 147 arquivos/9 testes, Angular 111/111, workspace Rust 89 ativos/3 integrações live opcionais ignoradas, lint, formato, rustfmt e Clippy); `npm run build` passou em Angular production e Tauri Release locked; `powershell -NoProfile -File scripts/build-mgba.ps1 -Configuration Release` passou e CTest 1/1. `npm run package` passou; preview NSIS x64 29,43 MiB, SHA-256 `72B10F667480753682404F2F11001DBB83527AF6382E327697C37C425B2C5259`, Authenticode `NotSigned`, ainda não instalado. Nenhuma dessas validações comprova abertura de EPUB/CBZ/PDF real na WebView, worker/CSP, OCR visual, conversão JPEG ou acessibilidade; execute os itens da seção G antes de aprovar EXP-21A.
 
 Validação EXP-12 atualizada em 2026-12-03: `cargo test -p kotobaboy-storage --locked` passou com 30 testes de storage. `npm run check` passou (134 arquivos TS de arquitetura, regras 9/9, Angular 74/74, rustfmt, Clippy e workspace Rust; três integrações live opcionais ignoradas). `npm run build` passou Angular production e Tauri Release locked. Aviso existente: `emulator.page.scss` 10,90 KiB contra budget de 8 KiB. O teste live de OCR e o soak de 30 minutos já registrados passaram, com 2,30% de underruns (limite <5%). O build e o soak não substituem as verificações manuais acima nem aprovação de release.
 

@@ -1,6 +1,6 @@
 # KB-EXP-21A — Fontes de leitura
 
-**Status: PARCIAL.** Local TXT/PNG/PDF/CBZ reading is available. PNG sets, PDFs and CBZ archives become bounded in-memory pages, with local OCR, region ordering, navigation and profile-scoped reading position. EPUB, visual novel adapters, card/translation linking, antisspoiler context and desktop QA remain open.
+**Status: PARCIAL.** Local TXT/PNG/PDF/CBZ reading and bounded EPUB text extraction are available. PNG sets, PDFs and CBZ archives become bounded in-memory pages, with local OCR, region ordering, navigation and profile-scoped reading position. EPUB imports extract chapter text in spine order and retain ruby readings as parenthetical text. Visual novel adapters, card/translation linking, antisspoiler context and desktop QA remain open.
 
 ## Evidence
 
@@ -8,7 +8,7 @@ The `/reading-sources` page implements local TXT/pasted text with a 200,000 char
 
 ## Unsupported formats and capabilities
 
-EPUB, visual novel adapters, translation/TTS/card linking and antisspoiler document context remain unavailable. OCR by selected region is supported for PNG and rendered PDF/CBZ pages, and position is persisted by profile/content edition hash. Up to 50 user-selected local PNG pages (64 MiB total, 8 MiB/16 MP per page) are supported in volatile session memory; pages are ordered by natural filename. CBZ ZIP paths are checked and PNG/JPEG entries are read as streams without extracting files. No HTML or script from the archive is rendered.
+Visual novel adapters, translation/TTS/card linking and antisspoiler document context remain unavailable. OCR by selected region is supported for PNG and rendered PDF/CBZ pages, and position is persisted by profile/content edition hash. Up to 50 user-selected local PNG pages (64 MiB total, 8 MiB/16 MP per page) are supported in volatile session memory; pages are ordered by natural filename. CBZ ZIP paths are checked and PNG/JPEG entries are read as streams without extracting files. EPUB contributes text only: no HTML or script from the archive is rendered, images and other embedded resources are not fetched, and source files remain volatile.
 
 Manual QA is pending for actual TXT/PDF imports in the desktop WebView, Unicode/large files and focus/keyboard accessibility. Future document support requires authorized fixtures and explicit provenance/rights metadata.
 
@@ -56,3 +56,13 @@ Validação deste complemento: `cargo test -p kotobaboy-storage --locked` passou
 Cada página admite até 32 regiões, numeradas pela ordem atual e marcadas por arraste ou Enter. A pessoa pode selecionar, mover para cima/baixo e remover cada região. “Reconhecer todas na ordem” recorta cada uma e chama o worker sequencialmente; o texto combina os resultados nessa ordem, limitado a 200.000 caracteres. Escape/limpar remove as regiões da página. Teste Angular verifica que o OCR recebe os recortes na ordem reordenada e monta o texto na mesma sequência.
 
 Validação incremental: os testes focados de leitura passaram 14/14; `npm run check` passou com Angular 88/88, arquitetura 139 arquivos/9 regras e Rust workspace 105 ativos/3 live opcionais ignorados; `npm run build` passou Angular production e Tauri Release locked. `npm run package` gerou prévia NSIS schema 19 de 27,13 MiB, SHA-256 `A5972FE146261EFA94C8D6EC277AB986425197B9551805764586DB75D6F019C6`, Authenticode `NotSigned`. Não instalada nem publicada. OCR worker real, fluxo visual/acessibilidade e instalação em runner permanecem para QA.
+
+## Complemento: EPUB local — 2026-12-03
+
+`/reading-sources` agora importa EPUB local como texto extraído, mantendo a ordem dos capítulos declarada no spine, separação entre capítulos e ruby como `base（leitura）`. Elementos de script, estilo, mídia e conteúdo incorporado não são executados, renderizados nem buscados; somente os XHTML listados no spine são lidos. Referências externas, caminhos absolutos/escapados, entradas duplicadas, XML com DTD/ENTITY e metadados/spine inválidos são recusados. A origem e o hash são calculados sobre o texto normalizado; o EPUB original não é persistido. O histórico continua opcional e salva apenas snapshot textual e metadados após ação explícita.
+
+Limites: arquivo ZIP até 64 MiB/2.000 entradas; arquivos de controle até 1 MiB; capítulo até 2 MiB; no máximo 50 capítulos e 32 MiB descompactados no spine; texto extraído limitado a 200.000 caracteres. EPUBs protegidos por DRM, conteúdo remoto, imagem/paginação visual, áudio/vídeo incorporado e CSS não são suportados.
+
+Testes acrescentados cobrem extração real de ZIP guardado e DEFLATE, ordem e exclusão de item `linear="no"`, ruby, scripts/estilos ignorados, metadados ausentes, alvo de spine inexistente, referências externas/absolutas, caminho escapado, nomes de entrada duplicados, capítulo/spine acima do limite e cancelamento durante a leitura. O helper compartilhado também tem teste de cancelamento durante leitura de saída pelo inflater DEFLATE; CBZ ganhou regressão com página comprimida. Isso exercita o fluxo de worker no ambiente automatizado, mas não comprova o worker/CSP na WebView Tauri.
+
+Validação observada em 2026-12-03: `npm run check` passou (147 arquivos TypeScript de arquitetura, 9/9 testes de arquitetura, lint/formatação, Angular 111/111 e workspace Rust 89 ativos/3 integrações opcionais ignoradas); `npm run build` passou com Angular production e Rust Release locked; `powershell -NoProfile -File scripts/build-mgba.ps1 -Configuration Release` passou com CTest 1/1. `npm run package` passou e produziu preview NSIS x64 de 29,43 MiB, SHA-256 `72B10F667480753682404F2F11001DBB83527AF6382E327697C37C425B2C5259`, Authenticode `NotSigned`; não instalado nem publicado. O pacote inclui inventário de 1.140 dependências, 21 textos SPDX e fonte mGBA pinada. O primeiro `cargo test` havia falhado ao ligar contra shim nativo antigo sem `kb_mgba_core_replace_cheats`; a reconstrução pelo script versionado acima corrigiu o artefato, e a repetição de `npm run check` passou. QA de EPUB/CBZ real em WebView, CSP/worker, navegação/acessibilidade, conteúdo japonês, OCR, cancelamento visual e smoke de instalação continuam pendentes no roteiro.

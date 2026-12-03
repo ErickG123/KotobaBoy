@@ -87,6 +87,7 @@ async function readEpubArchiveText(archive: SafeZipArchive, signal?: AbortSignal
     if (!item || !/^application\/(?:xhtml\+xml|xhtml)$/iu.test(item.mediaType)) {
       throw new Error('A ordem de leitura EPUB referencia um capítulo inválido.');
     }
+    if (itemRef.getAttribute('linear')?.toLowerCase() === 'no') continue;
     const entry = entries.get(item.path);
     if (!entry) throw new Error('O EPUB não contém um capítulo indicado pelo spine.');
     if (entry.originalBytes !== null) {
@@ -162,6 +163,9 @@ function decodeUtf8(bytes: Uint8Array): string {
 }
 
 function resolveEpubPath(packagePath: string, href: string): string {
+  if (!href || href.startsWith('/') || href.startsWith('\\\\') || href.includes('\\')) {
+    throw new Error('O EPUB referencia conteúdo fora do arquivo local.');
+  }
   let resolved: URL;
   try {
     resolved = new URL(href, new URL(packagePath, `${EPUB_VIRTUAL_ORIGIN}/`));

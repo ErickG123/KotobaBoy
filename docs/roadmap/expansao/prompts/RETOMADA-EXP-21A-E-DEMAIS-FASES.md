@@ -1,16 +1,25 @@
 # Retomada — EXP-21A e fases restantes
 
-Este documento registra o estado interrompido em 2026-12-03 e contém um prompt pronto para iniciar a próxima sessão.
+Este documento registra o estado interrompido em 2026-12-03 e o andamento da retomada iniciada nesta sessão.
 
 ## Estado publicado
 
 Na branch `main`, o último commit publicado antes desta interrupção é `321dff8 feat(reader): support bounded local CBZ archives`. PDF local está no commit anterior `85321d2 feat(reader): add bounded local PDF reading`. Ambos já foram enviados ao remoto.
 
-## Estado local ainda não validado
+## Estado local no início da retomada
 
 Há alterações locais para concluir a importação de EPUB como texto. Elas incluem a interface de importação, leitor de ZIP em streaming compartilhado, extração da ordem de leitura EPUB, limites de recursos, cancelamento e novos testes de unidade. A refatoração também move o leitor CBZ para o helper compartilhado. Essas alterações estão sendo publicadas junto deste documento a pedido do usuário, mas **não foram validadas nem compiladas**.
 
-A última execução da suíte Angular ocorreu antes de finalizar os ajustes das expectativas: 101 de 103 testes passaram. Os dois casos apontaram divergências nas expectativas do teste (normalização de parágrafos para uma quebra de linha e mensagem do limite CBZ). As expectativas foram ajustadas depois, mas a suíte não foi executada novamente. Não há evidência atual de que o estado local compile ou passe nos testes.
+Na interrupção, a última execução da suíte Angular ocorreu antes de finalizar os ajustes das expectativas: 101 de 103 testes passaram. Os dois casos apontaram divergências nas expectativas do teste (normalização de parágrafos para uma quebra de linha e mensagem do limite CBZ). As expectativas foram ajustadas depois, mas não havia nova validação. Esta seção preserva o contexto histórico do estado observado antes da retomada.
+
+## Retomada executada — EXP-21A EPUB
+
+- EPUB está integrado em `/reading-sources` como importação textual local. A extração respeita a ordem do spine, mantém separação de capítulos e representa ruby como texto entre parênteses. HTML/CSS/scripts, imagens e outros recursos não são renderizados, executados ou buscados.
+- Limites atuais: ZIP de 64 MiB/2.000 entradas, arquivos de controle de 1 MiB, capítulo de 2 MiB, até 50 capítulos/32 MiB descompactados no spine e 200.000 caracteres. XML DTD/ENTITY, referências externas/absolutas, caminhos inseguros, caminhos duplicados e metadados/spine inválidos são recusados. Cancelamento interrompe a leitura; apenas snapshot textual explicitamente salvo pode persistir.
+- Testes incluem spine linear e não linear, ruby, ZIP guardado e DEFLATE, XML/manifest/spine inválidos, origem externa/absoluta/escapada, entradas duplicadas, limites de capítulo/quantidade e cancelamento durante parsing e leitura do inflater. Regressões CBZ cobrem DEFLATE pelo helper ZIP compartilhado. QA de JPEG real, workers/CSP na WebView, formatos reais, OCR, acessibilidade e instalação permanece manual.
+- `npm ci --ignore-scripts` restaurou dependências travadas no lockfile (551 pacotes; auditoria npm sem vulnerabilidades). `npm run check` passou: arquitetura 147 TypeScript/9 testes, Angular 111/111, Rust 89 ativos e 3 integrações opcionais ignoradas, além de lint/formatação/rustfmt/Clippy. `npm run build` e `npm run package` passaram. `scripts/build-mgba.ps1 -Configuration Release` passou com CTest 1/1.
+- No primeiro teste, o linker acusou símbolo ausente no shim mGBA gerado. A causa foi artefato Release anterior ao código FFI atual; rebuild via script versionado resolveu o problema. Pacote unsigned NSIS: 29,43 MiB, SHA-256 `72B10F667480753682404F2F11001DBB83527AF6382E327697C37C425B2C5259`, `NotSigned`, não instalado/publicado.
+- Relatório, `status.md`, acceptance matrix, PENDENCIAS e guia de QA registram esses resultados. EXP-21A continua PARCIAL até QA manual e integrações pendentes descritas no relatório.
 
 ## Pendências
 
