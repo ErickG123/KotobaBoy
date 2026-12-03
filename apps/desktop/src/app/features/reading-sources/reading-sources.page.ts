@@ -10,6 +10,7 @@ import type {
   ReaderAnalysis,
   ReadingCapture,
   ReadingImagePage,
+  ReadingImageRegion,
   ReadingImageSelection,
   ReadingPosition,
   ReadingPositionInput,
@@ -37,9 +38,11 @@ import {
 export class ReadingSourcesPage implements OnInit, OnDestroy {
   private generation = 0;
   private captureHistoryRequest = 0;
+  private nextRegionId = 1;
   private positionSaveTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingPositionSave: ReadingPositionInput | null = null;
   private selectionPointerStart: [number, number] | null = null;
+  private activeRegionBeforeDrag: number | null = null;
   private readonly reader = inject(ReadingSourceService);
   protected readonly text = signal('');
   protected readonly source = signal<ReadingSource | null>(null);
@@ -47,6 +50,8 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
   protected readonly imagePageIndex = signal(0);
   protected readonly editionHash = signal('');
   protected readonly imageSelection = signal<ReadingImageSelection | null>(null);
+  protected readonly imageRegions = signal<ReadingImageRegion[]>([]);
+  protected readonly activeRegionId = signal<number | null>(null);
   protected readonly readingDirection = signal<'ltr' | 'rtl'>('rtl');
   protected readonly pageZoom = signal(1);
   protected readonly naturalPageWidth = signal(0);
@@ -207,8 +212,14 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
 
   protected beginRegionSelection(event: PointerEvent): void {
     if (event.button !== 0 || this.busy()) return;
+    if (this.imageRegions().length >= 32) {
+      this.error.set('Esta página já tem 32 regiões. Remova uma antes de adicionar outra.');
+      return;
+    }
     const stage = event.currentTarget as HTMLDivElement;
     const position = this.pointerPosition(event, stage);
+    this.activeRegionBeforeDrag = this.activeRegionId();
+    this.activeRegionId.set(null);
     this.selectionPointerStart = position;
     this.imageSelection.set(selectionFromDrag(...position, ...position));
     stage.setPointerCapture(event.pointerId);
@@ -228,24 +239,30 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
     this.selectionPointerStart = null;
     const selection = this.imageSelection();
     if (!selection || selection.width < 0.005 || selection.height < 0.005) {
-      this.imageSelection.set(null);
+      this.cancelRegionDrag();
       this.error.set('Arraste para selecionar uma região maior da página.');
       return;
     }
+    this.addImageRegion(selection);
+    this.activeRegionBeforeDrag = null;
     this.error.set('');
   }
 
   protected handleSelectionKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && this.imageSelection()) {
+    if (event.key === 'Escape' && (this.imageSelection() || this.imageRegions().length > 0)) {
       event.preventDefault();
       event.stopPropagation();
       this.clearImageSelection();
       return;
     }
-    if (event.key === 'Enter' && !this.imageSelection()) {
+    if (event.key === 'Enter') {
       event.preventDefault();
       event.stopPropagation();
-      this.imageSelection.set({ left: 0.25, top: 0.25, width: 0.5, height: 0.5 });
+      if (this.imageRegions().length >= 32) {
+        this.error.set('Esta página já tem 32 regiões. Remova uma antes de adicionar outra.');
+        return;
+      }
+      this.addImageRegion({ left: 0.25, top: 0.25, width: 0.5, height: 0.5 });
       this.error.set('');
       return;
     }
@@ -257,28 +274,73 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
     const step = event.shiftKey ? 0.05 : 0.01;
     const horizontal = event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0;
     const vertical = event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0;
-    this.imageSelection.set(
-      event.shiftKey
-        ? resizeImageSelection(selection, horizontal, vertical)
-        : moveImageSelection(selection, horizontal, vertical),
+    const updated = event.shiftKey
+      ? resizeImageSelection(selection, horizontal, vertical)
+      : moveImageSelection(selection, horizontal, vertical);
+    this.imageSelection.set(updated);
+    this.imageRegions.update((regions) =>
+      regions.map((region) =>
+        region.id === this.activeRegionId() ? { ...region, selection: updated } : region,
+      ),
     );
   }
 
   protected clearImageSelection(): void {
     this.selectionPointerStart = null;
+    this.activeRegionBeforeDrag = null;
     this.imageSelection.set(null);
+    this.imageRegions.set([]);
+    this.activeRegionId.set(null);
+  }
+
+  protected cancelRegionDrag(): void {
+    this.selectionPointerStart = null;
+    const previousId = this.activeRegionBeforeDrag;
+    this.activeRegionBeforeDrag = null;
+    this.activeRegionId.set(previousId);
+    const previous = this.imageRegions().find((region) => region.id === previousId);
+    this.imageSelection.set(previous?.selection ?? null);
+  }
+
+  protected selectImageRegion(region: ReadingImageRegion): void {
+    this.activeRegionId.set(region.id);
+    this.imageSelection.set(region.selection);
+  }
+
+  protected moveImageRegion(regionId: number, offset: -1 | 1): void {
+    this.imageRegions.update((regions) => {
+      const index = regions.findIndex((region) => region.id === regionId);
+      const destination = index + offset;
+      if (index < 0 || destination < 0 || destination >= regions.length) return regions;
+      const ordered = [...regions];
+      const current = ordered[index];
+      const target = ordered[destination];
+      if (!current || !target) return regions;
+      ordered[index] = target;
+      ordered[destination] = current;
+      return ordered;
+    });
+  }
+
+  protected removeImageRegion(regionId: number): void {
+    const regions = this.imageRegions().filter((region) => region.id !== regionId);
+    this.imageRegions.set(regions);
+    if (this.activeRegionId() !== regionId) return;
+    const next = regions[0] ?? null;
+    this.activeRegionId.set(next?.id ?? null);
+    this.imageSelection.set(next?.selection ?? null);
   }
 
   protected async recognizeSelectedRegion(): Promise<void> {
     const page = this.currentImagePage();
-    const selection = this.imageSelection();
-    if (!page || !selection || this.busy() || !this.canRunLocalOcr) return;
+    const region = this.imageRegions().find((item) => item.id === this.activeRegionId());
+    if (!page || !region || this.busy() || !this.canRunLocalOcr) return;
     const generation = this.generation;
     this.busy.set(true);
     this.ocrRunning.set(true);
     this.error.set('');
     try {
-      const crop = await this.reader.cropPng(page.bytes, selection);
+      const crop = await this.reader.cropPng(page.bytes, region.selection);
       if (generation !== this.generation) return;
       const result = await this.reader.recognizePng(crop);
       if (generation !== this.generation) return;
@@ -287,6 +349,43 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
       this.ocrElapsedMs.set(result.elapsedMs);
       this.analysis.set(null);
       if (!recognized) this.error.set('O OCR não reconheceu texto nesta região.');
+    } catch (error) {
+      if (generation === this.generation)
+        this.error.set(error instanceof Error ? error.message : String(error));
+    } finally {
+      if (generation === this.generation) {
+        this.ocrRunning.set(false);
+        this.busy.set(false);
+      }
+    }
+  }
+
+  protected async recognizeImageRegions(): Promise<void> {
+    const page = this.currentImagePage();
+    const regions = this.imageRegions();
+    if (!page || regions.length < 2 || this.busy() || !this.canRunLocalOcr) return;
+    const generation = this.generation;
+    this.busy.set(true);
+    this.ocrRunning.set(true);
+    this.error.set('');
+    try {
+      const recognized: string[] = [];
+      let totalElapsedMs = 0;
+      for (const region of regions) {
+        const crop = await this.reader.cropPng(page.bytes, region.selection);
+        if (generation !== this.generation) return;
+        const result = await this.reader.recognizePng(crop);
+        if (generation !== this.generation) return;
+        recognized.push(normalizeReadingText(result.text));
+        totalElapsedMs += result.elapsedMs;
+        if (recognized.join('\n').length > MAX_READING_TEXT_CHARS) {
+          throw new Error('O texto combinado das regiões excede 200.000 caracteres.');
+        }
+      }
+      this.text.set(recognized.filter(Boolean).join('\n'));
+      this.analysis.set(null);
+      this.ocrElapsedMs.set(totalElapsedMs);
+      if (!this.text()) this.error.set('O OCR não reconheceu texto nas regiões selecionadas.');
     } catch (error) {
       if (generation === this.generation)
         this.error.set(error instanceof Error ? error.message : String(error));
@@ -588,6 +687,15 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
       Math.min(1, Math.max(0, (event.clientX - bounds.left) / bounds.width)),
       Math.min(1, Math.max(0, (event.clientY - bounds.top) / bounds.height)),
     ];
+  }
+
+  private addImageRegion(selection: ReadingImageSelection): void {
+    const region: ReadingImageRegion = { id: this.nextRegionId, selection };
+    this.nextRegionId += 1;
+    this.imageRegions.update((regions) => [...regions, region]);
+    this.activeRegionId.set(region.id);
+    this.imageSelection.set(selection);
+    this.activeRegionBeforeDrag = null;
   }
 
   private releaseImagePages(): void {

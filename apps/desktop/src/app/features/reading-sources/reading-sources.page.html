@@ -100,7 +100,7 @@
           (pointerdown)="beginRegionSelection($event)"
           (pointermove)="updateRegionSelection($event)"
           (pointerup)="finishRegionSelection($event)"
-          (pointercancel)="clearImageSelection()"
+          (pointercancel)="cancelRegionDrag()"
           (keydown)="handleSelectionKeydown($event)"
         >
           <img
@@ -111,23 +111,79 @@
             draggable="false"
             (load)="onPageImageLoad($event)"
           />
-          @if (imageSelection(); as selection) {
+          @for (region of imageRegions(); track region.id; let index = $index) {
             <div
               class="region-selection"
-              [style.left.%]="selection.left * 100"
-              [style.top.%]="selection.top * 100"
-              [style.width.%]="selection.width * 100"
-              [style.height.%]="selection.height * 100"
+              [class.active]="activeRegionId() === region.id"
+              [style.left.%]="region.selection.left * 100"
+              [style.top.%]="region.selection.top * 100"
+              [style.width.%]="region.selection.width * 100"
+              [style.height.%]="region.selection.height * 100"
               aria-hidden="true"
-            ></div>
+            >
+              <span>{{ index + 1 }}</span>
+            </div>
+          }
+          @if (imageSelection(); as selection) {
+            @if (activeRegionId() === null) {
+              <div
+                class="region-selection draft"
+                [style.left.%]="selection.left * 100"
+                [style.top.%]="selection.top * 100"
+                [style.width.%]="selection.width * 100"
+                [style.height.%]="selection.height * 100"
+                aria-hidden="true"
+              ></div>
+            }
           }
         </div>
-        @if (imageSelection()) {
-          <div class="region-actions" aria-label="Ações da região selecionada">
+        @if (imageRegions().length) {
+          <div class="region-actions" aria-label="Regiões em ordem de leitura">
+            <ol class="region-list">
+              @for (region of imageRegions(); track region.id; let index = $index) {
+                <li [class.active]="activeRegionId() === region.id">
+                  <button
+                    class="kb-btn"
+                    type="button"
+                    [attr.aria-pressed]="activeRegionId() === region.id"
+                    (click)="selectImageRegion(region)"
+                  >
+                    Região {{ index + 1 }}
+                  </button>
+                  <button
+                    class="kb-btn"
+                    type="button"
+                    [disabled]="busy() || index === 0"
+                    [attr.aria-label]="'Mover região ' + (index + 1) + ' para cima'"
+                    (click)="moveImageRegion(region.id, -1)"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    class="kb-btn"
+                    type="button"
+                    [disabled]="busy() || index + 1 === imageRegions().length"
+                    [attr.aria-label]="'Mover região ' + (index + 1) + ' para baixo'"
+                    (click)="moveImageRegion(region.id, 1)"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    class="kb-btn"
+                    type="button"
+                    [disabled]="busy()"
+                    [attr.aria-label]="'Remover região ' + (index + 1)"
+                    (click)="removeImageRegion(region.id)"
+                  >
+                    Remover
+                  </button>
+                </li>
+              }
+            </ol>
             <button
               class="kb-btn"
               type="button"
-              [disabled]="busy() || !canRunLocalOcr"
+              [disabled]="busy() || !canRunLocalOcr || !activeRegionId()"
               (click)="recognizeSelectedRegion()"
             >
               Reconhecer região selecionada
@@ -135,10 +191,18 @@
             <button
               class="kb-btn"
               type="button"
+              [disabled]="busy() || !canRunLocalOcr || imageRegions().length < 2"
+              (click)="recognizeImageRegions()"
+            >
+              Reconhecer todas na ordem
+            </button>
+            <button
+              class="kb-btn"
+              type="button"
               [disabled]="busy()"
               (click)="clearImageSelection()"
             >
-              Limpar seleção
+              Limpar todas as regiões
             </button>
           </div>
         }

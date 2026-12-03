@@ -50,6 +50,11 @@ export interface ReadingImageSelection {
   height: number;
 }
 
+export interface ReadingImageRegion {
+  id: number;
+  selection: ReadingImageSelection;
+}
+
 export interface ReadingImageCropBounds {
   x: number;
   y: number;

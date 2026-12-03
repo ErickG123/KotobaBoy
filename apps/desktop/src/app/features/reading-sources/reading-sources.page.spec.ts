@@ -294,4 +294,112 @@ describe('ReadingSourcesPage', () => {
     crop.mockRestore();
     fixture.destroy();
   });
+
+  it('allows manual reading order and sends each region to OCR in that order', async () => {
+    const crop = vi
+      .spyOn(ReadingSourceService.prototype, 'cropPng')
+      .mockImplementation(
+        async (_bytes, selection) => new Uint8Array([Math.round(selection.left * 100)]),
+      );
+    const recognizedCrops: number[] = [];
+    await TestBed.configureTestingModule({
+      imports: [ReadingSourcesPage],
+      providers: [
+        {
+          provide: TauriBridgeService,
+          useValue: {
+            isDesktop: true,
+            invoke: async (command: string, payload?: unknown) => {
+              if (command !== 'recognize_crop') return [];
+              if (payload instanceof Uint8Array && payload.length === 1) {
+                recognizedCrops.push(payload[0] ?? -1);
+                return {
+                  text: payload[0] === 60 ? 'second region' : 'first region',
+                  elapsedMs: 3,
+                };
+              }
+              return { text: 'page text', elapsedMs: 2 };
+            },
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(ReadingSourcesPage);
+    fixture.detectChanges();
+    const bytes = new Uint8Array(24);
+    bytes.set([137, 80, 78, 71, 13, 10, 26, 10]);
+    new DataView(bytes.buffer).setUint32(16, 100, false);
+    new DataView(bytes.buffer).setUint32(20, 100, false);
+    const input = fixture.nativeElement.querySelector('#source-image') as HTMLInputElement;
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      value: [new File([bytes], 'page.png', { type: 'image/png' })],
+    });
+    input.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.image-stage')).not.toBeNull();
+    });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('#source-text')?.value).toBe('page text');
+    });
+
+    const stage = fixture.nativeElement.querySelector('.image-stage') as HTMLDivElement;
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 100,
+      bottom: 100,
+      width: 100,
+      height: 100,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+    Object.defineProperty(stage, 'setPointerCapture', { value: vi.fn() });
+    const pointer = (type: string, x: number, y: number): Event => {
+      const event = new Event(type, { bubbles: true });
+      Object.assign(event, { button: 0, pointerId: 1, clientX: x, clientY: y });
+      return event;
+    };
+    for (const [start, end] of [
+      [
+        [10, 10],
+        [30, 30],
+      ],
+      [
+        [60, 60],
+        [80, 80],
+      ],
+    ]) {
+      stage.dispatchEvent(pointer('pointerdown', start[0] ?? 0, start[1] ?? 0));
+      stage.dispatchEvent(pointer('pointermove', end[0] ?? 0, end[1] ?? 0));
+      stage.dispatchEvent(pointer('pointerup', end[0] ?? 0, end[1] ?? 0));
+      fixture.detectChanges();
+    }
+
+    const moveSecondUp = fixture.nativeElement.querySelector(
+      '[aria-label="Mover região 2 para cima"]',
+    ) as HTMLButtonElement;
+    moveSecondUp.click();
+    fixture.detectChanges();
+    const recognizeAll = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.includes('Reconhecer todas na ordem'));
+    if (!recognizeAll) throw new Error('The ordered multi-region OCR action was not rendered.');
+    recognizeAll.click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(
+        (fixture.nativeElement.querySelector('#source-text') as HTMLTextAreaElement).value,
+      ).toBe('second region\nfirst region');
+    });
+
+    expect(crop.mock.calls.map((call) => Math.round(call[1].left * 100))).toEqual([60, 10]);
+    expect(recognizedCrops).toEqual([60, 10]);
+    crop.mockRestore();
+    fixture.destroy();
+  });
 });

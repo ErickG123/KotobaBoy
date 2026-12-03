@@ -69,7 +69,7 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-20 | Backup e portabilidade | Parcial: snapshot, preview read-only e restore do banco SQLite com migracao em staging e backup automatico pre-restore; arquivos externos, Portable Mode, retencao e Offline Mode global pendentes. Ver KB-EXP-20. |
 | EXP-20A | Second screen e companion mobile | Bloqueada: sem contrato multiwindow e pacote seletivo com merge seguro; ver KB-EXP-20A. |
 | EXP-21 | Content Source API | Parcial: TXT/PNG, OCR e NLP locais; histórico de snapshots de texto explicitamente salvo por perfil (schema 19). Faltam cards/tradução integrados e ciclo de vida da imagem original. Ver KB-EXP-21. |
-| EXP-21A | Fontes de leitura | Parcial: TXT e conjunto de ate 50 PNG locais (64 MiB total), visualizacao paginada, navegacao RTL/LTR por botoes/teclado, zoom/fit, OCR por pagina/recorte e posicao persistida por perfil; PDF/EPUB/CBZ pendentes. QA desktop no guia. Ver KB-EXP-21A. |
+| EXP-21A | Fontes de leitura | Parcial: TXT e conjunto de ate 50 PNG locais (64 MiB total), navegacao RTL/LTR, zoom/fit, OCR por pagina e ate 32 recortes ordenaveis por pagina, posicao persistida por perfil; PDF/EPUB/CBZ pendentes. QA desktop no guia. Ver KB-EXP-21A. |
 | EXP-21B | Adaptador SNES | Bloqueada: revisar licença/ABI e validar core; ver KB-EXP-21B. |
 | EXP-21C | Adaptador Nintendo DS | Bloqueada: licença/firmware/core sem validação; ver KB-EXP-21C. |
 | EXP-22 | Garantia de qualidade | Parcial: checks locais, testes OCR/benchmark Python e smoke nativo passaram; QA humano, confirmação remota dos pushes atuais, soak pareado com build atual e instalação limpa pendentes; ver KB-EXP-22. |
