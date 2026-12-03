@@ -67,3 +67,13 @@ Esta revisão EXP-22 atualiza somente evidências e controles documentais; rever
 - `git diff --check`: passou antes destas alterações documentais.
 
 EXP-22 permanece **PARCIAL**: esses comandos não substituem QA em WebView instalado, teclado/leitor de tela, confirmação de áudio nesta build, teste de dispositivo desconectado, benchmark pareado, instalação limpa/upgrade, nem CI remoto verde. EXP-23 não pode publicar release enquanto esses gates permanecerem.
+
+## Revalidação após janela companion e geometria — 2026-12-03
+
+- `npm run check`: exit 0; doctor, arquitetura com 154 arquivos TypeScript, 9/9 regras, Prettier, ESLint, Angular 118/118, rustfmt, Clippy e testes do workspace Rust passaram. Três integrações live opcionais foram ignoradas por dependerem de serviços/modelos locais.
+- `npm run build`: exit 0; Angular production e `cargo build -p kotobaboy-desktop --release --locked` passaram. O aviso existente de `emulator.page.scss` continua em 10,90 KiB para orçamento de 8 KiB.
+- A nova persistência de geometria da janela companion inclui três casos de teste para JSON inválido, clamp de posição e fallback após desconexão de monitor; isso não substitui validação em monitores/DPI reais.
+- `git diff --check` passou antes do commit `f249fb0 feat(companion): persist secondary window layout`. Branch local segue sem push por causa do HTTP 403 já observado nesta sessão.
+- `npm run package`: exit 0; gerou prévia NSIS x64 de 29.41 MiB, SHA-256 `444115D371E35A2A62DC21E7E3AD76C04BD9667F289C593636782BF78A1BD59C`, Authenticode `NotSigned`. O pacote não foi instalado, enviado nem publicado.
+
+Os gates manuais e CI remoto continuam pendentes, então esta revalidação não altera o status **PARCIAL** nem libera EXP-23.
