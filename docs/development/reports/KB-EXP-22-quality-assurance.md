@@ -100,3 +100,13 @@ Os gates manuais e CI remoto continuam pendentes, então esta revalidação não
 - `npm run package`: exit 0; Angular/Tauri Release e NSIS x64 unsigned 29,47 MiB (30.905.235 bytes), SHA-256 `93F8A9D20E3368F5426E59977A52F80F262F158202FCE1264B127DEB9A4073E2`, `NotSigned`, não instalado/publicado.
 - A build web contém service worker/manifest; teste de artefato encontrou 6 recursos pré-carregados, 31 chunks sob demanda e zero data groups. Isto não verifica instalação em Android/iOS, modo avião real, WebView, leitores de tela nem atualização do worker.
 - EXP-22 segue PARCIAL por QA móvel/Desktop instalado, acessibilidade, áudio atual, instalação limpa/upgrade, benchmark pareado e CI remoto.
+
+## Revalidação após exportação seletiva de histórico mobile — 2026-12-03
+
+- `npm run check`: exit 0; 169 arquivos TypeScript, arquitetura 9/9, Angular 141/141, lint/formatação, rustfmt, Clippy e testes do workspace Rust passaram. Três integrações live locais (OCR/Ollama) foram ignoradas.
+- `npm run package`: exit 0; produziu NSIS x64 unsigned de 29,47 MiB (30.904.378 bytes), SHA-256 `CC7C9A47E6FEF620096B70E599B78C76BF5F1FD7155FA0123A100DA27F72679E`; Authenticode `NotSigned`. Não instalado/publicado.
+- `apps/desktop/dist/desktop/browser/ngsw.json` gerado com 6 recursos de shell em prefetch, 31 chunks lazy, 0 data groups e navegação limitada a `/companion-mobile`. Isto comprova configuração/artefato de build, não experiência offline em dispositivo real.
+- O pacote inclui exportação explicitamente selecionada de texto de diálogos para a PWA. Suíte mobile/vocabulário/histórico focada passou 19/19; os textos selecionados ficam fora do backup causal de revisão.
+- `git diff --check`: exit 0 antes da atualização documental.
+
+EXP-22 continua **PARCIAL**. Permanecem sem evidência desta build: QA visual e de interação desktop/WebView, confirmação auditiva e controles em dispositivo, acessibilidade com leitor de tela/teclado, teste de HTTPS/instalação/mode avião Android/iOS, instalação limpa/upgrade e recuperação real, benchmark pareado por hardware/build e CI remoto verde. As últimas execuções remotas registradas falharam no release Rust e seus logs continuam sem acesso autenticado; este checkpoint local não altera esse estado. EXP-23 permanece BLOQUEADA e nenhum artefato foi instalado ou publicado.

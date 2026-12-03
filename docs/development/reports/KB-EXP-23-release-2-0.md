@@ -41,3 +41,7 @@ Revalidação posterior à tradução local opt-in no leitor: `npm run package` 
 
 
 Nova prévia após companion PWA (2026-12-03): `npm run package` passou e gerou NSIS x64 local de 29,47 MiB (30.905.235 bytes), SHA-256 `93F8A9D20E3368F5426E59977A52F80F262F158202FCE1264B127DEB9A4073E2`, Authenticode `NotSigned`. Não instalada nem publicada. CI remoto, QA em dispositivos/desktop instalado, atualização/instalação limpa, acessibilidade, benchmark, assinatura e revisão legal continuam pendentes; nenhuma release/tag foi criada.
+
+## Prévia local após transferência seletiva de histórico mobile — 2026-12-03
+
+`npm run package` passou após a atualização mobile: preview NSIS x64 `target/release/bundle/nsis/KotobaBoy_0.1.0_x64-setup.exe`, 29,47 MiB (30.904.378 bytes), SHA-256 `CC7C9A47E6FEF620096B70E599B78C76BF5F1FD7155FA0123A100DA27F72679E`, Authenticode `NotSigned`. O artefato permanece local e não foi instalado, enviado ou publicado. A validação de código associada (`npm run check`) passou, mas isso não supre CI Actions verde, smoke de instalação do runner, máquina limpa/upgrade, QA de dispositivo/áudio/acessibilidade, benchmark pareado, assinatura nem revisão legal. EXP-23 continua **BLOQUEADA**; não criar release ou tag.
