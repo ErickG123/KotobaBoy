@@ -18,6 +18,7 @@ import type {
   ReadingSource,
 } from './models/reading-source.model';
 import { ReadingSourceService } from './services/reading-source.service';
+import { renderCbzAsPngPages } from './utils/cbz-reading-source.util';
 import { renderPdfAsPngPages } from './utils/pdf-reading-source.util';
 import {
   MAX_READING_TEXT_CHARS,
@@ -41,7 +42,7 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
   private captureHistoryRequest = 0;
   private nextRegionId = 1;
   private positionSaveTimer: ReturnType<typeof setTimeout> | null = null;
-  private pdfRenderAbortController: AbortController | null = null;
+  private pagedRenderAbortController: AbortController | null = null;
   private pendingPositionSave: ReadingPositionInput | null = null;
   private selectionPointerStart: [number, number] | null = null;
   private activeRegionBeforeDrag: number | null = null;
@@ -74,8 +75,8 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.generation += 1;
-    this.pdfRenderAbortController?.abort();
-    this.pdfRenderAbortController = null;
+    this.pagedRenderAbortController?.abort();
+    this.pagedRenderAbortController = null;
     if (this.ocrRunning()) this.reader.cancelOcr();
     this.flushReadingPositionSave();
     this.releaseImagePages();
@@ -184,7 +185,19 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
     }
   }
 
-  protected async importPdf(event: Event): Promise<void> {
+  protected importPdf(event: Event): Promise<void> {
+    return this.importPagedDocument(event, renderPdfAsPngPages, 'PDF');
+  }
+
+  protected importCbz(event: Event): Promise<void> {
+    return this.importPagedDocument(event, renderCbzAsPngPages, 'CBZ');
+  }
+
+  private async importPagedDocument(
+    event: Event,
+    renderPages: typeof renderPdfAsPngPages,
+    documentType: 'PDF' | 'CBZ',
+  ): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
@@ -197,10 +210,11 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
     let pages: ReadingImagePage[] = [];
     let pagesAdopted = false;
     const abortController = new AbortController();
-    this.pdfRenderAbortController = abortController;
+    this.pagedRenderAbortController = abortController;
     try {
-      if (!this.canRunLocalOcr) throw new Error('A leitura de PDF requer o aplicativo desktop.');
-      pages = await renderPdfAsPngPages(file, abortController.signal);
+      if (!this.canRunLocalOcr)
+        throw new Error(`A leitura de ${documentType} requer o aplicativo desktop.`);
+      pages = await renderPages(file, abortController.signal);
       if (generation !== this.generation) return;
       const editionHash = await readingEditionHash(pages.map((page) => page.source.contentHash));
       if (generation !== this.generation) return;
@@ -220,7 +234,8 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
       if (generation !== this.generation) return;
       this.text.set(normalizeReadingText(result.text));
       this.ocrElapsedMs.set(result.elapsedMs);
-      if (!this.text()) this.error.set('O OCR nÃ£o reconheceu texto nesta pÃ¡gina do PDF.');
+      if (!this.text())
+        this.error.set(`O OCR não reconheceu texto nesta página do ${documentType}.`);
     } catch (error) {
       if (generation === this.generation)
         this.error.set(error instanceof Error ? error.message : String(error));
@@ -232,7 +247,8 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
         this.ocrRunning.set(false);
         this.busy.set(false);
       }
-      if (this.pdfRenderAbortController === abortController) this.pdfRenderAbortController = null;
+      if (this.pagedRenderAbortController === abortController)
+        this.pagedRenderAbortController = null;
       input.value = '';
     }
   }
@@ -639,8 +655,8 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
 
   private beginNewSource(): number {
     this.generation += 1;
-    this.pdfRenderAbortController?.abort();
-    this.pdfRenderAbortController = null;
+    this.pagedRenderAbortController?.abort();
+    this.pagedRenderAbortController = null;
     if (this.ocrRunning()) this.reader.cancelOcr();
     this.ocrRunning.set(false);
     this.busy.set(false);

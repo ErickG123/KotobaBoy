@@ -31,7 +31,7 @@ Atualizado em 2026-12-03. O escopo completo e os prompts ficam neste diretorio; 
 | EXP-20 | PARCIAL | `/backups` snapshot/preview e restore SQLite apos confirmacao, validacao em staging, migracao e copia pre-restore preservada. Arquivos externos, Portable Mode, retencao e Offline Mode global pendentes; ver KB-EXP-20. |
 | EXP-20A | BLOQUEADA | Segunda tela sem contrato de sync; mobile exige pacote seletivo/merge causal que ainda não existe. Ver KB-EXP-20A. |
 | EXP-21 | PARCIAL | Fontes TXT e PNG locais, hash, OCR/NLP sem jogo, histórico explícito de snapshot textual por perfil e posição do leitor (schema 19); sem salvar a imagem original ou integração de cards/tradução. Ver KB-EXP-21. |
-| EXP-21A | PARCIAL | TXT/PNG e PDF local (ate 50 paginas/64 MiB, rasterizacao com limites), navegacao RTL/LTR, zoom/fit, OCR por pagina e ate 32 recortes ordenaveis por pagina, posicao por perfil; EPUB/CBZ e QA desktop pendentes; testes/build registrados em KB-EXP-21A. |
+| EXP-21A | PARCIAL | TXT/PNG/PDF/CBZ local; rasterizacao PDF limitada a 50 paginas/64 MiB, CBZ streaming a 500 entradas/50 PNG-JPEG/64 MiB sem extracao, navegacao RTL/LTR, zoom/fit, OCR e ate 32 recortes ordenaveis por pagina, posicao por perfil; EPUB e QA desktop pendentes; testes/build registrados em KB-EXP-21A. |
 | EXP-21B | BLOQUEADA | Snes9x restringe uso comercial e bsnes é GPLv3; nenhum core/ABI foi validado. Ver KB-EXP-21B. |
 | EXP-21C | BLOQUEADA | melonDS GPLv3; firmware/telas/touch/core ainda sem validação. Ver KB-EXP-21C. |
 | EXP-22 | PARCIAL | Checks/builds locais, Python 5/5 e CTest nativo 1/1 passaram; gates restantes: QA manual/áudio na build atual, soak pareado, instalação limpa e confirmação de CI remoto. Ver KB-EXP-22. |

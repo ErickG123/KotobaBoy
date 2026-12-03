@@ -3,9 +3,13 @@ import {
   MAX_READING_IMAGE_PIXELS,
   MAX_READING_IMAGE_BYTES,
   MAX_READING_PDF_BYTES,
+  MAX_READING_CBZ_BYTES,
+  MAX_READING_CBZ_ENTRIES,
+  MAX_READING_PDF_PAGES,
   MAX_READING_PDF_PAGES_BYTES,
   MAX_READING_PDF_SIDE,
   boundedPdfScale,
+  normalizeCbzEntryName,
   identifyLocalPng,
   identifyLocalText,
   imageSelectionToPixels,
@@ -19,6 +23,10 @@ import {
   validatePdfPageCount,
   validatePdfRasterDimensions,
   validatePdfRasterOutput,
+  validateCbzArchiveSize,
+  validateCbzEntryCount,
+  validateCbzPageBytes,
+  validateCbzPageCount,
 } from './reading-source.util';
 
 describe('bounded PDF rendering dimensions', () => {
@@ -54,6 +62,22 @@ describe('bounded PDF rendering dimensions', () => {
     expect(() => validatePdfRasterOutput(1, 1, 1, MAX_READING_PDF_PAGES_BYTES)).toThrow(
       'excedem 64 MiB',
     );
+  });
+
+  it('accepts bounded CBZ archives and pages only with safe relative names', () => {
+    expect(() => validateCbzArchiveSize(21)).toThrow('entre 22 bytes e 64 MiB');
+    expect(() => validateCbzArchiveSize(MAX_READING_CBZ_BYTES + 1)).toThrow(
+      'entre 22 bytes e 64 MiB',
+    );
+    expect(() => validateCbzEntryCount(MAX_READING_CBZ_ENTRIES + 1)).toThrow('500 entradas');
+    expect(() => validateCbzPageCount(MAX_READING_PDF_PAGES + 1)).toThrow('50 páginas PNG');
+    expect(() => validateCbzPageBytes(MAX_READING_IMAGE_BYTES + 1, 0)).toThrow('excede 8 MiB');
+    expect(normalizeCbzEntryName(String.raw`pages\volume1\page2.png`)).toBe(
+      'pages/volume1/page2.png',
+    );
+    expect(() => normalizeCbzEntryName('../page.png')).toThrow('nome de arquivo inseguro');
+    expect(() => normalizeCbzEntryName('C:/page.png')).toThrow('nome de arquivo inseguro');
+    expect(() => normalizeCbzEntryName('/page.png')).toThrow('nome de arquivo inseguro');
   });
 });
 

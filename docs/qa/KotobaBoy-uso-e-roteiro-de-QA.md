@@ -46,14 +46,14 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 ### Fontes de leitura locais (`/reading-sources`)
 
 1. Importe um PDF autorizado, sem senha, com até 50 páginas e no máximo 64 MiB. Confirme que abre no desktop, renderiza a primeira página e inicia OCR local. Navegue pelas páginas, alterne RTL/LTR, zoom e ajuste à largura; selecione regiões e teste OCR de uma região e de várias em ordem manual.
-2. No mesmo perfil, feche e reabra o mesmo PDF. Confira restauração da página, direção e zoom. Troque de perfil e confirme que a posição é isolada. Verifique que salvar captura registra apenas texto e metadados; o PDF original não é persistido.
-3. Teste PDF vazio, inválido, protegido por senha, com mais de 50 páginas, arquivo acima de 64 MiB e página que renderize acima de 8 MiB/16 MP. Confirme erro recuperável e que a tela permanece responsiva.
-4. Navegue para outra rota durante a renderização/OCR; confirme cancelamento, responsividade e revogação das URLs temporárias. Com monitor de rede, confirme que a abertura não inicia tráfego externo.
+2. Importe um CBZ autorizado com páginas PNG e JPEG. Confirme ordenação natural, visualização e OCR; verifique que imagens JPEG são convertidas para PNG localmente. Troque perfil, feche e reabra o arquivo, e confirme que posição, direção e zoom são restaurados apenas no mesmo perfil.
+3. Teste PDF vazio/inválido/protegido por senha, acima de 50 páginas/64 MiB, e página acima de 8 MiB/16 MP. Para CBZ, teste ZIP inválido, nome `../` ou caminho absoluto, entrada duplicada, 501 entradas, 51 páginas e páginas acima dos limites de bytes/dimensões. Confirme erro recuperável e sem travar a tela.
+4. Navegue para outra rota durante renderização/descompactação/OCR; confirme cancelamento, responsividade e revogação das URLs temporárias. Com monitor de rede, confirme que arquivos e OCR não saem do app e que não ocorre acesso externo.
 5. Selecione várias páginas PNG autorizadas, com nomes como page1.png/page2.png. Confira ordenação natural, botões e setas do teclado em RTL/LTR, zoom e ajuste à largura. Navegue, feche a tela e reabra o mesmo conjunto com o mesmo perfil; confirme a restauração de página, direção e zoom.
-6. Em PNG e PDF, marque vários balões, reordene-os com os controles de subir/descer e use **Reconhecer todas na ordem**; confira que o texto combinado segue a ordem escolhida. Repita com teclado: Enter cria uma região central, setas movem, Shift+setas redimensionam e Escape limpa todas. Confira que somente cada recorte é enviado ao worker OCR.
-7. Teste 51 arquivos PNG, total acima de 64 MiB, imagem acima de 8 MiB/16 MP e formato PNG inválido; confirme erro sem travar a tela.
+6. Em PNG, PDF e CBZ, marque vários balões, reordene-os com os controles de subir/descer e use **Reconhecer todas na ordem**; confira que o texto combinado segue a ordem escolhida. Repita com teclado: Enter cria uma região central, setas movem, Shift+setas redimensionam e Escape limpa todas. Confira que somente cada recorte é enviado ao worker OCR.
+7. Teste 51 arquivos PNG, conjunto PNG acima de 64 MiB, imagem acima de 8 MiB/16 MP e formato PNG inválido; confirme erro sem travar a tela.
 8. Cole texto japonês autorizado ou importe um `.txt` local. Confira o limite de 200.000 caracteres, nome da fonte e hash de conteúdo; execute **Analisar localmente** para tokenização e padrões gramaticais candidatos.
-9. Selecione um perfil e salve texto reconhecido. Confira que a ação salva snapshot e metadados localmente, sem persistir a imagem PNG ou o PDF original. Troque de perfil, reabra um item, exclua e confirme o isolamento do histórico.
+9. Selecione um perfil e salve texto reconhecido. Confira que a ação salva snapshot e metadados localmente, sem persistir o PNG, CBZ ou PDF original. Troque de perfil, reabra um item, exclua e confirme o isolamento do histórico.
 
 5. Cole texto japones autorizado ou importe um `.txt` local.
 6. Confira o limite de 200.000 caracteres, nome da fonte e hash de conteudo.
@@ -136,6 +136,9 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 - [ ] Teste PDF inválido, vazio, protegido por senha, grande demais e página acima dos limites; confirme erro recuperável.
 - [ ] Reabra o mesmo PDF com o mesmo perfil e confira a posição persistida; troque de perfil e confira isolamento.
 - [ ] Confirme que o PDF original não é persistido nem enviado pela rede; salvar captura guarda somente texto reconhecido e metadados.
+- [ ] Importe CBZ com páginas PNG/JPEG; confirme ordem natural, conversão local de JPEG, OCR e posição por perfil.
+- [ ] Teste CBZ inválido, traversal (`../`), nome absoluto, entrada duplicada, mais de 500 entradas/50 páginas e página acima de 8 MiB/16 MP; confirme erro recuperável e sem extração para o disco.
+- [ ] Cancele leitura de CBZ ao sair da rota; confirme que tarefas de descompactação param, a interface responde e recursos temporários são liberados.
 - [ ] Corrija o texto reconhecido, analise-o e confirme tokens/gramática.
 - [ ] Tente PNG inválido, acima do limite e dimensões excessivas; a UI deve reportar erro recuperável.
 - [ ] Cancele OCR ou troque de fonte durante a inferência; resultado obsoleto não pode reaparecer.
@@ -174,7 +177,7 @@ npm run package
 cargo test -p kotobaboy-storage --locked
 ```
 
-Validação local de 2026-12-03 para PDF: `npm run check` passou (Angular 93/93; arquitetura 141 arquivos/9 regras; Rust fmt, Clippy e workspace testados); `npm run build` passou com Angular production e Tauri Release; `npm run package` gerou preview NSIS x64 de 29,39 MiB, SHA-256 `13C1BAC1B5CB0922B8A60195111BB5A48AD24988F43CA65EC3478B91D1321DA3`, sem assinatura. O preview ainda não foi instalado. Esses resultados não comprovam renderização/OCR de PDF real na WebView; faça os itens de QA manual da seção G antes de aprovar a fase.
+Validação local de 2026-12-03 para PDF/CBZ: `npm run check` passou (Angular 99/99; arquitetura, formatação, lint, Rust fmt, Clippy e workspace testados); `npm run build` passou com Angular production e Tauri Release; `npm run package` gerou preview NSIS x64 de 29,47 MiB, SHA-256 `A776F2899A3B5857F57B95B1998A00C589C12BB3696D6870ED8F17F72F53F773`, sem assinatura. O preview ainda não foi instalado. Esses resultados não comprovam renderização/OCR de PDFs ou CBZ reais na WebView, conversão JPEG nem worker/csp Tauri; faça os itens de QA manual da seção G antes de aprovar a fase.
 
 Validação EXP-12 atualizada em 2026-12-03: `cargo test -p kotobaboy-storage --locked` passou com 30 testes de storage. `npm run check` passou (134 arquivos TS de arquitetura, regras 9/9, Angular 74/74, rustfmt, Clippy e workspace Rust; três integrações live opcionais ignoradas). `npm run build` passou Angular production e Tauri Release locked. Aviso existente: `emulator.page.scss` 10,90 KiB contra budget de 8 KiB. O teste live de OCR e o soak de 30 minutos já registrados passaram, com 2,30% de underruns (limite <5%). O build e o soak não substituem as verificações manuais acima nem aprovação de release.
 

@@ -12,7 +12,54 @@ export const MAX_READING_PDF_PAGES = 50;
 export const MAX_READING_PDF_BYTES = 64 * 1024 * 1024;
 export const MAX_READING_PDF_PAGES_BYTES = 64 * 1024 * 1024;
 export const MAX_READING_PDF_SIDE = 8192;
+export const MAX_READING_CBZ_BYTES = 64 * 1024 * 1024;
+export const MAX_READING_CBZ_ENTRIES = 500;
 const MIN_READING_CROP_PIXELS = 2;
+
+export function validateCbzArchiveSize(byteLength: number): void {
+  if (!Number.isInteger(byteLength) || byteLength < 22 || byteLength > MAX_READING_CBZ_BYTES) {
+    throw new Error('O CBZ precisa ter entre 22 bytes e 64 MiB.');
+  }
+}
+
+export function validateCbzEntryCount(entryCount: number): void {
+  if (!Number.isInteger(entryCount) || entryCount < 0 || entryCount > MAX_READING_CBZ_ENTRIES) {
+    throw new Error('O arquivo CBZ excede 500 entradas.');
+  }
+}
+
+export function validateCbzPageCount(pageCount: number): void {
+  if (!Number.isInteger(pageCount) || pageCount < 1 || pageCount > MAX_READING_PDF_PAGES) {
+    throw new Error('O CBZ precisa ter entre 1 e 50 páginas PNG.');
+  }
+}
+
+export function normalizeCbzEntryName(name: string): string {
+  const normalized = name.replaceAll('\\', '/');
+  const path = normalized.endsWith('/') ? normalized.slice(0, -1) : normalized;
+  const segments = path.split('/');
+  if (
+    !path ||
+    path.startsWith('/') ||
+    path.includes(':') ||
+    path.includes('\0') ||
+    segments.some((segment) => !segment || segment === '.' || segment === '..')
+  ) {
+    throw new Error('O CBZ contém um nome de arquivo inseguro.');
+  }
+  return normalized;
+}
+
+export function validateCbzPageBytes(pageBytes: number, totalBytes: number): number {
+  if (!Number.isInteger(pageBytes) || pageBytes < 1 || pageBytes > MAX_READING_IMAGE_BYTES) {
+    throw new Error('A página PNG do CBZ excede 8 MiB.');
+  }
+  const nextTotal = totalBytes + pageBytes;
+  if (!Number.isInteger(totalBytes) || totalBytes < 0 || nextTotal > MAX_READING_CBZ_BYTES) {
+    throw new Error('As páginas PNG do CBZ excedem 64 MiB no total.');
+  }
+  return nextTotal;
+}
 
 export function validatePdfInputSize(byteLength: number): void {
   if (!Number.isInteger(byteLength) || byteLength < 8 || byteLength > MAX_READING_PDF_BYTES) {

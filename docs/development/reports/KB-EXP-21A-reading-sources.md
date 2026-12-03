@@ -1,6 +1,6 @@
 # KB-EXP-21A — Fontes de leitura
 
-**Status: PARCIAL.** Local TXT/PNG/PDF reading is available. PNG sets and PDF documents render into bounded in-memory pages, with local OCR, region ordering, navigation and profile-scoped reading position. EPUB/CBZ, visual novel adapters, card/translation linking, antisspoiler context and desktop QA remain open.
+**Status: PARCIAL.** Local TXT/PNG/PDF/CBZ reading is available. PNG sets, PDFs and CBZ archives become bounded in-memory pages, with local OCR, region ordering, navigation and profile-scoped reading position. EPUB, visual novel adapters, card/translation linking, antisspoiler context and desktop QA remain open.
 
 ## Evidence
 
@@ -8,7 +8,7 @@ The `/reading-sources` page implements local TXT/pasted text with a 200,000 char
 
 ## Unsupported formats and capabilities
 
-EPUB/CBZ, visual novel adapters, translation/TTS/card linking and antisspoiler document context remain unavailable. OCR by selected region is supported for PNG and rendered PDF pages, and position is persisted by profile/content edition hash. Up to 50 user-selected local PNG pages (64 MiB total, 8 MiB/16 MP per page) are supported in volatile session memory; pages are ordered by natural filename. No archive parser was added, so HTML/script and archive path traversal are not accepted.
+EPUB, visual novel adapters, translation/TTS/card linking and antisspoiler document context remain unavailable. OCR by selected region is supported for PNG and rendered PDF/CBZ pages, and position is persisted by profile/content edition hash. Up to 50 user-selected local PNG pages (64 MiB total, 8 MiB/16 MP per page) are supported in volatile session memory; pages are ordered by natural filename. CBZ ZIP paths are checked and PNG/JPEG entries are read as streams without extracting files. No HTML or script from the archive is rendered.
 
 Manual QA is pending for actual TXT/PDF imports in the desktop WebView, Unicode/large files and focus/keyboard accessibility. Future document support requires authorized fixtures and explicit provenance/rights metadata.
 
@@ -18,7 +18,15 @@ O leitor usa `pdfjs-dist` 6.5.438 (Apache-2.0), com versão fixada no `package-l
 
 A página PDF reutiliza navegação, zoom, direção, posição por perfil/hash, seleção/reordenação de regiões e OCR local. A identidade da edição deriva dos hashes PNG renderizados; salvar uma captura continua registrando somente texto reconhecido e metadados. PDFs com senha são recusados e arquivos inválidos/fora dos limites exibem erro recuperável. O cancelamento da rota/tela cancela tarefa de renderização e libera o worker e URLs temporárias.
 
-Validação automática deste complemento: `npm test -- --watch=false` passou com 26 arquivos/93 testes; `npm run check` passou (141 arquivos TypeScript, arquitetura 9/9, lint, Angular 93/93 e Rust Clippy/testes); `npm run build` passou Angular production e Tauri Release locked e publicou `pdf.worker.min.mjs`, CMaps, fontes padrão e WASM na saída local. CSP Tauri permite worker e busca de recursos somente da mesma origem local do app, sem acrescentar origem externa. `npm run package` passou e gerou preview NSIS x64 de 29,39 MiB, SHA-256 `13C1BAC1B5CB0922B8A60195111BB5A48AD24988F43CA65EC3478B91D1321DA3`, Authenticode `NotSigned`; não instalado nem publicado. O inventário tem 1.139 registros, incluindo `pdfjs-dist` Apache-2.0. O aviso anterior do orçamento SCSS do emulador (10,90 KiB/8 KiB) continua. Os testes automatizados verificam limites e cancelamento; não comprovam renderização/OCR de PDF real na WebView. QA manual de PDF, PDFs japoneses, falha de senha e instalação do pacote permanece no guia.
+Validação automática deste complemento: `npm test -- --watch=false` passou com 26 arquivos/93 testes; `npm run check` passou (141 arquivos TypeScript, arquitetura 9/9, lint, Angular 93/93 e Rust Clippy/testes); `npm run build` passou Angular production e Tauri Release locked e publicou `pdf.worker.min.mjs`, CMaps, fontes padrão e WASM na saída local. CSP Tauri permite worker do PDF e acesso a recursos da mesma origem; `blob:` é permitido somente como origem de worker para o inflater fflate criado a partir do bundle local. Não foram adicionados hosts externos. `npm run package` passou e gerou preview NSIS x64 de 29,39 MiB, SHA-256 `13C1BAC1B5CB0922B8A60195111BB5A48AD24988F43CA65EC3478B91D1321DA3`, Authenticode `NotSigned`; não instalado nem publicado. O inventário tem 1.139 registros, incluindo `pdfjs-dist` Apache-2.0. O aviso anterior do orçamento SCSS do emulador (10,90 KiB/8 KiB) continua. Os testes automatizados verificam limites e cancelamento; não comprovam renderização/OCR de PDF real na WebView. QA manual de PDF, PDFs japoneses, falha de senha e instalação do pacote permanece no guia.
+
+## Complemento: CBZ local — 2026-12-03
+
+Arquivos `.cbz` são limitados a 64 MiB, até 500 entradas e até 50 páginas PNG/JPEG. Entradas relativas são normalizadas e nomes absolutos, `..`, segmentos vazios e caminhos com letra de unidade são rejeitados; o leitor nunca grava nem extrai entradas no disco. Cada página descompactada tem limite de 8 MiB e o conjunto renderizado não supera 64 MiB. PNG mantém os bytes originais em memória; JPEG tem dimensões lidas do cabeçalho antes de decodificar, fica limitado a 16 MP/8192 px e é convertido localmente para PNG. GIF, BMP e WebP não são aceitos. DEFLATE usa worker limitado por página, processado sequencialmente; o cancelamento termina o worker atual e encerra o restante do fluxo.
+
+Testes geram um ZIP local real com páginas PNG e verificam ordenação natural, rejeição de traversal, limite de expansão e cancelamento; o parser de dimensões JPEG é exercitado com cabeçalho de fixture. Esses testes não comprovam conversão de JPEG em WebView nem worker DEFLATE real, que ficam no QA manual. Ao abrir CBZ, posição por perfil/hash, direção, zoom, regiões e OCR são reutilizados; apenas texto salvo explicitamente entra no histórico.
+
+Validação automática CBZ (2026-12-03): `npm test -- --watch=false` passou com 27 arquivos/99 testes; `npm run check` passou com arquitetura, formatação, lint, Rust fmt/Clippy/workspace tests e Angular 99/99. `npm run package` passou com Tauri Release locked; instalador NSIS x64 de 29,47 MiB, SHA-256 `A776F2899A3B5857F57B95B1998A00C589C12BB3696D6870ED8F17F72F53F773`, Authenticode `NotSigned`, não instalado nem publicado. Inventário: 1.140 dependências, incluindo `fflate` 0.8.3 MIT. CSP `worker-src` permite o bundle local e blob workers usados apenas pelo inflater; `connect-src` permite os recursos do app local. Sem acesso a hosts externos. Permanecem QA manual com CBZ de PNG/JPEG real, WebView/Tauri worker/CSP, OCR de mangá e install smoke; ver guia.
 
 ## Complemento PNG multipagina ? 2026-12-03
 

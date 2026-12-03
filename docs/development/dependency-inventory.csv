@@ -872,6 +872,7 @@ npm,fast-string-width,3.0.2,MIT,https://registry.npmjs.org/fast-string-width/-/f
 npm,fast-uri,3.1.9,BSD-3-Clause,https://registry.npmjs.org/fast-uri/-/fast-uri-3.1.9.tgz
 npm,fast-wrap-ansi,0.2.2,MIT,https://registry.npmjs.org/fast-wrap-ansi/-/fast-wrap-ansi-0.2.2.tgz
 npm,fdir,6.5.0,MIT,https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz
+npm,fflate,0.8.3,MIT,https://registry.npmjs.org/fflate/-/fflate-0.8.3.tgz
 npm,file-entry-cache,11.1.5,MIT,https://registry.npmjs.org/file-entry-cache/-/file-entry-cache-11.1.5.tgz
 npm,find-up,5.0.0,MIT,https://registry.npmjs.org/find-up/-/find-up-5.0.0.tgz
 npm,flat-cache,6.1.23,MIT,https://registry.npmjs.org/flat-cache/-/flat-cache-6.1.23.tgz

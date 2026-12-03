@@ -3,8 +3,8 @@
     <p class="eyebrow">WORKSPACE DE LEITURA</p>
     <h1>Textos locais</h1>
     <p>
-      Importe texto, imagens PNG ou um PDF local. A análise, a renderização e o OCR usam serviços
-      locais sem iniciar um jogo ou enviar o conteúdo a serviços externos.
+      Importe texto, imagens PNG, PDFs ou arquivos CBZ locais. A análise, a renderização e o OCR
+      usam serviços locais sem iniciar um jogo ou enviar o conteúdo a serviços externos.
     </p>
   </header>
   @if (error()) {
@@ -79,6 +79,14 @@
       accept=".pdf,application/pdf"
       [disabled]="busy() || !canRunLocalOcr"
       (change)="importPdf($event)"
+    />
+    <label for="source-cbz">Importar arquivo CBZ local e reconhecer texto</label>
+    <input
+      id="source-cbz"
+      type="file"
+      accept=".cbz,application/vnd.comicbook+zip,application/zip"
+      [disabled]="busy() || !canRunLocalOcr"
+      (change)="importCbz($event)"
     />
     <label for="source-image">Importar páginas PNG locais e reconhecer texto</label>
     <input
@@ -305,7 +313,9 @@
             current.kind === 'local-image'
               ? current.displayName.toLowerCase().includes('.pdf · ')
                 ? 'PDF local'
-                : 'Imagem PNG local'
+                : current.displayName.toLowerCase().includes('.cbz · ')
+                  ? 'CBZ local'
+                  : 'Imagem PNG local'
               : 'Texto local'
           }}
         </dd>
@@ -357,7 +367,7 @@
   }
   <p class="notice">
     Os arquivos de leitura e as páginas renderizadas permanecem somente na memória. Salvar no perfil
-    registra explicitamente apenas texto reconhecido e metadados, sem copiar as imagens. EPUB/CBZ,
+    registra explicitamente apenas texto reconhecido e metadados, sem copiar as imagens. EPUB,
     tradução e contexto antisspoiler ainda não estão disponíveis. O OCR depende do worker local.
   </p>
 </main>
