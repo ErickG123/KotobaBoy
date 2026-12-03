@@ -55,3 +55,15 @@
 ## Limitações, rollback e próximos passos
 
 Não foi executado CI remoto nem inspeção visual do desktop. Edição de nomes de slots e calibração avançada de eixos ainda não existem. O rollback desta fase deve remover apenas os arquivos de EXP-01 listados acima e preservar alterações independentes do gate EXP-00; não há migração SQLite. Antes de concluir EXP-01, validar no desktop import/export, quick resume, miniaturas de slots, IndexedDB, rewind, atalhos e controles reais; executar workspace completo e build final após as últimas alterações.
+
+## Revalidação — nomes de save slots locais — 2026-12-03
+
+A lista de cinco slots agora permite editar nome local (1–40 caracteres, Unicode e sem controles) sem recriar o estado ou a miniatura. A mudança usa novo comando tipado `rename_state_slot`, vinculado à ROM ativa; o Rust valida ID, nome, hash/metadata e caminho do state file. Se o metadado primário foi interrompido, a operação recupera a cópia válida `.bak1` antes de persistir a renomeação; a escrita continua atômica com backup. Salvar/carregar ficam desabilitados durante a edição. O campo tem rótulo, foco/seleção ao abrir e Enter/Escape para salvar/cancelar.
+
+Evidência observada:
+
+- Helper de nome Angular: 2/2 testes (trim, contagem por codepoint, vazio, limite e caracteres de controle).
+- `cargo test -p kotobaboy-desktop --locked slot -- --nocapture`: 4/4; `cargo test -p kotobaboy-desktop --locked renaming -- --nocapture`: 2/2. Cobrem nome inválido, atualização de metadado sem modificar state/thumbnail e recuperação do backup após metadado principal interrompido.
+- `npm run check`: passou (171 arquivos TypeScript, arquitetura 9/9, Angular 143/143, lint/formato, rustfmt, Clippy e testes Rust do workspace; 3 integrações live opcionais ignoradas).
+- `npm run package`: passou; preview NSIS x64 29,53 MiB (30.968.595 bytes), SHA-256 `9E0103C49092802B1999B20F7EF6C43221B77BDC50DC94D31D9A0A0E2C5A931F`, Authenticode `NotSigned`, não instalado/publicado. O aviso SCSS do emulador aumentou para 11,21 KiB contra budget 8 KiB.
+- `git diff --check` passou. Sem migração de banco. QA de persistência visual no app instalado, troca de ROM e teclado permanece pendente; EXP-01 segue PARCIAL também por calibração avançada de eixos e gates do EXP-00.

@@ -492,10 +492,7 @@ pub(crate) fn save_state_slot(
     if !valid_slot_id(&slot_id) {
         return Err("Slot inválido.".into());
     }
-    let name = name.trim();
-    if name.is_empty() || name.chars().count() > 40 || name.chars().any(char::is_control) {
-        return Err("O nome do slot deve ter de 1 a 40 caracteres.".into());
-    }
+    let name = validated_slot_name(&name)?;
     if thumbnail_png.len() > 1_000_000 || !thumbnail_png.starts_with(b"\x89PNG\r\n\x1a\n") {
         return Err("Thumbnail PNG inválida ou maior que 1 MiB.".into());
     }
@@ -564,6 +561,70 @@ pub(crate) fn save_state_slot(
 }
 
 #[tauri::command]
+pub(crate) fn rename_state_slot(
+    app: tauri::AppHandle,
+    slot_id: String,
+    name: String,
+    runtime: State<'_, emulator_runtime::EmulatorRuntime>,
+) -> Result<SaveSlot, String> {
+    if !valid_slot_id(&slot_id) {
+        return Err("Slot inválido.".into());
+    }
+    let name = validated_slot_name(&name)?;
+    let identity = runtime
+        .status()
+        .rom
+        .ok_or_else(|| "Nenhuma ROM carregada.".to_owned())?;
+    let directory = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?
+        .join("states")
+        .join(&identity.sha256);
+    let slot = rename_slot_metadata(&directory, &slot_id, &identity.sha256, &name)?;
+    Ok(slot)
+}
+
+fn validated_slot_name(name: &str) -> Result<String, String> {
+    let name = name.trim();
+    if name.is_empty() || name.chars().count() > 40 || name.chars().any(char::is_control) {
+        return Err("O nome do slot deve ter de 1 a 40 caracteres.".into());
+    }
+    Ok(name.to_owned())
+}
+
+fn rename_slot_metadata(
+    directory: &std::path::Path,
+    slot_id: &str,
+    rom_sha256: &str,
+    name: &str,
+) -> Result<SaveSlot, String> {
+    let name = validated_slot_name(name)?;
+    let mut metadata = read_slot_metadata(directory, slot_id, rom_sha256)?
+        .ok_or_else(|| "Slot incompatível ou ainda não salvo para a ROM atual.".to_owned())?;
+
+    let metadata_path = directory.join(format!("{slot_id}.json"));
+    let metadata_backup = directory.join(format!("{slot_id}.json.bak1"));
+    let current_is_valid = fs::read(&metadata_path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<SaveSlotFile>(&bytes).ok())
+        .is_some_and(|file| valid_slot_metadata(&file, directory, slot_id, rom_sha256));
+    if !current_is_valid {
+        if metadata_path.exists() {
+            fs::remove_file(&metadata_path).map_err(|error| error.to_string())?;
+        }
+        if metadata_backup.exists() {
+            fs::rename(&metadata_backup, &metadata_path).map_err(|error| error.to_string())?;
+        }
+    }
+
+    metadata.slot.name = name;
+    let payload = serde_json::to_vec(&metadata).map_err(|error| error.to_string())?;
+    write_with_rotating_backups(directory, &metadata_path, &payload, 1)?;
+    Ok(metadata.slot)
+}
+
+#[tauri::command]
 pub(crate) fn load_state_slot(
     app: tauri::AppHandle,
     slot_id: String,
@@ -616,24 +677,33 @@ fn read_slot_metadata(
         let Ok(metadata) = serde_json::from_slice::<SaveSlotFile>(&bytes) else {
             continue;
         };
-        let thumbnail_valid = metadata.slot.thumbnail_png.len() <= 1_000_000
-            && metadata
-                .slot
-                .thumbnail_png
-                .starts_with(b"\x89PNG\r\n\x1a\n");
-        if metadata.schema_version == 1
-            && metadata.slot.id == slot_id
-            && metadata.slot.rom_sha256 == rom_sha256
-            && !metadata.slot.name.trim().is_empty()
-            && metadata.slot.name.chars().count() <= 40
-            && thumbnail_valid
-            && valid_slot_state_file(slot_id, &metadata.state_file)
-            && directory.join(&metadata.state_file).is_file()
-        {
+        if valid_slot_metadata(&metadata, directory, slot_id, rom_sha256) {
             return Ok(Some(metadata));
         }
     }
     Ok(None)
+}
+
+fn valid_slot_metadata(
+    metadata: &SaveSlotFile,
+    directory: &std::path::Path,
+    slot_id: &str,
+    rom_sha256: &str,
+) -> bool {
+    let thumbnail_valid = metadata.slot.thumbnail_png.len() <= 1_000_000
+        && metadata
+            .slot
+            .thumbnail_png
+            .starts_with(b"\x89PNG\r\n\x1a\n");
+    metadata.schema_version == 1
+        && metadata.slot.id == slot_id
+        && metadata.slot.rom_sha256 == rom_sha256
+        && !metadata.slot.name.trim().is_empty()
+        && metadata.slot.name.chars().count() <= 40
+        && !metadata.slot.name.chars().any(char::is_control)
+        && thumbnail_valid
+        && valid_slot_state_file(slot_id, &metadata.state_file)
+        && directory.join(&metadata.state_file).is_file()
 }
 
 fn decode_save_state<'a>(
@@ -985,8 +1055,9 @@ pub(crate) fn detect_platform(
 mod tests {
     use super::{
         SaveSlotFile, decode_save_state, encode_save_state, export_atomically, is_kbc_path,
-        is_kbst_path, read_slot_metadata, valid_slot_id, valid_slot_state_file,
-        validate_cheat_package_entries, write_with_rotating_backups,
+        is_kbst_path, read_slot_metadata, rename_slot_metadata, valid_slot_id,
+        valid_slot_state_file, validate_cheat_package_entries, validated_slot_name,
+        write_with_rotating_backups,
     };
     use emulator_contracts::{Platform, SaveSlot};
     use std::{fs, time::SystemTime};
@@ -1096,6 +1167,117 @@ mod tests {
             .expect("recover previous slot");
         assert_eq!(restored.slot.id, "slot-1");
 
+        fs::remove_dir_all(directory).expect("remove temporary slot directory");
+    }
+
+    #[test]
+    fn slot_name_validation_trims_and_rejects_invalid_names() {
+        assert_eq!(validated_slot_name("  Capítulo 2  ").unwrap(), "Capítulo 2");
+        assert_eq!(
+            validated_slot_name(&"日".repeat(40)).unwrap(),
+            "日".repeat(40)
+        );
+        assert!(validated_slot_name("  ").is_err());
+        assert!(validated_slot_name(&"x".repeat(41)).is_err());
+        assert!(validated_slot_name("Parte\n2").is_err());
+    }
+
+    #[test]
+    fn renaming_a_slot_preserves_its_state_file_and_thumbnail() {
+        let unique = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .expect("system clock after epoch")
+            .as_nanos();
+        let directory = std::env::temp_dir().join(format!(
+            "kotobaboy-slot-rename-{}-{unique}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&directory).expect("create temporary slot directory");
+        let hash = "d".repeat(64);
+        let state_file = "slot-2-456.state";
+        let state_bytes = encode_save_state(&hash, b"unchanged state bytes");
+        fs::write(directory.join(state_file), &state_bytes).expect("write slot state");
+        let original = SaveSlotFile {
+            schema_version: 1,
+            slot: SaveSlot {
+                id: "slot-2".into(),
+                name: "Ponto 2".into(),
+                rom_sha256: hash.clone(),
+                saved_at: "4560000000000000000".into(),
+                width: Platform::Gb.framebuffer_size().0,
+                height: Platform::Gb.framebuffer_size().1,
+                thumbnail_png: b"\x89PNG\r\n\x1a\n".to_vec(),
+            },
+            state_file: state_file.into(),
+        };
+        fs::write(
+            directory.join("slot-2.json"),
+            serde_json::to_vec(&original).expect("serialize slot metadata"),
+        )
+        .expect("write slot metadata");
+
+        let renamed = rename_slot_metadata(&directory, "slot-2", &hash, " Capítulo final ")
+            .expect("rename slot");
+
+        assert_eq!(renamed.name, "Capítulo final");
+        let stored = read_slot_metadata(&directory, "slot-2", &hash)
+            .expect("list renamed slot")
+            .expect("renamed slot remains available");
+        assert_eq!(stored.slot.name, "Capítulo final");
+        assert_eq!(stored.state_file, state_file);
+        assert_eq!(stored.slot.thumbnail_png, original.slot.thumbnail_png);
+        assert_eq!(fs::read(directory.join(state_file)).unwrap(), state_bytes);
+        fs::remove_dir_all(directory).expect("remove temporary slot directory");
+    }
+
+    #[test]
+    fn renaming_recovers_from_valid_metadata_backup_before_replacing_it() {
+        let unique = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .expect("system clock after epoch")
+            .as_nanos();
+        let directory = std::env::temp_dir().join(format!(
+            "kotobaboy-slot-rename-recovery-{}-{unique}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&directory).expect("create temporary slot directory");
+        let hash = "e".repeat(64);
+        let state_file = "slot-3-789.state";
+        let state_bytes = encode_save_state(&hash, b"recoverable state");
+        fs::write(directory.join(state_file), &state_bytes).expect("write slot state");
+        let previous = SaveSlotFile {
+            schema_version: 1,
+            slot: SaveSlot {
+                id: "slot-3".into(),
+                name: "Nome anterior".into(),
+                rom_sha256: hash.clone(),
+                saved_at: "7890000000000000000".into(),
+                width: Platform::Gb.framebuffer_size().0,
+                height: Platform::Gb.framebuffer_size().1,
+                thumbnail_png: b"\x89PNG\r\n\x1a\n".to_vec(),
+            },
+            state_file: state_file.into(),
+        };
+        fs::write(
+            directory.join("slot-3.json.bak1"),
+            serde_json::to_vec(&previous).expect("serialize recoverable metadata"),
+        )
+        .expect("write metadata backup");
+        fs::write(directory.join("slot-3.json"), b"interrupted metadata")
+            .expect("write invalid primary metadata");
+
+        let renamed = rename_slot_metadata(&directory, "slot-3", &hash, "Nome recuperado")
+            .expect("rename recovered slot");
+
+        assert_eq!(renamed.name, "Nome recuperado");
+        assert_eq!(
+            read_slot_metadata(&directory, "slot-3", &hash)
+                .expect("read renamed metadata")
+                .expect("renamed metadata exists")
+                .state_file,
+            state_file
+        );
+        assert_eq!(fs::read(directory.join(state_file)).unwrap(), state_bytes);
         fs::remove_dir_all(directory).expect("remove temporary slot directory");
     }
 

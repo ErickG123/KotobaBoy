@@ -86,6 +86,7 @@ import {
 import { JapaneseTtsService } from './services/japanese-tts.service';
 import { gameVolumeForSpeech } from './utils/japanese-audio.util';
 import { isOverlayPayloadCurrent } from './utils/overlay-payload.util';
+import { isValidSaveSlotName } from './utils/save-slot-name.util';
 import { JapaneseLearningPanelComponent } from './japanese-learning-panel.component';
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -136,6 +137,11 @@ const CHEAT_FORMAT_OPTIONS: ReadonlyArray<{ value: EmulatorCheatFormat; label: s
 export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   @ViewChild('screen') private screen?: ElementRef<HTMLCanvasElement>;
   @ViewChild('workspaceSplit') private workspaceSplit?: ElementRef<HTMLElement>;
+  @ViewChild('saveSlotNameInput')
+  private set saveSlotNameInput(element: ElementRef<HTMLInputElement> | undefined) {
+    element?.nativeElement.focus();
+    element?.nativeElement.select();
+  }
 
   protected readonly state = inject(AppStateService);
   protected readonly prefs = inject(PreferencesService);
@@ -209,6 +215,9 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     );
   });
   protected readonly saveSlots = signal<SaveSlotViewModel[]>([]);
+  protected readonly renamingSaveSlotId = signal<string | null>(null);
+  protected readonly saveSlotNameDraft = signal('');
+  protected readonly savingSlotRename = signal(false);
   protected readonly showSaveSlots = signal(false);
   protected readonly saveSlotIds = ['slot-1', 'slot-2', 'slot-3', 'slot-4', 'slot-5'];
   protected readonly gamepadButtonIndices = Array.from({ length: 16 }, (_, index) => index);
@@ -1266,6 +1275,54 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
 
   protected saveSlotFor(slotId: string): SaveSlotViewModel | undefined {
     return this.saveSlots().find((slot) => slot.id === slotId);
+  }
+
+  protected saveSlotNameInputId(slotId: string): string {
+    return `save-slot-name-${slotId}`;
+  }
+
+  protected isSaveSlotNameValid(): boolean {
+    return isValidSaveSlotName(this.saveSlotNameDraft());
+  }
+
+  protected beginSaveSlotRename(slot: SaveSlotViewModel): void {
+    this.renamingSaveSlotId.set(slot.id);
+    this.saveSlotNameDraft.set(slot.name);
+  }
+
+  protected onSaveSlotNameInput(event: Event): void {
+    if (event.target instanceof HTMLInputElement) {
+      this.saveSlotNameDraft.set(event.target.value);
+    }
+  }
+
+  protected cancelSaveSlotRename(): void {
+    if (this.savingSlotRename()) return;
+    this.renamingSaveSlotId.set(null);
+    this.saveSlotNameDraft.set('');
+  }
+
+  protected async renameSaveSlot(slotId: string): Promise<void> {
+    const slot = this.saveSlotFor(slotId);
+    const name = this.saveSlotNameDraft().trim();
+    const romSha256 = this.state.activeRom()?.sha256;
+    if (!slot || !romSha256 || !isValidSaveSlotName(name) || this.savingSlotRename()) return;
+    if (name === slot.name) {
+      this.cancelSaveSlotRename();
+      return;
+    }
+    this.savingSlotRename.set(true);
+    try {
+      await this.tauri.invoke<SaveSlot>('rename_state_slot', { slotId, name });
+      this.renamingSaveSlotId.set(null);
+      this.saveSlotNameDraft.set('');
+      await this.refreshSaveSlots(romSha256);
+      this.showNotice('Nome do slot atualizado.');
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    } finally {
+      this.savingSlotRename.set(false);
+    }
   }
 
   protected async saveStateSlot(slotId: string): Promise<void> {

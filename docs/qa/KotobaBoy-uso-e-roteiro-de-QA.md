@@ -268,3 +268,12 @@ Validação automatizada de tradução local (2026-12-03): `npm run check`, `npm
 Validação automatizada do companion em 2026-12-03: testes mobile 12/12, exportador desktop de vocabulário 3/3, guard 2/2; `npm run check` passou (166 TS, arquitetura 9/9, Angular 137/137 e workspace Rust), e `npm run package` passou. Preview NSIS unsigned 29,55 MiB, SHA-256 `97D76C78E81510FCBDCEBB36E4DCD71CFE18CD862D3945EA7561BE93B3588DFD`, não instalado/publicado. A saída static/PWA não foi hospedada; QA real de dispositivo, modo avião e acessibilidade continuam pendentes.
 
 Validação automatizada do histórico seletivo (2026-12-03): companion, exportador de vocabulário e exportador de texto 19/19; `npm run check` passou (169 TypeScript, arquitetura 9/9, Angular 141/141 e workspace Rust; três integrações live locais ignoradas); `npm run package` passou. Prévia unsigned NSIS 29,47 MiB, SHA-256 `CC7C9A47E6FEF620096B70E599B78C76BF5F1FD7155FA0123A100DA27F72679E`, não instalada/publicada. O roteiro manual acima continua pendente em dispositivos reais.
+
+### Renomeação local de save slots (EXP-01)
+
+1. Com uma ROM homebrew autorizada carregada, crie um save state em um slot. Escolha **Renomear**, informe um nome de até 40 caracteres e salve; confirme que só o rótulo mudou e que a miniatura/data continuam iguais.
+2. Feche e reabra o painel de slots e confirme que o nome persiste. Carregue o slot e confira que o estado restaurado não mudou.
+3. Tente nome vazio, mais de 40 caracteres e caracteres de controle; a UI deve impedir salvar nome inválido sem alterar o slot existente.
+4. Troque de ROM e confirme isolamento dos nomes. Volte à ROM original e confirme que o rótulo anterior continua ligado ao mesmo estado.
+
+Validação automatizada da renomeação (2026-12-03): helper de nomes 2/2; testes Rust de slots/renomeação 6/6; `npm run check` passou (171 arquivos TypeScript, Angular 143/143, arquitetura 9/9 e workspace Rust); `npm run package` passou. Preview unsigned NSIS 29,53 MiB (30.968.595 bytes), SHA-256 `9E0103C49092802B1999B20F7EF6C43221B77BDC50DC94D31D9A0A0E2C5A931F`, `NotSigned`, não instalado/publicado. Fluxo visual e de persistência instalada continua para QA manual.

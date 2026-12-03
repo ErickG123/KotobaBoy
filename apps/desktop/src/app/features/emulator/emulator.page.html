@@ -532,7 +532,40 @@
           <article class="save-slot-card">
             @if (saveSlotFor(slotId); as slot) {
               <img [src]="slot.thumbnailUrl" [alt]="'Miniatura de ' + slot.name" />
-              <strong>{{ slot.name }}</strong>
+              @if (renamingSaveSlotId() === slot.id) {
+                <div class="save-slot-rename">
+                  <label [for]="saveSlotNameInputId(slot.id)">Nome do slot</label>
+                  <input
+                    #saveSlotNameInput
+                    [id]="saveSlotNameInputId(slot.id)"
+                    [value]="saveSlotNameDraft()"
+                    maxlength="40"
+                    autocomplete="off"
+                    [disabled]="savingSlotRename()"
+                    (input)="onSaveSlotNameInput($event)"
+                    (keydown.enter)="renameSaveSlot(slot.id)"
+                    (keydown.escape)="cancelSaveSlotRename()"
+                  />
+                  <button
+                    type="button"
+                    class="kb-btn kb-btn-sm"
+                    [disabled]="!isSaveSlotNameValid() || savingSlotRename()"
+                    (click)="renameSaveSlot(slot.id)"
+                  >
+                    Salvar nome
+                  </button>
+                  <button
+                    type="button"
+                    class="kb-btn kb-btn-sm"
+                    [disabled]="savingSlotRename()"
+                    (click)="cancelSaveSlotRename()"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              } @else {
+                <strong>{{ slot.name }}</strong>
+              }
               <time>{{ slot.savedAtLabel }}</time>
             } @else {
               <div class="save-slot-empty">{{ slotId }}</div>
@@ -540,17 +573,34 @@
               <span>Sem estado salvo</span>
             }
             <div class="save-slot-actions">
-              <button type="button" class="kb-btn kb-btn-sm" (click)="saveStateSlot(slotId)">
+              <button
+                type="button"
+                class="kb-btn kb-btn-sm"
+                [disabled]="renamingSaveSlotId() !== null || savingSlotRename()"
+                (click)="saveStateSlot(slotId)"
+              >
                 Salvar
               </button>
               <button
                 type="button"
                 class="kb-btn kb-btn-sm"
-                [disabled]="!saveSlotFor(slotId)"
+                [disabled]="
+                  !saveSlotFor(slotId) || renamingSaveSlotId() !== null || savingSlotRename()
+                "
                 (click)="loadStateSlot(slotId)"
               >
                 Carregar
               </button>
+              @if (saveSlotFor(slotId); as slot) {
+                <button
+                  type="button"
+                  class="kb-btn kb-btn-sm"
+                  [disabled]="renamingSaveSlotId() !== null || savingSlotRename()"
+                  (click)="beginSaveSlotRename(slot)"
+                >
+                  Renomear
+                </button>
+              }
             </div>
           </article>
         }

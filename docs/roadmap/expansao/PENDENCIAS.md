@@ -5,7 +5,7 @@ Atualizado em 2026-12-03. Este arquivo registra o que ainda nao foi concluido ou
 ## Retomada atual — código avançado com QA adiado
 
 - EXP-00 segue PARCIAL. O usuário confirmou áudio audível nos testes. Restam verificação visual e dos controles no app, desconexão de dispositivo, sessão/benchmark pareado e CI remoto.
-- EXP-01 segue PARCIAL por QA físico/visual e renomeação de slots.
+- EXP-01 segue PARCIAL por calibração avançada de eixos e QA físico/visual; renomeação de slots foi implementada nesta retomada.
 - EXP-01A segue PARCIAL: WebM local sem áudio e cheats por API mGBA estão implementados; áudio A/V e validação de resultado/playback aguardam implementação/QA.
 - EXP-02 segue PARCIAL: heurística de estabilidade de região e OCR integrado, ainda sem corpus rotulado ou métricas.
 - EXP-03 segue PARCIAL: OCR Lab local com multi-região, ainda sem CER/holdout, providers alternativos ou aprendizado de glifos.
