@@ -65,5 +65,5 @@ Evidência observada:
 - Helper de nome Angular: 2/2 testes (trim, contagem por codepoint, vazio, limite e caracteres de controle).
 - `cargo test -p kotobaboy-desktop --locked slot -- --nocapture`: 4/4; `cargo test -p kotobaboy-desktop --locked renaming -- --nocapture`: 2/2. Cobrem nome inválido, atualização de metadado sem modificar state/thumbnail e recuperação do backup após metadado principal interrompido.
 - `npm run check`: passou (171 arquivos TypeScript, arquitetura 9/9, Angular 143/143, lint/formato, rustfmt, Clippy e testes Rust do workspace; 3 integrações live opcionais ignoradas).
-- `npm run package`: passou; preview NSIS x64 29,53 MiB (30.968.595 bytes), SHA-256 `9E0103C49092802B1999B20F7EF6C43221B77BDC50DC94D31D9A0A0E2C5A931F`, Authenticode `NotSigned`, não instalado/publicado. O aviso SCSS do emulador aumentou para 11,21 KiB contra budget 8 KiB.
+- `npm run package`: passou; preview NSIS x64 29,47 MiB (30.897.684 bytes), SHA-256 `05757880C3C9C8DAA0FFE9530DDDF4DB7B25565114E416702238E6A4DDE0861A`, Authenticode `NotSigned`, não instalado/publicado. O aviso SCSS do emulador aumentou para 11,00 KiB contra budget 8 KiB.
 - `git diff --check` passou. Sem migração de banco. QA de persistência visual no app instalado, troca de ROM e teclado permanece pendente; EXP-01 segue PARCIAL também por calibração avançada de eixos e gates do EXP-00.
