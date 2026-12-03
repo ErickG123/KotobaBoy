@@ -62,3 +62,5 @@ Depois, percorra os prompts de expansão e pendências restantes em ordem de dep
 - A branch local contém commits não enviados; o remoto não foi novamente tentado após o erro 403. Preserve esses commits até que credenciais de escrita válidas estejam disponíveis.
 
 - EXP-20A avançou novamente: janela Tauri companion de leitura com estado OCR limitado e análise local implementada; check/build passaram. Mobile/PWA, pacote ampliado e merge causal de revisões continuam pendentes. QA físico da janela fica para a rodada manual final do usuário.
+
+- EXP-20A avançou nesta retomada: geometria física da janela companion é persistida localmente, restaurada/clampada aos monitores conectados e recentralizada quando o monitor anterior não existe. Testes de geometria passaram 3/3; `npm run check` passou (154 arquivos TypeScript, arquitetura 9/9, Angular 118/118 e workspace Rust) e `npm run build` passou Angular production/Tauri Release. QA físico de monitores/DPI/WebView ainda fica para o usuário.

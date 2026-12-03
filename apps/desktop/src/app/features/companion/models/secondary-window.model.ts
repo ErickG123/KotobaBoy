@@ -8,6 +8,13 @@ export interface SecondaryWindowState {
   updatedAt: number;
 }
 
+export interface CompanionWindowLayout {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export function isSecondaryWindowState(value: unknown): value is SecondaryWindowState {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   const state = value as Record<string, unknown>;

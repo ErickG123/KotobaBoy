@@ -32,7 +32,7 @@ Não houve QA em múltiplos monitores, DPI ou dispositivo móvel; nenhum serviç
 
 A janela `companion` é aberta pelo comando Tauri a partir do emulador e reaproveita o runtime único. O painel lê apenas pela janela secundária e recebe pelo evento `companion-state` uma cópia limitada de `SecondaryWindowState`: schema, sessão, captura, revisão monotônica, SHA da ROM, texto OCR e instante. O conteúdo é somente de memória; imagem, áudio, comandos do emulador e persistência não atravessam essa interface. Eventos antigos são descartados; o listener é liberado quando a tela é destruída. Fechar a janela secundária não executa flush nem encerra o runtime principal.
 
-O painel faz análise japonesa local e apresenta leitura/lema/POS dos tokens. A API Tauri permanece centralizada no `TauriBridgeService`; Rust valida origem por label, tamanho, hash e versão e mantém o lock apenas ao copiar snapshot. A capacidade continua parcial: painel somente leitura, sem escrita/controle do jogo, layout por monitor salvo, mobile/PWA, pacote ampliado de vocabulário/histórico ou merge causal de revisões.
+O painel faz análise japonesa local e apresenta leitura/lema/POS dos tokens. A API Tauri permanece centralizada no `TauriBridgeService`; Rust valida origem por label, tamanho, hash e versão e mantém o lock apenas ao copiar snapshot. A janela salva localmente posição e tamanho físicos; ao restaurar, limita a geometria ao monitor disponível e centraliza se o monitor salvo não estiver conectado. A capacidade continua parcial: painel somente leitura, sem escrita/controle do jogo, mobile/PWA, pacote ampliado de vocabulário/histórico ou merge causal de revisões.
 
 Validação observada:
 
@@ -40,5 +40,15 @@ Validação observada:
 - `npm run check`: passou (arquitetura 151 arquivos TypeScript, 9/9 regras, Angular 115/115, format/lint, rustfmt, Clippy e workspace Rust; 3 integrações live opcionais ignoradas).
 - `npm run build`: passou Angular production e Tauri Release locked. Aviso SCSS existente `emulator.page.scss` 10,90 KiB/8 KiB.
 - `git diff --check`: passou.
+
+## Retomada — geometria persistida — 2026-12-03
+
+A janela companion agora persiste localmente sua geometria física no armazenamento do WebView, com debounce de eventos de movimento/redimensionamento. Ao reabrir, a posição é limitada à área de um monitor conectado; se o monitor anterior não existir, a janela é centralizada no primeiro monitor disponível. Geometria inválida ou menor que o mínimo é descartada. Foram adicionados testes para dados inválidos, clamp de posição parcialmente fora da tela e fallback após desconexão do monitor.
+
+Validação observada nesta retomada:
+
+- `npm run check`: passou; arquitetura 154 arquivos TypeScript, 9/9 regras, Angular 118/118, lint/formato, rustfmt/Clippy e workspace Rust. Duas integrações live opcionais do Ollama e uma integração live opcional do OCR foram ignoradas por dependerem de serviços locais.
+- `npm run build`: passou Angular production e Tauri Release locked; permanece o aviso conhecido de SCSS em `emulator.page.scss` (10,90 KiB/8 KiB).
+- A suíte unitária do layout passou 3/3; o build inclui a integração Tauri. Não houve QA físico de múltiplos monitores, DPI nem WebView instalada.
 
 QA manual ainda necessário: abrir a segunda janela com ROM homebrew autorizada; observar captura/OCR novo e alteração manual; trocar ROM enquanto OCR termina; fechar/reabrir a janela e confirmar jogo/áudio continuam; testar dois monitores, DPI, desencaixe do monitor e comportamento de foco. Não foi feita validação visual em WebView nesta implementação.

@@ -11,6 +11,7 @@ import type { CompanionToken } from './models/companion.model';
 import type { SecondaryWindowState } from './models/secondary-window.model';
 import { isSecondaryWindowState } from './models/secondary-window.model';
 import { CompanionService } from './services/companion.service';
+import { CompanionWindowLayoutService } from './services/companion-window-layout.service';
 
 @Component({
   selector: 'app-companion-window-page',
@@ -21,10 +22,12 @@ import { CompanionService } from './services/companion.service';
 export class CompanionWindowPage implements OnInit, OnDestroy {
   private readonly tauri = inject(TauriBridgeService);
   private readonly companion = inject(CompanionService);
+  private readonly layout = inject(CompanionWindowLayoutService);
   protected readonly current = signal<SecondaryWindowState | null>(null);
   protected readonly tokens = signal<CompanionToken[]>([]);
   protected readonly error = signal('');
   private unlisten: TauriUnlisten | null = null;
+  private unlistenLayout: TauriUnlisten | null = null;
 
   async ngOnInit(): Promise<void> {
     if (!this.tauri.isDesktop) return;
@@ -32,6 +35,7 @@ export class CompanionWindowPage implements OnInit, OnDestroy {
       this.unlisten = await this.tauri.listen<unknown>('companion-state', (payload) => {
         this.accept(payload);
       });
+      this.unlistenLayout = await this.layout.restoreAndTrack();
       const initial = await this.tauri.invoke<unknown>('get_companion_state');
       if (initial !== null) this.accept(initial);
     } catch (error) {
@@ -42,6 +46,8 @@ export class CompanionWindowPage implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.unlisten?.();
     this.unlisten = null;
+    this.unlistenLayout?.();
+    this.unlistenLayout = null;
   }
 
   private accept(payload: unknown): void {
