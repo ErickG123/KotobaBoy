@@ -1,7 +1,16 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  OnInit,
+  inject,
+  signal,
+} from '@angular/core';
 import type {
   ReaderAnalysis,
+  ReadingCapture,
   ReadingImagePage,
+  ReadingProfile,
   ReadingSource,
 } from './models/reading-source.model';
 import { ReadingSourceService } from './services/reading-source.service';
@@ -18,8 +27,9 @@ import {
   styleUrl: './reading-sources.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ReadingSourcesPage implements OnDestroy {
+export class ReadingSourcesPage implements OnInit, OnDestroy {
   private generation = 0;
+  private captureHistoryRequest = 0;
   private readonly reader = inject(ReadingSourceService);
   protected readonly text = signal('');
   protected readonly source = signal<ReadingSource | null>(null);
@@ -34,6 +44,14 @@ export class ReadingSourcesPage implements OnDestroy {
   protected readonly error = signal('');
   protected readonly ocrElapsedMs = signal<number | null>(null);
   protected readonly canRunLocalOcr = this.reader.isDesktop;
+  protected readonly profiles = signal<ReadingProfile[]>([]);
+  protected readonly selectedProfileId = signal('');
+  protected readonly savedCaptures = signal<ReadingCapture[]>([]);
+  protected readonly captureMessage = signal('');
+
+  ngOnInit(): void {
+    if (this.reader.isDesktop) void this.loadProfiles();
+  }
 
   ngOnDestroy(): void {
     this.generation += 1;
@@ -245,10 +263,107 @@ export class ReadingSourcesPage implements OnDestroy {
     }
   }
 
+  protected async selectProfile(event: Event): Promise<void> {
+    const profileId = (event.target as HTMLSelectElement).value;
+    this.selectedProfileId.set(profileId);
+    this.captureMessage.set('');
+    await this.loadCaptures(profileId);
+  }
+
+  protected async saveCapture(): Promise<void> {
+    const profileId = this.selectedProfileId();
+    const current = this.source();
+    const snapshot = normalizeReadingText(this.text());
+    if (!profileId || !current || !snapshot.trim() || this.busy()) return;
+    this.busy.set(true);
+    this.captureMessage.set('');
+    try {
+      await this.reader.saveCapture({
+        profileId,
+        sourceKind: current.kind,
+        contentHash: current.contentHash,
+        displayName: current.displayName,
+        textSnapshot: snapshot,
+        createdAt: Math.floor(Date.now() / 1000),
+      });
+      await this.loadCaptures(profileId);
+      this.captureMessage.set('Texto salvo neste perfil. A imagem original não foi salva.');
+    } catch (error) {
+      this.captureMessage.set(error instanceof Error ? error.message : String(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected reopenCapture(capture: ReadingCapture): void {
+    this.beginNewSource();
+    this.text.set(capture.textSnapshot);
+    this.source.set({
+      sourceId: capture.contentHash,
+      kind: capture.sourceKind,
+      displayName: capture.displayName,
+      contentHash: capture.contentHash,
+      characterCount: capture.textSnapshot.length,
+      capabilities: {
+        textAnalysis: true,
+        frames: false,
+        replay: false,
+        ocr: capture.sourceKind === 'local-image',
+      },
+    });
+    this.analysis.set(null);
+    this.error.set('');
+    this.ocrElapsedMs.set(null);
+  }
+
+  protected async deleteCapture(capture: ReadingCapture): Promise<void> {
+    const profileId = this.selectedProfileId();
+    if (
+      !profileId ||
+      !window.confirm(`Excluir “${capture.displayName}” do histórico deste perfil?`)
+    )
+      return;
+    try {
+      await this.reader.deleteCapture(profileId, capture.id);
+      await this.loadCaptures(profileId);
+      this.captureMessage.set('Captura excluída do histórico.');
+    } catch (error) {
+      this.captureMessage.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  private async loadProfiles(): Promise<void> {
+    try {
+      const profiles = await this.reader.profiles();
+      this.profiles.set(profiles);
+      const selected = profiles[0]?.id ?? '';
+      this.selectedProfileId.set(selected);
+      await this.loadCaptures(selected);
+    } catch (error) {
+      this.captureMessage.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  private async loadCaptures(profileId: string): Promise<void> {
+    const request = ++this.captureHistoryRequest;
+    if (!profileId) {
+      this.savedCaptures.set([]);
+      return;
+    }
+    try {
+      const captures = await this.reader.captures(profileId);
+      if (request === this.captureHistoryRequest && profileId === this.selectedProfileId())
+        this.savedCaptures.set(captures);
+    } catch (error) {
+      this.captureMessage.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
   private beginNewSource(): number {
     this.generation += 1;
     if (this.ocrRunning()) this.reader.cancelOcr();
     this.ocrRunning.set(false);
+    this.busy.set(false);
     this.releaseImagePages();
     this.source.set(null);
     return this.generation;

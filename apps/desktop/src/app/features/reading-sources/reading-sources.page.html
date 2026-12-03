@@ -11,6 +11,59 @@
     <p class="error" role="alert">{{ error() }}</p>
   }
   <section class="panel">
+    @if (canRunLocalOcr) {
+      <div class="capture-controls">
+        <label for="capture-profile">Salvar histórico no perfil</label>
+        <select
+          id="capture-profile"
+          [value]="selectedProfileId()"
+          [disabled]="!profiles().length || busy()"
+          (change)="selectProfile($event)"
+        >
+          @for (profile of profiles(); track profile.id) {
+            <option [value]="profile.id">{{ profile.name }}</option>
+          }
+        </select>
+        @if (!profiles().length) {
+          <p>Crie um perfil de estudo para salvar capturas.</p>
+        }
+        <button
+          class="kb-btn"
+          type="button"
+          [disabled]="busy() || !selectedProfileId() || !source() || !text().trim()"
+          (click)="saveCapture()"
+        >
+          Salvar texto no perfil
+        </button>
+        @if (captureMessage()) {
+          <p role="status">{{ captureMessage() }}</p>
+        }
+      </div>
+      @if (savedCaptures().length) {
+        <section class="capture-history" aria-labelledby="capture-history-title">
+          <h2 id="capture-history-title">Histórico salvo neste perfil</h2>
+          @for (capture of savedCaptures(); track capture.id) {
+            <article>
+              <div>
+                <strong>{{ capture.displayName }}</strong>
+                <small>{{
+                  capture.sourceKind === 'local-image' ? 'OCR de imagem' : 'Texto local'
+                }}</small>
+                <p>{{ capture.textSnapshot }}</p>
+              </div>
+              <div class="capture-actions">
+                <button class="kb-btn" type="button" (click)="reopenCapture(capture)">
+                  Abrir texto
+                </button>
+                <button class="kb-btn" type="button" (click)="deleteCapture(capture)">
+                  Excluir
+                </button>
+              </div>
+            </article>
+          }
+        </section>
+      }
+    }
     <label for="source-file">Importar arquivo TXT local</label>
     <input
       id="source-file"
@@ -180,8 +233,8 @@
     </section>
   }
   <p class="notice">
-    Páginas PNG permanecem somente na memória desta sessão (até 50 páginas/64 MiB; 8 MiB/16 MP por
-    página). Arquivos PDF/EPUB/CBZ, posição persistida, seleção de regiões, tradução e contexto
-    antisspoiler ainda não estão disponíveis. O OCR depende do worker local configurado.
+    As páginas PNG originais permanecem somente na memória. Salvar no perfil registra explicitamente
+    apenas texto reconhecido e metadados, sem copiar a imagem. PDF/EPUB/CBZ, seleção de regiões,
+    tradução e contexto antisspoiler ainda não estão disponíveis. O OCR depende do worker local.
   </p>
 </main>

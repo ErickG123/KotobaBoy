@@ -31,6 +31,33 @@ header p:last-child,
   margin: 0;
   font-size: 1rem;
 }
+.capture-controls,
+.capture-history {
+  display: grid;
+  gap: 0.65rem;
+}
+.capture-history article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.75rem;
+  border: 1px solid var(--kb-border-subtle);
+  border-radius: var(--kb-radius-sm);
+}
+.capture-history small {
+  display: block;
+  color: var(--kb-text-muted);
+}
+.capture-history article p {
+  margin-bottom: 0;
+  overflow-wrap: anywhere;
+}
+.capture-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
 textarea {
   width: 100%;
   resize: vertical;
@@ -113,5 +140,8 @@ textarea {
   .actions {
     align-items: start;
     flex-direction: column;
+  }
+  .capture-history article {
+    grid-template-columns: 1fr;
   }
 }

@@ -1,12 +1,33 @@
 import { Injectable, inject } from '@angular/core';
 import { TauriBridgeService } from '../../../core/services/tauri-bridge.service';
-import type { ReaderAnalysis } from '../models/reading-source.model';
+import type {
+  ReaderAnalysis,
+  ReadingCapture,
+  ReadingCaptureInput,
+  ReadingProfile,
+} from '../models/reading-source.model';
 import { splitReadingText } from '../utils/reading-source.util';
 
 @Injectable({ providedIn: 'root' })
 export class ReadingSourceService {
   private readonly tauri = inject(TauriBridgeService);
   readonly isDesktop = this.tauri.isDesktop;
+
+  profiles(): Promise<ReadingProfile[]> {
+    return this.tauri.invoke('list_learner_profiles');
+  }
+
+  saveCapture(capture: ReadingCaptureInput): Promise<number> {
+    return this.tauri.invoke('save_reading_capture', { capture });
+  }
+
+  captures(profileId: string): Promise<ReadingCapture[]> {
+    return this.tauri.invoke('list_reading_captures', { profileId, limit: 50 });
+  }
+
+  deleteCapture(profileId: string, captureId: number): Promise<boolean> {
+    return this.tauri.invoke('delete_reading_capture', { profileId, captureId });
+  }
 
   async analyze(text: string): Promise<ReaderAnalysis> {
     const tokens: ReaderAnalysis['tokens'] = [];

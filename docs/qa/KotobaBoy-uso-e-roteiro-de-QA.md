@@ -53,7 +53,9 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 5. Cole texto japones autorizado ou importe um `.txt` local.
 6. Confira o limite de 200.000 caracteres, nome da fonte e hash de conteudo.
 7. Clique em **Analisar localmente** para tokenizacao e padroes gramaticais candidatos.
-8. Saia da tela para descartar a fonte; texto, paginas e analise ficam apenas na memoria desta pagina.
+8. Selecione um perfil e use **Salvar texto reconhecido**; confira que a acao salva o snapshot textual e metadados localmente, sem persistir a imagem PNG.
+9. Troque de perfil e confirme que o historico e isolado. Reabra um item e confirme que o texto retorna, mas a imagem precisa ser importada novamente para novo OCR.
+10. Exclua um item salvo e confirme que ele desaparece. Uma fonte nao salva deve continuar volatil e sumir ao sair da pagina.
 
 ## 3. Checklist de QA manual
 
@@ -129,6 +131,10 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 - [ ] Tente PNG inválido, acima do limite e dimensões excessivas; a UI deve reportar erro recuperável.
 - [ ] Cancele OCR ou troque de fonte durante a inferência; resultado obsoleto não pode reaparecer.
 - [ ] Confirme que a imagem não é persistida e que não ocorre tráfego externo.
+- [ ] Salve explicitamente o texto OCR em um perfil; confira nome, tipo, hash e texto no historico apos reabrir a pagina.
+- [ ] Troque para outro perfil e confira isolamento; reabra um snapshot e confirme que nenhuma imagem original reaparece ou e recuperada.
+- [ ] Apague um snapshot; confirme que a exclusao e restrita ao perfil selecionado e que o item nao retorna apos recarregar.
+- [ ] Saia sem salvar uma nova captura; confirme que o texto novo nao aparece no historico.
 
 ### H. Regressão geral
 

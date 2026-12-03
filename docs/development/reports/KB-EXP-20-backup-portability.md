@@ -21,7 +21,7 @@
 ## Validacao
 
 - `cargo test -p kotobaboy-storage --locked database_backup_restore_preserves_rollback_and_replaces_active_data`: passou; confirma substituicao dos dados e snapshot pre-restore consultavel.
-- `cargo test -p kotobaboy-storage --locked database_backup_restore_migrates_older_supported_schema_in_staging`: passou; restaura schema 16 em staging e migra para schema 17.
+- `cargo test -p kotobaboy-storage --locked database_backup_restore_migrates_older_supported_schema_in_staging`: passou; restaura schema 16 em staging e migra para o schema atual 18 (inclui a migração v17→v18 adicionada em KB-EXP-21).
 - `npm run check`: passou; arquitetura 138 TS, testes arquiteturais 9/9, Angular 79/79, workspace Rust 101 ativos/3 integracoes live opcionais ignoradas, formato/lint/rustfmt/Clippy.
 - `npm run build`: passou apos os testes finais de migracao; Angular production e Tauri Release locked. Aviso preexistente do emulador: SCSS 10,90 KiB/8 KiB.
 - Testes nao simulam kill do processo durante a troca nem substituem QA em desktop/instalacao limpa. Nenhum CI remoto foi consultado.

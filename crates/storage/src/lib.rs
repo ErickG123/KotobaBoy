@@ -305,6 +305,29 @@ pub struct KanjiHandwritingAttempt {
     pub created_at: i64,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReadingCaptureInput {
+    pub profile_id: String,
+    pub source_kind: String,
+    pub content_hash: String,
+    pub display_name: String,
+    pub text_snapshot: String,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReadingCapture {
+    pub id: i64,
+    pub profile_id: String,
+    pub source_kind: String,
+    pub content_hash: String,
+    pub display_name: String,
+    pub text_snapshot: String,
+    pub created_at: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StudyAttemptInput {
@@ -689,6 +712,7 @@ impl AppStorage {
             ("context_bookmarks", 10),
             ("study_goals", 11),
             ("kanji_handwriting_attempts", 17),
+            ("reading_captures", 18),
         ];
         for (table, introduced_in) in required_tables {
             if database_schema < introduced_in {
@@ -2394,6 +2418,63 @@ impl AppStorage {
         )? == 1)
     }
 
+    pub fn save_reading_capture(&self, capture: &ReadingCaptureInput) -> Result<i64, StorageError> {
+        validate_reading_capture(capture)?;
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        connection.execute(
+            "INSERT INTO reading_captures(profile_id,source_kind,content_hash,display_name,text_snapshot,created_at) VALUES(?1,?2,?3,?4,?5,?6)",
+            params![capture.profile_id,capture.source_kind,capture.content_hash,capture.display_name,capture.text_snapshot,capture.created_at],
+        )?;
+        Ok(connection.last_insert_rowid())
+    }
+
+    pub fn list_reading_captures(
+        &self,
+        profile_id: &str,
+        limit: usize,
+    ) -> Result<Vec<ReadingCapture>, StorageError> {
+        if profile_id.is_empty() || profile_id.len() > 64 {
+            return Err(StorageError::InvalidInput("perfil de leitura invalido"));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare(
+            "SELECT id,profile_id,source_kind,content_hash,display_name,text_snapshot,created_at FROM reading_captures WHERE profile_id=?1 ORDER BY created_at DESC,id DESC LIMIT ?2",
+        )?;
+        let rows = statement.query_map(
+            params![
+                profile_id,
+                i64::try_from(limit.clamp(1, 100)).unwrap_or(100)
+            ],
+            |row| {
+                Ok(ReadingCapture {
+                    id: row.get(0)?,
+                    profile_id: row.get(1)?,
+                    source_kind: row.get(2)?,
+                    content_hash: row.get(3)?,
+                    display_name: row.get(4)?,
+                    text_snapshot: row.get(5)?,
+                    created_at: row.get(6)?,
+                })
+            },
+        )?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn delete_reading_capture(
+        &self,
+        profile_id: &str,
+        capture_id: i64,
+    ) -> Result<bool, StorageError> {
+        if profile_id.is_empty() || profile_id.len() > 64 || capture_id <= 0 {
+            return Err(StorageError::InvalidInput("captura de leitura invalida"));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        Ok(connection.execute(
+            "DELETE FROM reading_captures WHERE id=?1 AND profile_id=?2",
+            params![capture_id, profile_id],
+        )? == 1)
+    }
+
     pub fn list_study_attempts(
         &self,
         profile_id: &str,
@@ -2561,6 +2642,29 @@ fn validate_game_hash(hash: &str) -> Result<(), StorageError> {
     Ok(())
 }
 
+fn validate_reading_capture(capture: &ReadingCaptureInput) -> Result<(), StorageError> {
+    validate_game_hash(&capture.content_hash)?;
+    if capture.profile_id.is_empty()
+        || capture.profile_id.len() > 64
+        || !capture
+            .profile_id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        || !matches!(capture.source_kind.as_str(), "local-text" | "local-image")
+        || capture.display_name.trim().is_empty()
+        || capture.display_name.chars().count() > 160
+        || capture.text_snapshot.trim().is_empty()
+        || capture.text_snapshot.encode_utf16().count() > 200_000
+        || capture.text_snapshot.len() > 800_000
+        || capture.created_at <= 0
+    {
+        return Err(StorageError::InvalidInput(
+            "captura de leitura fora dos limites",
+        ));
+    }
+    Ok(())
+}
+
 fn validate_glossary_entry(entry: &GlossaryEntry) -> Result<(), StorageError> {
     if let Some(hash) = &entry.game_sha256 {
         validate_game_hash(hash)?;
@@ -2657,7 +2761,7 @@ fn validate_database_integrity(connection: &Connection) -> Result<(), StorageErr
 
 fn migrate(connection: &Connection) -> Result<(), StorageError> {
     let mut version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 17 {
+    if version > 18 {
         return Err(StorageError::UnsupportedSchema(version));
     }
     if version == 0 {
@@ -3061,6 +3165,24 @@ fn migrate(connection: &Connection) -> Result<(), StorageError> {
              );
              CREATE INDEX kanji_handwriting_attempt_profile_idx ON kanji_handwriting_attempts(profile_id,literal,created_at DESC,id DESC);
              PRAGMA user_version=17;",
+        )?;
+        transaction.commit()?;
+    }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version == 17 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE reading_captures (
+                id INTEGER PRIMARY KEY,
+                profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                source_kind TEXT NOT NULL CHECK(source_kind IN ('local-text','local-image')),
+                content_hash TEXT NOT NULL CHECK(length(content_hash)=64),
+                display_name TEXT NOT NULL CHECK(length(display_name) BETWEEN 1 AND 160),
+                text_snapshot TEXT NOT NULL CHECK(length(text_snapshot) BETWEEN 1 AND 800000),
+                created_at INTEGER NOT NULL CHECK(created_at>0)
+             );
+             CREATE INDEX reading_capture_profile_idx ON reading_captures(profile_id,created_at DESC,id DESC);
+             PRAGMA user_version=18;",
         )?;
         transaction.commit()?;
     }
@@ -3584,7 +3706,7 @@ mod tests {
         assert_eq!(games.len(), 1);
         assert_eq!(games[0].path, PathBuf::from("D:/moved/one.gb"));
         assert_eq!(games[0].platform, Platform::Gb);
-        assert_eq!(storage.schema_version().unwrap(), 17);
+        assert_eq!(storage.schema_version().unwrap(), 18);
         let attempts_table: bool = storage
             .connection
             .lock()
@@ -3629,13 +3751,13 @@ mod tests {
         {
             let connection = storage.connection.lock().unwrap();
             connection
-                .execute_batch("DROP TABLE study_attempts; DROP TABLE kanji_handwriting_attempts; PRAGMA user_version=12;")
+                .execute_batch("DROP TABLE study_attempts; DROP TABLE kanji_handwriting_attempts; DROP TABLE reading_captures; PRAGMA user_version=12;")
                 .unwrap();
         }
         drop(storage);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 17);
+        assert_eq!(migrated.schema_version().unwrap(), 18);
         assert!(
             migrated
                 .list_study_attempts(&existing.profile_id, 20)
@@ -3693,7 +3815,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 17);
+        assert_eq!(version, 18);
         assert!(table_sql.contains("audio-listening"));
         assert!(table_sql.contains("sentence-builder"));
     }
@@ -3756,7 +3878,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 17);
+        assert_eq!(version, 18);
         assert!(table_sql.contains("sentence-builder"));
         let preserved_objective: String = connection
             .query_row(
@@ -4072,7 +4194,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 17);
+        assert_eq!(version, 18);
         assert!(has_roi);
         let has_correction_confirmation: bool = connection
             .query_row(
@@ -4503,13 +4625,13 @@ mod tests {
             )
             .unwrap();
         assert_eq!(integrity, "ok");
-        assert_eq!(schema, 17);
+        assert_eq!(schema, 18);
         assert_eq!(created_at, 1_704_240_000);
         assert_eq!(format, 1);
 
-        let preview = AppStorage::inspect_database_backup(&backup_path, 17).unwrap();
-        assert_eq!(preview.schema_version, 17);
-        assert_eq!(preview.supported_schema_version, 17);
+        let preview = AppStorage::inspect_database_backup(&backup_path, 18).unwrap();
+        assert_eq!(preview.schema_version, 18);
+        assert_eq!(preview.supported_schema_version, 18);
         assert_eq!(preview.format_version, 1);
         assert_eq!(preview.created_at, 1_704_240_000);
         assert!(!preview.requires_migration);
@@ -4520,19 +4642,19 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let corrupt_path = directory.path().join("corrupt.kbbackup");
         std::fs::write(&corrupt_path, b"not a sqlite database").unwrap();
-        assert!(AppStorage::inspect_database_backup(&corrupt_path, 17).is_err());
+        assert!(AppStorage::inspect_database_backup(&corrupt_path, 18).is_err());
 
         let newer_path = directory.path().join("newer.kbbackup");
         let newer = Connection::open(&newer_path).unwrap();
         newer.execute_batch(
             "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
-             INSERT INTO kotobaboy_backup_manifest VALUES (18, 1, 1);
-             PRAGMA user_version=18;",
+             INSERT INTO kotobaboy_backup_manifest VALUES (19, 1, 1);
+             PRAGMA user_version=19;",
         ).unwrap();
         drop(newer);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&newer_path, 17),
-            Err(StorageError::UnsupportedSchema(18))
+            AppStorage::inspect_database_backup(&newer_path, 18),
+            Err(StorageError::UnsupportedSchema(19))
         ));
 
         let incomplete_path = directory.path().join("incomplete.kbbackup");
@@ -4544,7 +4666,7 @@ mod tests {
         ).unwrap();
         drop(incomplete);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&incomplete_path, 17),
+            AppStorage::inspect_database_backup(&incomplete_path, 18),
             Err(StorageError::InvalidInput(_))
         ));
     }
@@ -4584,8 +4706,8 @@ mod tests {
             .query_row("PRAGMA journal_mode", [], |row| row.get(0))
             .unwrap();
         assert_eq!(journal_mode, "wal");
-        let rollback = AppStorage::inspect_database_backup(&rollback_path, 17).unwrap();
-        assert_eq!(rollback.schema_version, 17);
+        let rollback = AppStorage::inspect_database_backup(&rollback_path, 18).unwrap();
+        assert_eq!(rollback.schema_version, 18);
         let rollback_db = Connection::open(rollback_path).unwrap();
         let old_profile_exists: i64 = rollback_db
             .query_row(
@@ -4604,20 +4726,20 @@ mod tests {
         {
             let connection = source.connection.lock().unwrap();
             connection
-                .execute_batch("DROP TABLE kanji_handwriting_attempts; PRAGMA user_version=16;")
+                .execute_batch("DROP TABLE kanji_handwriting_attempts; DROP TABLE reading_captures; PRAGMA user_version=16;")
                 .unwrap();
         }
         let backup_path = directory.path().join("schema-sixteen.kbbackup");
         source.backup_database(&backup_path, 1_704_240_000).unwrap();
         assert!(
-            AppStorage::inspect_database_backup(&backup_path, 17)
+            AppStorage::inspect_database_backup(&backup_path, 18)
                 .unwrap()
                 .requires_migration
         );
 
         let active = AppStorage::open(directory.path().join("active.sqlite3")).unwrap();
         active.restore_database_backup(&backup_path).unwrap();
-        assert_eq!(active.schema_version().unwrap(), 17);
+        assert_eq!(active.schema_version().unwrap(), 18);
         let restored_table_exists: i64 = active
             .connection
             .lock()
@@ -4852,7 +4974,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 17);
+        assert_eq!(version, 18);
         assert_eq!(objective, "sentence-builder");
         assert!(table_sql.contains("vocabulary-meaning"));
     }
@@ -4937,7 +5059,7 @@ mod tests {
     }
 
     #[test]
-    fn schema_sixteen_adds_local_kanji_handwriting_attempt_storage() {
+    fn schema_sixteen_migrates_to_local_capture_and_handwriting_storage() {
         let connection = Connection::open_in_memory().unwrap();
         connection
             .execute_batch(
@@ -4952,7 +5074,80 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='kanji_handwriting_attempts')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 17);
+        let captures_table_exists: bool = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
+            [], |row| row.get(0),
+        ).unwrap();
+        assert_eq!(version, 18);
+        assert!(table_exists);
+        assert!(captures_table_exists);
+    }
+
+    #[test]
+    fn reading_captures_are_explicit_profile_scoped_and_deletable() {
+        let storage = AppStorage::in_memory().unwrap();
+        let profile = LearnerProfile {
+            id: "reader-one".into(),
+            name: "Reader one".into(),
+            created_at: 1,
+        };
+        let other = LearnerProfile {
+            id: "reader-two".into(),
+            name: "Reader two".into(),
+            created_at: 2,
+        };
+        storage.create_learner_profile(&profile).unwrap();
+        storage.create_learner_profile(&other).unwrap();
+        let input = ReadingCaptureInput {
+            profile_id: profile.id.clone(),
+            source_kind: "local-text".into(),
+            content_hash: "a".repeat(64),
+            display_name: "lesson.txt".into(),
+            text_snapshot: "明日までに準備しとく。".into(),
+            created_at: 100,
+        };
+
+        let id = storage.save_reading_capture(&input).unwrap();
+
+        let captures = storage.list_reading_captures(&profile.id, 20).unwrap();
+        assert_eq!(captures.len(), 1);
+        assert_eq!(captures[0].id, id);
+        assert_eq!(captures[0].text_snapshot, input.text_snapshot);
+        assert!(
+            storage
+                .list_reading_captures(&other.id, 20)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(!storage.delete_reading_capture(&other.id, id).unwrap());
+        assert!(storage.delete_reading_capture(&profile.id, id).unwrap());
+        assert!(
+            storage
+                .list_reading_captures(&profile.id, 20)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn reading_capture_migration_adds_profile_history_table() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection
+            .execute_batch(
+                "CREATE TABLE learner_profiles (id TEXT PRIMARY KEY); PRAGMA user_version=17;",
+            )
+            .unwrap();
+
+        migrate(&connection).unwrap();
+
+        let version: i64 = connection
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        let table_exists: bool = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
+            [], |row| row.get(0),
+        ).unwrap();
+        assert_eq!(version, 18);
         assert!(table_exists);
     }
 

@@ -7,6 +7,25 @@ export interface ReadingSource {
   capabilities: { textAnalysis: true; frames: false; replay: false; ocr: boolean };
 }
 
+export interface ReadingProfile {
+  id: string;
+  name: string;
+  createdAt: number;
+}
+
+export interface ReadingCaptureInput {
+  profileId: string;
+  sourceKind: 'local-text' | 'local-image';
+  contentHash: string;
+  displayName: string;
+  textSnapshot: string;
+  createdAt: number;
+}
+
+export interface ReadingCapture extends ReadingCaptureInput {
+  id: number;
+}
+
 export interface ReadingImagePage {
   source: ReadingSource;
   bytes: Uint8Array;

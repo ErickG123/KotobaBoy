@@ -16,5 +16,7 @@ Manual QA is pending for actual TXT imports in the desktop WebView, Unicode/larg
 
 The reader accepts multiple user-provided PNG pages, orders them naturally by filename, previews one page at a time, supports RTL/LTR navigation by button or arrow keys, bounded zoom (50-250%) and fit-to-width, and reuses local OCR for the selected page. Files stay in memory with count/aggregate-byte limits; object URLs are revoked when pages are replaced or the view closes. PDF/EPUB/CBZ, region selection and persistent reading position remain unsupported.
 
+The EXP-21 follow-up adds explicit per-profile text snapshots to a local history. A saved image source retains only the OCR text and metadata/hash, never the PNG bytes or original path. Saving, reopening and deleting history are manual actions. See [KB-EXP-21](KB-EXP-21-content-source-api.md) for schema 18 and validation evidence.
+
 - `npm run check`: passou com arquitetura 138 TS, testes de arquitetura 9/9, Angular 80/80, Rust workspace 101 ativos/3 integracoes live opcionais ignoradas, format, lint, rustfmt e Clippy.
 - `npm run build`: Angular production e Tauri Release locked passaram. Aviso preexistente do emulador: SCSS 10,90 KiB/8 KiB.

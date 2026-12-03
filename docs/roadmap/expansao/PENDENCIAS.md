@@ -68,7 +68,7 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-19 | Analytics e estatísticas | Parcial: `/analytics`, meta e agregados UTC disponíveis; métricas temporais/lexicais não coletadas; QA visual/fuso/export pendente. Ver KB-EXP-19. |
 | EXP-20 | Backup e portabilidade | Parcial: snapshot, preview read-only e restore do banco SQLite com migracao em staging e backup automatico pre-restore; arquivos externos, Portable Mode, retencao e Offline Mode global pendentes. Ver KB-EXP-20. |
 | EXP-20A | Second screen e companion mobile | Bloqueada: sem contrato multiwindow e pacote seletivo com merge seguro; ver KB-EXP-20A. |
-| EXP-21 | Content Source API | Parcial: TXT/PNG em sessão, OCR local, análise japonesa; falta proveniência persistente e integração de aprendizado. Ver KB-EXP-21. |
+| EXP-21 | Content Source API | Parcial: TXT/PNG, OCR e NLP locais; histórico de snapshots de texto explicitamente salvo por perfil (schema 18). Faltam cards/tradução integrados e ciclo de vida da imagem original. Ver KB-EXP-21. |
 | EXP-21A | Fontes de leitura | Parcial: TXT e conjunto de ate 50 PNG locais (64 MiB total), visualizacao paginada, navegacao RTL/LTR por botoes/teclado, zoom/fit e OCR local por pagina; PDF/EPUB/CBZ, regiao OCR e posicao persistida pendentes. QA desktop no guia. Ver KB-EXP-21A. |
 | EXP-21B | Adaptador SNES | Bloqueada: revisar licença/ABI e validar core; ver KB-EXP-21B. |
 | EXP-21C | Adaptador Nintendo DS | Bloqueada: licença/firmware/core sem validação; ver KB-EXP-21C. |

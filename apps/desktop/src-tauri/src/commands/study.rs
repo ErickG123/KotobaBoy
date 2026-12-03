@@ -325,6 +325,38 @@ pub(crate) fn list_learner_profiles(
 }
 
 #[tauri::command]
+pub(crate) fn save_reading_capture(
+    capture: kotobaboy_storage::ReadingCaptureInput,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<i64, String> {
+    storage
+        .save_reading_capture(&capture)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn list_reading_captures(
+    profile_id: String,
+    limit: usize,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::ReadingCapture>, String> {
+    storage
+        .list_reading_captures(&profile_id, limit)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn delete_reading_capture(
+    profile_id: String,
+    capture_id: i64,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<bool, String> {
+    storage
+        .delete_reading_capture(&profile_id, capture_id)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub(crate) fn create_learner_profile(
     profile: kotobaboy_storage::LearnerProfile,
     storage: State<'_, kotobaboy_storage::AppStorage>,
