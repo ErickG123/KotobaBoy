@@ -731,6 +731,13 @@
           aria-label="Zona morta do analógico do gamepad"
         />
       </label>
+      <div class="axis-calibration-control">
+        <button type="button" class="kb-btn kb-btn-sm" (click)="beginAxisCalibration()">
+          {{ isAxisCalibrating ? 'Cancelar calibração' : 'Calibrar eixos' }}
+        </button>
+        <span>Deixe os analógicos parados e depois percorra os dois extremos.</span>
+        <span aria-live="polite">{{ axisCalibrationStatus() }}</span>
+      </div>
       <div class="key-grid">
         @for (action of keyActions; track action) {
           <div class="key-item">

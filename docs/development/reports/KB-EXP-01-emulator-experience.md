@@ -67,3 +67,16 @@ Evidência observada:
 - `npm run check`: passou (171 arquivos TypeScript, arquitetura 9/9, Angular 143/143, lint/formato, rustfmt, Clippy e testes Rust do workspace; 3 integrações live opcionais ignoradas).
 - `npm run package`: passou; preview NSIS x64 29,47 MiB (30.897.684 bytes), SHA-256 `05757880C3C9C8DAA0FFE9530DDDF4DB7B25565114E416702238E6A4DDE0861A`, Authenticode `NotSigned`, não instalado/publicado. O aviso SCSS do emulador aumentou para 11,00 KiB contra budget 8 KiB.
 - `git diff --check` passou. Sem migração de banco. QA de persistência visual no app instalado, troca de ROM e teclado permanece pendente; EXP-01 segue PARCIAL também por calibração avançada de eixos e gates do EXP-00.
+
+## Calibração avançada de eixos (2026-12-03)
+
+O painel **Controles** agora calibra eixos com amostragem pelo loop existente de leitura do gamepad. A coleta guarda no máximo 120 vetores neutros de até 16 eixos por um segundo, calcula a mediana de cada centro e mede mínimo/máximo pelos seis segundos seguintes. Só persiste eixo com deslocamento válido para os dois extremos (mínimo 0,25), em faixas assimétricas limitadas a [-1, 1]. A normalização usa a faixa de cada direção antes da zona morta. Dados são locais e continuam isolados pela chave da ROM e ID do controle; perfis antigos carregam sem calibração.
+
+A calibração suprime os comandos do gamepad enviados ao jogo. Pode ser cancelada pelo botão ou é interrompida por perda de foco, desconexão/troca de controle e troca de ROM. A UI informa a etapa e o resultado; calibração incompleta não substitui valores existentes.
+
+Evidência observada:
+
+- Testes Angular do mapeamento e serviço de perfil cobrem mediana, eixos que não percorreram os dois extremos, faixa assimétrica, persistência e rejeição de valores inválidos.
+- `npm run check`: aprovado após esta alteração; arquitetura 172 TypeScript/9 testes, lint/formato e Angular 146/146. A suíte Rust do workspace passou com 114 testes; 3 integrações live OCR/Ollama foram ignoradas por dependerem de serviços/modelos locais.
+- `npm run package`: aprovado; preview NSIS x64 com 30.893.573 bytes (29,46 MiB), SHA-256 `A706B45A75BC7F562E778870D97BFA6BD147A5FA6DB62D4F60C9E49CA38B930D`, Authenticode `NotSigned`, não instalado/publicado. O build Angular avisou que o SCSS do emulador mede 11,16 KiB contra budget de 8 KiB.
+- `git diff --check` passou. O cálculo e o fluxo do loop têm cobertura automatizada, mas gamepad físico, estabilidade do centro, alcance dos eixos e inspeção visual na aplicação instalada ainda não foram testados. EXP-01 segue PARCIAL, assim como o gate EXP-00.

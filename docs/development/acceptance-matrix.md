@@ -8,7 +8,7 @@ This matrix records the current evidence. `NOT RUN` means the feature has not be
 | GBC video and keyboard | NOT RUN | Native fixture renders frames; no interactive installed-app visual test. |
 | GBA video and keyboard | NOT RUN | Native fixture renders frames; save-state deterministic frame test passes. |
 | Gamepad mapping | PASS | Angular tests cover standard GB/GBA mapping, analog dead zone, custom button mapping, collision swaps and release on focus loss. Keyboard remapping and collision swaps are covered (13 Angular tests total, including OCR preprocessing tests). |
-| Physical gamepad | NOT RUN | No controller hardware test. |
+| Physical gamepad | NOT RUN | Mapping covers button/axis profiles, per-ROM/device median-center calibration, asymmetric ranges, deadzone and bounded capture logic. No controller hardware or installed-app flow has been tested. |
 | Audio output | PARTIAL | User confirmed audible output with the earlier homebrew-audio build. Volume/mute and pause/switch cleanup are implemented and tested. Current-code 30-minute soak passed with adaptive resampling at 2.30% underruns (<5%); current-build audible confirmation, device controls and latency remain open. |
 | Save state | PARTIAL | GBA homebrew save/restore reproduces the same framebuffer; installed-app reopen not exercised. |
 | SRAM | PARTIAL | Original GB fixture proves 8 KiB snapshot/restore; installed-app dirty-save across exit/relaunch not exercised. |

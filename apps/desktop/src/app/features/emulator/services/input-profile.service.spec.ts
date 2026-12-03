@@ -13,6 +13,7 @@ describe('EmulatorInputProfileService', () => {
     const profile = service.load(gameSha256, deviceId);
     profile.buttonBindings = { ...profile.buttonBindings, a: 7 };
     profile.axisBindings = { ...profile.axisBindings, right: { axis: 3, direction: -1 } };
+    profile.axisCalibrations = { 3: { minimum: -0.9, center: 0.08, maximum: 0.72 } };
     profile.deadzone = 0.35;
     service.save(profile);
 
@@ -26,5 +27,27 @@ describe('EmulatorInputProfileService', () => {
     );
     expect(service.load(gameSha256, 'other-gamepad-device').deadzone).toBe(0.5);
     localStorage.removeItem(`kotobaboy.emulator.input-profile.v1.${gameSha256}.${deviceId}`);
+  });
+
+  it('ignores malformed or out-of-range axis calibration values', () => {
+    const service = new EmulatorInputProfileService();
+    const gameSha256 = 'c'.repeat(64);
+    const deviceId = 'invalid-calibration-device';
+    const key = `kotobaboy.emulator.input-profile.v1.${gameSha256}.${deviceId}`;
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        axisCalibrations: {
+          0: { minimum: -1.2, center: 0, maximum: 1 },
+          1: { minimum: -0.8, center: 0.1, maximum: 0.9 },
+          16: { minimum: -1, center: 0, maximum: 1 },
+        },
+      }),
+    );
+
+    expect(service.load(gameSha256, deviceId).axisCalibrations).toEqual({
+      1: { minimum: -0.8, center: 0.1, maximum: 0.9 },
+    });
+    localStorage.removeItem(key);
   });
 });

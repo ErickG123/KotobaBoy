@@ -424,6 +424,16 @@
   accent-color: var(--kb-primary);
 }
 
+.axis-calibration-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  margin-block: 8px 12px;
+  color: var(--kb-text-muted);
+  font-size: var(--kb-text-xs);
+}
+
 .key-item {
   display: flex;
   align-items: center;

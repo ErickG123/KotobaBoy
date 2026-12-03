@@ -5,7 +5,7 @@ Atualizado em 2026-12-03. Este arquivo registra o que ainda nao foi concluido ou
 ## Retomada atual — código avançado com QA adiado
 
 - EXP-00 segue PARCIAL. O usuário confirmou áudio audível nos testes. Restam verificação visual e dos controles no app, desconexão de dispositivo, sessão/benchmark pareado e CI remoto.
-- EXP-01 segue PARCIAL por calibração avançada de eixos e QA físico/visual; renomeação de slots foi implementada nesta retomada.
+- EXP-01 segue PARCIAL por QA físico/visual; renomeação de slots e calibração avançada de eixos foram implementadas localmente nesta retomada.
 - EXP-01A segue PARCIAL: WebM local sem áudio e cheats por API mGBA estão implementados; áudio A/V e validação de resultado/playback aguardam implementação/QA.
 - EXP-02 segue PARCIAL: heurística de estabilidade de região e OCR integrado, ainda sem corpus rotulado ou métricas.
 - EXP-03 segue PARCIAL: OCR Lab local com multi-região, ainda sem CER/holdout, providers alternativos ou aprendizado de glifos.
@@ -192,3 +192,7 @@ O companion exporta cartões, vocabulário e eventos causais em pacote JSON v1 e
 ### Revalidação EXP-22/23 após histórico móvel seletivo — 2026-12-03
 
 `npm run check` passou com arquitetura 169 TypeScript/9 regras, Angular 141/141, lint/formatação e workspace Rust; três integrações live OCR/Ollama foram ignoradas. `npm run package` passou e produziu preview NSIS unsigned de 29,47 MiB/30.904.378 bytes, SHA-256 `CC7C9A47E6FEF620096B70E599B78C76BF5F1FD7155FA0123A100DA27F72679E`, não instalado/publicado. O `ngsw.json` contém shell de 6 arquivos, 31 chunks lazy e 0 grupos de dados; isso não substitui teste offline em dispositivo. QA desktop/WebView/áudio/acessibilidade, host e dispositivos móveis, instalação limpa/upgrade, benchmark pareado e CI remoto verde continuam pendentes. EXP-22 permanece PARCIAL e EXP-23 BLOQUEADA.
+
+### EXP-01 — calibração de eixos — 2026-12-03
+
+Calibração por ROM e dispositivo concluída localmente: até 120 amostras neutras, mediana do centro, seis segundos para percorrer os extremos, aceitação somente de faixas válidas e normalização assimétrica antes da zona morta. Eixos/botões ficam suprimidos durante a coleta; cancelar, perder foco, desconectar/trocar controle ou trocar ROM encerra a captura. `npm run check` passou (172 TS, arquitetura 9/9, Angular 146/146 e workspace Rust; 3 integrações live opcionais ignoradas). `npm run package` passou: preview NSIS unsigned 29,46 MiB/30.893.573 bytes, SHA-256 `A706B45A75BC7F562E778870D97BFA6BD147A5FA6DB62D4F60C9E49CA38B930D`, `NotSigned`, não instalado/publicado. Aviso SCSS do emulador: 11,16 KiB/8 KiB. Gamepad físico e QA visual/manual continuam pendentes; EXP-01 e gate EXP-00 seguem parciais.

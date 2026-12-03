@@ -7,6 +7,7 @@ import {
   readGamepadButtonBindings,
 } from '../../../core/utils/input-mapping';
 import type { EmulatorInputProfile } from '../models/input-profile.model';
+import type { GamepadAxisCalibration } from '../../../shared/models/gamepad-axis-calibration.model';
 
 const PROFILE_PREFIX = 'kotobaboy.emulator.input-profile.v1';
 
@@ -27,6 +28,7 @@ export class EmulatorInputProfileService {
       deviceId,
       buttonBindings: readGamepadButtonBindings(),
       axisBindings: { ...DEFAULT_GAMEPAD_AXIS_BINDINGS },
+      axisCalibrations: {},
       deadzone: 0.5,
     };
     try {
@@ -63,6 +65,35 @@ export class EmulatorInputProfileService {
         }
         profile.axisBindings = bindings;
       }
+      if (isRecord(parsed['axisCalibrations'])) {
+        const calibrations: EmulatorInputProfile['axisCalibrations'] = {};
+        for (const [key, value] of Object.entries(parsed['axisCalibrations'])) {
+          const axis = Number(key);
+          if (!Number.isInteger(axis) || axis < 0 || axis >= 16 || !isRecord(value)) continue;
+          const minimum = value['minimum'];
+          const center = value['center'];
+          const maximum = value['maximum'];
+          if (
+            typeof minimum === 'number' &&
+            Number.isFinite(minimum) &&
+            minimum >= -1 &&
+            minimum <= 1 &&
+            typeof center === 'number' &&
+            Number.isFinite(center) &&
+            center >= -1 &&
+            center <= 1 &&
+            typeof maximum === 'number' &&
+            Number.isFinite(maximum) &&
+            maximum >= -1 &&
+            maximum <= 1 &&
+            minimum < center &&
+            center < maximum
+          ) {
+            calibrations[axis] = { minimum, center, maximum } satisfies GamepadAxisCalibration;
+          }
+        }
+        profile.axisCalibrations = calibrations;
+      }
       const deadzone = parsed['deadzone'];
       if (typeof deadzone === 'number' && Number.isFinite(deadzone)) {
         profile.deadzone = Math.max(0.1, Math.min(0.9, deadzone));
@@ -95,6 +126,7 @@ export class EmulatorInputProfileService {
       deviceId,
       buttonBindings: { ...DEFAULT_GAMEPAD_BUTTON_BINDINGS },
       axisBindings: { ...DEFAULT_GAMEPAD_AXIS_BINDINGS },
+      axisCalibrations: {},
       deadzone: 0.5,
     };
   }

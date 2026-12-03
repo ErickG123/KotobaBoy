@@ -277,3 +277,13 @@ Validação automatizada do histórico seletivo (2026-12-03): companion, exporta
 4. Troque de ROM e confirme isolamento dos nomes. Volte à ROM original e confirme que o rótulo anterior continua ligado ao mesmo estado.
 
 Validação automatizada da renomeação (2026-12-03): helper de nomes 2/2; testes Rust de slots/renomeação 6/6; `npm run check` passou (171 arquivos TypeScript, Angular 143/143, arquitetura 9/9 e workspace Rust); `npm run package` passou. Preview unsigned NSIS 29,47 MiB (30.897.684 bytes), SHA-256 `05757880C3C9C8DAA0FFE9530DDDF4DB7B25565114E416702238E6A4DDE0861A`, `NotSigned`, não instalado/publicado. Fluxo visual e de persistência instalada continua para QA manual.
+
+### Calibração de eixos do gamepad (EXP-01)
+
+1. Com uma ROM autorizada e o gamepad que deseja configurar conectado, abra **Controles** e escolha **Calibrar eixos**.
+2. Deixe os analógicos em repouso durante o primeiro segundo. Nos seis segundos seguintes, percorra ambos os extremos de cada analógico que deseja calibrar. Não pressione botões durante a captura.
+3. Confirme que o status informa os eixos aceitos e que o perfil local é específico para aquela ROM e dispositivo. Desconecte/reconecte o gamepad e reabra o painel para conferir persistência e resposta direcional.
+4. Repita sem alcançar os dois extremos: nenhum novo eixo deve ser salvo. Teste **Cancelar calibração**, tirar o foco da janela, trocar a ROM e desconectar o controle; cada situação deve cancelar a captura sem deixar movimento preso no jogo.
+5. Com dois gamepads e duas ROMs, confirme que a calibração não vaza para outro perfil. Teste controles com centros deslocados e verifique a zona morta.
+
+Validação automatizada da calibração (2026-12-03): cálculo de mediana/limites, normalização assimétrica e persistência/validação do perfil incluídos; `npm run check` passou (172 arquivos TypeScript, arquitetura 9/9, Angular 146/146 e workspace Rust; 3 integrações live locais ignoradas). Isso não verifica controle físico, estabilidade do centro, alcance real dos eixos ou fluxo visual; esses itens continuam pendentes.

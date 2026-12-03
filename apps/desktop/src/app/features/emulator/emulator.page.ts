@@ -55,6 +55,7 @@ import {
   GAME_KEY_ACTIONS,
   GAME_KEY_BITS,
   GAMEPAD_DIRECTION_ACTIONS,
+  calibrateGamepadAxes,
   combineInputMasks,
   formatKeyCode,
   gameKeyActionLabel,
@@ -224,6 +225,7 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   protected readonly pendingKeyAction = signal<GameKeyAction | null>(null);
   protected readonly pendingGamepadAction = signal<GamepadAction | null>(null);
   protected readonly pendingGamepadAxisAction = signal<GamepadDirectionAction | null>(null);
+  protected readonly axisCalibrationStatus = signal('');
   protected readonly showKeyBindings = signal(false);
   protected readonly fullscreen = signal(false);
 
@@ -310,6 +312,9 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     () => this.inputProfile()?.deadzone ?? this.prefs.gamepadDeadzone(),
   );
   protected readonly deadzonePercent = computed(() => Math.round(this.activeDeadzone() * 100));
+  protected get isAxisCalibrating(): boolean {
+    return this.axisCalibrationRun !== null;
+  }
 
   protected readonly splitGridTemplate = computed(() => {
     const mode = this.prefs.emulatorViewMode();
@@ -341,6 +346,14 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   private activeGamepadProfileKey = '';
   private gamepadButtonsHeld = new Set<number>();
   private previousGamepadAxes: number[] = [];
+  private axisCalibrationRun: {
+    gameSha256: string;
+    deviceId: string;
+    startedAt: number;
+    neutralSamples: number[][];
+    minimumValues: number[];
+    maximumValues: number[];
+  } | null = null;
   private screenshotUrls: string[] = [];
   private saveSlotUrls: string[] = [];
 
@@ -1505,6 +1518,10 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   protected onWindowBlur(): void {
     this.windowFocused = false;
     this.heldKeys.clear();
+    if (this.axisCalibrationRun) {
+      this.axisCalibrationRun = null;
+      this.axisCalibrationStatus.set('Calibração cancelada ao sair da janela.');
+    }
     void this.sendKeys();
   }
 
@@ -1603,6 +1620,91 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     gamepad?.buttons.forEach((button, index) => {
       if (button.pressed) this.gamepadButtonsHeld.add(index);
     });
+  }
+
+  protected beginAxisCalibration(): void {
+    if (this.axisCalibrationRun) {
+      this.axisCalibrationRun = null;
+      this.axisCalibrationStatus.set('Calibração cancelada.');
+      void this.sendKeys();
+      return;
+    }
+    const gamepad = Array.from(navigator.getGamepads()).find(
+      (pad): pad is Gamepad => pad !== null && pad.connected,
+    );
+    const rom = this.state.activeRom();
+    if (!gamepad || !rom) {
+      this.axisCalibrationStatus.set('Conecte um gamepad para calibrar os eixos.');
+      return;
+    }
+    this.syncInputProfile(rom.sha256, gamepad.id);
+    this.pendingGamepadAction.set(null);
+    this.pendingGamepadAxisAction.set(null);
+    const axisCount = Math.min(gamepad.axes.length, 16);
+    this.axisCalibrationRun = {
+      gameSha256: rom.sha256,
+      deviceId: gamepad.id,
+      startedAt: performance.now(),
+      neutralSamples: [],
+      minimumValues: Array.from({ length: axisCount }, () => 1),
+      maximumValues: Array.from({ length: axisCount }, () => -1),
+    };
+    this.axisCalibrationStatus.set('Deixe os analógicos parados por 1 segundo.');
+    void this.sendKeys();
+  }
+
+  private sampleAxisCalibration(gamepad: Gamepad, now: number): boolean {
+    const run = this.axisCalibrationRun;
+    if (!run) return false;
+    if (
+      !gamepad.connected ||
+      gamepad.id !== run.deviceId ||
+      this.state.activeRom()?.sha256 !== run.gameSha256
+    ) {
+      this.axisCalibrationRun = null;
+      this.axisCalibrationStatus.set('Calibração cancelada: o jogo ou o gamepad mudou.');
+      return false;
+    }
+    const elapsed = now - run.startedAt;
+    const values = gamepad.axes
+      .slice(0, 16)
+      .map((value) => (Number.isFinite(value) ? Math.max(-1, Math.min(1, value)) : 0));
+    if (elapsed < 1_000) {
+      if (run.neutralSamples.length < 120) run.neutralSamples.push(values);
+      if (elapsed >= 800)
+        this.axisCalibrationStatus.set('Agora mova cada analógico até os dois extremos.');
+    } else {
+      values.forEach((value, axis) => {
+        run.minimumValues[axis] = Math.min(run.minimumValues[axis] ?? value, value);
+        run.maximumValues[axis] = Math.max(run.maximumValues[axis] ?? value, value);
+      });
+    }
+    if (elapsed < 7_000) return true;
+
+    const profile = this.inputProfile();
+    if (profile?.gameSha256 === run.gameSha256 && profile.deviceId === run.deviceId) {
+      const calibrations = calibrateGamepadAxes(
+        run.neutralSamples,
+        run.minimumValues,
+        run.maximumValues,
+      );
+      const updated = {
+        ...profile,
+        axisCalibrations: { ...profile.axisCalibrations, ...calibrations },
+      };
+      this.inputProfile.set(updated);
+      this.inputProfiles.save(updated);
+      const count = Object.keys(calibrations).length;
+      this.axisCalibrationStatus.set(
+        count > 0
+          ? `Calibração concluída: ${count} ${count === 1 ? 'eixo salvo' : 'eixos salvos'} neste perfil.`
+          : 'Nenhum eixo percorreu os dois extremos; tente novamente.',
+      );
+    } else {
+      this.axisCalibrationStatus.set('Calibração cancelada: o perfil do controle mudou.');
+    }
+    this.axisCalibrationRun = null;
+    return false;
   }
 
   protected isGamepadDirection(action: GameKeyAction): action is GamepadDirectionAction {
@@ -1730,6 +1832,7 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
           );
           if (gamepad) {
             this.syncInputProfile(rom.sha256, gamepad.id);
+            const calibrating = this.sampleAxisCalibration(gamepad, performance.now());
             const pressedButtons = new Set<number>();
             gamepad.buttons.forEach((button, index) => {
               if (button.pressed) pressedButtons.add(index);
@@ -1760,16 +1863,23 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
             }
             this.previousGamepadAxes = [...gamepad.axes];
             this.gamepadButtonsHeld = pressedButtons;
-            gamepadKeys = mapGamepadToKeys(
-              gamepad,
-              rom.platform,
-              this.gamepadBindings(),
-              this.inputProfile()?.deadzone ?? this.prefs.gamepadDeadzone(),
-              this.inputProfile()?.axisBindings ?? DEFAULT_GAMEPAD_AXIS_BINDINGS,
-            );
+            if (!calibrating && !this.axisCalibrationRun) {
+              gamepadKeys = mapGamepadToKeys(
+                gamepad,
+                rom.platform,
+                this.gamepadBindings(),
+                this.inputProfile()?.deadzone ?? this.prefs.gamepadDeadzone(),
+                this.inputProfile()?.axisBindings ?? DEFAULT_GAMEPAD_AXIS_BINDINGS,
+                this.inputProfile()?.axisCalibrations,
+              );
+            }
           } else {
             this.gamepadButtonsHeld.clear();
             this.previousGamepadAxes = [];
+            if (this.axisCalibrationRun) {
+              this.axisCalibrationRun = null;
+              this.axisCalibrationStatus.set('Calibração cancelada: gamepad desconectado.');
+            }
           }
         }
         const keys = combineInputMasks(keyboardKeys, gamepadKeys, this.windowFocused);

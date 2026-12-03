@@ -1,3 +1,5 @@
+import type { GamepadAxisCalibrations } from '../../shared/models/gamepad-axis-calibration.model';
+
 export type GameKeyAction =
   'right' | 'left' | 'up' | 'down' | 'a' | 'b' | 'start' | 'select' | 'l' | 'r';
 
@@ -79,6 +81,7 @@ export function mapGamepadToKeys(
   bindings: GamepadButtonBindings = DEFAULT_GAMEPAD_BUTTON_BINDINGS,
   deadzone = 0.5,
   axisBindings: GamepadAxisBindings = DEFAULT_GAMEPAD_AXIS_BINDINGS,
+  axisCalibrations: GamepadAxisCalibrations = {},
 ): number {
   let keys = 0;
   const axisThreshold = Number.isFinite(deadzone) ? Math.max(0.1, Math.min(0.9, deadzone)) : 0.5;
@@ -89,11 +92,67 @@ export function mapGamepadToKeys(
   }
   for (const action of GAMEPAD_DIRECTION_ACTIONS) {
     const binding = axisBindings[action];
-    if ((gamepad.axes[binding.axis] ?? 0) * binding.direction > axisThreshold) {
+    const rawValue = gamepad.axes[binding.axis] ?? 0;
+    const calibratedValue = normalizeGamepadAxis(
+      rawValue,
+      binding.direction,
+      axisCalibrations[binding.axis],
+    );
+    if (calibratedValue > axisThreshold) {
       keys |= GAME_KEY_BITS[action];
     }
   }
   return keys;
+}
+
+export function calibrateGamepadAxes(
+  neutralSamples: readonly (readonly number[])[],
+  minimumValues: readonly number[],
+  maximumValues: readonly number[],
+): GamepadAxisCalibrations {
+  const calibrations: GamepadAxisCalibrations = {};
+  const axisCount = Math.min(16, minimumValues.length, maximumValues.length);
+  for (let axis = 0; axis < axisCount; axis += 1) {
+    const samples = neutralSamples
+      .map((sample) => sample[axis])
+      .filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+      .sort((left, right) => left - right);
+    const minimum = minimumValues[axis];
+    const maximum = maximumValues[axis];
+    if (samples.length === 0 || !Number.isFinite(minimum) || !Number.isFinite(maximum)) continue;
+    const middle = Math.floor(samples.length / 2);
+    const center =
+      samples.length % 2 === 0 ? (samples[middle - 1] + samples[middle]) / 2 : samples[middle];
+    if (
+      minimum >= -1 &&
+      maximum <= 1 &&
+      center >= -1 &&
+      center <= 1 &&
+      minimum < center - 0.25 &&
+      maximum > center + 0.25 &&
+      center - minimum >= 0.25 &&
+      maximum - center >= 0.25
+    ) {
+      calibrations[axis] = { minimum, center, maximum };
+    }
+  }
+  return calibrations;
+}
+
+function normalizeGamepadAxis(
+  value: number,
+  direction: GamepadAxisDirection,
+  calibration: GamepadAxisCalibrations[number] | undefined,
+): number {
+  if (!Number.isFinite(value)) return 0;
+  if (!calibration) return value * direction;
+  const range =
+    direction > 0
+      ? calibration.maximum - calibration.center
+      : calibration.center - calibration.minimum;
+  if (!Number.isFinite(range) || range <= 0) return 0;
+  const offset = direction > 0 ? value - calibration.center : calibration.center - value;
+  return Math.max(0, Math.min(1, offset / range));
 }
 
 export function rebindGamepadAxis(
