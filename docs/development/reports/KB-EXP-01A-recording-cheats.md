@@ -25,3 +25,11 @@
 ## Reversão
 
 Reverter em conjunto os arquivos da gravação e cheats da feature Emulator, os quatro comandos Tauri de vídeo e os comandos/contratos de cheats, o ABI 3 do shim mGBA e os registros de capability. Não remover arquivos de ROM, saves ou capturas do usuário.
+
+## Auditoria de retomada — áudio da gravação (2026-12-03)
+
+O requisito de captura A/V continua bloqueado no desenho atual. A gravação web cria `canvas.captureStream(frameRate)` e inicializa `MediaRecorder` somente com essa faixa de vídeo; `RecordingOptions.audioCapture` é tipado como `false`. Os comandos Tauri recebem apenas chunks WebM já codificados pelo navegador. Separadamente, o worker do runtime lê PCM do mGBA e chama `AudioEngine::push_i16`, que alimenta a saída CPAL; não há tap de gravação, timestamp compartilhado com frames, fila de captura nem muxer no caminho existente.
+
+Não foi adicionada captura de desktop/microfone nem um segundo transporte contínuo de PCM pela IPC. Para cumprir o prompt será necessário projetar e validar um tap PCM limitado e não bloqueante no worker do runtime, carimbos de tempo ligados à sessão/frame e uma estratégia de mux A/V com encoder cuja disponibilidade/licença seja verificável. O callback CPAL permanece dedicado à saída e não é um ponto seguro para esse trabalho.
+
+O pacote atual também não comprova vídeo reproduzível em WebView instalada, marcador A/V ou efeito de cheat em gameplay autorizado. Cheats já validam formatos e usam APIs reais do mGBA, mas o relatório anterior registra ausência de fixture com resultado esperado. EXP-01A permanece PARCIAL; nenhuma nova capacidade A/V é reivindicada nesta auditoria.
