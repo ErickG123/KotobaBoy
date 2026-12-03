@@ -27,6 +27,7 @@ export class ReadingSourcesPage implements OnDestroy {
   protected readonly canRunLocalOcr = this.reader.isDesktop;
 
   ngOnDestroy(): void {
+    this.generation += 1;
     if (this.ocrRunning()) this.reader.cancelOcr();
   }
   protected readonly limit = MAX_READING_TEXT_CHARS;
@@ -53,14 +54,18 @@ export class ReadingSourcesPage implements OnDestroy {
       if (file.size > MAX_READING_TEXT_CHARS * 4)
         throw new Error('O arquivo excede o limite de tamanho.');
       const content = await file.text();
+      if (generation !== this.generation) return;
       if (content.length > MAX_READING_TEXT_CHARS)
         throw new Error('O arquivo excede 200.000 caracteres.');
+      const source = await identifyLocalText(file.name, content);
+      if (generation !== this.generation) return;
       this.text.set(normalizeReadingText(content));
-      this.source.set(await identifyLocalText(file.name, content));
+      this.source.set(source);
       this.analysis.set(null);
       this.ocrElapsedMs.set(null);
     } catch (error) {
-      this.error.set(error instanceof Error ? error.message : String(error));
+      if (generation === this.generation)
+        this.error.set(error instanceof Error ? error.message : String(error));
     } finally {
       if (generation === this.generation) this.busy.set(false);
       (event.target as HTMLInputElement).value = '';
@@ -79,7 +84,9 @@ export class ReadingSourcesPage implements OnDestroy {
     try {
       if (!this.canRunLocalOcr) throw new Error('OCR de imagem só está disponível no desktop.');
       const bytes = new Uint8Array(await file.arrayBuffer());
+      if (generation !== this.generation) return;
       const source = await identifyLocalPng(file.name, bytes);
+      if (generation !== this.generation) return;
       this.source.set(source);
       this.ocrRunning.set(true);
       const result = await this.reader.recognizePng(bytes);
@@ -109,6 +116,7 @@ export class ReadingSourcesPage implements OnDestroy {
 
   protected async analyze(): Promise<void> {
     if (this.busy()) return;
+    const generation = this.generation;
     this.busy.set(true);
     this.error.set('');
     this.analysis.set(null);
@@ -116,16 +124,22 @@ export class ReadingSourcesPage implements OnDestroy {
       const normalized = normalizeReadingText(this.text());
       const currentSource = this.source();
       if (currentSource?.kind !== 'local-image') {
-        this.source.set(
-          await identifyLocalText(currentSource?.displayName ?? 'Texto colado', normalized),
+        const source = await identifyLocalText(
+          currentSource?.displayName ?? 'Texto colado',
+          normalized,
         );
+        if (generation !== this.generation) return;
+        this.source.set(source);
       }
       this.text.set(normalized);
-      this.analysis.set(await this.reader.analyze(normalized));
+      const result = await this.reader.analyze(normalized);
+      if (generation !== this.generation) return;
+      this.analysis.set(result);
     } catch (error) {
-      this.error.set(error instanceof Error ? error.message : String(error));
+      if (generation === this.generation)
+        this.error.set(error instanceof Error ? error.message : String(error));
     } finally {
-      this.busy.set(false);
+      if (generation === this.generation) this.busy.set(false);
     }
   }
 

@@ -221,15 +221,18 @@ impl OcrRuntime {
         image_path: &Path,
         generation: u64,
     ) -> Result<OcrResult, OcrError> {
-        let mut worker_guard = self
-            .0
-            .worker
-            .lock()
-            .map_err(|_| OcrError::Worker("lock do worker OCR indisponível".into()))?;
-        if worker_guard.is_none() {
-            *worker_guard = Some(spawn_worker(config)?);
-        }
-        let process = worker_guard.as_mut().expect("worker process initialized");
+        let existing_process = {
+            let mut worker_guard = self
+                .0
+                .worker
+                .lock()
+                .map_err(|_| OcrError::Worker("lock do worker OCR indisponível".into()))?;
+            worker_guard.take()
+        };
+        let mut process = match existing_process {
+            Some(process) => process,
+            None => spawn_worker(config)?,
+        };
         let started = Instant::now();
         let request = OcrRequest {
             version: PROTOCOL_VERSION,
@@ -243,12 +246,10 @@ impl OcrRuntime {
         let deadline = Instant::now() + REQUEST_TIMEOUT;
         let line = loop {
             if self.0.cancel_generation.load(Ordering::Acquire) != generation {
-                worker_guard.take();
                 return Err(OcrError::Cancelled);
             }
             let remaining = deadline.saturating_duration_since(Instant::now());
             if remaining.is_zero() {
-                worker_guard.take();
                 return Err(OcrError::Timeout);
             }
             match process
@@ -258,7 +259,6 @@ impl OcrRuntime {
                 Ok(line) => break line,
                 Err(mpsc::RecvTimeoutError::Timeout) => continue,
                 Err(mpsc::RecvTimeoutError::Disconnected) => {
-                    worker_guard.take();
                     return Err(OcrError::Worker(
                         "worker OCR encerrou inesperadamente e será reiniciado".into(),
                     ));
@@ -268,25 +268,34 @@ impl OcrRuntime {
         let response: WorkerResponse = serde_json::from_str(&line)
             .map_err(|error| OcrError::Worker(format!("resposta OCR inválida: {error}")))?;
         if response.version != PROTOCOL_VERSION || response.id != id.to_string() {
-            worker_guard.take();
             return Err(OcrError::Worker(
                 "resposta OCR fora de ordem ou versão incompatível".into(),
             ));
         }
-        if !response.ok {
-            return Err(OcrError::Worker(
+        let result = if !response.ok {
+            Err(OcrError::Worker(
                 response.error.unwrap_or_else(|| "worker OCR falhou".into()),
-            ));
+            ))
+        } else {
+            Ok(OcrResult {
+                text: response
+                    .text
+                    .ok_or_else(|| OcrError::Worker("resposta OCR sem texto".into()))?,
+                model_revision: response
+                    .model_revision
+                    .ok_or_else(|| OcrError::Worker("resposta OCR sem revisão do modelo".into()))?,
+                elapsed_ms: started.elapsed().as_millis().min(u64::MAX as u128) as u64,
+            })
+        };
+        if result.is_ok() {
+            let mut worker_guard = self
+                .0
+                .worker
+                .lock()
+                .map_err(|_| OcrError::Worker("lock do worker OCR indisponível".into()))?;
+            *worker_guard = Some(process);
         }
-        Ok(OcrResult {
-            text: response
-                .text
-                .ok_or_else(|| OcrError::Worker("resposta OCR sem texto".into()))?,
-            model_revision: response
-                .model_revision
-                .ok_or_else(|| OcrError::Worker("resposta OCR sem revisão do modelo".into()))?,
-            elapsed_ms: started.elapsed().as_millis().min(u64::MAX as u128) as u64,
-        })
+        result
     }
 }
 
@@ -332,12 +341,10 @@ fn spawn_worker(config: &Configuration) -> Result<WorkerProcess, OcrError> {
     thread::Builder::new()
         .name("kotobaboy-ocr-stderr".into())
         .spawn(move || {
-            for line in BufReader::new(stderr).lines().map_while(Result::ok) {
-                eprintln!(
-                    "OCR worker: {}",
-                    line.chars().take(1000).collect::<String>()
-                );
-            }
+            // Third-party OCR libraries can include local model/image paths in diagnostics.
+            // Drain stderr to prevent a full pipe, but never forward its contents to app logs.
+            let mut output = BufReader::new(stderr);
+            let _ = std::io::copy(&mut output, &mut std::io::sink());
         })
         .map_err(OcrError::Io)?;
     Ok(WorkerProcess {

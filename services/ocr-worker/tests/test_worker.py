@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from worker import validate_request
+from worker import public_error, validate_request
 
 
 def write_test_png(path: Path) -> None:
@@ -15,6 +15,16 @@ def write_test_png(path: Path) -> None:
 
 
 class WorkerProtocolTests(unittest.TestCase):
+    def test_public_errors_do_not_include_private_paths(self):
+        error = FileNotFoundError(r"C:\Users\private\capture.png")
+        visible = public_error(error)
+        self.assertNotIn("C:\\Users", visible)
+        self.assertIn("FileNotFoundError", visible)
+        self.assertEqual(
+            public_error(ValueError("image size is outside the allowed limit")),
+            "image size is outside the allowed limit",
+        )
+
     def test_accepts_only_files_under_private_temp_root(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

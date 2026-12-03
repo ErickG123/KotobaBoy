@@ -13,6 +13,24 @@ from PIL import Image
 PROTOCOL_VERSION = 1
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 MODEL_REVISION = "aa6573bd10b0d446cbf622e29c3e084914df9741"
+SAFE_ERROR_MESSAGES = {
+    "unsupported protocol version",
+    "request id must be a non-empty string up to 128 characters",
+    "imagePath is invalid",
+    "image must be a file inside the private OCR temp directory",
+    "unsupported image type",
+    "image size is outside the allowed limit",
+    "image dimensions are outside the allowed limit",
+    "KOTOBA_OCR_TEMP_DIR is not configured",
+    "local Manga OCR model is not installed",
+}
+
+
+def public_error(error: Exception) -> str:
+    message = str(error)
+    if message in SAFE_ERROR_MESSAGES:
+        return message
+    return f"Falha local de OCR ({type(error).__name__})."
 
 
 def validate_request(value: Any, temp_root: Path) -> tuple[str, Path]:
@@ -73,9 +91,10 @@ def main() -> int:
             result = {"version": PROTOCOL_VERSION, "id": request_id, "ok": True,
                       "text": text, "modelRevision": MODEL_REVISION}
         except Exception as error:  # noqa: BLE001 - per-request failures are returned, worker stays alive.
-            print(f"OCR request failed: {type(error).__name__}: {error}", file=sys.stderr, flush=True)
+            safe_error = public_error(error)
+            print(f"OCR request failed: {type(error).__name__}", file=sys.stderr, flush=True)
             result = {"version": PROTOCOL_VERSION, "id": request_id, "ok": False,
-                      "error": str(error)[:500]}
+                      "error": safe_error}
         print(json.dumps(result, ensure_ascii=False, separators=(",", ":")), flush=True)
     return 0
 
