@@ -1,6 +1,6 @@
 # KB-EXP-21A — Fontes de leitura
 
-**Status: PARCIAL.** Local TXT/PNG/PDF/CBZ reading and bounded EPUB text extraction are available. PNG sets, PDFs and CBZ archives become bounded in-memory pages, with local OCR, region ordering, navigation and profile-scoped reading position. EPUB imports extract chapter text in spine order and retain ruby readings as parenthetical text. A user-reviewed token can now seed a study card; translation linking, antisspoiler context, advanced selection workflows and desktop QA remain open.
+**Status: PARCIAL.** Local TXT/PNG/PDF/CBZ reading and bounded EPUB text extraction are available. PNG sets, PDFs and CBZ archives become bounded in-memory pages, with local OCR, region ordering, navigation and profile-scoped reading position. EPUB imports extract chapter text in spine order and retain ruby readings as parenthetical text. A user-reviewed token can now seed a study card and use the existing local Japanese TTS; translation linking, antisspoiler context, advanced selection workflows and desktop QA remain open.
 
 ## Evidence
 
@@ -8,7 +8,7 @@ The `/reading-sources` page implements local TXT/pasted text with a 200,000 char
 
 ## Unsupported formats and capabilities
 
-Visual novel adapters, translation/TTS integration and antisspoiler document context remain unavailable. OCR by selected region is supported for PNG and rendered PDF/CBZ pages, and position is persisted by profile/content edition hash. Up to 50 user-selected local PNG pages (64 MiB total, 8 MiB/16 MP per page) are supported in volatile session memory; pages are ordered by natural filename. CBZ ZIP paths are checked and PNG/JPEG entries are read as streams without extracting files. EPUB contributes text only: no HTML or script from the archive is rendered, images and other embedded resources are not fetched, and source files remain volatile.
+Visual novel adapters, translation integration and antisspoiler document context remain unavailable. Local system Japanese TTS is available on analyzed tokens when an installed voice exists; it does not require network access. OCR by selected region is supported for PNG and rendered PDF/CBZ pages, and position is persisted by profile/content edition hash. Up to 50 user-selected local PNG pages (64 MiB total, 8 MiB/16 MP per page) are supported in volatile session memory; pages are ordered by natural filename. CBZ ZIP paths are checked and PNG/JPEG entries are read as streams without extracting files. EPUB contributes text only: no HTML or script from the archive is rendered, images and other embedded resources are not fetched, and source files remain volatile.
 
 Manual QA is pending for actual TXT/PDF imports in the desktop WebView, Unicode/large files and focus/keyboard accessibility. Future document support requires authorized fixtures and explicit provenance/rights metadata.
 
@@ -80,3 +80,17 @@ Cobertura automatizada verifica contexto e faixa UTF-16 inválida/limite de comp
 - `npm run build`: passou Angular production e Tauri Release locked; aviso existente `emulator.page.scss` 10,90 KiB/8 KiB.
 - `npm run package`: passou; prévia NSIS x64 local de 29,39 MiB (30.822.652 bytes), SHA-256 `0E05125DE78FEB93F1A7737A0A299DC5865CD8028151683EBF9837466F1F7760`, Authenticode `NotSigned`. Não instalada nem publicada.
 - QA manual continua necessário para criar/revisar um cartão a partir de TXT/EPUB/OCR na aplicação instalada e confirmar leitor de tela/foco e opt-in da frase.
+
+## Complemento: TTS japonês no leitor — 2026-12-03
+
+Tokens analisados podem ser reproduzidos individualmente pela `JapaneseTtsService` compartilhada. A interface lista apenas vozes japonesas locais já disponíveis no sistema, usa o volume de TTS existente e permite interromper a reprodução. Sem voz instalada, o leitor informa indisponibilidade. A página cancela voz ativa ao sair; nenhum texto é enviado à rede. A integração reutiliza o contrato público do emulador e não introduz outro provider.
+
+O teste do leitor confirma a requisição local por token com voz selecionada e volume configurado; a suíte existente do serviço TTS cobre voz local, cancelamento de callback atrasado e repetição limitada. Isso não prova audibilidade na máquina atual.
+
+Validação final do incremento de cartão/TTS:
+
+- `npm run check`: passou; arquitetura 155 arquivos TS, regras 9/9, Angular 120/120, lint/formato, rustfmt, Clippy e workspace Rust; 3 integrações live opcionais ignoradas por ausência de serviço/modelo local.
+- `npm run build`: passou Angular production/Tauri Release locked; aviso já conhecido `emulator.page.scss` 10,90 KiB/8 KiB.
+- Teste focado da página após TTS: 6/6 passou; suíte focada completa do leitor no checkpoint de cartões: 39/39 passou.
+- `npm run package`: passou; prévia NSIS x64 local de 29.40 MiB (30,830,417 bytes), SHA-256 `1739300820C2EAFCC68BBE60F9F13B5FB990DEDD7C5449023BDD67085E8DFDDC`, Authenticode `NotSigned`, não instalada nem publicada.
+- QA manual de áudio local, criação/revisão de cartão, acessibilidade e WebView instalada fica no roteiro do usuário.

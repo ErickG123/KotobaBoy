@@ -347,6 +347,26 @@
   @if (analysis(); as result) {
     <section class="panel">
       <h2>Tokens analisados</h2>
+      @if (ttsVoices().length) {
+        <label for="reader-tts-voice">Voz japonesa local</label>
+        <select
+          id="reader-tts-voice"
+          [value]="selectedTtsVoiceId()"
+          (change)="selectTtsVoice($event)"
+        >
+          @for (voice of ttsVoices(); track voice.id) {
+            <option [value]="voice.id">{{ voice.name }} · {{ voice.language }}</option>
+          }
+        </select>
+        @if (ttsPlayback().status === 'speaking') {
+          <button class="kb-btn" type="button" (click)="cancelSpeech()">Interromper voz</button>
+        }
+      } @else {
+        <p>Voz japonesa local indisponível neste sistema.</p>
+      }
+      @if (audioError()) {
+        <p role="status">{{ audioError() }}</p>
+      }
       <div class="tokens">
         @for (token of result.tokens; track $index) {
           <article>
@@ -354,6 +374,9 @@
               >{{ token.reading ?? 'leitura desconhecida' }} ·
               {{ token.lemma ?? 'lema desconhecido' }}</span
             ><small>{{ token.partOfSpeech ?? 'classe indisponível' }}</small>
+            @if (ttsVoices().length) {
+              <button class="kb-btn" type="button" (click)="speakToken(token)">Ouvir token</button>
+            }
             @if (canRunLocalOcr && selectedProfileId()) {
               <button class="kb-btn" type="button" (click)="prepareStudyCard(token)">
                 Preparar cartão

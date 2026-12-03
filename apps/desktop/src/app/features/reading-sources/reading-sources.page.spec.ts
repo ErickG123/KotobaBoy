@@ -1,12 +1,15 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { TauriBridgeService } from '../../core/services/tauri-bridge.service';
+import { JapaneseTtsService } from '../emulator/public-api';
 import { ReadingSourcesPage } from './reading-sources.page';
 import { ReadingSourceService } from './services/reading-source.service';
 
 describe('ReadingSourcesPage', () => {
   it('creates a reader card with an explicit, optional source sentence', async () => {
     const calls: Array<{ command: string; args: unknown }> = [];
+    const speak = vi.fn(async () => undefined);
     await TestBed.configureTestingModule({
       imports: [ReadingSourcesPage],
       providers: [
@@ -35,6 +38,21 @@ describe('ReadingSourcesPage', () => {
             },
           },
         },
+        {
+          provide: JapaneseTtsService,
+          useValue: {
+            voices: signal([{ id: 'local-ja', name: 'Japanese', language: 'ja-JP', local: true }]),
+            playback: signal({
+              status: 'idle',
+              provider: 'system-speech',
+              message: '',
+              voiceId: null,
+            }),
+            mixerPreferences: signal({ ttsVolume: 0.7, duckGame: false, duckRatio: 0.4 }),
+            speak,
+            cancel: vi.fn(),
+          },
+        },
       ],
     }).compileComponents();
 
@@ -55,6 +73,20 @@ describe('ReadingSourcesPage', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('にほんご');
     });
+    const speakButton = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.includes('Ouvir token'));
+    speakButton?.click();
+    await vi.waitFor(() =>
+      expect(speak).toHaveBeenCalledWith({
+        text: '日本語',
+        voiceId: 'local-ja',
+        rate: 0.85,
+        volume: 0.7,
+        repeatCount: 1,
+        repeatDelayMs: 0,
+      }),
+    );
 
     const prepare = (): void => {
       const button = Array.from(

@@ -18,6 +18,7 @@ import type {
   ReadingProfile,
   ReadingSource,
 } from './models/reading-source.model';
+import { JapaneseTtsService } from '../emulator/public-api';
 import { StudyService } from '../study/public-api';
 import { ReadingSourceService } from './services/reading-source.service';
 import { renderCbzAsPngPages } from './utils/cbz-reading-source.util';
@@ -43,6 +44,7 @@ import {
 })
 export class ReadingSourcesPage implements OnInit, OnDestroy {
   private generation = 0;
+  private readerSpeechActive = false;
   private captureHistoryRequest = 0;
   private nextRegionId = 1;
   private positionSaveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -52,6 +54,11 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
   private activeRegionBeforeDrag: number | null = null;
   private readonly reader = inject(ReadingSourceService);
   private readonly study = inject(StudyService);
+  private readonly tts = inject(JapaneseTtsService);
+  protected readonly ttsVoices = this.tts.voices;
+  protected readonly ttsPlayback = this.tts.playback;
+  protected readonly selectedTtsVoiceId = signal('');
+  protected readonly audioError = signal('');
   protected readonly text = signal('');
   protected readonly source = signal<ReadingSource | null>(null);
   protected readonly imagePages = signal<ReadingImagePage[]>([]);
@@ -90,6 +97,7 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
     this.sourceImportAbortController?.abort();
     this.sourceImportAbortController = null;
     if (this.ocrRunning()) this.reader.cancelOcr();
+    if (this.readerSpeechActive) this.tts.cancel();
     this.flushReadingPositionSave();
     this.releaseImagePages();
   }
@@ -608,6 +616,41 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
     );
     this.includeStudyCardSource.set(false);
     this.studyCardMessage.set('');
+  }
+
+  protected selectTtsVoice(event: Event): void {
+    this.selectedTtsVoiceId.set((event.target as HTMLSelectElement).value);
+  }
+
+  protected async speakToken(token: ReaderToken): Promise<void> {
+    const voiceId = this.selectedTtsVoiceId() || this.ttsVoices()[0]?.id;
+    if (!voiceId) {
+      this.audioError.set('Nenhuma voz japonesa local está disponível.');
+      return;
+    }
+    this.audioError.set('');
+    this.readerSpeechActive = true;
+    try {
+      await this.tts.speak({
+        text: token.surface,
+        voiceId,
+        rate: 0.85,
+        volume: this.tts.mixerPreferences().ttsVolume,
+        repeatCount: 1,
+        repeatDelayMs: 0,
+      });
+    } catch (error) {
+      this.audioError.set(error instanceof Error ? error.message : 'A voz local falhou.');
+    } finally {
+      this.readerSpeechActive = false;
+    }
+  }
+
+  protected cancelSpeech(): void {
+    if (!this.readerSpeechActive) return;
+    this.readerSpeechActive = false;
+    this.tts.cancel();
+    this.audioError.set('Reprodução interrompida.');
   }
 
   protected setStudyCardFront(event: Event): void {

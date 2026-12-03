@@ -14,6 +14,8 @@ Nenhuma tag de release, assinatura, atualização ou publicação foi executada 
 
 `npm run package` passou com o código da janela companion e geometria local persistida. Gerou `target/release/bundle/nsis/KotobaBoy_0.1.0_x64-setup.exe`, 29.41 MiB (30,843,626 bytes), SHA-256 `444115D371E35A2A62DC21E7E3AD76C04BD9667F289C593636782BF78A1BD59C`; Authenticode retornou `NotSigned`. O inventário contém 1,140 dependências bloqueadas, 21 textos SPDX e fonte mGBA pinada. O instalador permanece local, não instalado, enviado ou publicado. Esta compilação não substitui smoke de instalação limpa/upgrade, CI remoto ou QA manual, e não altera o gate **BLOQUEADO**.
 
+Prévia posterior ao TTS local e integração de cartões do leitor: `npm run package` passou e gerou o alvo de 29.40 MiB (30,830,417 bytes), SHA-256 `1739300820C2EAFCC68BBE60F9F13B5FB990DEDD7C5449023BDD67085E8DFDDC`, Authenticode `NotSigned`. Não instalada, enviada ou publicada. QA de áudio local e instalação continua pendente.
+
 ## Preflight adicional — 2026-12-03
 
 A auditoria de EXP-22/23 encontrou o smoke NSIS do workflow ainda fixado em schema SQLite v5. A aplicação atual migra até v18; sem atualizar a expectativa, o workflow falharia depois de instalar a build embora o banco estivesse correto. `scripts/smoke-nsis-ci.ps1` agora exige schema 18 e presença de `reading_captures`, mantendo as verificações de `dialogs.session_id` e `translations.context`.

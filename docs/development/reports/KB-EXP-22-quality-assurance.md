@@ -68,6 +68,13 @@ Esta revisão EXP-22 atualiza somente evidências e controles documentais; rever
 
 EXP-22 permanece **PARCIAL**: esses comandos não substituem QA em WebView instalado, teclado/leitor de tela, confirmação de áudio nesta build, teste de dispositivo desconectado, benchmark pareado, instalação limpa/upgrade, nem CI remoto verde. EXP-23 não pode publicar release enquanto esses gates permanecerem.
 
+## Revalidação após cartão/TTS em fonte de leitura — 2026-12-03
+
+- `npm run check`: exit 0; arquitetura 155 arquivos TypeScript, 9/9 regras, Prettier, ESLint, Angular 120/120, rustfmt, Clippy e workspace Rust. Três integrações live opcionais de OCR/Ollama foram ignoradas por dependerem de ambiente local.
+- `npm run build`: exit 0; Angular production e Tauri Release locked passaram. Alerta já conhecido de SCSS: 10,90 KiB para o orçamento de 8 KiB.
+- `npm run package`: exit 0; preview NSIS x64 29.40 MiB, SHA-256 `1739300820C2EAFCC68BBE60F9F13B5FB990DEDD7C5449023BDD67085E8DFDDC`, Authenticode `NotSigned`, não instalado/publicado.
+- A prova do comando de TTS é teste de UI com serviço controlado; voz audível, instalação limpa, CI remoto e demais gates manuais continuam sem evidência. EXP-22 permanece **PARCIAL**.
+
 ## Revalidação após janela companion e geometria — 2026-12-03
 
 - `npm run check`: exit 0; doctor, arquitetura com 154 arquivos TypeScript, 9/9 regras, Prettier, ESLint, Angular 118/118, rustfmt, Clippy e testes do workspace Rust passaram. Três integrações live opcionais foram ignoradas por dependerem de serviços/modelos locais.
