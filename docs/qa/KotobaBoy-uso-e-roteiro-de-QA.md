@@ -239,3 +239,14 @@ Validação EXP-12 atualizada em 2026-12-03: `cargo test -p kotobaboy-storage --
 4. Confirme que a tentativa salva a frase montada no historico e que a evidencias de conhecimento contam como uso de frase do token em foco. A frase deve continuar limitada a conteudo local confirmado.
 
 Validacao do objetivo vocabulary-meaning (2026-12-03): integrado no roteiro acima. Teste completo incluiu persistencia e migracao; QA manual permanece pendente.
+
+
+### Tradução local de fonte de leitura (EXP-21A)
+
+1. Abra um texto TXT ou EPUB local em `/reading-sources`, selecione o perfil e analise o texto. Sem consentimento, confirme que a página não consulta a lista de modelos Ollama.
+2. Marque **Permitir tradução da sentença selecionada pelo Ollama local neste computador**. Selecione um modelo detectado no Ollama local, selecione um token e escolha **Traduzir sentença**.
+3. Confirme que a frase que contém o token e o resultado aparecem. A tradução não deve incluir diálogo/história/glossário de jogo e não deve aparecer no histórico após reabrir a fonte.
+4. Cancele uma tradução em andamento; desmarque o consentimento; troque a fonte ou navegue para outro documento durante a inferência. O resultado antigo não deve substituir o estado atual. Teste também Ollama parado/indisponível e modelo ausente.
+5. Confirme teclado/foco/leitor de tela para opt-in, seletor, traduzir/cancelar e mensagens de erro. O teste automatizado usa um serviço controlado; para validar o provider real, configure Ollama local e anote modelo/tempo sem incluir dados privados.
+
+Validação automatizada de tradução local (2026-12-03): `npm run check`, `npm run build` e `npm run package` passaram. A prévia unsigned não foi instalada; fluxo real, WebView e acessibilidade aguardam QA manual.

@@ -35,3 +35,6 @@ Prévia local após o suporte a CBZ (2026-12-03): `npm run package` passou com o
 ## Gate reavaliado após a retomada — 2026-12-03
 
 O estado permanece **BLOQUEADO para publicação**. EXP-21A tem preview local validado, não instalado; EXP-20A só cobre pacote manual de cartões, sem sincronização causal/mobile; EXP-21B/21C não oferecem SNES/DS; EXP-22 ainda depende de QA desktop/áudio/acessibilidade, instalação limpa/upgrade, benchmark pareado e CI remoto. O novo `npm run check` e `npm run build` passaram localmente, sem substituir esses gates. Nenhuma tag, release, assinatura ou publicação foi feita. O preview NSIS documentado anteriormente é unsigned e não instalado/publicado.
+
+
+Revalidação posterior à tradução local opt-in no leitor: `npm run package` passou e gerou preview NSIS x64 de 29,49 MiB (30.925.205 bytes), SHA-256 `4C4D56C5C86605EC234DF1BE5F8ED6F9DD9DEAAAF583EE706B0C3722FBC41538`, Authenticode `NotSigned`. Não instalado nem publicado. Os gates de CI remoto, QA instalado, atualização/instalação limpa, acessibilidade, benchmark pareado, assinatura e revisão legal seguem pendentes; não houve release/tag.

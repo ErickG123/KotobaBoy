@@ -94,3 +94,16 @@ Validação final do incremento de cartão/TTS:
 - Teste focado da página após TTS: 6/6 passou; suíte focada completa do leitor no checkpoint de cartões: 39/39 passou.
 - `npm run package`: passou; prévia NSIS x64 local de 29.40 MiB (30,830,417 bytes), SHA-256 `1739300820C2EAFCC68BBE60F9F13B5FB990DEDD7C5449023BDD67085E8DFDDC`, Authenticode `NotSigned`, não instalada nem publicada.
 - QA manual de áudio local, criação/revisão de cartão, acessibilidade e WebView instalada fica no roteiro do usuário.
+
+
+## Complemento: tradução local explícita — 2026-12-03
+
+O leitor pode consultar modelos Ollama locais somente após a pessoa marcar o consentimento específico. A ação de tradução usa a frase que contém o token analisado, e envia `includeContext`, `includeGlossary` e `includeStoryContext` como `false`; o resultado não é salvo no histórico. Trocar a fonte, desmarcar o consentimento ou cancelar invalida a requisição e pede cancelamento ao provider. A UI ignora resultados atrasados que não correspondem à fonte/token ativos.
+
+Também corrigi o comando Tauri de tradução para executar descoberta de modelos, leitura de contexto, SQLite e inferência Ollama em `spawn_blocking`. O estado de cancelamento compartilhado entre comandos assíncronos permanece protegido por lock curto; nenhuma trava fica mantida durante inferência ou I/O.
+
+- Testes focados do leitor passaram 39/39; novos testes Rust de identificador limitado, cancelamento compartilhado e limite da fila passaram 3/3.
+- `npm run check`: passou; arquitetura 155 arquivos TypeScript, 9/9 regras, Angular 120/120, lint/formato, rustfmt, Clippy e workspace Rust. Três integrações live opcionais de OCR/Ollama foram ignoradas por dependerem de serviços/modelos locais.
+- `npm run build`: passou Angular production e Tauri Release locked. Aviso conhecido: SCSS do emulador 10,90 KiB para orçamento de 8 KiB.
+- `npm run package`: passou; preview NSIS x64 29,49 MiB (30.925.205 bytes), SHA-256 `4C4D56C5C86605EC234DF1BE5F8ED6F9DD9DEAAAF583EE706B0C3722FBC41538`, Authenticode `NotSigned`; não instalado nem publicado.
+- O teste de UI valida opt-in, flags sem contexto de jogo e apresentação do retorno via serviço controlado; não comprova Ollama real, latência em uso, acessibilidade nem persistência em WebView instalada. QA manual continua pendente.

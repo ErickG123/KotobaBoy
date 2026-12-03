@@ -174,3 +174,8 @@ A cobertura do Grammar Lab foi ampliada com candidatos morfológicos para ば/�
 ## Revalidação EXP-10 — 2026-12-03
 
 A legenda agora tem contraste alto e restauração de todas as preferências por ROM. Normalização e testes verificam dados inválidos, limites e isolamento. npm run check passou (Angular 63/63, arquitetura 129 arquivos/9 regras e Rust workspace 89, com três integrações opcionais ignoradas); npm run build passou Angular/Tauri Release. Tooltip, furigana na camada, arraste, captura opt-in e QA visual permanecem pendentes. Ver KB-EXP-10-translation-overlay.md.
+
+
+### Revalidação EXP-21A e EXP-22 — tradução local opt-in (2026-12-03)
+
+O leitor agora permite traduzir localmente a frase do token após consentimento explícito, sem enviar contexto de jogo/glossário/história e sem salvar a tradução. Descoberta do Ollama e inferência/SQLite executam em worker bloqueante; cancelamento e descarte de resultados obsoletos estão cobertos por testes. `npm run check`, `npm run build` e `npm run package` passaram; preview unsigned de 29,49 MiB, SHA-256 `4C4D56C5C86605EC234DF1BE5F8ED6F9DD9DEAAAF583EE706B0C3722FBC41538`, não instalado/publicado. EXP-21A e EXP-22 continuam PARCIAIS até QA manual de Ollama/WebView/acessibilidade e demais gates de qualidade. Ver `KB-EXP-21A-reading-sources.md` e `KB-EXP-22-quality-assurance.md`.

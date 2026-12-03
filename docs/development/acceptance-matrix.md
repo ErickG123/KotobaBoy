@@ -40,3 +40,6 @@ This matrix records the current evidence. `NOT RUN` means the feature has not be
 ## Measurements still required
 
 Native runtime measurements on named Windows hardware are recorded in `docs/development/benchmarks/KB-05-native-runtime.md`: 56.28–57.59 FPS, zero skipped sequences, benchmark process CPU/working set, runtime input/save timing, and 96 kHz PCM. Still required: Tauri IPC latency, Tauri app CPU/memory under gameplay load (idle startup sample is in status), current-build audible confirmation/device latency, installed-app video/gameplay, physical gamepad, SRAM close/relaunch persistence, visual OCR/study/translation flow, offline behavior, and green remote GitHub Actions run.
+
+
+EXP-21A follow-up, 2026-12-03: local sentence translation from a reader token is now available behind explicit opt-in; the payload disables game, story and glossary context and no translation is persisted. Model discovery and inference run off the UI thread. Automated check/build/package passed; NSIS preview is unsigned, 29.49 MiB, SHA-256 `4C4D56C5C86605EC234DF1BE5F8ED6F9DD9DEAAAF583EE706B0C3722FBC41538`, not installed/published. Manual Ollama, WebView, accessibility and release gates remain open.

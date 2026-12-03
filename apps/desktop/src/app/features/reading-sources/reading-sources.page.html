@@ -347,6 +347,54 @@
   @if (analysis(); as result) {
     <section class="panel">
       <h2>Tokens analisados</h2>
+      @if (canRunLocalOcr) {
+        <label class="include-source-option">
+          <input
+            id="reader-translation-opt-in"
+            type="checkbox"
+            (change)="setReaderTranslationOptIn($event)"
+          />
+          Permitir tradução da sentença selecionada pelo Ollama local neste computador
+        </label>
+      }
+      @if (translationOptIn()) {
+        @if (translationModels().length) {
+          <label for="reader-translation-model">Modelo local</label>
+          <select
+            id="reader-translation-model"
+            [value]="selectedTranslationModel()"
+            [disabled]="translationBusy()"
+            (change)="selectTranslationModel($event)"
+          >
+            @for (model of translationModels(); track model) {
+              <option [value]="model">{{ model }}</option>
+            }
+          </select>
+        } @else if (translationModelsLoading()) {
+          <p role="status">Buscando modelos no serviço local…</p>
+        } @else if (!translationError()) {
+          <p>Nenhum modelo Ollama local disponível.</p>
+        }
+      }
+      @if (translationBusy()) {
+        <p role="status">Traduzindo apenas a sentença deste token no provedor local…</p>
+        <button class="kb-btn" type="button" (click)="cancelReaderTranslation()">
+          Cancelar tradução
+        </button>
+      }
+      @if (translationError()) {
+        <p role="alert">{{ translationError() }}</p>
+      }
+      @if (translationResult(); as result) {
+        <div class="reader-translation" aria-live="polite">
+          <h3>Tradução local</h3>
+          <p>{{ result.text }}</p>
+          <small
+            >{{ result.provider }} · {{ result.model
+            }}{{ result.uncertain ? ' · incerta' : '' }}</small
+          >
+        </div>
+      }
       @if (ttsVoices().length) {
         <label for="reader-tts-voice">Voz japonesa local</label>
         <select
@@ -376,6 +424,16 @@
             ><small>{{ token.partOfSpeech ?? 'classe indisponível' }}</small>
             @if (ttsVoices().length) {
               <button class="kb-btn" type="button" (click)="speakToken(token)">Ouvir token</button>
+            }
+            @if (translationOptIn() && selectedTranslationModel()) {
+              <button
+                class="kb-btn"
+                type="button"
+                [disabled]="translationBusy()"
+                (click)="translateReaderToken(token)"
+              >
+                Traduzir sentença
+              </button>
             }
             @if (canRunLocalOcr && selectedProfileId()) {
               <button class="kb-btn" type="button" (click)="prepareStudyCard(token)">
@@ -407,7 +465,7 @@
           [value]="studyCardBack()"
           (input)="setStudyCardBack($event)"
         ></textarea>
-        <label class="include-source-option">
+        <label class="card-source-option">
           <input type="checkbox" (change)="setIncludeStudyCardSource($event)" />
           Incluir a frase de origem selecionada no cartão
         </label>

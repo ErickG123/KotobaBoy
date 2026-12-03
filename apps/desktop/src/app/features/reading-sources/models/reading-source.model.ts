@@ -76,3 +76,12 @@ export interface ReaderAnalysis {
   tokens: ReaderToken[];
   grammar: Array<{ original: string; alternativesPtBr: string[] }>;
 }
+
+export interface ReaderTranslation {
+  text: string;
+  model: string;
+  provider: string;
+  providerVersion: string;
+  context: string;
+  uncertain: boolean;
+}

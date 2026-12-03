@@ -191,15 +191,19 @@ struct GrammarExampleSummary {
 }
 
 #[tauri::command]
-pub(crate) fn local_ollama_models() -> Result<Vec<String>, String> {
-    use kotobaboy_translation_runtime::{
-        OllamaLocalProvider, TranslationProvider, TranslationStatus,
-    };
-    let provider = OllamaLocalProvider;
-    match provider.status()? {
-        TranslationStatus::Ready => provider.list_models(),
-        TranslationStatus::Unavailable | TranslationStatus::Disabled => Ok(Vec::new()),
-    }
+pub(crate) async fn local_ollama_models() -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        use kotobaboy_translation_runtime::{
+            OllamaLocalProvider, TranslationProvider, TranslationStatus,
+        };
+        let provider = OllamaLocalProvider;
+        match provider.status()? {
+            TranslationStatus::Ready => provider.list_models(),
+            TranslationStatus::Unavailable | TranslationStatus::Disabled => Ok(Vec::new()),
+        }
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -636,8 +640,8 @@ pub(crate) fn remove_context_bookmark(
         .map_err(|error| error.to_string())
 }
 
-#[derive(Default)]
-pub(crate) struct TranslationJobs(Mutex<TranslationJobRegistry>);
+#[derive(Clone, Default)]
+pub(crate) struct TranslationJobs(Arc<Mutex<TranslationJobRegistry>>);
 
 #[derive(Default)]
 struct TranslationJobRegistry {
@@ -663,8 +667,23 @@ fn valid_translation_request_id(request_id: &str) -> bool {
             .all(|character| character.is_ascii_alphanumeric() || character == '-')
 }
 
+fn request_translation_cancellation(
+    registry: &mut TranslationJobRegistry,
+    request_id: String,
+) -> bool {
+    if let Some(cancellation) = registry.active.get(&request_id) {
+        cancellation.store(true, Ordering::Release);
+        true
+    } else if registry.cancelled_before_start.len() < 64 {
+        registry.cancelled_before_start.insert(request_id);
+        true
+    } else {
+        false
+    }
+}
+
 #[tauri::command]
-pub(crate) fn translate_locally(
+pub(crate) async fn translate_locally(
     text: String,
     model: String,
     request_id: String,
@@ -676,10 +695,13 @@ pub(crate) fn translate_locally(
     if !valid_translation_request_id(&request_id) {
         return Err("Identificador de tradução inválido.".into());
     }
-    let jobs = app.state::<TranslationJobs>();
-    let runtime = app.state::<emulator_runtime::EmulatorRuntime>();
-    let storage = app.state::<kotobaboy_storage::AppStorage>();
-    let session = app.state::<AppSession>();
+    let jobs = app.state::<TranslationJobs>().inner().clone();
+    let runtime = app
+        .state::<emulator_runtime::EmulatorRuntime>()
+        .inner()
+        .clone();
+    let storage = app.state::<kotobaboy_storage::AppStorage>().inner().clone();
+    let session = app.state::<AppSession>().0.clone();
     let cancellation = Arc::new(AtomicBool::new(false));
     {
         let mut registry = jobs
@@ -696,109 +718,115 @@ pub(crate) fn translate_locally(
             .active
             .insert(request_id.clone(), Arc::clone(&cancellation));
     }
-    let result = (|| {
-        let mut context = if include_context {
-            let game_sha256 = runtime
-                .status()
-                .rom
-                .ok_or_else(|| "Carregue um jogo para usar contexto da sessão.".to_owned())?
-                .sha256;
-            storage
-                .recent_translation_context(&game_sha256, &session.0)
-                .map_err(|error| error.to_string())?
-        } else {
-            String::new()
-        };
-        if include_story_context.unwrap_or(false) {
-            let game_sha256 = runtime
-                .status()
-                .rom
-                .ok_or_else(|| "Load a game to use its story context.".to_owned())?
-                .sha256;
-            if let Some(cursor) = storage
-                .latest_session_dialog_id(&game_sha256, &session.0)
-                .map_err(|error| error.to_string())?
-            {
-                let bundle = storage
-                    .context_bundle(&game_sha256, &session.0, cursor, "", 500)
-                    .map_err(|error| error.to_string())?;
-                if !bundle.text.is_empty() {
-                    let separator = usize::from(!context.is_empty());
-                    let recent_budget =
-                        1_000usize.saturating_sub(bundle.text.chars().count() + separator);
-                    let recent: String = context
-                        .chars()
-                        .rev()
-                        .take(recent_budget)
-                        .collect::<Vec<_>>()
-                        .into_iter()
-                        .rev()
-                        .collect();
-                    context = if recent.is_empty() {
-                        bundle.text
-                    } else {
-                        format!("{recent}\n{}", bundle.text)
-                    };
+    let request_id_for_cleanup = request_id.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        (|| {
+            let mut context = if include_context {
+                let game_sha256 = runtime
+                    .status()
+                    .rom
+                    .ok_or_else(|| "Carregue um jogo para usar contexto da sessão.".to_owned())?
+                    .sha256;
+                storage
+                    .recent_translation_context(&game_sha256, &session)
+                    .map_err(|error| error.to_string())?
+            } else {
+                String::new()
+            };
+            if include_story_context.unwrap_or(false) {
+                let game_sha256 = runtime
+                    .status()
+                    .rom
+                    .ok_or_else(|| "Load a game to use its story context.".to_owned())?
+                    .sha256;
+                if let Some(cursor) = storage
+                    .latest_session_dialog_id(&game_sha256, &session)
+                    .map_err(|error| error.to_string())?
+                {
+                    let bundle = storage
+                        .context_bundle(&game_sha256, &session, cursor, "", 500)
+                        .map_err(|error| error.to_string())?;
+                    if !bundle.text.is_empty() {
+                        let separator = usize::from(!context.is_empty());
+                        let recent_budget =
+                            1_000usize.saturating_sub(bundle.text.chars().count() + separator);
+                        let recent: String = context
+                            .chars()
+                            .rev()
+                            .take(recent_budget)
+                            .collect::<Vec<_>>()
+                            .into_iter()
+                            .rev()
+                            .collect();
+                        context = if recent.is_empty() {
+                            bundle.text
+                        } else {
+                            format!("{recent}\n{}", bundle.text)
+                        };
+                    }
                 }
             }
-        }
-        let glossary_terms = if include_glossary.unwrap_or(false) {
-            let game_sha256 = runtime
-                .status()
-                .rom
-                .ok_or_else(|| "Load a game to use its glossary.".to_owned())?
-                .sha256;
-            storage
-                .matching_glossary(Some(&game_sha256), &text, 32)
+            let glossary_terms = if include_glossary.unwrap_or(false) {
+                let game_sha256 = runtime
+                    .status()
+                    .rom
+                    .ok_or_else(|| "Load a game to use its glossary.".to_owned())?
+                    .sha256;
+                storage
+                    .matching_glossary(Some(&game_sha256), &text, 32)
+                    .map_err(|error| error.to_string())?
+                    .into_iter()
+                    .map(|entry| kotobaboy_translation_runtime::GlossaryTerm {
+                        source_term: entry.source_term,
+                        preferred_translation: entry.preferred_translation,
+                    })
+                    .collect::<Vec<_>>()
+            } else {
+                Vec::new()
+            };
+            let cache_context =
+                kotobaboy_translation_runtime::translation_context_key(&context, &glossary_terms)?;
+            if cancellation.load(Ordering::Acquire) {
+                return Err("Tradução cancelada.".into());
+            }
+            let provider_name = "Ollama local (127.0.0.1)";
+            let provider_version = kotobaboy_translation_runtime::OLLAMA_PROVIDER_VERSION;
+            if let Some(cached_text) = storage
+                .cached_translation(
+                    &text,
+                    &cache_context,
+                    provider_name,
+                    &model,
+                    provider_version,
+                )
                 .map_err(|error| error.to_string())?
-                .into_iter()
-                .map(|entry| kotobaboy_translation_runtime::GlossaryTerm {
-                    source_term: entry.source_term,
-                    preferred_translation: entry.preferred_translation,
-                })
-                .collect::<Vec<_>>()
-        } else {
-            Vec::new()
-        };
-        let cache_context =
-            kotobaboy_translation_runtime::translation_context_key(&context, &glossary_terms)?;
-        if cancellation.load(Ordering::Acquire) {
-            return Err("Tradução cancelada.".into());
-        }
-        let provider_name = "Ollama local (127.0.0.1)";
-        let provider_version = kotobaboy_translation_runtime::OLLAMA_PROVIDER_VERSION;
-        if let Some(cached_text) = storage
-            .cached_translation(
+            {
+                return Ok(kotobaboy_translation_runtime::Translation {
+                    uncertain: cached_text.contains("[incerto]"),
+                    text: cached_text,
+                    model: model.clone(),
+                    provider: provider_name.into(),
+                    provider_version: provider_version.into(),
+                    context: cache_context,
+                });
+            }
+            kotobaboy_translation_runtime::translate_with_glossary(
                 &text,
-                &cache_context,
-                provider_name,
                 &model,
-                provider_version,
+                &context,
+                &glossary_terms,
+                &cancellation,
             )
-            .map_err(|error| error.to_string())?
-        {
-            return Ok(kotobaboy_translation_runtime::Translation {
-                uncertain: cached_text.contains("[incerto]"),
-                text: cached_text,
-                model: model.clone(),
-                provider: provider_name.into(),
-                provider_version: provider_version.into(),
-                context: cache_context,
-            });
-        }
-        kotobaboy_translation_runtime::translate_with_glossary(
-            &text,
-            &model,
-            &context,
-            &glossary_terms,
-            &cancellation,
-        )
-    })();
+        })()
+    })
+    .await;
     if let Ok(mut registry) = jobs.0.lock() {
-        registry.active.remove(&request_id);
-        registry.cancelled_before_start.remove(&request_id);
+        registry.active.remove(&request_id_for_cleanup);
+        registry
+            .cancelled_before_start
+            .remove(&request_id_for_cleanup);
     }
-    result
+    result.map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -813,17 +841,7 @@ pub(crate) fn cancel_translation(
         .0
         .lock()
         .map_err(|_| "Estado de tradução indisponível.".to_owned())?;
-    if let Some(cancellation) = registry.active.get(&request_id) {
-        cancellation.store(true, Ordering::Release);
-        Ok(true)
-    } else {
-        if registry.cancelled_before_start.len() < 64 {
-            registry.cancelled_before_start.insert(request_id);
-            Ok(true)
-        } else {
-            Ok(false)
-        }
-    }
+    Ok(request_translation_cancellation(&mut registry, request_id))
 }
 
 #[tauri::command]
@@ -1327,4 +1345,58 @@ pub(crate) fn remove_dialog(
             .map_err(|error| format!("Dialogo removido; falha ao remover imagem local: {error}"))?;
     }
     Ok(removed)
+}
+
+#[cfg(test)]
+mod translation_job_tests {
+    use super::{TranslationJobs, request_translation_cancellation, valid_translation_request_id};
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    };
+
+    #[test]
+    fn translation_job_clones_share_cancellation_state() {
+        let jobs = TranslationJobs::default();
+        let worker_jobs = jobs.clone();
+        let cancellation = Arc::new(AtomicBool::new(false));
+        let mut registry = jobs.0.lock().expect("translation registry lock");
+        registry
+            .active
+            .insert("request-1".to_owned(), Arc::clone(&cancellation));
+        drop(registry);
+
+        let worker_registry = worker_jobs.0.lock().expect("translation registry lock");
+        let active_cancellation = worker_registry.active.get("request-1");
+        assert!(active_cancellation.is_some());
+        if let Some(active_cancellation) = active_cancellation {
+            active_cancellation.store(true, Ordering::Release);
+        }
+        assert!(cancellation.load(Ordering::Acquire));
+    }
+
+    #[test]
+    fn translation_request_ids_are_bounded_and_transport_safe() {
+        assert!(valid_translation_request_id("request-123-abc"));
+        assert!(!valid_translation_request_id(""));
+        assert!(!valid_translation_request_id("request/one"));
+        assert!(!valid_translation_request_id(&"x".repeat(129)));
+    }
+
+    #[test]
+    fn cancellation_queue_remains_bounded() {
+        let jobs = TranslationJobs::default();
+        let mut registry = jobs.0.lock().expect("translation registry lock");
+        for index in 0..64 {
+            assert!(request_translation_cancellation(
+                &mut registry,
+                format!("request-{index}")
+            ));
+        }
+        assert_eq!(registry.cancelled_before_start.len(), 64);
+        assert!(!request_translation_cancellation(
+            &mut registry,
+            "request-over-limit".to_owned()
+        ));
+    }
 }

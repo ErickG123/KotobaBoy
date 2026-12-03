@@ -96,6 +96,7 @@ struct RewindController {
     buffer: RewindBuffer,
 }
 
+#[derive(Clone)]
 pub struct EmulatorRuntime {
     sender: mpsc::SyncSender<Command>,
     status: Arc<Mutex<EmulatorStatus>>,

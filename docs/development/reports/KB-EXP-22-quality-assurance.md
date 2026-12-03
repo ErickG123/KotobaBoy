@@ -84,3 +84,11 @@ EXP-22 permanece **PARCIAL**: esses comandos não substituem QA em WebView insta
 - `npm run package`: exit 0; gerou prévia NSIS x64 de 29.41 MiB, SHA-256 `444115D371E35A2A62DC21E7E3AD76C04BD9667F289C593636782BF78A1BD59C`, Authenticode `NotSigned`. O pacote não foi instalado, enviado nem publicado.
 
 Os gates manuais e CI remoto continuam pendentes, então esta revalidação não altera o status **PARCIAL** nem libera EXP-23.
+
+
+## Revalidação de tradução local no leitor — 2026-12-03
+
+- `npm run check`: exit 0; doctor, arquitetura 155 arquivos TypeScript/9 testes, Prettier, ESLint, Angular 120/120, rustfmt, Clippy e workspace Rust passaram; três integrações live opcionais de OCR/Ollama foram ignoradas.
+- `npm run build`: exit 0; Angular production e Tauri Release locked passaram. O aviso já conhecido do SCSS do emulador permanece em 10,90 KiB/8 KiB.
+- `npm run package`: exit 0; NSIS x64 29,49 MiB/30.925.205 bytes, SHA-256 `4C4D56C5C86605EC234DF1BE5F8ED6F9DD9DEAAAF583EE706B0C3722FBC41538`, `NotSigned`, não instalado/publicado.
+- Permanecem pendentes o uso em WebView instalada, Ollama real/cancelamento live, acessibilidade, instalação limpa/upgrade, benchmark pareado e CI remoto.

@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { TauriBridgeService } from '../../../core/services/tauri-bridge.service';
 import type {
   ReaderAnalysis,
+  ReaderTranslation,
   ReadingCapture,
   ReadingCaptureInput,
   ReadingImageSelection,
@@ -64,6 +65,25 @@ export class ReadingSourceService {
       grammar.push(...chunkGrammar.matches);
     }
     return { tokens, grammar };
+  }
+
+  translationModels(): Promise<string[]> {
+    return this.tauri.invoke('local_ollama_models');
+  }
+
+  translateLocally(text: string, model: string, requestId: string): Promise<ReaderTranslation> {
+    return this.tauri.invoke('translate_locally', {
+      text,
+      model,
+      requestId,
+      includeContext: false,
+      includeGlossary: false,
+      includeStoryContext: false,
+    });
+  }
+
+  cancelTranslation(requestId: string): Promise<boolean> {
+    return this.tauri.invoke('cancel_translation', { requestId });
   }
 
   recognizePng(bytes: Uint8Array): Promise<{ text: string; elapsedMs: number }> {

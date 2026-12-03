@@ -9,6 +9,7 @@ import {
 import type {
   ReaderAnalysis,
   ReaderToken,
+  ReaderTranslation,
   ReadingCapture,
   ReadingImagePage,
   ReadingImageRegion,
@@ -45,6 +46,8 @@ import {
 export class ReadingSourcesPage implements OnInit, OnDestroy {
   private generation = 0;
   private readerSpeechActive = false;
+  private activeTranslationRequestId: string | null = null;
+  private translationModelsRequest = 0;
   private captureHistoryRequest = 0;
   private nextRegionId = 1;
   private positionSaveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -59,6 +62,13 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
   protected readonly ttsPlayback = this.tts.playback;
   protected readonly selectedTtsVoiceId = signal('');
   protected readonly audioError = signal('');
+  protected readonly translationOptIn = signal(false);
+  protected readonly translationModelsLoading = signal(false);
+  protected readonly translationModels = signal<string[]>([]);
+  protected readonly selectedTranslationModel = signal('');
+  protected readonly translationBusy = signal(false);
+  protected readonly translationResult = signal<ReaderTranslation | null>(null);
+  protected readonly translationError = signal('');
   protected readonly text = signal('');
   protected readonly source = signal<ReadingSource | null>(null);
   protected readonly imagePages = signal<ReadingImagePage[]>([]);
@@ -98,6 +108,7 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
     this.sourceImportAbortController = null;
     if (this.ocrRunning()) this.reader.cancelOcr();
     if (this.readerSpeechActive) this.tts.cancel();
+    this.cancelReaderTranslation();
     this.flushReadingPositionSave();
     this.releaseImagePages();
   }
@@ -105,6 +116,7 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
 
   protected setText(event: Event): void {
     this.generation += 1;
+    this.cancelReaderTranslation();
     if (this.ocrRunning()) {
       this.reader.cancelOcr();
       this.ocrRunning.set(false);
@@ -113,6 +125,7 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
     this.text.set((event.target as HTMLTextAreaElement).value);
     if (this.source()?.kind !== 'local-image') this.source.set(null);
     this.analysis.set(null);
+    this.translationResult.set(null);
     this.cancelStudyCardDraft();
   }
 
@@ -579,6 +592,8 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
 
   protected async analyze(): Promise<void> {
     if (this.busy()) return;
+    this.cancelReaderTranslation();
+    this.translationResult.set(null);
     const generation = this.generation;
     this.busy.set(true);
     this.error.set('');
@@ -608,6 +623,9 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
   }
 
   protected prepareStudyCard(token: ReaderToken): void {
+    this.cancelReaderTranslation();
+    this.translationResult.set(null);
+    this.translationError.set('');
     this.selectedStudyToken.set(token);
     this.studyCardFront.set(token.surface);
     this.studyCardBack.set('');
@@ -651,6 +669,90 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
     this.readerSpeechActive = false;
     this.tts.cancel();
     this.audioError.set('Reprodução interrompida.');
+  }
+
+  protected async setReaderTranslationOptIn(event: Event): Promise<void> {
+    const request = ++this.translationModelsRequest;
+    const checked = (event.target as HTMLInputElement).checked;
+    this.translationOptIn.set(checked);
+    this.translationResult.set(null);
+    this.translationError.set('');
+    if (!checked) {
+      this.translationModelsLoading.set(false);
+      this.translationModels.set([]);
+      this.selectedTranslationModel.set('');
+      this.cancelReaderTranslation();
+      return;
+    }
+    this.translationModelsLoading.set(true);
+    try {
+      const models = await this.reader.translationModels();
+      if (this.translationOptIn() && request === this.translationModelsRequest) {
+        this.translationModels.set(models);
+        this.selectedTranslationModel.set(models[0] ?? '');
+      }
+    } catch (error) {
+      if (request === this.translationModelsRequest) {
+        this.translationError.set(
+          error instanceof Error ? error.message : 'O provedor local não está disponível.',
+        );
+      }
+    } finally {
+      if (request === this.translationModelsRequest) this.translationModelsLoading.set(false);
+    }
+  }
+
+  protected selectTranslationModel(event: Event): void {
+    this.selectedTranslationModel.set((event.target as HTMLSelectElement).value);
+    this.translationResult.set(null);
+  }
+
+  protected async translateReaderToken(token: ReaderToken): Promise<void> {
+    const model = this.selectedTranslationModel();
+    if (!this.canRunLocalOcr || !this.translationOptIn() || !model || this.translationBusy())
+      return;
+    const sourceText = this.text();
+    const sentence = extractStudySourceContext(sourceText, token.startUtf16, token.endUtf16);
+    if (!sentence) {
+      this.translationError.set('Não foi possível obter a sentença deste token.');
+      return;
+    }
+    this.cancelReaderTranslation();
+    const requestId = crypto.randomUUID();
+    const sourceGeneration = this.generation;
+    this.activeTranslationRequestId = requestId;
+    this.translationBusy.set(true);
+    this.translationError.set('');
+    this.translationResult.set(null);
+    try {
+      const result = await this.reader.translateLocally(sentence, model, requestId);
+      if (
+        requestId === this.activeTranslationRequestId &&
+        sourceGeneration === this.generation &&
+        sourceText === this.text()
+      ) {
+        this.translationResult.set(result);
+      }
+    } catch (error) {
+      if (requestId === this.activeTranslationRequestId) {
+        this.translationError.set(
+          error instanceof Error ? error.message : 'A tradução local falhou.',
+        );
+      }
+    } finally {
+      if (requestId === this.activeTranslationRequestId) {
+        this.activeTranslationRequestId = null;
+        this.translationBusy.set(false);
+      }
+    }
+  }
+
+  protected cancelReaderTranslation(): void {
+    const requestId = this.activeTranslationRequestId;
+    if (!requestId) return;
+    this.activeTranslationRequestId = null;
+    this.translationBusy.set(false);
+    void this.reader.cancelTranslation(requestId).catch(() => undefined);
   }
 
   protected setStudyCardFront(event: Event): void {
@@ -809,6 +911,7 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
 
   private beginNewSource(): number {
     this.generation += 1;
+    this.cancelReaderTranslation();
     this.cancelStudyCardDraft();
     this.sourceImportAbortController?.abort();
     this.sourceImportAbortController = null;

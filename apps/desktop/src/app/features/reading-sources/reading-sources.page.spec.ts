@@ -34,6 +34,17 @@ describe('ReadingSourcesPage', () => {
                   },
                 ];
               if (command === 'analyze_japanese_grammar') return { matches: [] };
+              if (command === 'local_ollama_models') return ['local-model'];
+              if (command === 'translate_locally')
+                return {
+                  text: 'Tradução local',
+                  model: 'local-model',
+                  provider: 'Ollama local',
+                  providerVersion: 'test',
+                  context: '',
+                  uncertain: false,
+                };
+              if (command === 'cancel_translation') return true;
               return command === 'save_study_card' ? 1 : [];
             },
           },
@@ -73,6 +84,31 @@ describe('ReadingSourcesPage', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('にほんご');
     });
+    expect(calls.some((call) => call.command === 'local_ollama_models')).toBe(false);
+    const translationOptIn = fixture.nativeElement.querySelector(
+      '#reader-translation-opt-in',
+    ) as HTMLInputElement;
+    translationOptIn.checked = true;
+    translationOptIn.dispatchEvent(new Event('change', { bubbles: true }));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('#reader-translation-model')).not.toBeNull();
+    });
+    const translateButton = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.includes('Traduzir sentença'));
+    translateButton?.click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Tradução local');
+    });
+    expect(calls.find((call) => call.command === 'translate_locally')?.args).toMatchObject({
+      text: 'これは日本語の文です。',
+      model: 'local-model',
+      includeContext: false,
+      includeGlossary: false,
+      includeStoryContext: false,
+    });
     const speakButton = Array.from(
       fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
     ).find((button) => button.textContent?.includes('Ouvir token'));
@@ -104,7 +140,7 @@ describe('ReadingSourcesPage', () => {
       backInput.dispatchEvent(new Event('input', { bubbles: true }));
       fixture.detectChanges();
       const checkbox = fixture.nativeElement.querySelector(
-        '.include-source-option input',
+        '.card-source-option input',
       ) as HTMLInputElement;
       expect(checkbox.checked).toBe(false);
       if (includeSource) {
