@@ -134,6 +134,16 @@ pub(crate) struct GrammarAnalysisSummary {
     tokens: Vec<TokenSummary>,
     matches: Vec<GrammarMatchSummary>,
     patterns: Vec<GrammarPatternSummary>,
+    comparisons: Vec<PatternComparisonSummary>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PatternComparisonSummary {
+    id: &'static str,
+    title: &'static str,
+    pattern_ids: &'static [&'static str],
+    summary_pt_br: &'static str,
 }
 
 #[derive(Debug, Serialize)]
@@ -849,6 +859,15 @@ pub(crate) fn analyze_japanese_grammar(text: String) -> Result<GrammarAnalysisSu
                 .collect(),
         })
         .collect();
+    let comparisons = kotobaboy_japanese_nlp::grammar::pattern_comparisons()
+        .iter()
+        .map(|comparison| PatternComparisonSummary {
+            id: comparison.id,
+            title: comparison.title,
+            pattern_ids: comparison.pattern_ids,
+            summary_pt_br: comparison.summary_pt_br,
+        })
+        .collect();
     Ok(GrammarAnalysisSummary {
         ruleset_version: kotobaboy_japanese_nlp::grammar::GRAMMAR_RULESET_VERSION,
         tokens: tokens
@@ -897,6 +916,7 @@ pub(crate) fn analyze_japanese_grammar(text: String) -> Result<GrammarAnalysisSu
             })
             .collect(),
         patterns,
+        comparisons,
     })
 }
 

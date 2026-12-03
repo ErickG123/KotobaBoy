@@ -15,6 +15,13 @@ export interface GrammarPattern {
   examples: GrammarExample[];
 }
 
+export interface PatternComparison {
+  id: string;
+  title: string;
+  patternIds: string[];
+  summaryPtBr: string;
+}
+
 export interface MorphologicalSpan {
   startByte: number;
   endByte: number;
@@ -51,6 +58,7 @@ export interface GrammarAnalysis {
   tokens: GrammarToken[];
   matches: GrammarMatch[];
   patterns: GrammarPattern[];
+  comparisons: PatternComparison[];
 }
 
 export interface GrammarNote {

@@ -115,3 +115,8 @@ Legenda DOM opcional renderiza por cima do stage sem compor no canvas. Resultado
 ### Validacao EXP-11 — 2026-12-03
 
 `npm run check` passou (arquitetura 83 arquivos TS, testes arquiteturais 9/9, Angular 46/46, Rust workspace 74 passaram/3 integrações opcionais ignoradas, lint/formato/rustfmt/Clippy). `npm run build` passou com Angular production e Tauri Release locked. TTS usa somente vozes japonesas que o WebView reporta como locais; disponibilidade, audibilidade e microfone aguardam QA do usuário. Listening challenge, shadowing consentido e ducking gradual estão integrados; export/cache de waveform não estão implementados. O aviso SCSS continua em 10,72 KiB/8 KiB. Ver `KB-EXP-11-japanese-audio.md`.
+
+
+## Revalidação EXP-09 — 2026-12-03
+
+A cobertura do Grammar Lab foi ampliada com candidatos morfológicos para ば/たら, volitiva, causativa, contração de ている, intenção つもり e expectativa べき, além de comparações curadas apresentadas na UI. Testes NLP 12/12, lint/arquitetura/Angular e workspace Rust passaram (npm run check; 89 testes Rust, 3 integrações opcionais ignoradas). Consulte KB-EXP-09-advanced-grammar.md; a fase continua PARCIAL até cobertura/corpus e revisão humana.

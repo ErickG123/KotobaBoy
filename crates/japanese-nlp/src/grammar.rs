@@ -3,7 +3,7 @@
 
 use crate::{AnalysisError, TokenAnalysis, analyze};
 
-pub const GRAMMAR_RULESET_VERSION: &str = "kotobaboy-grammar-0.2.0";
+pub const GRAMMAR_RULESET_VERSION: &str = "kotobaboy-grammar-0.3.0";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GrammarExample {
@@ -22,6 +22,14 @@ pub struct GrammarPattern {
     pub reference_url: &'static str,
     pub jlpt_estimate: Option<&'static str>,
     pub examples: &'static [GrammarExample],
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PatternComparison {
+    pub id: &'static str,
+    pub title: &'static str,
+    pub pattern_ids: &'static [&'static str],
+    pub summary_pt_br: &'static str,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -69,6 +77,35 @@ const SHOULD_EXAMPLES: &[GrammarExample] = &[GrammarExample {
 const PASSIVE_EXAMPLES: &[GrammarExample] = &[GrammarExample {
     japanese: "友だちに写真を見られた。",
     note_pt_br: "Forma compatível com passiva; pode haver leituras potenciais ou honoríficas.",
+}];
+
+const CONDITIONAL_BA_EXAMPLES: &[GrammarExample] = &[GrammarExample {
+    japanese: "時間があれば、少し休みます。",
+    note_pt_br: "A forma com ば apresenta uma condição; a relação com o resultado depende do contexto.",
+}];
+const CONDITIONAL_TARA_EXAMPLES: &[GrammarExample] = &[GrammarExample {
+    japanese: "駅に着いたら、連絡してください。",
+    note_pt_br: "A forma com たら pode indicar condição ou o momento em que algo acontece.",
+}];
+const VOLITIONAL_EXAMPLES: &[GrammarExample] = &[GrammarExample {
+    japanese: "今日は早く帰ろう。",
+    note_pt_br: "A forma volitiva pode expressar intenção ou convite, conforme o contexto.",
+}];
+const CAUSATIVE_EXAMPLES: &[GrammarExample] = &[GrammarExample {
+    japanese: "先生は学生に本を読ませた。",
+    note_pt_br: "A forma causativa pode expressar permissão ou fazer alguém agir; o contexto decide.",
+}];
+const TEIRU_CASUAL_EXAMPLES: &[GrammarExample] = &[GrammarExample {
+    japanese: "今、何をしてるの？",
+    note_pt_br: "Forma coloquial associada a ている; てんの pode aparecer em fala informal ou dialetal.",
+}];
+const INTENTION_EXAMPLES: &[GrammarExample] = &[GrammarExample {
+    japanese: "来年、日本へ行くつもりです。",
+    note_pt_br: "つもり expressa uma intenção atribuída ao sujeito; não é apenas uma previsão neutra.",
+}];
+const BEKI_EXAMPLES: &[GrammarExample] = &[GrammarExample {
+    japanese: "約束は守るべきだ。",
+    note_pt_br: "べき pode apresentar dever ou expectativa; o peso depende do contexto.",
 }];
 
 const PATTERNS: &[GrammarPattern] = &[
@@ -138,10 +175,112 @@ const PATTERNS: &[GrammarPattern] = &[
         jlpt_estimate: None,
         examples: PASSIVE_EXAMPLES,
     },
+    GrammarPattern {
+        id: "conditional-ba",
+        title: "Condição com ば",
+        form: "verbo/adjetivo na forma condicional + ば",
+        explanation_pt_br: "Apresenta uma condição. A construção pode soar mais geral ou lógica, mas a relação exata depende da frase.",
+        conditions_pt_br: "Exige uma base identificada morfologicamente como forma condicional; uma ocorrência isolada de ば não basta.",
+        register: "neutro",
+        reference_url: "https://guidetojapanese.org/conditional.html",
+        jlpt_estimate: None,
+        examples: CONDITIONAL_BA_EXAMPLES,
+    },
+    GrammarPattern {
+        id: "conditional-tara",
+        title: "Condição ou sequência com たら",
+        form: "forma passada + ら",
+        explanation_pt_br: "Pode indicar uma condição, uma sequência temporal ou uma situação descoberta depois; não equivale sempre a 'se'.",
+        conditions_pt_br: "O candidato é emitido quando a análise reconhece a base verbal/adjetival e o auxiliar condicional たら.",
+        register: "neutro; comum na fala",
+        reference_url: "https://guidetojapanese.org/conditional.html",
+        jlpt_estimate: None,
+        examples: CONDITIONAL_TARA_EXAMPLES,
+    },
+    GrammarPattern {
+        id: "volitional",
+        title: "Intenção ou convite",
+        form: "forma volitiva informal/polida",
+        explanation_pt_br: "A forma volitiva pode expressar uma decisão do falante ou um convite; a pessoa e o contexto mudam a leitura.",
+        conditions_pt_br: "O candidato depende da forma verbal volitiva registrada pelo analisador; não classifica automaticamente intenção versus convite.",
+        register: "informal ou polido",
+        reference_url: "https://guidetojapanese.org/grammar_guide.pdf#page=122",
+        jlpt_estimate: None,
+        examples: VOLITIONAL_EXAMPLES,
+    },
+    GrammarPattern {
+        id: "causative",
+        title: "Forma causativa",
+        form: "base verbal + せる / させる",
+        explanation_pt_br: "Pode indicar que alguém faz outra pessoa agir ou permite que ela aja; a nuance não é determinada pela forma isolada.",
+        conditions_pt_br: "Exige uma sequência de tokens compatível com uma base verbal e o auxiliar causativo.",
+        register: "neutro; pares polidos possíveis",
+        reference_url: "https://guidetojapanese.org/causepass.html",
+        jlpt_estimate: None,
+        examples: CAUSATIVE_EXAMPLES,
+    },
+    GrammarPattern {
+        id: "te-iru-colloquial",
+        title: "Contração coloquial de ている",
+        form: "てる / でる / てんの",
+        explanation_pt_br: "Pode corresponder a uma forma reduzida de ている. てんの é informal e pode refletir uso dialetal; a expansão é apenas uma proposta.",
+        conditions_pt_br: "Requer uma base verbal anterior e uma das terminações reconhecidas; não corrige nem altera o texto original.",
+        register: "coloquial; algumas formas podem ser dialetais",
+        reference_url: "https://guidetojapanese.org/enduring.html",
+        jlpt_estimate: None,
+        examples: TEIRU_CASUAL_EXAMPLES,
+    },
+    GrammarPattern {
+        id: "intention-tsumori",
+        title: "Intenção com つもり",
+        form: "forma verbal simples + つもり",
+        explanation_pt_br: "Apresenta uma intenção atribuída ao sujeito; não confirma que a ação ocorrerá.",
+        conditions_pt_br: "O candidato requer um verbo imediatamente antes de つもり; formas negativas também podem ocorrer.",
+        register: "neutro; polidez marcada pela frase ao redor",
+        reference_url: "https://www.mangolanguages.com/resources/learn/grammar/japanese/the-volitional-form-how-to-state-intentions-or-suggest-actions-in-japanese/",
+        jlpt_estimate: None,
+        examples: INTENTION_EXAMPLES,
+    },
+    GrammarPattern {
+        id: "obligation-beki",
+        title: "Dever ou expectativa com べき",
+        form: "verbo simples + べき",
+        explanation_pt_br: "Apresenta uma obrigação, recomendação forte ou expectativa; a força pragmática depende da relação entre falantes.",
+        conditions_pt_br: "É uma dica morfológica e pode conflitar com usos lexicais; confirme a função no contexto.",
+        register: "neutro; pode soar assertivo",
+        reference_url: "https://guidetojapanese.org/grammar_guide.pdf#page=117",
+        jlpt_estimate: None,
+        examples: BEKI_EXAMPLES,
+    },
+];
+
+const PATTERN_COMPARISONS: &[PatternComparison] = &[
+    PatternComparison {
+        id: "desire-intention",
+        title: "Desejo e intenção",
+        pattern_ids: &["desiderative-tai", "volitional", "intention-tsumori"],
+        summary_pt_br: "たい apresenta desejo; a forma volitiva pode marcar decisão ou convite; つもり atribui uma intenção ao sujeito.",
+    },
+    PatternComparison {
+        id: "advice-obligation",
+        title: "Conselho e dever",
+        pattern_ids: &["advice-hou-ga-ii", "obligation-beki"],
+        summary_pt_br: "ほうがいい costuma formular conselho; べき tende a apresentar dever ou expectativa mais forte, conforme o contexto.",
+    },
+    PatternComparison {
+        id: "conditional-ba-tara",
+        title: "Condições com ば e たら",
+        pattern_ids: &["conditional-ba", "conditional-tara"],
+        summary_pt_br: "ば e たら podem introduzir condições; たら também marca sequência temporal e situações descobertas depois.",
+    },
 ];
 
 pub fn grammar_patterns() -> &'static [GrammarPattern] {
     PATTERNS
+}
+
+pub fn pattern_comparisons() -> &'static [PatternComparison] {
+    PATTERN_COMPARISONS
 }
 
 pub fn analyze_grammar(
@@ -250,10 +389,212 @@ fn find_matches(text: &str, tokens: &[TokenAnalysis]) -> Vec<GrammarMatch> {
             }
         }
     }
+    append_advanced_candidates(text, tokens, &mut matches);
     matches.sort_by_key(|found| (found.span.start_byte, found.span.end_byte, found.pattern_id));
     matches
 }
 
+fn append_advanced_candidates(
+    text: &str,
+    tokens: &[TokenAnalysis],
+    matches: &mut Vec<GrammarMatch>,
+) {
+    for end in 0..tokens.len() {
+        if tokens[end].surface == "ば" && end > 0 {
+            let base = &tokens[end - 1];
+            let conditional_base = base.conjugation_form.as_deref() == Some("仮定形")
+                && base
+                    .part_of_speech
+                    .as_deref()
+                    .is_some_and(|pos| pos.starts_with("動詞") || pos.starts_with("形容詞"));
+            if conditional_base {
+                push_candidate(
+                    text,
+                    tokens,
+                    matches,
+                    CandidateSpec {
+                        pattern_id: "conditional-ba",
+                        token_start: end - 1,
+                        token_end: end,
+                        expansion_proposal: None,
+                        alternatives_pt_br: &["condição", "relação lógica/contextual"],
+                    },
+                );
+            }
+        }
+
+        if let Some(start) = token_aligned_suffix_start(tokens, end, "たら")
+            && start > 0
+            && has_verb_pos(&tokens[start - 1])
+        {
+            push_candidate(
+                text,
+                tokens,
+                matches,
+                CandidateSpec {
+                    pattern_id: "conditional-tara",
+                    token_start: start - 1,
+                    token_end: end,
+                    expansion_proposal: None,
+                    alternatives_pt_br: &["condição", "sequência temporal"],
+                },
+            );
+        }
+
+        if tokens[end].surface == "う" && end > 0 {
+            let base = &tokens[end - 1];
+            if base.conjugation_form.as_deref() == Some("未然ウ接続") && has_verb_pos(base) {
+                push_candidate(
+                    text,
+                    tokens,
+                    matches,
+                    CandidateSpec {
+                        pattern_id: "volitional",
+                        token_start: end - 1,
+                        token_end: end,
+                        expansion_proposal: None,
+                        alternatives_pt_br: &["intenção", "convite/sugestão"],
+                    },
+                );
+            }
+        }
+
+        let causative_auxiliary = tokens[end]
+            .lemma
+            .as_deref()
+            .is_some_and(|lemma| lemma == "せる" || lemma == "させる");
+        if causative_auxiliary && end > 0 && has_verb_pos(&tokens[end - 1]) {
+            push_candidate(
+                text,
+                tokens,
+                matches,
+                CandidateSpec {
+                    pattern_id: "causative",
+                    token_start: end - 1,
+                    token_end: end,
+                    expansion_proposal: Some("forma causativa (expansão contextual)"),
+                    alternatives_pt_br: &["fazer alguém agir", "permitir que alguém aja"],
+                },
+            );
+        }
+
+        for (pattern_id, suffix, alternatives) in [
+            (
+                "intention-tsumori",
+                "つもり",
+                &["intenção", "plano atribuído ao sujeito"][..],
+            ),
+            (
+                "obligation-beki",
+                "べき",
+                &["dever", "expectativa/recomendação forte"][..],
+            ),
+        ] {
+            if let Some(start) = token_aligned_suffix_start(tokens, end, suffix)
+                && start > 0
+                && has_verb_pos(&tokens[start - 1])
+            {
+                push_candidate(
+                    text,
+                    tokens,
+                    matches,
+                    CandidateSpec {
+                        pattern_id,
+                        token_start: start - 1,
+                        token_end: end,
+                        expansion_proposal: None,
+                        alternatives_pt_br: alternatives,
+                    },
+                );
+            }
+        }
+
+        let contracted_teiru = matches!(tokens[end].surface.as_str(), "てる" | "でる");
+        if contracted_teiru && end > 0 && has_verb_pos(&tokens[end - 1]) {
+            push_candidate(
+                text,
+                tokens,
+                matches,
+                CandidateSpec {
+                    pattern_id: "te-iru-colloquial",
+                    token_start: end - 1,
+                    token_end: end,
+                    expansion_proposal: Some("ている (proposta contextual)"),
+                    alternatives_pt_br: &["ação em curso", "estado resultante"],
+                },
+            );
+        }
+
+        if tokens[end].surface == "の"
+            && end > 1
+            && tokens[end - 1].surface == "てん"
+            && has_verb_pos(&tokens[end - 2])
+        {
+            push_candidate(
+                text,
+                tokens,
+                matches,
+                CandidateSpec {
+                    pattern_id: "te-iru-colloquial",
+                    token_start: end - 2,
+                    token_end: end,
+                    expansion_proposal: Some("ているの (proposta contextual)"),
+                    alternatives_pt_br: &["pergunta informal", "estado/ação contextual"],
+                },
+            );
+        }
+    }
+}
+
+struct CandidateSpec {
+    pattern_id: &'static str,
+    token_start: usize,
+    token_end: usize,
+    expansion_proposal: Option<&'static str>,
+    alternatives_pt_br: &'static [&'static str],
+}
+
+fn push_candidate(
+    text: &str,
+    tokens: &[TokenAnalysis],
+    matches: &mut Vec<GrammarMatch>,
+    candidate: CandidateSpec,
+) {
+    let CandidateSpec {
+        pattern_id,
+        token_start,
+        token_end,
+        expansion_proposal,
+        alternatives_pt_br,
+    } = candidate;
+    let last = &tokens[token_end];
+    if matches
+        .iter()
+        .any(|found| found.pattern_id == pattern_id && found.span.end_byte == last.end_byte)
+    {
+        return;
+    }
+    let first = &tokens[token_start];
+    let Some(original) = text.get(first.start_byte..last.end_byte) else {
+        return;
+    };
+    matches.push(GrammarMatch {
+        pattern_id,
+        span: MorphologicalSpan {
+            start_byte: first.start_byte,
+            end_byte: last.end_byte,
+            start_utf16: first.start_utf16,
+            end_utf16: last.end_utf16,
+            token_start,
+            token_end: token_end + 1,
+        },
+        original: original.to_owned(),
+        expansion_proposal,
+        alternatives_pt_br,
+        certainty: "candidate-context-required",
+        ruleset_version: GRAMMAR_RULESET_VERSION,
+    });
+}
 /// Matches a complete suffix only when it begins at a token boundary. This avoids
 /// finding grammar labels inside unrelated lexical substrings.
 fn token_aligned_suffix_start(tokens: &[TokenAnalysis], end: usize, suffix: &str) -> Option<usize> {
@@ -287,6 +628,14 @@ mod tests {
                 .iter()
                 .all(|pattern| !pattern.reference_url.is_empty())
         );
+        assert!(pattern_comparisons().iter().all(|comparison| {
+            comparison.pattern_ids.len() >= 2
+                && comparison.pattern_ids.iter().all(|pattern_id| {
+                    grammar_patterns()
+                        .iter()
+                        .any(|pattern| pattern.id == *pattern_id)
+                })
+        }));
     }
 
     #[test]
@@ -324,5 +673,63 @@ mod tests {
     fn unknown_text_has_no_invented_match() {
         let (_, matches) = analyze_grammar("かなだけの文章。").unwrap();
         assert!(matches.is_empty());
+    }
+
+    #[test]
+    fn recognizes_conditionals_and_volitional_from_inflection() {
+        let (_, matches) = analyze_grammar("食べれば早く帰ろう。").unwrap();
+        assert!(matches.iter().any(|found| {
+            found.pattern_id == "conditional-ba" && found.original == "食べれば"
+        }));
+        assert!(
+            matches
+                .iter()
+                .any(|found| { found.pattern_id == "volitional" && found.original == "帰ろう" })
+        );
+
+        let (_, matches) = analyze_grammar("駅に着いたら連絡する。").unwrap();
+        assert!(matches.iter().any(|found| {
+            found.pattern_id == "conditional-tara" && found.original == "着いたら"
+        }));
+    }
+
+    #[test]
+    fn recognizes_causative_and_contracted_teiru_candidates() {
+        let (_, causative_matches) = analyze_grammar("学生に本を読ませた。").unwrap();
+        assert!(
+            causative_matches
+                .iter()
+                .any(|found| found.pattern_id == "causative")
+        );
+
+        let (_, contracted_matches) = analyze_grammar("今、何をしてんの？").unwrap();
+        assert!(contracted_matches.iter().any(|found| {
+            found.pattern_id == "te-iru-colloquial" && found.original == "してんの"
+        }));
+    }
+
+    #[test]
+    fn recognizes_intention_and_obligation_comparison_candidates() {
+        let (_, matches) = analyze_grammar("来年は日本へ行くつもりだ。約束は守るべきだ。").unwrap();
+        assert!(
+            matches
+                .iter()
+                .any(|found| found.pattern_id == "intention-tsumori")
+        );
+        assert!(
+            matches
+                .iter()
+                .any(|found| found.pattern_id == "obligation-beki")
+        );
+    }
+
+    #[test]
+    fn conditional_and_volitional_candidates_require_morphological_context() {
+        let (_, matches) = analyze_grammar("ば、う。").unwrap();
+        assert!(
+            !matches
+                .iter()
+                .any(|found| { matches!(found.pattern_id, "conditional-ba" | "volitional") })
+        );
     }
 }

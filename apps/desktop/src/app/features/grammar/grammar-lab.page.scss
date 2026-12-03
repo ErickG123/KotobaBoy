@@ -195,6 +195,31 @@ mark {
   border-top: 1px solid var(--kb-border, #34404b);
 }
 
+.comparison-list {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 1.25rem;
+}
+
+.comparison-list h3,
+.comparison-list h4,
+.comparison-list p {
+  margin: 0;
+}
+
+.comparison-list article {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.75rem;
+  border-left: 3px solid var(--kb-accent, #9fc5ff);
+  border-radius: 0.4rem;
+  background: var(--kb-control, #0e1419);
+}
+
+.comparison-list p {
+  color: var(--kb-text-muted, #aab4be);
+}
+
 .example {
   display: grid;
   gap: 0.2rem;

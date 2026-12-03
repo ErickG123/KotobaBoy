@@ -119,6 +119,18 @@
         }
       </div>
 
+      @if (analysis()?.comparisons?.length) {
+        <section class="comparison-list" aria-labelledby="comparison-title">
+          <h3 id="comparison-title">Comparações de nuance</h3>
+          @for (comparison of analysis()?.comparisons ?? []; track comparison.id) {
+            <article>
+              <h4>{{ comparison.title }}</h4>
+              <p>{{ comparison.summaryPtBr }}</p>
+            </article>
+          }
+        </section>
+      }
+
       @if (selectedPattern(); as pattern) {
         <article class="pattern-detail">
           <h3>{{ pattern.title }}</h3>

@@ -162,3 +162,8 @@ A preferência de ajuda 0–4 foi ligada ao painel: conteúdo de níveis superio
 ### EXP-08 em execução — 2026-12-03
 
 SQLite v8 e tela de Mapa de conhecimento implementados com múltiplos perfis, sentidos distintos e projeções qualitativas. Eventos idempotentes explicitam respostas e autoavaliação; exposição não aumenta domínio. Falta histórico de revisão/rollback de evidência, integração automática com SRS e eventos de revelação, export e validação completa desta fase.
+
+
+## Revalidação EXP-09 — 2026-12-03
+
+A cobertura do Grammar Lab foi ampliada com candidatos morfológicos para ば/たら, volitiva, causativa, contração de ている, intenção つもり e expectativa べき, além de comparações curadas apresentadas na UI. Testes NLP 12/12, lint/arquitetura/Angular e workspace Rust passaram (npm run check; 89 testes Rust, 3 integrações opcionais ignoradas). Consulte KB-EXP-09-advanced-grammar.md; a fase continua PARCIAL até cobertura/corpus e revisão humana.

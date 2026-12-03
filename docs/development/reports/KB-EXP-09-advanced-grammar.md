@@ -40,3 +40,15 @@
 ## Decisão
 
 **PARCIAL.** O fluxo local e versionado funciona e passou nas validações automatizadas. Não declarar a fase concluída enquanto as formas linguísticas listadas, comparação estruturada, vínculo de perfil, corpus revisado e QA manual permanecerem sem evidência.
+
+
+## Follow-up de cobertura e comparação — 2026-12-03
+
+- Regras locais evoluíram para kotobaboy-grammar-0.3.0, acrescentando candidatos morfológicos para condicionais ば/たら, volitiva, causativa, contração de ている, intenção つもり e dever/expectativa べき. Os spans mantêm o trecho original e os offsets UTF-8/UTF-16; candidatos continuam explicitamente dependentes de contexto.
+- O Grammar Lab recebe três comparações curadas: たい/volitiva/つもり, conselho ほうがいい/べき, e condição ば/たら. As explicações são exibidas no painel local e os padrões continuam sem estimativas JLPT sem fonte.
+- Testes de regressão usam exemplos escritos para o projeto, verificam candidatos, filtros de contexto, offsets suplementares e referências válidas nas comparações. Não constituem corpus independente; precision/recall continuam não publicados.
+- cargo test -p kotobaboy-japanese-nlp --locked: 12/12 passou. cargo clippy -p kotobaboy-japanese-nlp --all-targets --locked -- -D warnings: passou. cargo check -p kotobaboy-desktop --locked: passou antes da inclusão do campo de comparação; a checagem integral subsequente compilou o comando atualizado.
+- npm run check: passou após corrigir os apontamentos iniciais de Clippy; arquitetura 128 arquivos/9 testes, Angular 60/60 e workspace Rust 89 passaram, três integrações opcionais ignoradas por dependências externas locais.
+- npm run build: passou após a alteração, incluindo bundle Angular e Tauri Release locked. Aviso existente: emulator.page.scss 10,72 KiB versus budget de 8 KiB. QA visual e linguístico independente continua reservado ao usuário.
+
+Status segue PARCIAL. Ainda faltam cobertura de flexões/dialetos/arcaico mais ampla, condicionais adicionais, contraste completo entre construções, corpus rotulado revisado e validação humana dos candidatos e do Grammar Lab. Reverter grammar.rs, o contrato do comando e a seção de comparação do template restaura a versão anterior; não há migração de dados.
