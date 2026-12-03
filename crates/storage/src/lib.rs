@@ -275,6 +275,36 @@ pub struct StudyCardInput {
     pub created_at: i64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NormalizedStrokePoint {
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KanjiHandwritingAttemptInput {
+    pub profile_id: String,
+    pub literal: String,
+    pub dataset_release: String,
+    pub strokes: Vec<Vec<NormalizedStrokePoint>>,
+    pub feedback_status: String,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KanjiHandwritingAttempt {
+    pub id: i64,
+    pub profile_id: String,
+    pub literal: String,
+    pub dataset_release: String,
+    pub strokes: Vec<Vec<NormalizedStrokePoint>>,
+    pub feedback_status: String,
+    pub created_at: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StudyAttemptInput {
@@ -2210,6 +2240,87 @@ impl AppStorage {
         Ok(true)
     }
 
+    pub fn save_kanji_handwriting_attempt(
+        &self,
+        attempt: &KanjiHandwritingAttemptInput,
+    ) -> Result<i64, StorageError> {
+        validate_kanji_handwriting_attempt(attempt)?;
+        let strokes_json = serde_json::to_string(&attempt.strokes)
+            .map_err(|_| StorageError::InvalidInput("desenho de kanji invalido"))?;
+        if strokes_json.len() > 3_000_000 {
+            return Err(StorageError::InvalidInput(
+                "snapshot de escrita excede o limite",
+            ));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        connection.execute(
+            "INSERT INTO kanji_handwriting_attempts (profile_id,literal,dataset_release,strokes_json,feedback_status,created_at) VALUES (?1,?2,?3,?4,?5,?6)",
+            params![attempt.profile_id, attempt.literal, attempt.dataset_release, strokes_json, attempt.feedback_status, attempt.created_at],
+        )?;
+        Ok(connection.last_insert_rowid())
+    }
+
+    pub fn list_kanji_handwriting_attempts(
+        &self,
+        profile_id: &str,
+        literal: &str,
+        limit: usize,
+    ) -> Result<Vec<KanjiHandwritingAttempt>, StorageError> {
+        if profile_id.is_empty() || profile_id.len() > 64 || !is_single_han(literal) {
+            return Err(StorageError::InvalidInput(
+                "filtro de tentativas de kanji invalido",
+            ));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare(
+            "SELECT id,profile_id,literal,dataset_release,strokes_json,feedback_status,created_at FROM kanji_handwriting_attempts WHERE profile_id=?1 AND literal=?2 ORDER BY created_at DESC,id DESC LIMIT ?3",
+        )?;
+        let rows = statement.query_map(
+            params![
+                profile_id,
+                literal,
+                i64::try_from(limit.clamp(1, 100)).unwrap_or(100)
+            ],
+            |row| {
+                let strokes_json: String = row.get(4)?;
+                let strokes = serde_json::from_str(&strokes_json).map_err(|error| {
+                    rusqlite::Error::FromSqlConversionFailure(
+                        4,
+                        rusqlite::types::Type::Text,
+                        Box::new(error),
+                    )
+                })?;
+                Ok(KanjiHandwritingAttempt {
+                    id: row.get(0)?,
+                    profile_id: row.get(1)?,
+                    literal: row.get(2)?,
+                    dataset_release: row.get(3)?,
+                    strokes,
+                    feedback_status: row.get(5)?,
+                    created_at: row.get(6)?,
+                })
+            },
+        )?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn delete_kanji_handwriting_attempt(
+        &self,
+        profile_id: &str,
+        attempt_id: i64,
+    ) -> Result<bool, StorageError> {
+        if profile_id.is_empty() || profile_id.len() > 64 || attempt_id <= 0 {
+            return Err(StorageError::InvalidInput(
+                "identificador de tentativa de kanji invalido",
+            ));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        Ok(connection.execute(
+            "DELETE FROM kanji_handwriting_attempts WHERE id=?1 AND profile_id=?2",
+            params![attempt_id, profile_id],
+        )? == 1)
+    }
+
     pub fn list_study_attempts(
         &self,
         profile_id: &str,
@@ -2408,7 +2519,7 @@ fn validate_glossary_entry(entry: &GlossaryEntry) -> Result<(), StorageError> {
 
 fn migrate(connection: &Connection) -> Result<(), StorageError> {
     let mut version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 16 {
+    if version > 17 {
         return Err(StorageError::UnsupportedSchema(version));
     }
     if version == 0 {
@@ -2797,6 +2908,24 @@ fn migrate(connection: &Connection) -> Result<(), StorageError> {
         )?;
         transaction.commit()?;
     }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version == 16 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE kanji_handwriting_attempts (
+                id INTEGER PRIMARY KEY,
+                profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                literal TEXT NOT NULL CHECK(length(literal) BETWEEN 1 AND 4),
+                dataset_release TEXT NOT NULL CHECK(length(dataset_release) BETWEEN 1 AND 64),
+                strokes_json TEXT NOT NULL CHECK(length(strokes_json)<=3000000),
+                feedback_status TEXT NOT NULL CHECK(feedback_status IN ('unknown','incomplete','approximate-match','needs-practice')),
+                created_at INTEGER NOT NULL CHECK(created_at>0)
+             );
+             CREATE INDEX kanji_handwriting_attempt_profile_idx ON kanji_handwriting_attempts(profile_id,literal,created_at DESC,id DESC);
+             PRAGMA user_version=17;",
+        )?;
+        transaction.commit()?;
+    }
     Ok(())
 }
 
@@ -2927,6 +3056,76 @@ fn validate_learning_evidence(evidence: &LearningEvidence) -> Result<(), Storage
         return Err(StorageError::InvalidInput(
             "captura de origem exige hash do jogo",
         ));
+    }
+    Ok(())
+}
+
+fn is_single_han(literal: &str) -> bool {
+    let mut characters = literal.chars();
+    matches!(characters.next(), Some(character) if is_han_codepoint(character as u32))
+        && characters.next().is_none()
+}
+
+fn is_han_codepoint(codepoint: u32) -> bool {
+    matches!(
+        codepoint,
+        0x3400..=0x4dbf
+            | 0x4e00..=0x9fff
+            | 0xf900..=0xfaff
+            | 0x20000..=0x2a6df
+            | 0x2a700..=0x2b73f
+            | 0x2b740..=0x2b81f
+            | 0x2b820..=0x2ceaf
+            | 0x2ceb0..=0x2ebef
+            | 0x30000..=0x3134f
+            | 0x31350..=0x323af
+    )
+}
+
+fn validate_kanji_handwriting_attempt(
+    attempt: &KanjiHandwritingAttemptInput,
+) -> Result<(), StorageError> {
+    if attempt.profile_id.is_empty()
+        || attempt.profile_id.len() > 64
+        || !attempt
+            .profile_id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        || !is_single_han(&attempt.literal)
+        || attempt.dataset_release.is_empty()
+        || attempt.dataset_release.len() > 64
+        || attempt.strokes.is_empty()
+        || attempt.strokes.len() > 500
+        || !matches!(
+            attempt.feedback_status.as_str(),
+            "unknown" | "incomplete" | "approximate-match" | "needs-practice"
+        )
+        || attempt.created_at <= 0
+    {
+        return Err(StorageError::InvalidInput(
+            "tentativa de escrita de kanji fora dos limites",
+        ));
+    }
+    let mut total_points = 0_usize;
+    for stroke in &attempt.strokes {
+        if stroke.len() < 2 {
+            return Err(StorageError::InvalidInput(
+                "cada traco precisa conter ao menos dois pontos",
+            ));
+        }
+        total_points = total_points.saturating_add(stroke.len());
+        if total_points > 50_000
+            || stroke.iter().any(|point| {
+                !point.x.is_finite()
+                    || !point.y.is_finite()
+                    || !(0.0..=1.0).contains(&point.x)
+                    || !(0.0..=1.0).contains(&point.y)
+            })
+        {
+            return Err(StorageError::InvalidInput(
+                "coordenadas de escrita de kanji fora dos limites",
+            ));
+        }
     }
     Ok(())
 }
@@ -3247,7 +3446,7 @@ mod tests {
         assert_eq!(games.len(), 1);
         assert_eq!(games[0].path, PathBuf::from("D:/moved/one.gb"));
         assert_eq!(games[0].platform, Platform::Gb);
-        assert_eq!(storage.schema_version().unwrap(), 16);
+        assert_eq!(storage.schema_version().unwrap(), 17);
         let attempts_table: bool = storage
             .connection
             .lock()
@@ -3292,13 +3491,13 @@ mod tests {
         {
             let connection = storage.connection.lock().unwrap();
             connection
-                .execute_batch("DROP TABLE study_attempts; PRAGMA user_version=12;")
+                .execute_batch("DROP TABLE study_attempts; DROP TABLE kanji_handwriting_attempts; PRAGMA user_version=12;")
                 .unwrap();
         }
         drop(storage);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 16);
+        assert_eq!(migrated.schema_version().unwrap(), 17);
         assert!(
             migrated
                 .list_study_attempts(&existing.profile_id, 20)
@@ -3356,7 +3555,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 16);
+        assert_eq!(version, 17);
         assert!(table_sql.contains("audio-listening"));
         assert!(table_sql.contains("sentence-builder"));
     }
@@ -3419,7 +3618,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 16);
+        assert_eq!(version, 17);
         assert!(table_sql.contains("sentence-builder"));
         let preserved_objective: String = connection
             .query_row(
@@ -3735,7 +3934,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 16);
+        assert_eq!(version, 17);
         assert!(has_roi);
         let has_correction_confirmation: bool = connection
             .query_row(
@@ -4166,13 +4365,13 @@ mod tests {
             )
             .unwrap();
         assert_eq!(integrity, "ok");
-        assert_eq!(schema, 16);
+        assert_eq!(schema, 17);
         assert_eq!(created_at, 1_704_240_000);
         assert_eq!(format, 1);
 
-        let preview = AppStorage::inspect_database_backup(&backup_path, 16).unwrap();
-        assert_eq!(preview.schema_version, 16);
-        assert_eq!(preview.supported_schema_version, 16);
+        let preview = AppStorage::inspect_database_backup(&backup_path, 17).unwrap();
+        assert_eq!(preview.schema_version, 17);
+        assert_eq!(preview.supported_schema_version, 17);
         assert_eq!(preview.format_version, 1);
         assert_eq!(preview.created_at, 1_704_240_000);
         assert!(!preview.requires_migration);
@@ -4183,19 +4382,19 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let corrupt_path = directory.path().join("corrupt.kbbackup");
         std::fs::write(&corrupt_path, b"not a sqlite database").unwrap();
-        assert!(AppStorage::inspect_database_backup(&corrupt_path, 16).is_err());
+        assert!(AppStorage::inspect_database_backup(&corrupt_path, 17).is_err());
 
         let newer_path = directory.path().join("newer.kbbackup");
         let newer = Connection::open(&newer_path).unwrap();
         newer.execute_batch(
             "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
-             INSERT INTO kotobaboy_backup_manifest VALUES (17, 1, 1);
-             PRAGMA user_version=17;",
+             INSERT INTO kotobaboy_backup_manifest VALUES (18, 1, 1);
+             PRAGMA user_version=18;",
         ).unwrap();
         drop(newer);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&newer_path, 16),
-            Err(StorageError::UnsupportedSchema(17))
+            AppStorage::inspect_database_backup(&newer_path, 17),
+            Err(StorageError::UnsupportedSchema(18))
         ));
 
         let incomplete_path = directory.path().join("incomplete.kbbackup");
@@ -4207,7 +4406,7 @@ mod tests {
         ).unwrap();
         drop(incomplete);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&incomplete_path, 16),
+            AppStorage::inspect_database_backup(&incomplete_path, 17),
             Err(StorageError::InvalidInput(_))
         ));
     }
@@ -4433,9 +4632,108 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 16);
+        assert_eq!(version, 17);
         assert_eq!(objective, "sentence-builder");
         assert!(table_sql.contains("vocabulary-meaning"));
+    }
+
+    #[test]
+    fn kanji_handwriting_attempts_are_optional_profile_scoped_and_deletable() {
+        let storage = AppStorage::in_memory().unwrap();
+        let profile = LearnerProfile {
+            id: "handwriting-profile".into(),
+            name: "Escrita".into(),
+            created_at: 1,
+        };
+        storage.create_learner_profile(&profile).unwrap();
+        let other = LearnerProfile {
+            id: "handwriting-other".into(),
+            name: "Outro".into(),
+            created_at: 1,
+        };
+        storage.create_learner_profile(&other).unwrap();
+        let attempt = KanjiHandwritingAttemptInput {
+            profile_id: profile.id.clone(),
+            literal: "\u{65E5}".into(),
+            dataset_release: "r20260714".into(),
+            strokes: vec![vec![
+                NormalizedStrokePoint { x: 0.1, y: 0.2 },
+                NormalizedStrokePoint { x: 0.9, y: 0.8 },
+            ]],
+            feedback_status: "unknown".into(),
+            created_at: 10,
+        };
+        let attempt_id = storage.save_kanji_handwriting_attempt(&attempt).unwrap();
+        let listed = storage
+            .list_kanji_handwriting_attempts(&profile.id, "\u{65E5}", 20)
+            .unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].id, attempt_id);
+        assert_eq!(listed[0].strokes, attempt.strokes);
+        assert!(
+            storage
+                .list_kanji_handwriting_attempts(&other.id, "\u{65E5}", 20)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            !storage
+                .delete_kanji_handwriting_attempt(&other.id, attempt_id)
+                .unwrap()
+        );
+        let mut invalid = attempt.clone();
+        invalid.strokes[0][1].x = f64::NAN;
+        assert!(storage.save_kanji_handwriting_attempt(&invalid).is_err());
+        let mut invalid_literal = attempt.clone();
+        invalid_literal.literal = ".".into();
+        assert!(
+            storage
+                .save_kanji_handwriting_attempt(&invalid_literal)
+                .is_err()
+        );
+        assert!(
+            storage
+                .delete_kanji_handwriting_attempt(&profile.id, attempt_id)
+                .unwrap()
+        );
+        assert!(
+            !storage
+                .delete_kanji_handwriting_attempt(&profile.id, attempt_id)
+                .unwrap()
+        );
+        let cascade_id = storage.save_kanji_handwriting_attempt(&attempt).unwrap();
+        assert!(storage.delete_learner_profile(&profile.id).unwrap());
+        assert!(
+            storage
+                .list_kanji_handwriting_attempts(&profile.id, "\u{65E5}", 20)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            !storage
+                .delete_kanji_handwriting_attempt(&profile.id, cascade_id)
+                .unwrap()
+        );
+    }
+
+    #[test]
+    fn schema_sixteen_adds_local_kanji_handwriting_attempt_storage() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection
+            .execute_batch(
+                "CREATE TABLE learner_profiles (id TEXT PRIMARY KEY); PRAGMA user_version=16;",
+            )
+            .unwrap();
+        migrate(&connection).unwrap();
+        let version: i64 = connection
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        let table_exists: bool = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='kanji_handwriting_attempts')",
+            [], |row| row.get(0),
+        ).unwrap();
+        assert_eq!(version, 17);
+        assert!(table_exists);
     }
 
     #[test]

@@ -23,7 +23,7 @@ Não havia dados de ordem de traços no repositório/base linguística. Foi sele
 | Paths vetoriais sem script/URL | importador só conserva dados de traço; parser pula DOCTYPE e valida a sintaxe de `d` | `tools/tests/test_kanjivg_import.py` |
 | Mouse/caneta/toque, escala e feedback | canvas com pointer events, posições normalizadas, ResizeObserver/DPI e utilitário geométrico | `handwriting.util.spec.ts` cobre escala, direção, geometria e quantidade; QA de caneta/touch real pendente |
 | Ordem, direção, leitura e significado | referência de traços e resumo KANJIDIC2 | consulta real de exemplo: 日=4, 月=4, 人=2; leituras/glossas dependem da entrada local |
-| Variantes, caderno, flashcards, salvar/exportar tentativa | Não implementado | pendente |
+| Variantes, caderno e flashcards | Nao implementado | pendente |
 
 ## Validação executada
 
@@ -38,19 +38,27 @@ Não havia dados de ordem de traços no repositório/base linguística. Foi sele
 
 ## Limitações e recuperação
 
-No checkpoint original, a tela nao persistia nem exportava tentativas. A exportacao local SVG/PNG foi adicionada neste follow-up; ainda faltam tentativas por perfil, evidencia EXP-08, integracao a flashcards e calibracao com amostra revisada por humanos. A referencia pode divergir da variante ensinada; feedback geometrico aproximado nao e avaliacao escolar.
+A tela exporta SVG/PNG localmente e, somente apos acao explicita, salva tentativas por perfil. Ainda faltam evidencias de escrita no EXP-08, integracao a flashcards e calibracao com amostra revisada por humanos; feedback geometrico nao e avaliacao escolar.
 
 Para provisionar os dados na base local que o desktop lê, executar `scripts/fetch-language-data.ps1` e depois `scripts/import-language-data.ps1` com `-OutputPath` apontando para uma cópia de teste do banco de dados de idioma. A importação substitui atomicamente a base de idioma escolhida; não substituir uma base de usuário sem backup e validação prévia. Rollback de código pode deixar a base mais nova, já que leitores antigos ignoram a tabela opcional.
 
 ## Decisão
 
-**PARCIAL.** O fluxo principal de desenho, guia e comparação está integrado com dados oficiais verificados. Persistência/export, integração ao estudo, calibração humana e QA de entrada física ficam pendentes.
+**PARCIAL.** Desenho, guia, comparacao, export local e persistencia opcional por perfil estao implementados. Integracao ao estudo, calibracao humana e QA de entrada fisica ficam pendentes.
 
 
-## Export local do desenho ? 2026-12-03
+## Export local do desenho — 2026-12-03
 
 A pagina exporta somente os tracos desenhados pelo usuario em SVG autocontido ou PNG transparente; a camada de referencia/guia nao e incluida. O SVG usa coordenadas normalizadas e paths sem conteudo externo, e o validador limita o desenho a 500 tracos/50.000 pontos, rejeitando coordenadas invalidas ou strokes incompletos. Os arquivos sao gerados localmente via Blob/download e nao sao persistidos nem enviados.
 
 - `npm test -- --watch=false`: 79/79 passou (24 arquivos), incluindo validacao de SVG e limites.
 - `npm run check` passou: arquitetura 137 TS/9 regras, Angular 79/79, Rust workspace 97 passaram e 3 integracoes live opcionais ignoradas; fmt, Clippy e lint passaram. `npm run build` passou Angular production e Tauri Release locked. Aviso preexistente: `emulator.page.scss` 10,90 KiB/8 KiB.
 - Persistencia opcional de tentativas por perfil, exclusao e integracao de evidencia de escrita no EXP-08 seguem pendentes; QA visual/export real fica no guia.
+
+
+## Persistencia opcional por perfil — 2026-12-03
+
+A tela lista perfis de estudo existentes, permite salvar explicitamente o desenho normalizado associado ao kanji e versao do KanjiVG, e lista as 20 tentativas recentes do kanji no perfil selecionado. O usuario pode apagar uma tentativa com confirmacao; apagar o perfil remove suas tentativas via FK/cascade. As coordenadas, contagem de tracos, status aproximado e data sao validados no storage local. Migracao SQLite v16->v17 cria tabela nova e indice; nao altera dados anteriores. O status de feedback e apenas resultado aproximado/autoavaliacao e nao alimenta EXP-08 Writing porque o modelo atual nao tem uma dimensao de escrita dedicada.
+
+- Testes storage: 35/35; cobrem isolamento, save/delete, cascade do perfil, limites de coordenadas e migration v16->v17. `npm run check` passou com Angular 79/79 e workspace Rust completo. `npm run build` passou: Angular production e Tauri Release locked. Aviso SCSS preexistente: `emulator.page.scss` 10,90 KiB/8 KiB.
+- QA manual de criacao/selecao de perfil, save, reabertura, exclusao e export esta no roteiro local.

@@ -10,6 +10,10 @@ import {
   signal,
 } from '@angular/core';
 import type {
+  KanjiHandwritingAttempt,
+  KanjiHandwritingProfile,
+} from './models/kanji-handwriting-attempt.model';
+import type {
   KanjiStrokeData,
   KanjiStudySummary,
   NormalizedStrokePoint,
@@ -33,6 +37,10 @@ export class KanjiHandwritingPage implements AfterViewInit, OnDestroy {
   private readonly handwriting = inject(KanjiHandwritingService);
   @ViewChild('drawing') private drawing?: ElementRef<HTMLCanvasElement>;
   protected readonly character = signal('日');
+  protected readonly profiles = signal<KanjiHandwritingProfile[]>([]);
+  protected readonly selectedProfileId = signal('');
+  protected readonly savedAttempts = signal<KanjiHandwritingAttempt[]>([]);
+  protected readonly savedMessage = signal('');
   protected readonly strokeData = signal<KanjiStrokeData | null>(null);
   protected readonly summary = signal<KanjiStudySummary>({ readings: [], meaningsPt: [] });
   protected readonly strokes = signal<NormalizedStrokePoint[][]>([]);
@@ -61,6 +69,7 @@ export class KanjiHandwritingPage implements AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     if (this.drawing) this.observer?.observe(this.drawing.nativeElement);
     void this.lookup();
+    void this.loadProfiles();
   }
 
   ngOnDestroy(): void {
@@ -72,12 +81,58 @@ export class KanjiHandwritingPage implements AfterViewInit, OnDestroy {
     this.character.set((event.target as HTMLInputElement).value.trim());
   }
 
+  protected async setProfile(event: Event): Promise<void> {
+    this.selectedProfileId.set((event.target as HTMLSelectElement).value);
+    await this.loadAttempts();
+  }
+
+  protected async saveAttempt(): Promise<void> {
+    const profileId = this.selectedProfileId();
+    const data = this.strokeData();
+    if (!profileId || !data || !this.strokes().length || this.busy()) return;
+    this.busy.set(true);
+    try {
+      await this.handwriting.saveAttempt({
+        profileId,
+        literal: data.literal,
+        datasetRelease: data.datasetRelease,
+        strokes: this.strokes(),
+        feedbackStatus: this.feedback()?.status ?? 'unknown',
+        createdAt: Math.floor(Date.now() / 1000),
+      });
+      await this.loadAttempts();
+      this.savedMessage.set('Tentativa salva localmente neste perfil.');
+      this.error.set('');
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async deleteAttempt(attempt: KanjiHandwritingAttempt): Promise<void> {
+    const profileId = this.selectedProfileId();
+    if (!profileId || !window.confirm('Apagar esta tentativa de escrita salva neste perfil?'))
+      return;
+    this.busy.set(true);
+    try {
+      await this.handwriting.deleteAttempt(profileId, attempt.id);
+      await this.loadAttempts();
+      this.savedMessage.set('Tentativa apagada deste perfil.');
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   protected async lookup(): Promise<void> {
     const literal = this.character().normalize('NFC');
     this.character.set(literal);
     if (!literal || Array.from(literal).length !== 1 || !/\p{Script=Han}/u.test(literal)) {
       this.error.set('Digite um único caractere para consultar a referência.');
       this.strokeData.set(null);
+      this.savedAttempts.set([]);
       return;
     }
     this.busy.set(true);
@@ -93,6 +148,7 @@ export class KanjiHandwritingPage implements AfterViewInit, OnDestroy {
       ]);
       this.strokeData.set(data);
       this.summary.set(parseKanjiStudySummary(entry));
+      await this.loadAttempts();
       if (!data)
         this.error.set(
           'Referência de ordem de traços indisponível. Baixe e importe o pacote de dados linguísticos indicado na ajuda.',
@@ -147,6 +203,7 @@ export class KanjiHandwritingPage implements AfterViewInit, OnDestroy {
   protected undo(): void {
     this.strokes.update((strokes) => strokes.slice(0, -1));
     this.feedback.set(null);
+    this.savedMessage.set('');
     this.draw();
   }
 
@@ -154,7 +211,31 @@ export class KanjiHandwritingPage implements AfterViewInit, OnDestroy {
     this.strokes.set([]);
     this.activeStroke = [];
     this.feedback.set(null);
+    this.savedMessage.set('');
     this.draw();
+  }
+
+  protected handwritingStatusLabel(status: KanjiHandwritingAttempt['feedbackStatus']): string {
+    switch (status) {
+      case 'unknown':
+        return 'Sem autoavaliacao';
+      case 'incomplete':
+        return 'Incompleto';
+      case 'approximate-match':
+        return 'Aproximacao geometrica';
+      case 'needs-practice':
+        return 'Revisar tracos';
+    }
+  }
+
+  protected formatAttemptDate(timestamp: number): string {
+    return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(
+      new Date(timestamp * 1000),
+    );
+  }
+
+  protected attemptDateTime(timestamp: number): string {
+    return new Date(timestamp * 1000).toISOString();
   }
 
   protected compare(): void {
@@ -336,6 +417,32 @@ export class KanjiHandwritingPage implements AfterViewInit, OnDestroy {
     });
     context.stroke();
     context.restore();
+  }
+
+  private async loadProfiles(): Promise<void> {
+    try {
+      const profiles = await this.handwriting.profiles();
+      this.profiles.set(profiles);
+      const selectedId = this.selectedProfileId() || profiles[0]?.id || '';
+      this.selectedProfileId.set(selectedId);
+      if (selectedId) await this.loadAttempts();
+    } catch (error) {
+      this.setError(error);
+    }
+  }
+
+  private async loadAttempts(): Promise<void> {
+    const profileId = this.selectedProfileId();
+    const literal = this.strokeData()?.literal;
+    if (!profileId || !literal) {
+      this.savedAttempts.set([]);
+      return;
+    }
+    try {
+      this.savedAttempts.set(await this.handwriting.attempts(profileId, literal));
+    } catch (error) {
+      this.setError(error);
+    }
   }
 
   private setError(error: unknown): void {

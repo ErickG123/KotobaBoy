@@ -165,8 +165,8 @@ Validação EXP-12 atualizada em 2026-12-03: `cargo test -p kotobaboy-storage --
 
 1. Em `/kanji-handwriting`, consulte um kanji disponivel e desenhe ao menos dois tracos. Teste com guia ligado e desligado.
 2. Exporte SVG e PNG. Abra os dois arquivos e confirme que contem somente o desenho feito, sem a referencia KanjiVG. O PNG deve manter transparencia fora dos tracos.
-3. Limpe o desenho e confirme que os botoes de export ficam desativados. Os dados nao devem aparecer novamente ao reabrir a pagina; tentativas ainda nao sao persistidas.
-4. Confirme que os arquivos sao baixados localmente e que nenhum upload/rede e iniciado.
+3. Limpe o desenho e confirme que export/save ficam desativados. Desenhe novamente, salve no perfil e recarregue a pagina; a tentativa deve aparecer no historico local. Apague-a e confirme a remocao. Uma tentativa nao salva deve desaparecer ao sair.
+4. Confirme que os arquivos sao baixados localmente, que nenhuma imagem de referencia e exportada e que nenhum upload/rede e iniciado. Tentativas ficam apenas no banco local do perfil escolhido.
 
 ## 5. Registro do QA
 

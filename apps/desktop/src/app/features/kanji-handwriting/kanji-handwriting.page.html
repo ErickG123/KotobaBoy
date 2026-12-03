@@ -51,6 +51,24 @@
         </div>
       </div>
 
+      <div class="profile-attempts">
+        <label for="handwriting-profile">Perfil de estudo</label>
+        <select
+          id="handwriting-profile"
+          [value]="selectedProfileId()"
+          [disabled]="busy()"
+          (change)="setProfile($event)"
+        >
+          <option value="">Sem perfil</option>
+          @for (profile of profiles(); track profile.id) {
+            <option [value]="profile.id">{{ profile.name }}</option>
+          }
+        </select>
+        @if (!profiles().length) {
+          <p>Crie um perfil em Revisao e exercicios para salvar tentativas.</p>
+        }
+      </div>
+
       <div class="writing-controls">
         <label class="guide-toggle"
           ><input type="checkbox" [checked]="guideVisible()" (change)="toggleGuide($event)" />
@@ -64,6 +82,13 @@
           Limpar desenho
         </button>
         <button type="button" (click)="compare()">Comparar tentativa</button>
+        <button
+          type="button"
+          [disabled]="busy() || !selectedProfileId() || !strokes().length"
+          (click)="saveAttempt()"
+        >
+          Salvar tentativa no perfil
+        </button>
         <button type="button" [disabled]="!strokes().length" (click)="exportSvg()">
           Exportar SVG local
         </button>
@@ -102,6 +127,44 @@
           >kanjivg.tagaini.net</a
         >.
       </p>
+    }
+    @if (savedMessage()) {
+      <p role="status">{{ savedMessage() }}</p>
+    }
+    @if (selectedProfileId()) {
+      <section aria-labelledby="handwriting-history-title">
+        <h3 id="handwriting-history-title">Tentativas salvas para {{ strokeData()?.literal }}</h3>
+        @if (savedAttempts().length) {
+          <ol>
+            @for (attempt of savedAttempts(); track attempt.id) {
+              <li>
+                <span
+                  >{{ attempt.strokes.length }} tra&#231;os -
+                  {{ handwritingStatusLabel(attempt.feedbackStatus) }}</span
+                >
+                <time [attr.datetime]="attemptDateTime(attempt.createdAt)">{{
+                  formatAttemptDate(attempt.createdAt)
+                }}</time>
+                <button
+                  type="button"
+                  [disabled]="busy()"
+                  [attr.aria-label]="
+                    'Apagar tentativa de escrita de ' +
+                    attempt.literal +
+                    ' em ' +
+                    formatAttemptDate(attempt.createdAt)
+                  "
+                  (click)="deleteAttempt(attempt)"
+                >
+                  Apagar
+                </button>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p>Nenhuma tentativa salva para este kanji neste perfil.</p>
+        }
+      </section>
     }
   </section>
 </main>

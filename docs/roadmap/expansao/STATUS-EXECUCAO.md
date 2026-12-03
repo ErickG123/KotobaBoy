@@ -19,8 +19,8 @@ Atualizado em 2026-12-02. O escopo completo e os prompts ficam neste diretorio; 
 | EXP-09 | PARCIAL / EM IMPLEMENTAÇÃO | Grammar Lab com análise morfológica, spans UTF-8/UTF-16 e regras candidatas; caderno local e export JSON. Faltam cobertura ampla, perfil de falante, import e QA manual; ver `KB-EXP-09-advanced-grammar.md`. |
 | EXP-10 | PARCIAL | Legenda DOM e bilíngue com Alt+T, TTL, preferências locais por jogo e bloqueio por sessão/texto/assistência. Sem tooltip/furigana, overlay arrastável, frame ID ou captura visual exportável; ver `KB-EXP-10-translation-overlay.md`. |
 | EXP-11 | PARCIAL | TTS Web Speech com vozes japonesas locais, controles de velocidade/repetição/volume, listening challenge, shadowing consentido e ducking gradual. Sem export/cache e QA com voz/dispositivo real; ver KB-EXP-11. |
-| EXP-12 | PARCIAL | Cartões por perfil, revisão SM-2 local, export/import, cloze/leitura/listening, sentence builder determinístico e tentativas atômicas em EXP-08; schema SQLite v15. Interpretação livre, compreensão contextual, rubricas semânticas, export de mídia e dia de estudo por fuso/DST pendentes; ver KB-EXP-12. |
-| EXP-12A | PARCIAL | KanjiVG local fixado/verificado, Canvas responsivo, guia, reduced motion, feedback geometrico aproximado e export SVG/PNG local; persistencia de tentativas e revisao humana pendentes. QA no guia. |
+| EXP-12 | PARCIAL | Cartões por perfil, revisão SM-2 local, export/import, cloze/leitura/listening, sentence builder determinístico e tentativas atômicas em EXP-08; schema SQLite v17. Interpretação livre, compreensão contextual, rubricas semânticas, export de mídia e dia de estudo por fuso/DST pendentes; ver KB-EXP-12. |
+| EXP-12A | PARCIAL | KanjiVG local fixado/verificado, Canvas responsivo, guia, reduced motion, feedback geometrico aproximado e export SVG/PNG local; integracao de escrita com EXP-08/flashcards e revisao humana pendentes; tentativas sao salvas explicitamente por perfil. QA no guia. |
 | EXP-13 | PARCIAL | Eventos persistidos agregados, filtros, cursor estável, notas/bookmarks por perfil e export JSON/CSV/Markdown. Sem eventos runtime/save/rewind, branches, tombstones ou replay; ver KB-EXP-13. |
 | EXP-14 | PARCIAL | Análise limitada do corpus capturado/corrigido, cobertura por perfil e ranking explicável por objetivo implementados e validados; ver KB-EXP-14. Persistência de snapshots, senses/JLPT/gêneros e QA visual/manual pendentes. |
 | EXP-15 | PARCIAL | Companion `/companion` consulta dicionário, gramática, ocorrências e notas locais; sem modelo conversacional, streaming ou histórico persistido; ver KB-EXP-15. |
@@ -151,3 +151,7 @@ O exerc?cio local usa apenas tradu??o preferida e aliases de entrada aplic?vel a
 ### EXP-12A export local — 2026-12-03
 
 SVG/PNG de tracos do usuario, sem incluir referencia, exportados localmente com limite/validacao de coordenadas. `npm run check` passou (135 TS, arquitetura 9/9, Angular 79/79, Rust workspace 97 passaram/3 integracoes live opcionais ignoradas); `npm run build` passou Angular production e Tauri Release locked. Aviso SCSS 10,90/8 KiB. QA real permanece no guia. Persistencia e evidencias de escrita seguem pendentes.
+
+### EXP-12A persistencia opcional — 2026-12-03
+
+Schema v17 e comandos locais salvam/listam/apagam tentativas por perfil e kanji, validando limites e mantendo privacidade; apagar perfil remove as tentativas associadas. `npm run check` passou: arquitetura 138 TS/9 regras, Angular 79/79, Rust workspace 99 passados/3 integracoes live opcionais ignoradas. O build Release passou apos este checkpoint: Angular production e Tauri Release locked. Nao ha projecao Writing em EXP-08; amostra humana/QA continuam pendentes.

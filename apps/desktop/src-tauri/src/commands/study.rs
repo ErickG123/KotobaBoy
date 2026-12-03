@@ -463,6 +463,39 @@ pub(crate) fn record_study_attempt(
 }
 
 #[tauri::command]
+pub(crate) fn save_kanji_handwriting_attempt(
+    attempt: kotobaboy_storage::KanjiHandwritingAttemptInput,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<i64, String> {
+    storage
+        .save_kanji_handwriting_attempt(&attempt)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn list_kanji_handwriting_attempts(
+    profile_id: String,
+    literal: String,
+    limit: usize,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::KanjiHandwritingAttempt>, String> {
+    storage
+        .list_kanji_handwriting_attempts(&profile_id, &literal, limit)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn delete_kanji_handwriting_attempt(
+    profile_id: String,
+    attempt_id: i64,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<bool, String> {
+    storage
+        .delete_kanji_handwriting_attempt(&profile_id, attempt_id)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub(crate) fn list_study_attempts(
     profile_id: String,
     limit: usize,
