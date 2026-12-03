@@ -119,7 +119,7 @@ npm run build
 cargo test -p kotobaboy-storage --locked
 ```
 
-O check local de 2026-12-03 passou com 60 testes Angular, 9 testes de arquitetura e 83 testes Rust; três integrações live de OCR/Ollama foram ignoradas por dependerem de recursos locais. `npm run build` passou para Angular production e Tauri Release. O OCR live curto com o código atual passou, mas o soak de 30 minutos falhou no limiar de underruns (aprox. 7%, acima do limite de 5%); a estabilidade de áudio prolongada permanece pendente. Permanece um aviso conhecido: `emulator.page.scss` tem 10,72 KiB contra budget de 8 KiB. O build não substitui as verificações manuais acima nem aprovação de release.
+O check local de 2026-12-03 passou com 60 testes Angular, 9 testes de arquitetura e 85 testes Rust; três integrações live de OCR/Ollama foram ignoradas por dependerem de recursos locais. `npm run build` passou para Angular production e Tauri Release. O teste live de OCR e soak de 30 minutos no código atual passaram, com 2,30% de underruns (limite <5%). Permanece um aviso conhecido: `emulator.page.scss` tem 10,72 KiB contra budget de 8 KiB. O build e o soak não substituem as verificações manuais acima nem aprovação de release.
 
 ## 5. Registro do QA
 

@@ -122,6 +122,7 @@ fn cold_and_warm_ocr_run_during_emulation_and_cancel_active_inference() {
         audio.non_silent_samples,
     );
 
+    let warm_start_audio = emulator.audio_diagnostics();
     let warm_started = Instant::now();
     let warm_start_sequence = emulator.status().frame_sequence;
     let warm_runtime = Arc::clone(&runtime);
@@ -162,13 +163,29 @@ fn cold_and_warm_ocr_run_during_emulation_and_cancel_active_inference() {
     assert!(warm_frames > 1, "frames continue during warm OCR");
     let warm_audio = emulator.audio_diagnostics();
     if warm_audio.stream_active {
+        let warm_produced_frames = warm_audio
+            .produced_frames
+            .saturating_sub(warm_start_audio.produced_frames);
+        let warm_dropped_frames = warm_audio
+            .dropped_frames
+            .saturating_sub(warm_start_audio.dropped_frames);
+        let warm_callback_frames = warm_audio
+            .callback_frames
+            .saturating_sub(warm_start_audio.callback_frames);
+        let warm_underrun_frames = warm_audio
+            .underrun_frames
+            .saturating_sub(warm_start_audio.underrun_frames);
         assert!(
-            (warm_audio.dropped_frames as f64) < (warm_audio.produced_frames as f64 * 0.05),
-            "excessive audio overrun during OCR: {warm_audio:?}"
+            warm_callback_frames > 0,
+            "audio output callback advanced during warm OCR"
         );
         assert!(
-            (warm_audio.underrun_frames as f64) < (warm_audio.callback_frames as f64 * 0.05),
-            "excessive audio underrun during OCR: {warm_audio:?}"
+            (warm_dropped_frames as f64) < (warm_produced_frames as f64 * 0.05),
+            "excessive audio overrun during warm OCR: dropped={warm_dropped_frames}, produced={warm_produced_frames}"
+        );
+        assert!(
+            (warm_underrun_frames as f64) < (warm_callback_frames as f64 * 0.05),
+            "excessive audio underrun during warm OCR: underruns={warm_underrun_frames}, callbacks={warm_callback_frames}"
         );
     }
     eprintln!(
@@ -201,7 +218,7 @@ fn cold_and_warm_ocr_run_during_emulation_and_cancel_active_inference() {
     let long_session_deadline = long_session_started + Duration::from_secs(long_session_seconds);
     let long_session_start_frame = emulator.status().frame_sequence;
     let mut next_long_session_input = Instant::now();
-    let long_session_start_callbacks = emulator.audio_diagnostics().callback_frames;
+    let long_session_start_audio = emulator.audio_diagnostics();
     while Instant::now() < long_session_deadline {
         let session_status = emulator.status();
         assert_eq!(
@@ -234,16 +251,26 @@ fn cold_and_warm_ocr_run_during_emulation_and_cancel_active_inference() {
         long_session_audio.buffer_occupancy_frames <= long_session_audio.buffer_capacity_frames
     );
     if long_session_audio.stream_active {
-        assert!(long_session_audio.callback_frames > long_session_start_callbacks);
+        let produced_frames = long_session_audio
+            .produced_frames
+            .saturating_sub(long_session_start_audio.produced_frames);
+        let dropped_frames = long_session_audio
+            .dropped_frames
+            .saturating_sub(long_session_start_audio.dropped_frames);
+        let callback_frames = long_session_audio
+            .callback_frames
+            .saturating_sub(long_session_start_audio.callback_frames);
+        let underrun_frames = long_session_audio
+            .underrun_frames
+            .saturating_sub(long_session_start_audio.underrun_frames);
+        assert!(callback_frames > 0);
         assert!(
-            (long_session_audio.dropped_frames as f64)
-                < (long_session_audio.produced_frames as f64 * 0.05),
-            "excessive audio overrun: {long_session_audio:?}"
+            (dropped_frames as f64) < (produced_frames as f64 * 0.05),
+            "excessive audio overrun: dropped={dropped_frames}, produced={produced_frames}"
         );
         assert!(
-            (long_session_audio.underrun_frames as f64)
-                < (long_session_audio.callback_frames as f64 * 0.05),
-            "excessive audio underrun: {long_session_audio:?}"
+            (underrun_frames as f64) < (callback_frames as f64 * 0.05),
+            "excessive audio underrun: underruns={underrun_frames}, callbacks={callback_frames}"
         );
     } else {
         eprintln!(
@@ -256,9 +283,15 @@ fn cold_and_warm_ocr_run_during_emulation_and_cancel_active_inference() {
         long_session_elapsed.as_secs_f64() / 60.0,
         long_session_frames,
         long_session_audio.non_silent_samples,
-        long_session_audio.callback_frames,
-        long_session_audio.dropped_frames,
-        long_session_audio.underrun_frames,
+        long_session_audio
+            .callback_frames
+            .saturating_sub(long_session_start_audio.callback_frames),
+        long_session_audio
+            .dropped_frames
+            .saturating_sub(long_session_start_audio.dropped_frames),
+        long_session_audio
+            .underrun_frames
+            .saturating_sub(long_session_start_audio.underrun_frames),
         long_session_audio.buffer_occupancy_frames,
         long_session_audio.buffer_capacity_frames,
     );

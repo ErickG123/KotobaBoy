@@ -12,6 +12,10 @@ use ringbuf::{
 };
 
 const BUFFER_CAPACITY_FRAMES: usize = 16_384;
+const TARGET_BUFFER_OCCUPANCY_FRAMES: usize = 4_096;
+const RESAMPLER_RATE_CORRECTION_GAIN: f32 = 0.12;
+const MAX_RESAMPLER_RATE_CORRECTION: f32 = 0.08;
+const RESAMPLER_RATE_SMOOTHING: f32 = 0.05;
 const SOURCE_CHANNELS: usize = 2;
 const GAIN_RAMP_SECONDS: f32 = 0.015;
 
@@ -327,6 +331,8 @@ fn render<T>(
         return;
     }
 
+    resampler.adjust_rate_for_occupancy(state.queued_frames.load(Ordering::Relaxed));
+
     let target_gain =
         if state.muted.load(Ordering::Relaxed) || state.speed_muted.load(Ordering::Relaxed) {
             0.0
@@ -361,6 +367,7 @@ fn render<T>(
 
 struct Resampler {
     output_rate_hz: u32,
+    nominal_ratio: f32,
     ratio: f32,
     phase: f32,
     current: Option<StereoFrame>,
@@ -370,14 +377,28 @@ struct Resampler {
 
 impl Resampler {
     fn new(source_rate_hz: u32, output_rate_hz: u32, generation: u64) -> Self {
+        let ratio = source_rate_hz as f32 / output_rate_hz.max(1) as f32;
         Self {
             output_rate_hz: output_rate_hz.max(1),
-            ratio: source_rate_hz as f32 / output_rate_hz.max(1) as f32,
+            nominal_ratio: ratio,
+            ratio,
             phase: 0.0,
             current: None,
             next: None,
             generation,
         }
+    }
+
+    fn adjust_rate_for_occupancy(&mut self, occupancy_frames: usize) {
+        let occupancy_error = occupancy_frames as f32 - TARGET_BUFFER_OCCUPANCY_FRAMES as f32;
+        let correction = (occupancy_error / TARGET_BUFFER_OCCUPANCY_FRAMES as f32
+            * RESAMPLER_RATE_CORRECTION_GAIN)
+            .clamp(
+                -MAX_RESAMPLER_RATE_CORRECTION,
+                MAX_RESAMPLER_RATE_CORRECTION,
+            );
+        let target_ratio = self.nominal_ratio * (1.0 + correction);
+        self.ratio += (target_ratio - self.ratio) * RESAMPLER_RATE_SMOOTHING;
     }
 
     fn next(
@@ -503,6 +524,44 @@ mod tests {
         assert!(output.iter().all(|sample| *sample == 0.0));
         assert_eq!(state.queued_frames.load(Ordering::Relaxed), 0);
         assert_eq!(state.underrun_frames.load(Ordering::Relaxed), 0);
+    }
+
+    #[test]
+    fn resampler_compensates_boundedly_for_queue_drift() {
+        let mut resampler = Resampler::new(96_000, 48_000, 0);
+        let nominal = resampler.nominal_ratio;
+
+        for _ in 0..100 {
+            resampler.adjust_rate_for_occupancy(0);
+        }
+        assert!(resampler.ratio < nominal);
+        assert!(resampler.ratio >= nominal * (1.0 - MAX_RESAMPLER_RATE_CORRECTION));
+
+        for _ in 0..100 {
+            resampler.adjust_rate_for_occupancy(BUFFER_CAPACITY_FRAMES);
+        }
+        assert!(resampler.ratio > nominal);
+        assert!(resampler.ratio <= nominal * (1.0 + MAX_RESAMPLER_RATE_CORRECTION));
+    }
+
+    #[test]
+    fn resampler_tracks_a_slightly_slower_pcm_producer_without_starving() {
+        let mut resampler = Resampler::new(96_000, 48_000, 0);
+        let mut occupancy = TARGET_BUFFER_OCCUPANCY_FRAMES as i64;
+
+        for _ in 0..10_000 {
+            resampler.adjust_rate_for_occupancy(occupancy as usize);
+            let consumed_frames = (resampler.ratio * 480.0).round() as i64;
+            occupancy += 940 - consumed_frames;
+            assert!(
+                occupancy > 0,
+                "the bounded controller must avoid starvation"
+            );
+            assert!(occupancy <= BUFFER_CAPACITY_FRAMES as i64);
+        }
+
+        assert!((3_000..TARGET_BUFFER_OCCUPANCY_FRAMES as i64).contains(&occupancy));
+        assert!(resampler.ratio < resampler.nominal_ratio);
     }
 
     #[test]

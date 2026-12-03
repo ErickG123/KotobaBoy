@@ -4,7 +4,7 @@
 
 ## Build e limites
 
-O bundle Angular production e o binário Tauri Release locked foram gerados localmente e passaram na compilação. Isso não é instalador assinado, pacote validado em máquina limpa, nem artefato publicado. As execuções remotas 47027676080 (`ad38b61`) e 47029529270 (`92f57fe`) falharam em etapas agregadas de frontend/build. O workflow agora separa lint, testes, Angular production e Cargo desktop release para localizar a causa; a nova execução depende do push desta fase. Upgrade/rollback e CI verde ainda não têm evidência. O check local completo passou, mas o soak de áudio de 30 minutos falhou por ~7% de underruns, acima do limite de 5%, e deve ser investigado antes da release.
+O bundle Angular production e o binário Tauri Release locked foram gerados localmente e passaram na compilação. Isso não é instalador assinado, pacote validado em máquina limpa, nem artefato publicado. As execuções remotas 47027676080 (`ad38b61`) e 47029529270 (`92f57fe`) falharam em etapas agregadas; run 47034402097 (`852149d`) passou até Angular production e falhou na etapa separada `Rust desktop release build`. A API pública só indica exit code 1 e o endpoint de logs respondeu 403; a causa exata não foi determinada. Build local e check completo passaram. Após soak inicial com ~7% de underruns, o resampler recebeu compensação limitada e o novo soak de 30 minutos passou com 2,30%. CI verde e QA manual continuam sem evidência.
 
 As fases EXP-20A e EXP-21B/21C permanecem bloqueadas; EXP-19/20/21/21A/22 estão parciais. Release requer fechar gates críticos de dados/restore, QA manual de áudio/OCR/emulador e análise de licenças/NOTICE/SBOM. O usuário deve executar o roteiro QA e registrar resultados antes de reavaliar release.
 

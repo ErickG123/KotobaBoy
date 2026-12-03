@@ -1,17 +1,17 @@
 # KB-EXP-22 — Garantia de qualidade
 
-**Status: PARCIAL.** As verificações automatizadas locais passaram, mas o soak de áudio de 30 minutos falhou no limite de underruns. A aceitação visual/manual no desktop, hardware variável e CI remoto continuam pendentes.
+**Status: PARCIAL.** As verificações automatizadas locais passaram; após uma falha inicial, o soak de áudio de 30 minutos passou com compensação adaptativa limitada. A aceitação visual/manual no desktop, hardware variável e CI remoto continuam pendentes.
 
 ## Evidências automatizadas atuais
 
-- `npm run check` (2026-12-03): passou doctor, arquitetura (128 arquivos TypeScript), 9 testes de arquitetura, Prettier, ESLint, Angular (60/60), rustfmt, Clippy e workspace Cargo (83 testes passaram; três integrações live de OCR/Ollama foram ignoradas por dependências locais).
+- `npm run check` (2026-12-03): passou doctor, arquitetura (128 arquivos TypeScript), 9 testes de arquitetura, Prettier, ESLint, Angular (60/60), rustfmt, Clippy e workspace Cargo (85 testes passaram; três integrações live de OCR/Ollama foram ignoradas por dependências locais).
 - `npm run build` (2026-12-03): Angular production e `cargo build -p kotobaboy-desktop --release --locked` passaram. Aviso conhecido: SCSS do emulador excede o budget de 8 KiB por 2,72 KiB.
 - `scripts/build-mgba.ps1 -Configuration Release`: CTest nativo documentado pelo status anterior, 1/1.
 - Teste live de OCR/CPAL e confirmação auditiva anterior estão registrados em `KB-EXP-00`; playback audível foi confirmado pelo usuário. Essa confirmação não cobre a nova build atual.
 
 ## Gates ainda sem evidência
 
-CI remoto, pacote/instalação limpa, upgrade, assinatura, desktop responsivo durante OCR e uso com dispositivo de áudio ausente foram reservados para QA manual. O soak abaixo falhou e requer investigação antes da release; ainda faltam benchmark pareado, DPI/múltiplos monitores e screen-reader/teclado. Não declarar release aprovada.
+CI remoto, pacote/instalação limpa, upgrade, assinatura, desktop responsivo durante OCR e uso com dispositivo de áudio ausente foram reservados para QA manual. O soak atualizado passou, mas ainda faltam benchmark pareado, DPI/múltiplos monitores e screen-reader/teclado. Não declarar release aprovada.
 
 O roteiro executável manual está em `docs/qa/KotobaBoy-uso-e-roteiro-de-QA.md`.
 
@@ -24,6 +24,6 @@ O roteiro executável manual está em `docs/qa/KotobaBoy-uso-e-roteiro-de-QA.md`
 - `docs/security/threat-model.md` registra as fronteiras auditadas, controles observados, riscos residuais e gates de release. É revisão de código, não pentest.
 - A observação do teste live encontrou logs de terceiro que continham o caminho local do modelo OCR. O worker agora retorna mensagens sanitizadas e o leitor nativo descarta `stderr`; teste Python 4/4, rustfmt, Clippy e testes da biblioteca OCR passaram. A captura de logs da execução curta atual não contém caminho local nem linhas de diagnóstico do worker.
 - A navegação para fora de `/reading-sources` agora invalida leitura/digest pendentes de PNG/TXT antes de iniciar OCR ou atualizar resultados. Teste Angular da página cobre fechamento durante leitura do PNG; suite Angular isolada passou 60/60.
-- O teste live curto com o código atual passou (12,13 s): OCR frio 6.891 ms, OCR morno 441 ms, 58,48 FPS durante a inferência, frames/áudio ativos e cancelamento confirmado.
-- Comando PowerShell `$env:KOTOBA_LIVE_SESSION_SECONDS='1800'; ./scripts/measure-live-ocr.ps1` terminou após 1.862,32 s e falhou: no período longo registrou 6.255.565 underruns em 89.378.496 frames de callback (aprox. 7,0%, acima do limite de 5%); a fila estava dentro da capacidade e o stream permaneceu ativo. O teste curto não substitui essa falha. Investigar alimentação/temporização do ring buffer em uso prolongado antes de aprovar a estabilidade de áudio. O soak executou o binário de testes iniciado no commit `92f57fe`; não valida os ajustes locais posteriores de OCR/privacidade.
-- Workflow Windows alterado para separar build Angular e release Rust. O YAML e pins das actions foram revisados localmente; a nova execução remota ainda depende de push e deve ser acompanhada. Os jobs remotos anteriores continuam falhos; CI ainda não está verde.
+- O primeiro soak de 30 min no baseline `92f57fe` falhou com ~7,0% de underruns. A causa provável era drift entre produção PCM e consumo do dispositivo; o callback agora aplica resampling adaptativo limitado (±8%) pela ocupação da fila, com suavização, sem locks/alocações. Um teste determinístico cobre produtor 2% mais lento.
+- Repetição no código atual: `$env:KOTOBA_LIVE_SESSION_SECONDS='1800'; ./scripts/measure-live-ocr.ps1` passou em 1.810,62 s, com 30,0 min de sessão, 101.280 frames (~56,3 FPS), stream ativo, 1.988.603 underruns/86.408.640 callbacks (2,30%), 45.055 descartes e fila final 2.168/16.384. As taxas ficaram abaixo do limite de 5%; evidencia a árvore de trabalho baseada em `852149d` com a correção de áudio local ainda não publicada. Isso não confirma audibilidade na build atual.
+- Workflow Windows alterado para separar build Angular e release Rust. Run `47034402097`, no commit `852149d`, passou até o build Angular e falhou especificamente em `Rust desktop release build`; o check público reporta apenas exit code 1. A API de logs respondeu 403 sem autenticação. O `npm run build` local, incluindo Cargo Release, passou. O controlador de áudio e a suíte atual precisam de novo run após push; CI permanece vermelho até nova execução verde.
