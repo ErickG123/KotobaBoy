@@ -30,6 +30,45 @@ pub(crate) struct DatabaseBackupPreview {
     requires_migration: bool,
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct DatabaseBackupRestoreReport {
+    path: String,
+    rollback_path: String,
+    schema_version: u32,
+}
+
+#[tauri::command]
+pub(crate) async fn restore_database_backup(
+    source_path: String,
+    storage: tauri::State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<DatabaseBackupRestoreReport, String> {
+    let source = std::path::PathBuf::from(source_path);
+    if source.extension().and_then(|extension| extension.to_str()) != Some("kbbackup") {
+        return Err("Selecione um arquivo com extensão .kbbackup.".into());
+    }
+    let storage = storage.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let inspection = kotobaboy_storage::AppStorage::inspect_database_backup(
+            &source,
+            storage
+                .schema_version()
+                .map_err(|error| error.to_string())?,
+        )
+        .map_err(|error| error.to_string())?;
+        let rollback_path = storage
+            .restore_database_backup(&source)
+            .map_err(|error| error.to_string())?;
+        Ok(DatabaseBackupRestoreReport {
+            path: source.to_string_lossy().into_owned(),
+            rollback_path: rollback_path.to_string_lossy().into_owned(),
+            schema_version: inspection.schema_version,
+        })
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 #[tauri::command]
 pub(crate) async fn inspect_database_backup(
     app: tauri::AppHandle,

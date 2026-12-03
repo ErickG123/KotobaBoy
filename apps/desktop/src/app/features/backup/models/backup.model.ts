@@ -16,3 +16,9 @@ export interface DatabaseBackupPreview {
   createdAt: number;
   requiresMigration: boolean;
 }
+
+export interface DatabaseBackupRestoreReport {
+  path: string;
+  rollbackPath: string;
+  schemaVersion: number;
+}

@@ -2,7 +2,7 @@ use std::{
     collections::HashSet,
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
-    time::Duration,
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use emulator_contracts::{Platform, RomIdentity};
@@ -418,6 +418,7 @@ pub struct VocabularyRecord {
 #[derive(Clone)]
 pub struct AppStorage {
     connection: Arc<Mutex<Connection>>,
+    database_path: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -566,17 +567,19 @@ impl LanguageDatabase {
 
 impl AppStorage {
     pub fn open(path: impl AsRef<Path>) -> Result<Self, StorageError> {
-        if let Some(parent) = path.as_ref().parent() {
+        let path = path.as_ref().to_path_buf();
+        if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(|error| {
                 StorageError::Sqlite(rusqlite::Error::ToSqlConversionFailure(Box::new(error)))
             })?;
         }
-        let connection = Connection::open(path)?;
+        let connection = Connection::open(&path)?;
         connection.busy_timeout(Duration::from_secs(3))?;
         connection.execute_batch("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;")?;
         migrate(&connection)?;
         Ok(Self {
             connection: Arc::new(Mutex::new(connection)),
+            database_path: Some(path),
         })
     }
 
@@ -685,6 +688,7 @@ impl AppStorage {
             ("personal_notes", 10),
             ("context_bookmarks", 10),
             ("study_goals", 11),
+            ("kanji_handwriting_attempts", 17),
         ];
         for (table, introduced_in) in required_tables {
             if database_schema < introduced_in {
@@ -715,12 +719,81 @@ impl AppStorage {
         })
     }
 
+    pub fn restore_database_backup(
+        &self,
+        source_path: impl AsRef<Path>,
+    ) -> Result<PathBuf, StorageError> {
+        let database_path = self
+            .database_path
+            .as_ref()
+            .ok_or(StorageError::InvalidInput(
+                "restore requer banco persistente",
+            ))?;
+        let supported_schema = self.schema_version()?;
+        Self::inspect_database_backup(&source_path, supported_schema)?;
+        let parent = database_path.parent().ok_or(StorageError::InvalidInput(
+            "diretorio do banco indisponivel",
+        ))?;
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|_| StorageError::InvalidInput("relogio do sistema invalido"))?
+            .as_nanos();
+        let rollback_path = parent.join(format!("kotobaboy-pre-restore-{stamp}.kbbackup"));
+        let staging_path = parent.join(format!("kotobaboy-restore-{stamp}.sqlite3"));
+        let mut connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut rollback_ready = false;
+        let mut replacement_started = false;
+        let result = (|| {
+            backup_connection(&connection, &rollback_path, unix_timestamp())?;
+            rollback_ready = true;
+            let source = Connection::open_with_flags(
+                source_path.as_ref(),
+                rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY
+                    | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
+            )?;
+            let mut staging = Connection::open(&staging_path)?;
+            {
+                let backup = rusqlite::backup::Backup::new(&source, &mut staging)?;
+                backup.run_to_completion(128, Duration::from_millis(20), None)?;
+            }
+            staging.execute_batch("DROP TABLE kotobaboy_backup_manifest;")?;
+            staging.execute_batch("PRAGMA foreign_keys=ON;")?;
+            migrate(&staging)?;
+            validate_database_integrity(&staging)?;
+            let mut restore_error = None;
+            replacement_started = true;
+            {
+                let backup = rusqlite::backup::Backup::new(&staging, &mut connection)?;
+                if let Err(error) = backup.run_to_completion(128, Duration::from_millis(20), None) {
+                    restore_error = Some(StorageError::from(error));
+                }
+            }
+            if let Some(error) = restore_error {
+                rollback_database(&rollback_path, &mut connection)?;
+                return Err(error);
+            }
+            connection.execute_batch("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;")?;
+            validate_database_integrity(&connection)?;
+            Ok(())
+        })();
+        let _ = std::fs::remove_file(&staging_path);
+        if result.is_err() {
+            if rollback_ready && replacement_started {
+                let _ = rollback_database(&rollback_path, &mut connection);
+            } else {
+                let _ = std::fs::remove_file(&rollback_path);
+            }
+        }
+        result.map(|()| rollback_path)
+    }
+
     pub fn in_memory() -> Result<Self, StorageError> {
         let connection = Connection::open_in_memory()?;
         connection.execute_batch("PRAGMA foreign_keys = ON;")?;
         migrate(&connection)?;
         Ok(Self {
             connection: Arc::new(Mutex::new(connection)),
+            database_path: None,
         })
     }
 
@@ -2512,6 +2585,71 @@ fn validate_glossary_entry(entry: &GlossaryEntry) -> Result<(), StorageError> {
     {
         return Err(StorageError::InvalidInput(
             "entrada do glossário fora dos limites",
+        ));
+    }
+    Ok(())
+}
+
+fn unix_timestamp() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| i64::try_from(duration.as_secs()).unwrap_or(i64::MAX))
+        .unwrap_or(0)
+}
+
+fn backup_connection(
+    source: &Connection,
+    destination: &Path,
+    created_at: i64,
+) -> Result<(), StorageError> {
+    let mut copy = Connection::open(destination)?;
+    {
+        let backup = rusqlite::backup::Backup::new(source, &mut copy)?;
+        backup.run_to_completion(128, Duration::from_millis(20), None)?;
+    }
+    copy.execute_batch("PRAGMA journal_mode=DELETE;")?;
+    let schema_version: i64 = copy.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    copy.execute_batch("CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);")?;
+    copy.execute(
+        "INSERT INTO kotobaboy_backup_manifest VALUES (?1, ?2, 1)",
+        params![schema_version, created_at],
+    )?;
+    validate_database_integrity(&copy)
+}
+
+fn rollback_database(path: &Path, destination: &mut Connection) -> Result<(), StorageError> {
+    let source = Connection::open_with_flags(
+        path,
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )?;
+    {
+        let backup = rusqlite::backup::Backup::new(&source, destination)?;
+        backup.run_to_completion(128, Duration::from_millis(20), None)?;
+    }
+    destination.execute_batch(
+        "DROP TABLE kotobaboy_backup_manifest; PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;",
+    )?;
+    migrate(destination)?;
+    validate_database_integrity(destination)
+}
+
+fn validate_database_integrity(connection: &Connection) -> Result<(), StorageError> {
+    let integrity: String = connection.query_row("PRAGMA integrity_check", [], |row| row.get(0))?;
+    if integrity != "ok" {
+        return Err(StorageError::InvalidInput(
+            "backup reprovado em PRAGMA integrity_check",
+        ));
+    }
+    let foreign_key_problem: Option<String> = connection
+        .query_row("PRAGMA foreign_key_check", [], |row| {
+            let table: String = row.get(0)?;
+            let row_id: Option<i64> = row.get(1)?;
+            Ok(format!("{table}:{row_id:?}"))
+        })
+        .optional()?;
+    if foreign_key_problem.is_some() {
+        return Err(StorageError::InvalidInput(
+            "backup reprovado em PRAGMA foreign_key_check",
         ));
     }
     Ok(())
@@ -4409,6 +4547,88 @@ mod tests {
             AppStorage::inspect_database_backup(&incomplete_path, 17),
             Err(StorageError::InvalidInput(_))
         ));
+    }
+
+    #[test]
+    fn database_backup_restore_preserves_rollback_and_replaces_active_data() {
+        let directory = tempfile::tempdir().unwrap();
+        let source = AppStorage::in_memory().unwrap();
+        source
+            .create_learner_profile(&LearnerProfile {
+                id: "restored-profile".into(),
+                name: "Restored".into(),
+                created_at: 1,
+            })
+            .unwrap();
+        let backup_path = directory.path().join("source.kbbackup");
+        source.backup_database(&backup_path, 1_704_240_000).unwrap();
+
+        let database_path = directory.path().join("active.sqlite3");
+        let active = AppStorage::open(&database_path).unwrap();
+        active
+            .create_learner_profile(&LearnerProfile {
+                id: "old-profile".into(),
+                name: "Old".into(),
+                created_at: 2,
+            })
+            .unwrap();
+        let rollback_path = active.restore_database_backup(&backup_path).unwrap();
+
+        let profiles = active.list_learner_profiles().unwrap();
+        assert_eq!(profiles.len(), 1);
+        assert_eq!(profiles[0].id, "restored-profile");
+        let journal_mode: String = active
+            .connection
+            .lock()
+            .unwrap()
+            .query_row("PRAGMA journal_mode", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(journal_mode, "wal");
+        let rollback = AppStorage::inspect_database_backup(&rollback_path, 17).unwrap();
+        assert_eq!(rollback.schema_version, 17);
+        let rollback_db = Connection::open(rollback_path).unwrap();
+        let old_profile_exists: i64 = rollback_db
+            .query_row(
+                "SELECT COUNT(*) FROM learner_profiles WHERE id='old-profile'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(old_profile_exists, 1);
+    }
+
+    #[test]
+    fn database_backup_restore_migrates_older_supported_schema_in_staging() {
+        let directory = tempfile::tempdir().unwrap();
+        let source = AppStorage::in_memory().unwrap();
+        {
+            let connection = source.connection.lock().unwrap();
+            connection
+                .execute_batch("DROP TABLE kanji_handwriting_attempts; PRAGMA user_version=16;")
+                .unwrap();
+        }
+        let backup_path = directory.path().join("schema-sixteen.kbbackup");
+        source.backup_database(&backup_path, 1_704_240_000).unwrap();
+        assert!(
+            AppStorage::inspect_database_backup(&backup_path, 17)
+                .unwrap()
+                .requires_migration
+        );
+
+        let active = AppStorage::open(directory.path().join("active.sqlite3")).unwrap();
+        active.restore_database_backup(&backup_path).unwrap();
+        assert_eq!(active.schema_version().unwrap(), 17);
+        let restored_table_exists: i64 = active
+            .connection
+            .lock()
+            .unwrap()
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='kanji_handwriting_attempts'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(restored_table_exists, 1);
     }
 
     #[test]

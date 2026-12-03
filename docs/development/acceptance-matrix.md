@@ -28,6 +28,7 @@ This matrix records the current evidence. `NOT RUN` means the feature has not be
 | EXP-12 generated study exercises | PARTIAL | Local cloze/kanji reading/TTS listening/sentence builder and glossary-backed exact meaning with EXP-08 projection are implemented; full `npm run check` and Angular/Tauri Release build pass; storage 33/33. Manual visual, keyboard, audio and vocabulary workflow QA remains. |
 
 | EXP-12A kanji handwriting export | PARTIAL | Local sanitized SVG and transparent PNG exports contain user strokes only; export utility tests and full checks/build pass. Per-profile attempts and delete are implemented; EXP-08 writing evidence, manual visual save/delete/export QA remain. |
+| EXP-20 backup and restore | PARTIAL | SQLite snapshot, read-only preview, staged migration/restore and automatic pre-restore snapshot are implemented; desktop interruption and manual recovery QA remain. |
 
 ## Measurements still required
 

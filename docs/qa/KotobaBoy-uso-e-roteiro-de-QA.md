@@ -41,7 +41,7 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 2. Confira o local, tamanho e SHA-256 do arquivo exibidos ao final.
 3. O backup desta versão contém o banco SQLite, inclusive histórico e notas pessoais; mantenha-o em local protegido.
 4. Use **Selecionar backup para verificar** e confira schema, manifesto, integridade e hash. A pré-visualização não altera o banco.
-5. ROMs, BIOS, saves de cartucho, save states, capturas PNG, caches e arquivos externos ficam fora do pacote. Ainda não existe restauração suportada; não substitua manualmente o banco ativo.
+5. ROMs, BIOS, saves de cartucho, save states, capturas PNG, caches e arquivos externos ficam fora do pacote. A restauracao substitui o banco SQLite local e cria automaticamente um arquivo de rollback no diretorio do banco.
 
 ### Textos locais (`/reading-sources`)
 
@@ -102,7 +102,7 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 - [ ] Pré-visualize o backup criado; confirme manifesto, schema atual, integridade e hash sem alterar o banco.
 - [ ] Pré-visualize um arquivo corrompido ou schema futuro; confirme erro claro e que o banco ativo permanece intacto.
 - [ ] Confira que o arquivo não contém ROM/BIOS/save state/captura por inclusão acidental.
-- [ ] Não teste restore substituindo seu banco real; restore não está implementado.
+- [ ] Em `/backups`, valide manifesto/hash e cancele a confirmacao; nada deve mudar. Depois restaure um backup descartavel, incluindo um schema antigo suportado; confirme migracao, dados e arquivo pre-restore, reinicie o app e valide recuperacao manual usando uma copia do rollback.
 
 ### E. Fonte de leitura TXT
 

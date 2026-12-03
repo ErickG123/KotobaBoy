@@ -1,6 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { TauriBridgeService } from '../../../core/services/tauri-bridge.service';
-import type { DatabaseBackupPreview, DatabaseBackupReport } from '../models/backup.model';
+import type {
+  DatabaseBackupPreview,
+  DatabaseBackupReport,
+  DatabaseBackupRestoreReport,
+} from '../models/backup.model';
 
 @Injectable({ providedIn: 'root' })
 export class BackupService {
@@ -11,5 +15,9 @@ export class BackupService {
 
   inspectDatabaseBackup(): Promise<DatabaseBackupPreview | null> {
     return this.tauri.invoke('inspect_database_backup');
+  }
+
+  restoreDatabaseBackup(sourcePath: string): Promise<DatabaseBackupRestoreReport> {
+    return this.tauri.invoke('restore_database_backup', { sourcePath });
   }
 }

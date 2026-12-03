@@ -1,6 +1,6 @@
 # Pendências de execução — KotobaBoy 2.0
 
-Atualizado em 2026-12-02. Este arquivo registra o que ainda não foi concluído ou comprovado; requisitos marcados como não auditados não devem ser interpretados como capacidades ausentes.
+Atualizado em 2026-12-03. Este arquivo registra o que ainda nao foi concluido ou comprovado; itens nao auditados nao significam capacidade ausente.
 
 ## Retomada atual — código avançado com QA adiado
 
@@ -66,14 +66,14 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-17 | Gerenciador de componentes | Não iniciada; gate EXP-00 |
 | EXP-18 | Sistema de extensões | Não iniciada; gate EXP-00 |
 | EXP-19 | Analytics e estatísticas | Parcial: `/analytics`, meta e agregados UTC disponíveis; métricas temporais/lexicais não coletadas; QA visual/fuso/export pendente. Ver KB-EXP-19. |
-| EXP-20 | Backup e portabilidade | Parcial: snapshot SQLite e pré-visualização dry-run em `/backups`; restauração crash-safe, arquivos externos e Portable Mode indisponíveis. Ver KB-EXP-20. |
+| EXP-20 | Backup e portabilidade | Parcial: snapshot, preview read-only e restore do banco SQLite com migracao em staging e backup automatico pre-restore; arquivos externos, Portable Mode, retencao e Offline Mode global pendentes. Ver KB-EXP-20. |
 | EXP-20A | Second screen e companion mobile | Bloqueada: sem contrato multiwindow e pacote seletivo com merge seguro; ver KB-EXP-20A. |
 | EXP-21 | Content Source API | Parcial: TXT/PNG em sessão, OCR local, análise japonesa; falta proveniência persistente e integração de aprendizado. Ver KB-EXP-21. |
 | EXP-21A | Fontes de leitura | Parcial: TXT e PNG avulso com OCR; reader de página e formatos PDF/EPUB/CBZ ausentes. Ver KB-EXP-21A. |
 | EXP-21B | Adaptador SNES | Bloqueada: revisar licença/ABI e validar core; ver KB-EXP-21B. |
 | EXP-21C | Adaptador Nintendo DS | Bloqueada: licença/firmware/core sem validação; ver KB-EXP-21C. |
 | EXP-22 | Garantia de qualidade | Parcial: automação local passou; QA humano, CI remoto, soak e instalação limpa pendentes; ver KB-EXP-22. |
-| EXP-23 | Release 2.0 | Bloqueada: EXP-22 e gates de restore/licença pendentes; ver KB-EXP-23. |
+| EXP-23 | Release 2.0 | Bloqueada: EXP-22, QA manual de recovery, licenca, assinatura e maquina limpa pendentes; ver KB-EXP-23. |
 
 Para cada fase, audite primeiro o código existente. A matriz tem grupos de capacidades e precisa ser atualizada com evidência por requisito; não implemente uma capacidade apenas porque aparece no prompt.
 

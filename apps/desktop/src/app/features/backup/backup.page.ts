@@ -1,7 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { BackupService } from './services/backup.service';
-import type { DatabaseBackupPreview, DatabaseBackupReport } from './models/backup.model';
+import type {
+  DatabaseBackupPreview,
+  DatabaseBackupReport,
+  DatabaseBackupRestoreReport,
+} from './models/backup.model';
 
 @Component({
   selector: 'app-backup-page',
@@ -16,6 +20,7 @@ export class BackupPage {
   protected readonly error = signal('');
   protected readonly report = signal<DatabaseBackupReport | null>(null);
   protected readonly preview = signal<DatabaseBackupPreview | null>(null);
+  protected readonly restoreReport = signal<DatabaseBackupRestoreReport | null>(null);
 
   protected async createBackup(): Promise<void> {
     if (this.busy()) return;
@@ -38,6 +43,27 @@ export class BackupPage {
     this.preview.set(null);
     try {
       this.preview.set(await this.service.inspectDatabaseBackup());
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async restoreBackup(): Promise<void> {
+    const backup = this.preview();
+    if (this.busy() || !backup) return;
+    if (
+      !window.confirm(
+        'Restaurar este backup substituirá todos os dados atuais do banco local. Um backup de segurança do estado atual será criado antes. O aplicativo tentará reverter se a restauração falhar. Continuar?',
+      )
+    )
+      return;
+    this.busy.set(true);
+    this.error.set('');
+    this.restoreReport.set(null);
+    try {
+      this.restoreReport.set(await this.service.restoreDatabaseBackup(backup.path));
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : String(error));
     } finally {

@@ -55,11 +55,36 @@
       </dl>
       @if (backup.requiresMigration) {
         <p class="warning">
-          O arquivo usa um schema antigo; uma futura restauração exigirá migração.
+          O arquivo usa um schema antigo; o restore vai migrar uma copia isolada antes de substituir
+          o banco ativo.
         </p>
+        <button
+          class="kb-btn kb-btn-danger"
+          type="button"
+          [disabled]="busy()"
+          (click)="restoreBackup()"
+        >
+          Restaurar e migrar este backup
+        </button>
       } @else {
         <p>Manifesto e integridade SQLite aprovados. Nenhum dado foi alterado.</p>
+        <button
+          class="kb-btn kb-btn-danger"
+          type="button"
+          [disabled]="busy()"
+          (click)="restoreBackup()"
+        >
+          Restaurar este backup
+        </button>
       }
+    </section>
+  }
+  @if (restoreReport(); as restored) {
+    <section class="panel" role="status">
+      <h2>Restaura&#231;&#227;o conclu&#237;da</h2>
+      <p>Dados restaurados de {{ restored.path }} (schema {{ restored.schemaVersion }}).</p>
+      <p>Backup autom&#225;tico anterior preservado em {{ restored.rollbackPath }}.</p>
+      <p>Feche e reabra o KotobaBoy antes de continuar para atualizar as telas em mem&#243;ria.</p>
     </section>
   }
   @if (report(); as backup) {

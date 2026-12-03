@@ -1,6 +1,6 @@
 # Execucao da expansao KotobaBoy 2.0
 
-Atualizado em 2026-12-02. O escopo completo e os prompts ficam neste diretorio; resultados tecnicos estao no [relatorio EXP-00](../../development/reports/KB-EXP-00-runtime-stabilization.md).
+Atualizado em 2026-12-03. O escopo completo e os prompts ficam neste diretorio; resultados tecnicos estao no relatorio EXP-00.
 
 ## Gate atual
 
@@ -28,7 +28,7 @@ Atualizado em 2026-12-02. O escopo completo e os prompts ficam neste diretorio; 
 | EXP-17 | PARCIAL | `/component-manager` mostra estados reais de componentes e leitura limitada de bancos/capturas/cache; instalar/atualizar/remover indisponível sem catálogo/transação verificados; ver KB-EXP-17. |
 | EXP-18 | PARCIAL | `/extensions` cataloga providers internos/declarativos e limita Ollama a consulta explícita de loopback; plugins externos permanecem bloqueados sem sandbox; ver KB-EXP-18. |
 | EXP-19 | PARCIAL | `/analytics`, schema 11, métricas por perfil/período/jogo, metas diárias e export local; dimensões sem evidência omitidas. Ver KB-EXP-19. |
-| EXP-20 | PARCIAL | `/backups` snapshot SQLite e pré-visualização read-only (manifesto, integridade, schema, SHA-256); sem restore crash-safe, saves externos ou Portable Mode. Ver KB-EXP-20. |
+| EXP-20 | PARCIAL | `/backups` snapshot/preview e restore SQLite apos confirmacao, validacao em staging, migracao e copia pre-restore preservada. Arquivos externos, Portable Mode, retencao e Offline Mode global pendentes; ver KB-EXP-20. |
 | EXP-20A | BLOQUEADA | Segunda tela sem contrato de sync; mobile exige pacote seletivo/merge causal que ainda não existe. Ver KB-EXP-20A. |
 | EXP-21 | PARCIAL | Fontes TXT e PNG por sessão, hash, OCR local sem jogo e análise linguística em blocos; sem persistência de origem ou integração completa de aprendizado. Ver KB-EXP-21. |
 | EXP-21A | PARCIAL | Leitura de TXT e PNG avulso com OCR; formatos paginados/compactados aguardam parser e fixtures verificadas. Ver KB-EXP-21A. |
