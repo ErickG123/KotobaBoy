@@ -27,6 +27,12 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 4. Ajuste e salve a meta diária de revisões, de 1 a 500.
 5. Exporte CSV, JSON ou Markdown apenas quando desejar. O relatório usa dias UTC. Capturas de diálogo sem vínculo seguro não são atribuídas ao perfil.
 
+### Cartões e revisão (`/study`)
+
+1. Selecione um perfil. Crie um cartão com frente, verso e, opcionalmente, frase de origem revisada; faça uma revisão quando aparecer como vencido e escolha sua autoavaliação.
+2. Exporte até 5.000 cartões como JSON KotobaBoy, CSV UTF-8 ou TSV de três campos (frente/verso/tags) para importar manualmente no Anki. Os arquivos não incluem histórico SRS, agenda, mídia nem identificadores da ROM/captura.
+3. Para importar, escolha um JSON KotobaBoy v1 com até 10 MiB e 5.000 cartões. A operação é atômica, fica no perfil selecionado e deduplica cartões repetidos.
+
 ### Backup (`/backups`)
 
 1. Selecione **Escolher destino e criar backup** e escolha um nome novo com extensão `.kbbackup`.
@@ -131,6 +137,8 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 - [ ] Navegação por teclado alcança botões, selects e campos; foco é visível.
 - [ ] Verifique layout em janela estreita e escala Windows 125%/150%.
 - [ ] Se usar Narrator, confira rótulos de botões/estados e tabelas.
+- [ ] Em `/study`, tente uma revisão antes de revelar; confirme que a tentativa não é salva. Revise cartão vencido e confira que a agenda se move apenas para o perfil selecionado.
+- [ ] Exporte JSON, CSV e TSV; confira campos japoneses, vírgulas, aspas e quebras de linha. Importe JSON válido, duplicado, corrompido, acima do limite e com tipo/schema não suportado; arquivos inválidos não devem alterar os cartões.
 
 ## 4. Resultado da automação
 

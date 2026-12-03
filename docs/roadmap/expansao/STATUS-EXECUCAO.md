@@ -120,6 +120,10 @@ Legenda DOM opcional renderiza por cima do stage sem compor no canvas. Resultado
 
 Corrigida corrida de callbacks tardios de utterances canceladas; limites de repetição/atraso e leitura segura das preferências foram cobertos por testes. Testes focados passaram 8/8. `npm run check` passou (130 arquivos TS, arquitetura 9/9, Angular 67/67, Rust 89/3 integrações opcionais ignoradas, lint/format/rustfmt/Clippy). `npm run build` passou Angular production e Tauri Release locked. Aviso atual do emulador: 10,90 KiB/8 KiB. QA de voz audível, microfone e ducking real continua pendente; PC pode permanecer mutado para testes automatizados. CI remoto não foi verificado nesta revalidação. Ver KB-EXP-11.
 
+### Revalidação EXP-12 — 2026-12-03
+
+Adicionada listagem por perfil de até 5.000 cartões para exportar conteúdo em JSON versionado, CSV UTF-8 ou TSV de três campos para import manual no Anki. Pacotes JSON validados (10 MiB/5.000 itens) são importados transacionalmente; duplicatas são consolidadas e agenda/histórico do destino não são alterados. Testes focados: storage 27/27 e utilitários 3/3. `npm run check` passou (132 arquivos TS, arquitetura 9/9, Angular 70/70, Rust 91 passaram/3 integrações opcionais ignoradas, lint/formato/rustfmt/Clippy); `npm run build` passou Angular production e Tauri Release locked. Aviso SCSS 10,90 KiB/8 KiB. QA manual de importação Anki/UI fica para o usuário. Itens restantes: geradores, rubricas, EXP-08 e agenda timezone-aware. Ver KB-EXP-12.
+
 
 ## Revalidação EXP-09 — 2026-12-03
 

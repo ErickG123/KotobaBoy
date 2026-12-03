@@ -131,5 +131,28 @@
     >
       Salvar cartão
     </button>
+
+    <div class="study-export" aria-label="Exportar e importar cartões">
+      <p>Exportação de até 5.000 cartões (sem histórico SRS nem identificadores da ROM):</p>
+      <button type="button" [disabled]="busy() || !allCards().length" (click)="exportCards('json')">
+        Exportar JSON
+      </button>
+      <button type="button" [disabled]="busy() || !allCards().length" (click)="exportCards('csv')">
+        Exportar CSV
+      </button>
+      <button type="button" [disabled]="busy() || !allCards().length" (click)="exportCards('anki')">
+        Exportar TSV para Anki
+      </button>
+      <label class="field-label" for="study-import"
+        >Importar pacote JSON KotobaBoy (até 10 MiB)</label
+      >
+      <input
+        id="study-import"
+        type="file"
+        accept="application/json,.json"
+        [disabled]="busy()"
+        (change)="importCards($event)"
+      />
+    </div>
   </section>
 </main>

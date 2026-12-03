@@ -9,6 +9,12 @@ import {
 import type { StudyCard, StudyCardType, StudyGrade } from './models/study-card.model';
 import type { StudyProfile } from './models/study-profile.model';
 import { StudyService } from './services/study.service';
+import {
+  createStudyCardExport,
+  parseStudyCardImport,
+  studyCardsAnkiTsv,
+  studyCardsCsv,
+} from './utils/study-export.util';
 
 @Component({
   selector: 'app-study-page',
@@ -21,6 +27,7 @@ export class StudyPage implements OnInit {
   protected readonly profiles = signal<StudyProfile[]>([]);
   protected readonly selectedProfileId = signal('');
   protected readonly cards = signal<StudyCard[]>([]);
+  protected readonly allCards = signal<StudyCard[]>([]);
   protected readonly currentIndex = signal(0);
   protected readonly revealed = signal(false);
   protected readonly draftAnswer = signal('');
@@ -132,6 +139,58 @@ export class StudyPage implements OnInit {
     }
   }
 
+  protected exportCards(format: 'json' | 'csv' | 'anki'): void {
+    const cards = this.allCards();
+    if (!cards.length) return;
+    const content =
+      format === 'json'
+        ? JSON.stringify(createStudyCardExport(cards), null, 2)
+        : format === 'csv'
+          ? studyCardsCsv(cards)
+          : studyCardsAnkiTsv(cards);
+    const extension = format === 'anki' ? 'txt' : format;
+    const mime = format === 'json' ? 'application/json' : 'text/plain;charset=utf-8';
+    const url = URL.createObjectURL(new Blob([content], { type: mime }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `kotobaboy-cartoes-${format}.${extension}`;
+    link.click();
+    globalThis.setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+
+  protected async importCards(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    const profileId = this.selectedProfileId();
+    if (!file || !profileId) return;
+    if (file.size > 10 * 1024 * 1024) {
+      this.error.set('O arquivo de cartões excede 10 MiB.');
+      return;
+    }
+    this.busy.set(true);
+    try {
+      const imported = parseStudyCardImport(await file.text());
+      const now = Math.floor(Date.now() / 1000);
+      const added = await this.study.importCards(
+        imported.map((card) => ({
+          profileId,
+          ...card,
+          gameSha256: null,
+          dialogId: null,
+          createdAt: now,
+        })),
+      );
+      this.savedMessage.set(`${added} cartão(ões) novos importados; duplicatas foram ignoradas.`);
+      this.error.set('');
+      await this.refresh();
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   private async loadProfiles(preferredId = ''): Promise<void> {
     try {
       this.profiles.set(await this.study.profiles());
@@ -151,9 +210,17 @@ export class StudyPage implements OnInit {
     if (resetIndex) this.currentIndex.set(0);
     this.revealed.set(false);
     const profileId = this.selectedProfileId();
-    this.cards.set(
-      profileId ? await this.study.dueCards(profileId, Math.floor(Date.now() / 1000)) : [],
-    );
+    if (!profileId) {
+      this.cards.set([]);
+      this.allCards.set([]);
+      return;
+    }
+    const [due, all] = await Promise.all([
+      this.study.dueCards(profileId, Math.floor(Date.now() / 1000)),
+      this.study.allCards(profileId),
+    ]);
+    this.cards.set(due);
+    this.allCards.set(all);
   }
 
   private setError(error: unknown): void {

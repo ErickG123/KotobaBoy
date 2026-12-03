@@ -20,7 +20,7 @@ EXP-08 já fornecia perfis locais e eventos de conhecimento qualitativos, mas n�
 | Autoavaliação em quatro níveis e agendamento determinístico | Scheduler SM-2 de quatro grades, versão persistida e horário recebido do comando | teste de sequência Good → Again, intervalos e overflow de timestamp |
 | Resposta antes da revelação | campo de tentativa temporário na tela; o texto digitado não é salvo | compilação Angular; QA de interação manual pendente |
 | Fonte de estudo sem OCR cru automático | criação manual e campo opcional “frase revisada” | revisão do caminho de UI e validação de tamanho no storage |
-| Export/import Anki, CSV/JSON e mídia | Não implementado | pendente |
+| Portabilidade de cartões | Pacote JSON validado com importação transacional e deduplicação, CSV UTF-8 e TSV de três campos para import manual no Anki | testes utilitários e transacionais; sem mídia nem histórico de revisão no pacote |
 | Cloze, sentence builder, gerador de leitura, rubricas de paráfrase/semântica e tentativas reprocessáveis | Não implementados nesta entrega | pendente |
 | Atualização idempotente de EXP-08 | Ainda não ligada ao scheduler; os dois históricos permanecem separados para não classificar incorretamente cartões de frase | pendente de contrato de identidade e transação conjunta |
 
@@ -34,10 +34,22 @@ EXP-08 já fornecia perfis locais e eventos de conhecimento qualitativos, mas n�
 
 ## Limitações, privacidade e recuperação
 
-O texto de tentativa fica apenas na memória do componente. A tabela de histórico guarda avaliação e agenda, mas não snapshots completos de resposta/rubrica. O formulário cria cartões sem `gameSha256`/`dialogId`; vínculo direto à captura, áudio em mídia, baralhos explícitos, exclusão/edição de cartão, export/import e backups continuam pendentes. Due dates são epochs UTC, sem definição do “dia de estudo” do fuso local/DST. A função de evidência EXP-08 não é chamada nesta fase.
+O texto de tentativa fica apenas na memória do componente. A tabela de histórico guarda avaliação e agenda, mas não snapshots completos de resposta/rubrica. O formulário cria cartões sem `gameSha256`/`dialogId`; vínculo direto à captura, áudio em mídia, baralhos explícitos, exclusão/edição de cartão, export de histórico e backups continuam pendentes. A exportação CSV/JSON/TSV inclui apenas conteúdo; o JSON importado não restaura agenda SRS, histórico, fontes de ROM/captura ou mídia. Due dates são epochs UTC, sem definição do “dia de estudo” do fuso local/DST. A função de evidência EXP-08 não é chamada nesta fase.
 
 Rollback: código novo pode ser removido preservando a migration v9 e suas tabelas; elas ficam vazias para instalações que não usem o recurso. Não rebaixar `user_version` nem apagar tabelas já utilizadas. O formulário não salva áudio nem transcrição.
 
 ## Decisão
 
-**PARCIAL.** Persistência local, cartão manual, revisão vencida e scheduler testado estão operacionais. Os geradores variados, rubricas semânticas, interoperabilidade de export e integração de evidências permanecem para iteração posterior.
+**PARCIAL.** Persistência local, cartão manual, revisão vencida e scheduler testado estão operacionais. Os geradores variados, rubricas semânticas, export de histórico e integração de evidências permanecem para iteração posterior.
+
+## Revalidação — 2026-12-03
+
+- `/study` exporta até 5.000 cartões do perfil em JSON versionado, CSV UTF-8 e TSV de três campos (frente, verso e tags) para importação manual no Anki. Exportação omite perfil, SHA da ROM, ID da captura e agenda local.
+- A importação aceita apenas pacote JSON KotobaBoy v1, no máximo 10 MiB/5.000 cartões, valida os campos e grava em transação SQLite por perfil. Duplicatas são ignoradas; falha não deixa importação parcial. Agenda e histórico SRS do destino não são substituídos.
+- A listagem de export é isolada por perfil e inclui cartões vencidos e futuros. Testes cobrem isolamento, rollback atômico, deduplicação, escaping CSV/TSV, privacidade e validação JSON.
+- `cargo test -p kotobaboy-storage --locked`: 27/27 passou; teste Angular focado de exportação/importação: 3/3 passou.
+- `npm run check` passou: arquitetura 132 TS, regras de arquitetura 9/9, Angular 70/70, Rust 91 passaram e 3 integrações live opcionais ignoradas; format, lint, rustfmt e Clippy passaram.
+- `npm run build` passou com Angular production e Tauri Release locked. Aviso atual não bloqueante: `emulator.page.scss` 10,90 KiB para limite 8 KiB.
+- QA manual de navegação, revisão SRS no app e import pelo Anki fica para o usuário. O TSV não inclui mídia nem é importado automaticamente pelo aplicativo; no Anki, mapear os três campos durante a importação.
+
+**Decisão:** continua **PARCIAL**. Cloze/builder/leitura/contexto, rubricas semânticas, integração idempotente EXP-08, export de histórico, mídia e dia SRS por fuso/DST permanecem pendentes.

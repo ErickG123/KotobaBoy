@@ -40,6 +40,20 @@
 .section-heading p {
   margin: 0.35rem 0 0;
 }
+.study-export {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--kb-border, #34404b);
+}
+.study-export p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--kb-text-muted, #aab4be);
+}
 .profile-field {
   display: grid;
   gap: 0.35rem;

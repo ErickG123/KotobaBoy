@@ -1,0 +1,115 @@
+import type {
+  StudyCard,
+  StudyCardExportItem,
+  StudyCardExportPackage,
+  StudyCardImportItem,
+  StudyCardType,
+} from '../models/study-card.model';
+
+const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+const MAX_CARDS = 5_000;
+const CARD_TYPES: readonly StudyCardType[] = ['word', 'phrase', 'kanji', 'grammar', 'audio'];
+
+function isStudyCardType(value: unknown): value is StudyCardType {
+  return typeof value === 'string' && CARD_TYPES.some((cardType) => cardType === value);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readCard(value: unknown): StudyCardImportItem {
+  if (!isRecord(value)) throw new Error('Um cartão importado tem formato inválido.');
+  const cardType = value['cardType'];
+  const front = value['front'];
+  const back = value['back'];
+  const sourceText = value['sourceText'];
+  if (
+    !isStudyCardType(cardType) ||
+    typeof front !== 'string' ||
+    !front.trim() ||
+    front.length > 2_000 ||
+    typeof back !== 'string' ||
+    !back.trim() ||
+    back.length > 4_000 ||
+    (sourceText !== null && typeof sourceText !== 'string') ||
+    (typeof sourceText === 'string' && sourceText.length > 20_000)
+  ) {
+    throw new Error('Um cartão importado excede os limites ou contém campos inválidos.');
+  }
+  return {
+    cardType,
+    front: front.trim(),
+    back: back.trim(),
+    sourceText: typeof sourceText === 'string' && sourceText.trim() ? sourceText.trim() : null,
+  };
+}
+
+function exportItem(card: StudyCard): StudyCardExportItem {
+  return {
+    cardType: card.cardType,
+    front: card.front,
+    back: card.back,
+    sourceText: card.sourceText,
+  };
+}
+
+export function createStudyCardExport(
+  cards: StudyCard[],
+  exportedAt = new Date(),
+): StudyCardExportPackage {
+  return {
+    schemaVersion: 1,
+    format: 'kotobaboy-study-cards',
+    exportedAt: exportedAt.toISOString(),
+    cards: cards.slice(0, MAX_CARDS).map(exportItem),
+  };
+}
+
+export function parseStudyCardImport(json: string): StudyCardImportItem[] {
+  if (new TextEncoder().encode(json).byteLength > MAX_IMPORT_BYTES) {
+    throw new Error('O arquivo de cartões excede 10 MiB.');
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(json);
+  } catch {
+    throw new Error('O arquivo não contém JSON válido.');
+  }
+  if (
+    !isRecord(parsed) ||
+    parsed['format'] !== 'kotobaboy-study-cards' ||
+    parsed['schemaVersion'] !== 1 ||
+    !Array.isArray(parsed['cards']) ||
+    parsed['cards'].length === 0 ||
+    parsed['cards'].length > MAX_CARDS
+  ) {
+    throw new Error('Formato de cartões incompatível ou limite de 5.000 cartões excedido.');
+  }
+  return parsed['cards'].map(readCard);
+}
+
+function csvField(value: string): string {
+  return `"${value.replaceAll('"', '""')}"`;
+}
+
+export function studyCardsCsv(cards: StudyCard[]): string {
+  const rows = [
+    ['tipo', 'frente', 'verso', 'frase de origem'],
+    ...cards
+      .slice(0, MAX_CARDS)
+      .map((card) => [card.cardType, card.front, card.back, card.sourceText ?? '']),
+  ];
+  return `\uFEFF${rows.map((row) => row.map(csvField).join(',')).join('\r\n')}`;
+}
+
+export function studyCardsAnkiTsv(cards: StudyCard[]): string {
+  return cards
+    .slice(0, MAX_CARDS)
+    .map((card) =>
+      [card.front, card.back, `kotobaboy ${card.cardType}`]
+        .map((field) => field.replace(/[\t\r\n]+/g, ' '))
+        .join('\t'),
+    )
+    .join('\n');
+}

@@ -410,6 +410,16 @@ pub(crate) fn save_study_card(
 }
 
 #[tauri::command]
+pub(crate) fn import_study_cards(
+    cards: Vec<kotobaboy_storage::StudyCardInput>,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<usize, String> {
+    storage
+        .import_study_cards(&cards)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub(crate) fn list_due_study_cards(
     profile_id: String,
     now: i64,
@@ -418,6 +428,17 @@ pub(crate) fn list_due_study_cards(
 ) -> Result<Vec<kotobaboy_storage::StudyCard>, String> {
     storage
         .list_due_study_cards(&profile_id, now, limit)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn list_study_cards(
+    profile_id: String,
+    limit: usize,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::StudyCard>, String> {
+    storage
+        .list_study_cards(&profile_id, limit)
         .map_err(|error| error.to_string())
 }
 

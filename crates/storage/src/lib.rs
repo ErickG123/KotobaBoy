@@ -1865,6 +1865,70 @@ impl AppStorage {
         Ok(id)
     }
 
+    pub fn import_study_cards(&self, cards: &[StudyCardInput]) -> Result<usize, StorageError> {
+        if cards.is_empty() || cards.len() > 5_000 {
+            return Err(StorageError::InvalidInput(
+                "quantidade de cartões importados inválida",
+            ));
+        }
+        let Some(profile_id) = cards.first().map(|card| card.profile_id.as_str()) else {
+            return Err(StorageError::InvalidInput("pacote de cartões vazio"));
+        };
+        if cards.iter().any(|card| {
+            card.profile_id != profile_id
+                || card.profile_id.is_empty()
+                || card.profile_id.len() > 64
+                || card.front.trim().is_empty()
+                || card.front.chars().count() > 2_000
+                || card.back.trim().is_empty()
+                || card.back.chars().count() > 4_000
+                || card
+                    .source_text
+                    .as_ref()
+                    .is_some_and(|text| text.chars().count() > 20_000)
+                || !matches!(
+                    card.card_type.as_str(),
+                    "word" | "phrase" | "kanji" | "grammar" | "audio"
+                )
+                || card.game_sha256.is_some()
+                || card.dialog_id.is_some()
+        }) {
+            return Err(StorageError::InvalidInput(
+                "cartão importado fora dos limites",
+            ));
+        }
+        let mut connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let transaction = connection.transaction()?;
+        let mut inserted = 0;
+        for card in cards {
+            let exists: bool = transaction.query_row(
+                "SELECT EXISTS(SELECT 1 FROM learner_profiles WHERE id=?1)",
+                [&card.profile_id],
+                |row| row.get(0),
+            )?;
+            if !exists {
+                return Err(StorageError::InvalidInput(
+                    "perfil de importação não encontrado",
+                ));
+            }
+            let duplicate: bool = transaction.query_row(
+                "SELECT EXISTS(SELECT 1 FROM study_cards WHERE profile_id=?1 AND card_type=?2 AND front=?3 AND back=?4 AND COALESCE(source_text,'')=COALESCE(?5,''))",
+                params![card.profile_id, card.card_type, card.front.trim(), card.back.trim(), card.source_text],
+                |row| row.get(0),
+            )?;
+            if duplicate {
+                continue;
+            }
+            transaction.execute(
+                "INSERT INTO study_cards (profile_id, card_type, front, back, source_text, game_sha256, dialog_id, created_at, due_at) VALUES (?1, ?2, ?3, ?4, ?5, NULL, NULL, ?6, ?6)",
+                params![card.profile_id, card.card_type, card.front.trim(), card.back.trim(), card.source_text, card.created_at],
+            )?;
+            inserted += 1;
+        }
+        transaction.commit()?;
+        Ok(inserted)
+    }
+
     pub fn list_due_study_cards(
         &self,
         profile_id: &str,
@@ -1883,6 +1947,44 @@ impl AppStorage {
                 profile_id,
                 now,
                 i64::try_from(limit.clamp(1, 200)).unwrap_or(200)
+            ],
+            |row| {
+                Ok(StudyCard {
+                    id: row.get(0)?,
+                    profile_id: row.get(1)?,
+                    card_type: row.get(2)?,
+                    front: row.get(3)?,
+                    back: row.get(4)?,
+                    source_text: row.get(5)?,
+                    game_sha256: row.get(6)?,
+                    dialog_id: row.get(7)?,
+                    due_at: row.get(8)?,
+                    interval_days: row.get(9)?,
+                    repetitions: row.get(10)?,
+                    ease_milli: row.get(11)?,
+                    algorithm_version: "kotobaboy-sm2-4grade-v1".into(),
+                })
+            },
+        )?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn list_study_cards(
+        &self,
+        profile_id: &str,
+        limit: usize,
+    ) -> Result<Vec<StudyCard>, StorageError> {
+        if profile_id.is_empty() || profile_id.len() > 64 {
+            return Err(StorageError::InvalidInput("perfil inválido"));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare(
+            "SELECT id, profile_id, card_type, front, back, source_text, game_sha256, dialog_id, due_at, interval_days, repetitions, ease_milli FROM study_cards WHERE profile_id=?1 ORDER BY created_at, id LIMIT ?2",
+        )?;
+        let rows = statement.query_map(
+            params![
+                profile_id,
+                i64::try_from(limit.clamp(1, 5_000)).unwrap_or(5_000)
             ],
             |row| {
                 Ok(StudyCard {
@@ -3532,6 +3634,91 @@ mod tests {
             )
             .unwrap();
         assert_eq!(history_count, 2);
+    }
+
+    #[test]
+    fn study_card_export_listing_is_profile_scoped_and_includes_future_cards() {
+        let storage = AppStorage::in_memory().unwrap();
+        let first = LearnerProfile {
+            id: "export-one".into(),
+            name: "One".into(),
+            created_at: 1,
+        };
+        let second = LearnerProfile {
+            id: "export-two".into(),
+            name: "Two".into(),
+            created_at: 1,
+        };
+        storage.create_learner_profile(&first).unwrap();
+        storage.create_learner_profile(&second).unwrap();
+        let card = StudyCardInput {
+            profile_id: first.id.clone(),
+            card_type: "phrase".into(),
+            front: "明日までに準備しとく。".into(),
+            back: "Vou deixar preparado até amanhã.".into(),
+            source_text: None,
+            game_sha256: None,
+            dialog_id: None,
+            created_at: 10,
+        };
+        let id = storage.save_study_card(&card).unwrap();
+        storage.review_study_card(&first.id, id, 3, 10).unwrap();
+        storage
+            .save_study_card(&StudyCardInput {
+                profile_id: second.id.clone(),
+                ..card
+            })
+            .unwrap();
+
+        let exported = storage.list_study_cards(&first.id, 5_000).unwrap();
+        assert_eq!(exported.len(), 1);
+        assert!(exported[0].due_at > 10);
+        assert_eq!(
+            storage.list_study_cards(&second.id, 5_000).unwrap().len(),
+            1
+        );
+        assert!(storage.list_study_cards("", 5_000).is_err());
+    }
+
+    #[test]
+    fn study_card_import_is_atomic_profile_scoped_and_deduplicates() {
+        let storage = AppStorage::in_memory().unwrap();
+        let profile = LearnerProfile {
+            id: "import-profile".into(),
+            name: "Import".into(),
+            created_at: 1,
+        };
+        storage.create_learner_profile(&profile).unwrap();
+        let card = StudyCardInput {
+            profile_id: profile.id.clone(),
+            card_type: "word".into(),
+            front: "明日".into(),
+            back: "amanhã".into(),
+            source_text: None,
+            game_sha256: None,
+            dialog_id: None,
+            created_at: 10,
+        };
+        let mut invalid = card.clone();
+        invalid.card_type = "unknown".into();
+        assert!(
+            storage
+                .import_study_cards(&[card.clone(), invalid])
+                .is_err()
+        );
+        assert!(
+            storage
+                .list_study_cards(&profile.id, 10)
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(
+            storage
+                .import_study_cards(&[card.clone(), card.clone()])
+                .unwrap(),
+            1
+        );
+        assert_eq!(storage.list_study_cards(&profile.id, 10).unwrap().len(), 1);
     }
 
     #[test]

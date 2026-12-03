@@ -24,8 +24,16 @@ export class StudyService {
     return this.tauri.invoke('save_study_card', { card });
   }
 
+  importCards(cards: StudyCardInput[]): Promise<number> {
+    return this.tauri.invoke('import_study_cards', { cards });
+  }
+
   dueCards(profileId: string, now: number): Promise<StudyCard[]> {
     return this.tauri.invoke('list_due_study_cards', { profileId, now, limit: 100 });
+  }
+
+  allCards(profileId: string): Promise<StudyCard[]> {
+    return this.tauri.invoke('list_study_cards', { profileId, limit: 5_000 });
   }
 
   review(

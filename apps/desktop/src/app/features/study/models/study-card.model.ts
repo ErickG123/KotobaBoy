@@ -35,3 +35,24 @@ export interface StudySchedule {
   easeMilli: number;
   algorithmVersion: string;
 }
+
+export interface StudyCardExportItem {
+  cardType: StudyCardType;
+  front: string;
+  back: string;
+  sourceText: string | null;
+}
+
+export interface StudyCardExportPackage {
+  schemaVersion: 1;
+  format: 'kotobaboy-study-cards';
+  exportedAt: string;
+  cards: StudyCardExportItem[];
+}
+
+export interface StudyCardImportItem {
+  cardType: StudyCardType;
+  front: string;
+  back: string;
+  sourceText: string | null;
+}
