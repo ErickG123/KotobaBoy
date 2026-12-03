@@ -57,12 +57,23 @@ function exportItem(card: StudyCard): StudyCardExportItem {
 export function createStudyCardExport(
   cards: StudyCard[],
   exportedAt = new Date(),
+  includesSourceText = false,
 ): StudyCardExportPackage {
+  const exportedAtIso = exportedAt.toISOString();
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     format: 'kotobaboy-study-cards',
-    exportedAt: exportedAt.toISOString(),
-    cards: cards.slice(0, MAX_CARDS).map(exportItem),
+    exportedAt: exportedAtIso,
+    manifest: {
+      schemaVersion: 1,
+      exportedAt: exportedAtIso,
+      sections: ['cards'],
+      includesSourceText,
+    },
+    cards: cards.slice(0, MAX_CARDS).map((card) => {
+      const item = exportItem(card);
+      return includesSourceText ? item : { ...item, sourceText: null };
+    }),
   };
 }
 
@@ -79,26 +90,52 @@ export function parseStudyCardImport(json: string): StudyCardImportItem[] {
   if (
     !isRecord(parsed) ||
     parsed['format'] !== 'kotobaboy-study-cards' ||
-    parsed['schemaVersion'] !== 1 ||
+    (parsed['schemaVersion'] !== 1 && parsed['schemaVersion'] !== 2) ||
     !Array.isArray(parsed['cards']) ||
     parsed['cards'].length === 0 ||
     parsed['cards'].length > MAX_CARDS
   ) {
     throw new Error('Formato de cartões incompatível ou limite de 5.000 cartões excedido.');
   }
-  return parsed['cards'].map(readCard);
+  let manifestIncludesSourceText: boolean | null = null;
+  if (parsed['schemaVersion'] === 2) {
+    const manifest = parsed['manifest'];
+    if (
+      !isRecord(manifest) ||
+      manifest['schemaVersion'] !== 1 ||
+      typeof manifest['exportedAt'] !== 'string' ||
+      !Array.isArray(manifest['sections']) ||
+      manifest['sections'].length !== 1 ||
+      manifest['sections'][0] !== 'cards' ||
+      typeof manifest['includesSourceText'] !== 'boolean' ||
+      manifest['exportedAt'] !== parsed['exportedAt']
+    ) {
+      throw new Error('Manifesto de transferência inválido ou incompatível.');
+    }
+    manifestIncludesSourceText = manifest['includesSourceText'];
+  }
+  const cards = parsed['cards'].map(readCard);
+  if (manifestIncludesSourceText === false && cards.some((card) => card.sourceText !== null)) {
+    throw new Error('O pacote declara que não inclui texto de origem, mas contém esse conteúdo.');
+  }
+  return cards;
 }
 
 function csvField(value: string): string {
   return `"${value.replaceAll('"', '""')}"`;
 }
 
-export function studyCardsCsv(cards: StudyCard[]): string {
+export function studyCardsCsv(cards: StudyCard[], includeSourceText = false): string {
   const rows = [
     ['tipo', 'frente', 'verso', 'frase de origem'],
     ...cards
       .slice(0, MAX_CARDS)
-      .map((card) => [card.cardType, card.front, card.back, card.sourceText ?? '']),
+      .map((card) => [
+        card.cardType,
+        card.front,
+        card.back,
+        includeSourceText ? (card.sourceText ?? '') : '',
+      ]),
   ];
   return `\uFEFF${rows.map((row) => row.map(csvField).join(',')).join('\r\n')}`;
 }

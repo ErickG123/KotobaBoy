@@ -30,7 +30,7 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 ### Cartões e revisão (`/study`)
 
 1. Selecione um perfil. Crie um cartão com frente, verso e, opcionalmente, frase de origem revisada; faça uma revisão quando aparecer como vencido e escolha sua autoavaliação.
-2. Exporte até 5.000 cartões como JSON KotobaBoy, CSV UTF-8 ou TSV de três campos (frente/verso/tags) para importar manualmente no Anki. Os arquivos não incluem histórico SRS, agenda, mídia nem identificadores da ROM/captura.
+2. Exporte até 5.000 cartões como pacote JSON KotobaBoy v2, CSV UTF-8 ou TSV de três campos (frente/verso/tags) para importar manualmente no Anki. Confira o manifesto `sections: ["cards"]`; frases de origem devem ficar ausentes por padrão. Marque explicitamente **Incluir frases de origem selecionadas no pacote JSON/CSV** para incluí-las. Os arquivos não incluem histórico SRS, agenda, mídia nem identificadores da ROM/captura.
 3. Para importar, escolha um JSON KotobaBoy v1 com até 10 MiB e 5.000 cartões. A operação é atômica, fica no perfil selecionado e deduplica cartões repetidos.
 4. Para exercícios, confirme uma correção no Histórico (salve explicitamente o texto corrigido, mesmo se decidiu manter o texto OCR). Em `/study`, selecione essa fonte confirmada e uma partícula ou forma conjugada; responda antes de revelar e confira que apenas a forma original, com NFC e trim externo, é aceita.
 5. Use **Preparar cartão vinculado à captura** e salve o cartão. Confira origem, SHA da ROM e isolamento do perfil no Histórico/backup; as respostas do exercício não são salvas.
@@ -167,6 +167,7 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 - [ ] Se usar Narrator, confira rótulos de botões/estados e tabelas.
 - [ ] Em `/study`, tente uma revisão antes de revelar; confirme que a tentativa não é salva. Revise cartão vencido e confira que a agenda se move apenas para o perfil selecionado.
 - [ ] Exporte JSON, CSV e TSV; confira campos japoneses, vírgulas, aspas e quebras de linha. Importe JSON válido, duplicado, corrompido, acima do limite e com tipo/schema não suportado; arquivos inválidos não devem alterar os cartões.
+- [ ] Exporte JSON v2 sem marcar inclusão de frases; confira manifesto, ausência de frases, perfil, ROM, agenda e histórico. Repita com opt-in e confirme que texto de origem dos cartões do perfil exportado é incluído; verifique que TSV Anki nunca contém frases de origem. Reimporte um pacote v1 legado e um v2 válido.
 - [ ] Confirme que diálogo OCR não corrigido não aparece como fonte de exercício; depois salve correção no Histórico e confirme que passa a aparecer.
 - [ ] Gere cloze de partícula e forma conjugada. Teste resposta vazia, correta, forma alternativa/partícula trocada, negação alterada e caracteres japoneses compostos; nenhuma normalização deve aceitar mudança de sentido.
 - [ ] Gere exercício de leitura de kanji a partir de fonte confirmada; confira se a leitura vem do dicionário local e teste a leitura em katakana, sua equivalência em hiragana e uma leitura incorreta.

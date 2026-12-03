@@ -88,6 +88,7 @@ export class StudyPage implements OnInit, OnDestroy {
   protected readonly front = signal('');
   protected readonly back = signal('');
   protected readonly sourceText = signal('');
+  protected readonly includeSourceTextInExport = signal(false);
   protected readonly cardType = signal<StudyCardType>('phrase');
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -221,9 +222,13 @@ export class StudyPage implements OnInit, OnDestroy {
     if (!cards.length) return;
     const content =
       format === 'json'
-        ? JSON.stringify(createStudyCardExport(cards), null, 2)
+        ? JSON.stringify(
+            createStudyCardExport(cards, new Date(), this.includeSourceTextInExport()),
+            null,
+            2,
+          )
         : format === 'csv'
-          ? studyCardsCsv(cards)
+          ? studyCardsCsv(cards, this.includeSourceTextInExport())
           : studyCardsAnkiTsv(cards);
     const extension = format === 'anki' ? 'txt' : format;
     const mime = format === 'json' ? 'application/json' : 'text/plain;charset=utf-8';
@@ -233,6 +238,10 @@ export class StudyPage implements OnInit, OnDestroy {
     link.download = `kotobaboy-cartoes-${format}.${extension}`;
     link.click();
     globalThis.setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+
+  protected setIncludeSourceTextInExport(event: Event): void {
+    this.includeSourceTextInExport.set((event.target as HTMLInputElement).checked);
   }
 
   protected async importCards(event: Event): Promise<void> {

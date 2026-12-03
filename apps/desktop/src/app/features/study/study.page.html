@@ -348,7 +348,18 @@
     </button>
 
     <div class="study-export" aria-label="Exportar e importar cartões">
-      <p>Exportação de até 5.000 cartões (sem histórico SRS nem identificadores da ROM):</p>
+      <p>
+        Pacote portátil local de até 5.000 cartões. Não inclui histórico SRS nem identificadores da
+        ROM.
+      </p>
+      <label class="source-export-option">
+        <input
+          type="checkbox"
+          [checked]="includeSourceTextInExport()"
+          (change)="setIncludeSourceTextInExport($event)"
+        />
+        Incluir frases de origem dos cartões deste perfil no pacote JSON/CSV
+      </label>
       <button type="button" [disabled]="busy() || !allCards().length" (click)="exportCards('json')">
         Exportar JSON
       </button>

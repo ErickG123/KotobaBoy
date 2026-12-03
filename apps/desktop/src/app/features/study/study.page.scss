@@ -54,6 +54,15 @@
   margin: 0;
   color: var(--kb-text-muted, #aab4be);
 }
+.source-export-option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.source-export-option input {
+  width: auto;
+  margin: 0;
+}
 .exercise-preview {
   display: grid;
   gap: 0.6rem;

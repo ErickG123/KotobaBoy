@@ -44,10 +44,18 @@ export interface StudyCardExportItem {
 }
 
 export interface StudyCardExportPackage {
-  schemaVersion: 1;
+  schemaVersion: 2;
   format: 'kotobaboy-study-cards';
   exportedAt: string;
+  manifest: StudyTransferManifest;
   cards: StudyCardExportItem[];
+}
+
+export interface StudyTransferManifest {
+  schemaVersion: 1;
+  exportedAt: string;
+  sections: ['cards'];
+  includesSourceText: boolean;
 }
 
 export interface StudyCardImportItem {

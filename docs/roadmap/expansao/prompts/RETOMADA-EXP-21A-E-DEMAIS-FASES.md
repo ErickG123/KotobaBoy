@@ -20,6 +20,7 @@ Na interrupção, a última execução da suíte Angular ocorreu antes de finali
 - `npm ci --ignore-scripts` restaurou dependências travadas no lockfile (551 pacotes; auditoria npm sem vulnerabilidades). `npm run check` passou: arquitetura 147 TypeScript/9 testes, Angular 111/111, Rust 89 ativos e 3 integrações opcionais ignoradas, além de lint/formatação/rustfmt/Clippy. `npm run build` e `npm run package` passaram. `scripts/build-mgba.ps1 -Configuration Release` passou com CTest 1/1.
 - No primeiro teste, o linker acusou símbolo ausente no shim mGBA gerado. A causa foi artefato Release anterior ao código FFI atual; rebuild via script versionado resolveu o problema. Pacote unsigned NSIS: 29,43 MiB, SHA-256 `72B10F667480753682404F2F11001DBB83527AF6382E327697C37C425B2C5259`, `NotSigned`, não instalado/publicado.
 - Relatório, `status.md`, acceptance matrix, PENDENCIAS e guia de QA registram esses resultados. EXP-21A continua PARCIAL até QA manual e integrações pendentes descritas no relatório.
+- Commit criado: `df9d7e6 feat(reader): validate local EPUB text imports`. `git push origin main` recebeu HTTP 403 porque a credencial não tem permissão de escrita; o commit continua local e `main` está um commit à frente de `origin/main`.
 
 ## Pendências
 
