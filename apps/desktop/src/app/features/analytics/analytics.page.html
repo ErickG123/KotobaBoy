@@ -151,10 +151,7 @@
 
     <section class="panel">
       <h2>Meta diária de revisões</h2>
-      <p>
-        A meta é uma preferência por perfil. O progresso atual só será calculado quando houver
-        revisão datada no dia local; esta versão mostra o alvo configurado.
-      </p>
+      <p>A meta e o progresso usam o dia UTC, conforme a tabela e os relatorios.</p>
       <div class="goal-row">
         <label for="daily-goal">Cartões por dia</label
         ><input
@@ -167,6 +164,12 @@
           (input)="setGoal($event)"
         /><button class="kb-btn" type="button" (click)="saveGoal()">Salvar meta</button>
       </div>
+      <label class="goal-progress" for="daily-progress"
+        >Hoje UTC: {{ todayReviewProgress() }} / {{ dailyGoal() }} revisões</label
+      >
+      <progress id="daily-progress" max="100" [value]="todayGoalPercent()">
+        {{ todayGoalPercent() }}%
+      </progress>
     </section>
 
     <section class="panel">

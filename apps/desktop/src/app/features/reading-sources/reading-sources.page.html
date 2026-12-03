@@ -3,8 +3,8 @@
     <p class="eyebrow">WORKSPACE DE LEITURA</p>
     <h1>Textos locais</h1>
     <p>
-      Analise texto japonês fornecido por você sem iniciar um jogo. O conteúdo é mantido apenas
-      nesta tela e não é enviado a serviços externos.
+      Importe texto ou uma imagem PNG fornecida por você. A análise e o OCR usam serviços locais sem
+      iniciar um jogo ou enviar o conteúdo a serviços externos.
     </p>
   </header>
   @if (error()) {
@@ -12,7 +12,24 @@
   }
   <section class="panel">
     <label for="source-file">Importar arquivo TXT local</label>
-    <input id="source-file" type="file" accept=".txt,text/plain" (change)="importText($event)" />
+    <input
+      id="source-file"
+      type="file"
+      accept=".txt,text/plain"
+      [disabled]="busy()"
+      (change)="importText($event)"
+    />
+    <label for="source-image">Importar imagem PNG e reconhecer texto</label>
+    <input
+      id="source-image"
+      type="file"
+      accept=".png,image/png"
+      [disabled]="busy() || !canRunLocalOcr"
+      (change)="importImage($event)"
+    />
+    @if (!canRunLocalOcr) {
+      <p>OCR de imagem requer o aplicativo desktop.</p>
+    }
     <label for="source-text">Texto japonês</label>
     <textarea
       id="source-text"
@@ -20,6 +37,7 @@
       rows="10"
       maxlength="200000"
       [value]="text()"
+      [disabled]="busy()"
       (input)="setText($event)"
       placeholder="Cole ou importe texto autorizado, até 200.000 caracteres."
     ></textarea>
@@ -31,8 +49,13 @@
         [disabled]="busy() || !text().trim()"
         (click)="analyze()"
       >
-        {{ busy() ? 'Analisando…' : 'Analisar localmente' }}
+        {{
+          busy() ? (ocrRunning() ? 'Reconhecendo imagem…' : 'Analisando…') : 'Analisar localmente'
+        }}
       </button>
+      @if (ocrRunning()) {
+        <button class="kb-btn" type="button" (click)="cancelOcr()">Cancelar OCR</button>
+      }
     </div>
   </section>
   @if (source(); as current) {
@@ -40,14 +63,22 @@
       <h2>Fonte da sessão</h2>
       <dl>
         <dt>Tipo</dt>
-        <dd>Texto local</dd>
+        <dd>{{ current.kind === 'local-image' ? 'Imagem PNG local' : 'Texto local' }}</dd>
         <dt>Nome</dt>
         <dd>{{ current.displayName }}</dd>
         <dt>Identidade SHA-256</dt>
         <dd class="hash">{{ current.contentHash }}</dd>
         <dt>Frames, replay, OCR</dt>
-        <dd>Indisponíveis para esta fonte</dd>
+        <dd>
+          Frames/replay indisponíveis · OCR
+          {{ current.capabilities.ocr ? 'disponível' : 'indisponível' }}
+        </dd>
+        <dt>Caracteres</dt>
+        <dd>{{ current.characterCount ?? 'Não aplicável à imagem' }}</dd>
       </dl>
+      @if (ocrElapsedMs() !== null) {
+        <p>OCR local concluído em {{ ocrElapsedMs() }} ms.</p>
+      }
     </section>
   }
   @if (analysis(); as result) {
@@ -80,8 +111,8 @@
     </section>
   }
   <p class="notice">
-    Limite desta etapa: fonte e posição não são persistidas; não há OCR de imagem, leitor de
-    PDF/EPUB/CBZ, tradução ou contexto antisspoiler nesta tela. A análise usa os serviços locais já
-    integrados.
+    Limite desta etapa: fonte e posição não são persistidas; não há leitor de PDF/EPUB/CBZ, tradução
+    ou contexto antisspoiler nesta tela. O OCR recebe PNGs de até 8 MiB/16 MP e depende do worker
+    local configurado.
   </p>
 </main>

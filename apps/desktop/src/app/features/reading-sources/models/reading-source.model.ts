@@ -1,10 +1,10 @@
 export interface ReadingSource {
   sourceId: string;
-  kind: 'local-text';
+  kind: 'local-text' | 'local-image';
   displayName: string;
   contentHash: string;
-  characterCount: number;
-  capabilities: { textAnalysis: true; frames: false; replay: false; ocr: false };
+  characterCount: number | null;
+  capabilities: { textAnalysis: true; frames: false; replay: false; ocr: boolean };
 }
 
 export interface ReaderToken {

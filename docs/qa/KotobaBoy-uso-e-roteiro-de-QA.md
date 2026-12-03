@@ -39,7 +39,14 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 1. Cole texto japonês autorizado ou importe um `.txt` local.
 2. Confira o limite de 200.000 caracteres, nome da fonte e hash de conteúdo.
 3. Clique em **Analisar localmente** para tokenização e padrões gramaticais candidatos.
-4. Saia da tela para descartar a fonte: ela fica apenas na memória desta página e não recebe OCR, replay ou frames.
+4. Saia da tela para descartar a fonte: texto e análise ficam apenas na memória desta página; este fluxo de texto não usa OCR, replay ou frames.
+
+### Imagem local (`/reading-sources`)
+
+1. Selecione um PNG autorizado de até 8 MiB e 16 megapixels; a tela também aceita texto digitado ou importado sem carregar uma ROM.
+2. Execute OCR local, confira e corrija o texto reconhecido e então analise a fonte.
+3. Cancele o OCR ou navegue para outra página durante a operação; resultado antigo não deve substituir uma fonte nova.
+4. Confira que PNG e texto permanecem voláteis e desaparecem ao sair da tela.
 
 ## 3. Checklist de QA manual
 
@@ -83,7 +90,15 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 - [ ] Teste arquivo vazio, acima do limite e caracteres suplementares.
 - [ ] Confirme que não há request externo e que a fonte some ao sair da página.
 
-### F. Regressão geral
+### F. Fonte de leitura por imagem
+
+- [ ] Importe um PNG autorizado abaixo de 8 MiB/16 MP e execute OCR pelo worker local sem ROM ativa.
+- [ ] Corrija o texto reconhecido, analise-o e confirme tokens/gramática.
+- [ ] Tente PNG inválido, acima do limite e dimensões excessivas; a UI deve reportar erro recuperável.
+- [ ] Cancele OCR ou troque de fonte durante a inferência; resultado obsoleto não pode reaparecer.
+- [ ] Confirme que a imagem não é persistida e que não ocorre tráfego externo.
+
+### G. Regressão geral
 
 - [ ] Biblioteca lista e remove apenas catálogo, sem apagar o arquivo da ROM.
 - [ ] Saves/slots e histórico continuam associados à ROM/perfil corretos.
@@ -101,7 +116,7 @@ npm run build
 cargo test -p kotobaboy-storage --locked
 ```
 
-O último check local passou com 57 testes Angular; testes de integração OCR/Ollama dependentes de modelo/serviço local podem ser ignorados. Build Release passou. Permanece um aviso conhecido: `emulator.page.scss` tem 10,72 KiB contra budget de 8 KiB. O build não substitui as verificações manuais acima nem aprovação de release.
+O último check local passou com 59 testes Angular, 9 testes de arquitetura e todos os testes Rust aplicáveis (24 testes de storage); três integrações live de OCR/Ollama foram ignoradas por dependerem de recursos locais. `npm run build` passou para Angular production e Tauri Release. Permanece um aviso conhecido: `emulator.page.scss` tem 10,72 KiB contra budget de 8 KiB. O build não substitui as verificações manuais acima nem aprovação de release.
 
 ## 5. Registro do QA
 

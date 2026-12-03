@@ -18,4 +18,11 @@
 
 ## Limitations
 
-No persisted `ContentSource` / `ContentCapture`, dialog migration, source position, image capture flow, OCR without a game, profile-linked evidence, vocabulary/card creation, translation in this feature or source removal policy. Those features require a stable provenance schema and safe asset lifecycle before they can share the learning engine. Reading formats are covered in KB-EXP-21A.
+No persisted `ContentSource` / `ContentCapture`, dialog migration, source position, profile-linked evidence, vocabulary/card creation, translation in this feature or source removal policy. The current follow-up adds a bounded volatile PNG/OCR flow without a game session; long text and recognized text are analyzed in bounded chunks. Persistent provenance and safe asset lifecycle are still required before these sources can share the learning engine. Reading formats are covered in KB-EXP-21A.
+
+## Follow-up de qualidade
+
+Texto de até 200.000 caracteres é processado em blocos limitados a 20.000 code points, preferindo pontuação/fim de linha e ajustando offsets UTF-16 à fonte completa. Testes cobrem reconstrução sem perda e caracteres suplementares.
+## Fonte de imagem adicionada
+
+A tela também aceita PNG local de até 8 MiB/16 megapixels e invoca `recognize_crop` (worker OCR local) sem ROM ativa. O hash SHA-256 identifica a imagem durante a sessão; o texto reconhecido fica editável antes da análise por blocos. Cancelamento e navegação para fora invalidam a resposta e pedem cancelamento do worker. Não há persistência da imagem ou do OCR. O teste unitário verifica assinatura, dimensões, identidade e limites; OCR end-to-end com worker real fica para o roteiro manual.

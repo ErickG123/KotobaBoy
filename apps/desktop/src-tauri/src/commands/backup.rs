@@ -51,7 +51,7 @@ pub(crate) async fn create_database_backup(
     let report_target = target.clone();
     let report_temporary = temporary.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
-        storage
+        let schema_version = storage
             .backup_database(&report_temporary, created_at)
             .map_err(|error| error.to_string())?;
         let mut file = fs::File::open(&report_temporary).map_err(|error| error.to_string())?;
@@ -71,7 +71,7 @@ pub(crate) async fn create_database_backup(
             path: report_target.to_string_lossy().into_owned(),
             sha256: format!("{:x}", hasher.finalize()),
             bytes,
-            schema_version: 11,
+            schema_version: u32::try_from(schema_version).map_err(|error| error.to_string())?,
             created_at,
         })
     })

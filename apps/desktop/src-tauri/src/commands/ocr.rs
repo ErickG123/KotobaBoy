@@ -99,8 +99,16 @@ pub(crate) fn persist_capture_png(directory: &Path, bytes: &[u8]) -> Result<Stri
     {
         return Err("PNG da captura vazio, invalido ou acima de 8 MiB.".into());
     }
-    let width = u32::from_be_bytes(bytes[16..20].try_into().expect("PNG width"));
-    let height = u32::from_be_bytes(bytes[20..24].try_into().expect("PNG height"));
+    let width_bytes: [u8; 4] = bytes
+        .get(16..20)
+        .and_then(|value| value.try_into().ok())
+        .ok_or_else(|| "Cabecalho PNG sem largura valida.".to_owned())?;
+    let height_bytes: [u8; 4] = bytes
+        .get(20..24)
+        .and_then(|value| value.try_into().ok())
+        .ok_or_else(|| "Cabecalho PNG sem altura valida.".to_owned())?;
+    let width = u32::from_be_bytes(width_bytes);
+    let height = u32::from_be_bytes(height_bytes);
     if width == 0 || height == 0 || width > 240 || height > 160 {
         return Err("Dimensoes do recorte excedem a resolucao nativa maxima.".into());
     }

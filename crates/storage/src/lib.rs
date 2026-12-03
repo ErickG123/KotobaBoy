@@ -501,7 +501,7 @@ impl AppStorage {
         &self,
         destination: impl AsRef<Path>,
         created_at: i64,
-    ) -> Result<(), StorageError> {
+    ) -> Result<i64, StorageError> {
         let source = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
         let mut copy = Connection::open(destination)?;
         {
@@ -521,7 +521,7 @@ impl AppStorage {
                 "cÃ³pia de seguranÃ§a falhou na verificaÃ§Ã£o de integridade",
             ));
         }
-        Ok(())
+        Ok(schema_version)
     }
 
     pub fn in_memory() -> Result<Self, StorageError> {
@@ -1382,12 +1382,12 @@ impl AppStorage {
         let rows = statement.query_map(params![profile_id, start, now, game_sha256], |row| {
             Ok(DailyLearningAggregate {
                 utc_day: row.get(0)?,
-                exposures: row.get::<_, Option<i64>>(1)?.unwrap_or_default() as u32,
-                lookups: row.get::<_, Option<i64>>(2)?.unwrap_or_default() as u32,
-                reveals: row.get::<_, Option<i64>>(3)?.unwrap_or_default() as u32,
-                answers: row.get::<_, Option<i64>>(4)?.unwrap_or_default() as u32,
-                correct_answers: row.get::<_, Option<i64>>(5)?.unwrap_or_default() as u32,
-                self_assessments: row.get::<_, Option<i64>>(6)?.unwrap_or_default() as u32,
+                exposures: bounded_count(row.get::<_, Option<i64>>(1)?.unwrap_or_default()),
+                lookups: bounded_count(row.get::<_, Option<i64>>(2)?.unwrap_or_default()),
+                reveals: bounded_count(row.get::<_, Option<i64>>(3)?.unwrap_or_default()),
+                answers: bounded_count(row.get::<_, Option<i64>>(4)?.unwrap_or_default()),
+                correct_answers: bounded_count(row.get::<_, Option<i64>>(5)?.unwrap_or_default()),
+                self_assessments: bounded_count(row.get::<_, Option<i64>>(6)?.unwrap_or_default()),
                 srs_reviews: 0,
             })
         })?;
@@ -1402,7 +1402,7 @@ impl AppStorage {
         )?;
         let review_rows = review_statement
             .query_map(params![profile_id, start, now, game_sha256], |row| {
-                Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)? as u32))
+                Ok((row.get::<_, String>(0)?, bounded_count(row.get(1)?)))
             })?;
         for (day, count) in review_rows.collect::<Result<Vec<_>, _>>()? {
             if let Some(aggregate) = aggregates.iter_mut().find(|entry| entry.utc_day == day) {
@@ -1515,8 +1515,8 @@ impl AppStorage {
                     item: item.clone(),
                     dimension,
                     status: status.into(),
-                    evidence_count: evidence_count as u32,
-                    correct_count: correct_count as u32,
+                    evidence_count: bounded_count(evidence_count),
+                    correct_count: bounded_count(correct_count),
                     policy_version: "qualitative-v1".into(),
                 });
             }
@@ -2282,6 +2282,10 @@ fn next_study_schedule(
         ease_milli: ease,
         algorithm_version: "kotobaboy-sm2-4grade-v1".into(),
     }
+}
+
+fn bounded_count(value: i64) -> u32 {
+    u32::try_from(value.max(0)).unwrap_or(u32::MAX)
 }
 
 fn dimension_name(dimension: KnowledgeDimension) -> &'static str {
@@ -3136,6 +3140,8 @@ mod tests {
 
     #[test]
     fn analytics_are_profile_scoped_deduplicated_and_goal_persists_per_profile() {
+        assert_eq!(bounded_count(-1), 0);
+        assert_eq!(bounded_count(i64::MAX), u32::MAX);
         let storage = AppStorage::in_memory().unwrap();
         let profile = LearnerProfile {
             id: "analytics-a".into(),

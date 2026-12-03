@@ -35,10 +35,11 @@ export class AnalyticsService {
       updatedAt: Math.floor(Date.now() / 1000),
     });
   }
-  createProfile(name: string): Promise<void> {
+  async createProfile(name: string): Promise<string> {
     const id = `learner-${crypto.randomUUID()}`;
-    return this.tauri.invoke('create_learner_profile', {
+    await this.tauri.invoke('create_learner_profile', {
       profile: { id, name, createdAt: Math.floor(Date.now() / 1000) },
     });
+    return id;
   }
 }

@@ -116,6 +116,14 @@ td:first-child {
 .goal-row input {
   width: 6rem;
 }
+.goal-progress {
+  color: var(--kb-text-secondary);
+  font-size: 0.85rem;
+}
+progress {
+  width: 100%;
+  accent-color: var(--kb-primary);
+}
 .error {
   color: var(--kb-danger);
 }

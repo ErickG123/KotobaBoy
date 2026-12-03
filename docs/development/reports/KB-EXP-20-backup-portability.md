@@ -27,3 +27,7 @@
 ## Recuperação
 
 O arquivo `.kbbackup` deve ser guardado em mídia protegida e copiado para outro local pelo usuário. Não substitua manualmente o banco ativo: não há restore suportado. Preservar o banco ativo e testar a futura ferramenta de restauração em cópia descartável é requisito antes de habilitar importação.
+
+## Follow-up de qualidade
+
+O snapshot e o hash agora rodam em `spawn_blocking`, mantendo trabalho de arquivo fora da thread de UI. A versão de schema do relatório vem do próprio snapshot verificado.

@@ -185,8 +185,16 @@ impl OcrRuntime {
                 "captura PNG vazia, inválida ou acima de 8 MiB".into(),
             ));
         }
-        let width = u32::from_be_bytes(png[16..20].try_into().expect("PNG width"));
-        let height = u32::from_be_bytes(png[20..24].try_into().expect("PNG height"));
+        let width_bytes: [u8; 4] = png
+            .get(16..20)
+            .and_then(|value| value.try_into().ok())
+            .ok_or_else(|| OcrError::InvalidImage("PNG sem largura válida".into()))?;
+        let height_bytes: [u8; 4] = png
+            .get(20..24)
+            .and_then(|value| value.try_into().ok())
+            .ok_or_else(|| OcrError::InvalidImage("PNG sem altura válida".into()))?;
+        let width = u32::from_be_bytes(width_bytes);
+        let height = u32::from_be_bytes(height_bytes);
         if width == 0 || height == 0 || u64::from(width) * u64::from(height) > 16_000_000 {
             return Err(OcrError::InvalidImage(
                 "dimensões da captura excedem o limite local".into(),

@@ -55,6 +55,15 @@ export class AnalyticsPage implements OnInit {
   protected readonly accuracy = computed(() =>
     this.totals().answers ? (this.totals().correct / this.totals().answers) * 100 : null,
   );
+  protected readonly todayReviewProgress = computed(() => {
+    const todayUtc = new Date().toISOString().slice(0, 10);
+    return this.aggregates().find((day) => day.utcDay === todayUtc)?.srsReviews ?? 0;
+  });
+  protected readonly todayGoalPercent = computed(() =>
+    this.dailyGoal() < 1
+      ? 0
+      : Math.min(100, Math.round((this.todayReviewProgress() / this.dailyGoal()) * 100)),
+  );
 
   async ngOnInit(): Promise<void> {
     try {
@@ -80,7 +89,7 @@ export class AnalyticsPage implements OnInit {
       ]);
       this.aggregates.set(aggregates);
       this.estimates.set(estimates);
-      if (goal) this.dailyGoal.set(goal.target);
+      this.dailyGoal.set(goal?.target ?? 10);
     } catch (error) {
       this.error.set(this.message(error));
     } finally {
@@ -93,10 +102,10 @@ export class AnalyticsPage implements OnInit {
     if (!name || this.busy()) return;
     this.busy.set(true);
     try {
-      await this.service.createProfile(name);
+      const profileId = await this.service.createProfile(name);
       this.profileName.set('');
       this.profiles.set(await this.service.profiles());
-      this.selectedProfileId.set(this.profiles().at(-1)?.id ?? '');
+      this.selectedProfileId.set(profileId);
     } catch (error) {
       this.error.set(this.message(error));
     } finally {
@@ -177,7 +186,7 @@ export class AnalyticsPage implements OnInit {
     link.href = url;
     link.download = `kotobaboy-analytics.${format === 'markdown' ? 'md' : format}`;
     link.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   private message(error: unknown): string {
     return error instanceof Error ? error.message : String(error);

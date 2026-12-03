@@ -30,3 +30,7 @@
 ## Limites e recuperação
 
 Sem materialização; consulta SQLite direta é a fonte determinística, então recompute não exige limpeza de cache. Para rollback de aplicação, restaure uma cópia anterior do banco antes de abrir versão antiga: a versão anterior não aceita schema 11. Nenhuma remoção de histórico ou export automático foi adicionada. QA visual, export aberto em app externo e timezone/DST são pendentes para validação humana.
+
+## Follow-up de qualidade
+
+O painel mostra progresso da meta diária com contagem de revisões do dia UTC e redefine o alvo para 10 ao trocar para perfil sem meta salva. Export mantém o Blob por 1 s para permitir início do download no WebView. A versão de schema do manifesto é lida do snapshot, sem número hardcoded. Contagens agregadas saturam em `u32::MAX`, sem wrap.
