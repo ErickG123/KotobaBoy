@@ -173,3 +173,11 @@ Validação EXP-12 atualizada em 2026-12-03: `cargo test -p kotobaboy-storage --
 3. Teste repetir e cancelar durante a reproducao. Sem voz japonesa local, a interface deve informar indisponibilidade e os demais exercicios devem continuar funcionando.
 4. Prepare e salve um cartao de audio. Na revisao, a frente nao deve mostrar a palavra; **Ouvir palavra** deve reproduzi-la e **Mostrar resposta** deve revelar o verso.
 5. PC mutado e adequado para testes automatizados. Para QA auditivo, desmute Windows/saida e confirme som audivel. Marque voz ausente como indisponivel, sem bloquear o restante do estudo.
+
+
+### Sentence builder
+
+1. Selecione em `/study` um dialogo corrigido e confirmado com ao menos duas palavras/blocos e uma particula ou conjugacao.
+2. Escolha **Montagem de frase**, gere o exercicio e confirme que a ordem inicial esta embaralhada e o texto-fonte nao aparece antes da verificacao/revelacao.
+3. Use os botoes acessiveis **Mover para cima/baixo** para montar a frase original. A ordem exata deve ser aceita; outra ordem deve ser marcada para revisao.
+4. Confirme que a tentativa salva a frase montada no historico e que a evidencias de conhecimento contam como uso de frase do token em foco. A frase deve continuar limitada a conteudo local confirmado.

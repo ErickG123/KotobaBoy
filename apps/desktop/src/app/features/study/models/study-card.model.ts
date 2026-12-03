@@ -76,7 +76,7 @@ export interface StudyExerciseToken {
 }
 
 export type StudyExerciseObjective =
-  'particle-cloze' | 'conjugation-cloze' | 'kanji-reading' | 'audio-listening';
+  'particle-cloze' | 'conjugation-cloze' | 'kanji-reading' | 'audio-listening' | 'sentence-builder';
 export type StudyExerciseDifficulty = 'unknown';
 
 export interface StudyExerciseSource {
@@ -101,10 +101,16 @@ export interface StudyExerciseTemplate {
   version: 'kotobaboy-study-exercise-v1';
 }
 
+export interface StudySentenceBuilderPiece {
+  id: string;
+  text: string;
+}
+
 export interface StudyExerciseInstance {
   prompt: string;
   target: StudyExerciseToken;
   template: StudyExerciseTemplate;
+  builderPieces?: StudySentenceBuilderPiece[];
 }
 
 export interface StudyAttemptInput {

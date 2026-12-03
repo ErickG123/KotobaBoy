@@ -29,6 +29,7 @@ import {
   createClozeExercise,
   createListeningExercise,
   createKanjiReadingExercise,
+  createSentenceBuilderExercise,
   evaluateExactClozeAnswer,
   isClozeCandidate,
   isKanjiReadingCandidate,
@@ -53,9 +54,20 @@ export class StudyPage implements OnInit, OnDestroy {
   protected readonly exerciseAttempts = signal<StudyAttempt[]>([]);
   protected readonly selectedSourceId = signal('');
   protected readonly analyzedTokens = signal<StudyExerciseToken[]>([]);
-  protected readonly exerciseType = signal<'cloze' | 'reading' | 'listening'>('cloze');
+  protected readonly exerciseType = signal<'cloze' | 'reading' | 'listening' | 'sentence-builder'>(
+    'cloze',
+  );
   protected readonly selectedTargetStart = signal('');
   protected readonly currentExercise = signal<StudyExerciseInstance | null>(null);
+  protected readonly builderOrder = signal<string[]>([]);
+  protected readonly orderedBuilderPieces = computed(() => {
+    const pieces = this.currentExercise()?.builderPieces ?? [];
+    const piecesById = new Map(pieces.map((piece) => [piece.id, piece]));
+    return this.builderOrder().flatMap((id) => {
+      const piece = piecesById.get(id);
+      return piece ? [piece] : [];
+    });
+  });
   protected readonly exerciseAnswer = signal('');
   protected readonly exerciseRevealed = signal(false);
   protected readonly exerciseFeedback = signal<'not-checked' | 'empty' | 'correct' | 'incorrect'>(
@@ -247,6 +259,7 @@ export class StudyPage implements OnInit, OnDestroy {
     this.analyzedTokens.set([]);
     this.selectedTargetStart.set('');
     this.currentExercise.set(null);
+    this.builderOrder.set([]);
     this.exerciseRevealed.set(false);
     this.exerciseFeedback.set('not-checked');
     this.exerciseAttemptSaved.set(false);
@@ -273,9 +286,14 @@ export class StudyPage implements OnInit, OnDestroy {
 
   protected setExerciseType(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
-    this.exerciseType.set(value === 'reading' || value === 'listening' ? value : 'cloze');
+    this.exerciseType.set(
+      value === 'reading' || value === 'listening' || value === 'sentence-builder'
+        ? value
+        : 'cloze',
+    );
     this.selectedTargetStart.set('');
     this.currentExercise.set(null);
+    this.builderOrder.set([]);
     this.exerciseRevealed.set(false);
     this.exerciseFeedback.set('not-checked');
     this.tts.cancel();
@@ -293,13 +311,21 @@ export class StudyPage implements OnInit, OnDestroy {
         gameSha256: source.gameSha256,
         correctedText: source.correctedText,
       };
-      this.currentExercise.set(
+      const exercise =
         this.exerciseType() === 'cloze'
           ? createClozeExercise(source.correctedText, target, exerciseSource)
           : this.exerciseType() === 'reading'
             ? createKanjiReadingExercise(source.correctedText, target, exerciseSource)
-            : createListeningExercise(source.correctedText, target, exerciseSource),
-      );
+            : this.exerciseType() === 'listening'
+              ? createListeningExercise(source.correctedText, target, exerciseSource)
+              : createSentenceBuilderExercise(
+                  source.correctedText,
+                  this.analyzedTokens(),
+                  target,
+                  exerciseSource,
+                );
+      this.currentExercise.set(exercise);
+      this.builderOrder.set(exercise.builderPieces?.map((piece) => piece.id) ?? []);
       this.exerciseAnswer.set('');
       this.exerciseRevealed.set(false);
       this.exerciseFeedback.set('not-checked');
@@ -318,14 +344,31 @@ export class StudyPage implements OnInit, OnDestroy {
     this.exerciseAttemptId = null;
   }
 
+  protected moveBuilderPiece(pieceId: string, offset: -1 | 1): void {
+    const order = [...this.builderOrder()];
+    const index = order.indexOf(pieceId);
+    const destination = index + offset;
+    if (index < 0 || destination < 0 || destination >= order.length) return;
+    [order[index], order[destination]] = [order[destination], order[index]];
+    this.builderOrder.set(order);
+    this.exerciseAnswer.set('');
+    this.exerciseFeedback.set('not-checked');
+    this.exerciseAttemptSaved.set(false);
+    this.exerciseAttemptId = null;
+  }
+
   protected async checkExerciseAnswer(): Promise<void> {
     const exercise = this.currentExercise();
     const profileId = this.selectedProfileId();
     if (!exercise || !profileId || this.busy()) return;
-    const result = evaluateExactClozeAnswer(
-      this.exerciseAnswer(),
-      exercise.template.rubric.acceptedAnswers,
-    );
+    const answer =
+      exercise.template.objective === 'sentence-builder'
+        ? this.orderedBuilderPieces()
+            .map((piece) => piece.text)
+            .join('')
+        : this.exerciseAnswer();
+    this.exerciseAnswer.set(answer);
+    const result = evaluateExactClozeAnswer(answer, exercise.template.rubric.acceptedAnswers);
     this.exerciseFeedback.set(result);
     if (result === 'empty') return;
     this.exerciseRevealed.set(true);
@@ -337,7 +380,7 @@ export class StudyPage implements OnInit, OnDestroy {
       eventId: this.exerciseAttemptId,
       profileId,
       objective: exercise.template.objective,
-      answer: this.exerciseAnswer(),
+      answer,
       correct: result === 'correct',
       exerciseSnapshot: JSON.stringify(exercise),
       rubricSnapshot: JSON.stringify(exercise.template.rubric),
@@ -425,6 +468,8 @@ export class StudyPage implements OnInit, OnDestroy {
         return 'Leitura de kanji';
       case 'audio-listening':
         return 'Desafio de escuta';
+      case 'sentence-builder':
+        return 'Montagem de frase';
     }
   }
 

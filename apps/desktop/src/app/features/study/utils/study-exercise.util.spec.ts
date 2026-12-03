@@ -4,6 +4,7 @@ import {
   createClozeExercise,
   createListeningExercise,
   createKanjiReadingExercise,
+  createSentenceBuilderExercise,
   evaluateExactClozeAnswer,
   isClozeCandidate,
   isKanjiReadingCandidate,
@@ -96,5 +97,46 @@ describe('study exercise generation', () => {
     expect(exercise.prompt).not.toContain(listeningToken.surface);
     expect(exercise.template.rubric.acceptedAnswers).toEqual(['ジュンビ', 'じゅんび']);
     expect(() => createListeningExercise('OCR cru', listeningToken, source)).toThrow('validar');
+  });
+
+  it('creates a deterministic sentence builder from validated Lindera spans', () => {
+    const tokens = Array.from(source.correctedText).map((surface, startUtf16) => ({
+      ...token,
+      surface,
+      startUtf16,
+      endUtf16: startUtf16 + surface.length,
+      lemma: surface,
+      reading: null,
+      partOfSpeech: surface === 'に' ? '助詞-格助詞' : '名詞-普通名詞',
+      conjugationForm: null,
+    }));
+    const target = tokens.find((item) => item.surface === 'に');
+    expect(target).toBeDefined();
+    if (!target) throw new Error('particle fixture missing');
+
+    const exercise = createSentenceBuilderExercise(source.correctedText, tokens, target, source);
+    const repeated = createSentenceBuilderExercise(source.correctedText, tokens, target, source);
+    expect(exercise.template.objective).toBe('sentence-builder');
+    expect(exercise.template.rubric.acceptedAnswers).toEqual([source.correctedText]);
+    expect(exercise.builderPieces?.map((piece) => piece.id)).toEqual(
+      repeated.builderPieces?.map((piece) => piece.id),
+    );
+    expect(exercise.builderPieces?.map((piece) => piece.text).join('')).not.toBe(
+      source.correctedText,
+    );
+    expect(() => createSentenceBuilderExercise('OCR cru', tokens, target, source)).toThrow(
+      'validar',
+    );
+    const longText = 'に'.repeat(121);
+    const longSource = { ...source, correctedText: longText };
+    const manyTokens = Array.from({ length: 121 }, (_, startUtf16) => ({
+      ...token,
+      surface: 'に',
+      startUtf16,
+      endUtf16: startUtf16 + 1,
+    }));
+    expect(() =>
+      createSentenceBuilderExercise(longText, manyTokens, manyTokens[0], longSource),
+    ).toThrow('120');
   });
 });

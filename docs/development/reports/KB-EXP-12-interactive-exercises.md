@@ -76,3 +76,17 @@ Rollback: não rebaixar `user_version` nem remover colunas/tabelas após migraç
 - QA manual de voz audivel/repeticao/cancelamento e fluxo visual permanece para o usuario; PC pode ficar mutado em testes automatizados.
 
 **Decisao:** EXP-12 continua **PARCIAL**. Interpretacao livre com rubrica semantica, sentence builder, compreensao contextual, historico/midia em exportacao e dia SRS local com DST permanecem pendentes.
+
+
+### EXP-12 - Sentence builder deterministico (2026-12-03)
+
+`/study` inclui montagem de frase usando spans UTF-16 do Lindera sobre texto confirmado. A ordem dos blocos e embaralhada deterministicamente a partir da frase; controles move-up/down mantem acessibilidade de teclado. O check aceita somente a frase original (NFC/trim externo) e registra a resposta inteira, associando evidencias `sentenceUse` ao token de particula/conjugacao escolhido como foco. Texto acima de 4.000 codepoints, mais de 120 blocos ou spans ausentes/sobrepostos e rejeitado. Sem rubrica semantica ou nota de fluencia.
+
+- `cargo test -p kotobaboy-storage --locked`: 32/32 passou; cobertura inclui registro sentence-builder em `sentenceUse`, migration v14->v15 e preservacao de tentativa audio-listening existente.
+- `npm run check`: passou (arquitetura 135 TS, 9/9 regras, Angular 76/76, lint/format/rustfmt/Clippy/workspace Rust; 3 integracoes live opcionais ignoradas).
+- `npm run build`: passou Angular production e Tauri Release locked; aviso preexistente de `emulator.page.scss` 10,90/8 KiB.
+- QA manual do teclado, ordem de blocos, frase correta/incorreta e screen reader fica no guia local.
+
+**Decisao:** EXP-12 permanece **PARCIAL**. Interpretacao livre com rubrica semantica, compreensao contextual, reprocessamento de tentativas/rubricas, export de midia/historico e dia SRS por fuso/DST seguem pendentes.
+- O gerador dedicado de vocabulario ainda nao existe; revisao manual de palavras/kanji nao e contada como exercicio gerado.
+- Rollback: nao reduza user_version nem tente reverter migration. A migration v14->v15 recria study_attempts dentro de transacao SQLite e copia todas as colunas/eventos; mantenha o backup local antes de downgrade de binario.

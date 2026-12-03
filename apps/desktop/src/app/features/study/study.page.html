@@ -95,7 +95,7 @@
     <div class="section-heading">
       <div>
         <h2 id="exercise-title">Exercícios</h2>
-        <p>Use um diálogo corrigido para praticar lacunas, leitura de kanji ou escuta.</p>
+        <p>Use um diálogo corrigido para praticar lacunas, leitura, escuta ou montagem de frase.</p>
       </div>
     </div>
     @if (!correctedSources().length) {
@@ -126,9 +126,16 @@
           <option value="cloze">Lacuna de partícula/conjugação</option>
           <option value="reading">Leitura de kanji</option>
           <option value="listening">Desafio de escuta</option>
+          <option value="sentence-builder">Montagem de frase</option>
         </select>
         <label class="field-label" for="exercise-target">
-          {{ exerciseType() === 'cloze' ? 'Trecho que ficará oculto' : 'Palavra com kanji' }}
+          {{
+            exerciseType() === 'reading' || exerciseType() === 'listening'
+              ? 'Palavra com kanji'
+              : exerciseType() === 'sentence-builder'
+                ? 'Partícula ou conjugação em foco'
+                : 'Trecho que ficará oculto'
+          }}
         </label>
         <select
           id="exercise-target"
@@ -137,7 +144,7 @@
         >
           <option value="">
             {{
-              exerciseType() !== 'cloze'
+              exerciseType() === 'reading' || exerciseType() === 'listening'
                 ? 'Escolha uma palavra com leitura conhecida'
                 : 'Escolha uma partícula ou forma conjugada'
             }}
@@ -152,7 +159,7 @@
         @if (!candidateTokens().length) {
           <p class="empty-message">
             {{
-              exerciseType() !== 'cloze'
+              exerciseType() === 'reading' || exerciseType() === 'listening'
                 ? 'A frase não contém palavra com kanji e leitura local conhecida.'
                 : 'A frase não contém partícula ou forma conjugada elegível.'
             }}
@@ -187,15 +194,42 @@
             Crie um perfil de estudo para salvar respostas e associá-las ao conhecimento.
           </p>
         }
-        <label class="field-label" for="exercise-answer">Sua resposta</label>
-        <textarea
-          id="exercise-answer"
-          rows="2"
-          maxlength="2000"
-          [value]="exerciseAnswer()"
-          (input)="setExerciseAnswer($event)"
-          lang="ja"
-        ></textarea>
+        @if (exercise.template.objective === 'sentence-builder') {
+          <p class="field-label">Reordene os blocos com os controles mover para cima/baixo.</p>
+          <ol aria-label="Ordem atual da frase">
+            @for (piece of orderedBuilderPieces(); track piece.id; let index = $index) {
+              <li>
+                <span lang="ja">{{ piece.text }}</span>
+                <button
+                  type="button"
+                  [disabled]="index === 0"
+                  [attr.aria-label]="'Mover bloco ' + piece.text + ' para cima'"
+                  (click)="moveBuilderPiece(piece.id, -1)"
+                >
+                  Mover para cima
+                </button>
+                <button
+                  type="button"
+                  [disabled]="index === orderedBuilderPieces().length - 1"
+                  [attr.aria-label]="'Mover bloco ' + piece.text + ' para baixo'"
+                  (click)="moveBuilderPiece(piece.id, 1)"
+                >
+                  Mover para baixo
+                </button>
+              </li>
+            }
+          </ol>
+        } @else {
+          <label class="field-label" for="exercise-answer">Sua resposta</label>
+          <textarea
+            id="exercise-answer"
+            rows="2"
+            maxlength="2000"
+            [value]="exerciseAnswer()"
+            (input)="setExerciseAnswer($event)"
+            lang="ja"
+          ></textarea>
+        }
         <div class="rating-actions">
           <button
             type="button"
@@ -225,7 +259,8 @@
             <p lang="ja">
               {{
                 exercise.template.objective === 'kanji-reading' ||
-                exercise.template.objective === 'audio-listening'
+                exercise.template.objective === 'audio-listening' ||
+                exercise.template.objective === 'sentence-builder'
                   ? exercise.template.rubric.acceptedAnswers[0]
                   : exercise.target.surface
               }}

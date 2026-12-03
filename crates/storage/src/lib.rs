@@ -2372,7 +2372,7 @@ fn validate_glossary_entry(entry: &GlossaryEntry) -> Result<(), StorageError> {
 
 fn migrate(connection: &Connection) -> Result<(), StorageError> {
     let mut version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 14 {
+    if version > 15 {
         return Err(StorageError::UnsupportedSchema(version));
     }
     if version == 0 {
@@ -2707,6 +2707,33 @@ fn migrate(connection: &Connection) -> Result<(), StorageError> {
         )?;
         transaction.commit()?;
     }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version == 14 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE study_attempts_v14 (
+                event_id TEXT PRIMARY KEY NOT NULL REFERENCES learning_events(event_id) ON DELETE CASCADE,
+                profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                objective TEXT NOT NULL CHECK(objective IN ('particle-cloze','conjugation-cloze','kanji-reading','audio-listening','sentence-builder')),
+                answer TEXT NOT NULL CHECK(length(answer)<=2000),
+                correct INTEGER NOT NULL CHECK(correct IN (0,1)),
+                exercise_snapshot TEXT NOT NULL CHECK(length(exercise_snapshot)<=65536),
+                rubric_snapshot TEXT NOT NULL CHECK(length(rubric_snapshot)<=16384),
+                item_type TEXT NOT NULL CHECK(item_type='lexeme'),
+                lemma TEXT NOT NULL CHECK(length(lemma) BETWEEN 1 AND 100),
+                reading TEXT NOT NULL DEFAULT '' CHECK(length(reading)<=100),
+                game_sha256 TEXT NOT NULL CHECK(length(game_sha256)=64),
+                dialog_id INTEGER NOT NULL CHECK(dialog_id>0),
+                occurred_at INTEGER NOT NULL CHECK(occurred_at>0)
+             );
+             INSERT INTO study_attempts_v14 SELECT * FROM study_attempts;
+             DROP TABLE study_attempts;
+             ALTER TABLE study_attempts_v14 RENAME TO study_attempts;
+             CREATE INDEX study_attempt_history_idx ON study_attempts(profile_id, occurred_at DESC, event_id DESC);
+             PRAGMA user_version=15;",
+        )?;
+        transaction.commit()?;
+    }
     Ok(())
 }
 
@@ -2856,7 +2883,11 @@ fn validate_study_attempt(attempt: &StudyAttemptInput) -> Result<(), StorageErro
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
         || !matches!(
             attempt.objective.as_str(),
-            "particle-cloze" | "conjugation-cloze" | "kanji-reading" | "audio-listening"
+            "particle-cloze"
+                | "conjugation-cloze"
+                | "kanji-reading"
+                | "audio-listening"
+                | "sentence-builder"
         )
         || attempt.answer.trim().is_empty()
         || attempt.answer.chars().count() > 2_000
@@ -2904,6 +2935,55 @@ fn validate_study_attempt(attempt: &StudyAttemptInput) -> Result<(), StorageErro
             "snapshot do exercício não corresponde à tentativa ou fonte confirmada",
         ));
     }
+    if attempt.objective == "sentence-builder" {
+        let builder_pieces = exercise["builderPieces"]
+            .as_array()
+            .filter(|pieces| pieces.len() >= 2)
+            .ok_or(StorageError::InvalidInput(
+                "blocos da montagem de frase ausentes",
+            ))?;
+        let mut positioned_pieces = builder_pieces
+            .iter()
+            .map(|piece| {
+                let start = piece["id"]
+                    .as_str()
+                    .and_then(|value| value.parse::<usize>().ok())
+                    .ok_or(StorageError::InvalidInput(
+                        "posicao de bloco de frase invalida",
+                    ))?;
+                let text = piece["text"]
+                    .as_str()
+                    .filter(|value| !value.is_empty())
+                    .ok_or(StorageError::InvalidInput("texto do bloco ausente"))?;
+                Ok((start, text))
+            })
+            .collect::<Result<Vec<_>, StorageError>>()?;
+        positioned_pieces.sort_unstable_by_key(|(start, _)| *start);
+        let target_start = target["startUtf16"]
+            .as_u64()
+            .and_then(|value| usize::try_from(value).ok())
+            .ok_or(StorageError::InvalidInput("offset do alvo ausente"))?;
+        let reconstructed_source =
+            positioned_pieces
+                .iter()
+                .fold(String::new(), |mut source, (_, text)| {
+                    source.push_str(text);
+                    source
+                });
+        let has_duplicate_positions = positioned_pieces
+            .windows(2)
+            .any(|pair| pair[0].0 == pair[1].0);
+        if has_duplicate_positions
+            || reconstructed_source != attempt.source_text
+            || !positioned_pieces
+                .iter()
+                .any(|(start, _)| *start == target_start)
+        {
+            return Err(StorageError::InvalidInput(
+                "blocos da frase nao correspondem a fonte ou ao alvo",
+            ));
+        }
+    }
     if rubric["method"].as_str() != Some("exact-nfc-trim") {
         return Err(StorageError::InvalidInput(
             "método de avaliação da tentativa não suportado",
@@ -2919,17 +2999,16 @@ fn validate_study_attempt(attempt: &StudyAttemptInput) -> Result<(), StorageErro
     let target_surface = target["surface"]
         .as_str()
         .ok_or(StorageError::InvalidInput("alvo ausente no snapshot"))?;
-    let mut expected_answers = if matches!(
-        attempt.objective.as_str(),
-        "kanji-reading" | "audio-listening"
-    ) {
-        let reading = target["reading"]
-            .as_str()
-            .filter(|reading| !reading.trim().is_empty())
-            .ok_or(StorageError::InvalidInput("leitura ausente no snapshot"))?;
-        vec![reading.to_owned(), katakana_to_hiragana(reading)]
-    } else {
-        vec![target_surface.to_owned()]
+    let mut expected_answers = match attempt.objective.as_str() {
+        "kanji-reading" | "audio-listening" => {
+            let reading = target["reading"]
+                .as_str()
+                .filter(|reading| !reading.trim().is_empty())
+                .ok_or(StorageError::InvalidInput("leitura ausente no snapshot"))?;
+            vec![reading.to_owned(), katakana_to_hiragana(reading)]
+        }
+        "sentence-builder" => vec![attempt.source_text.clone()],
+        _ => vec![target_surface.to_owned()],
     };
     expected_answers.dedup();
     let actual_answers = accepted_answers
@@ -3065,7 +3144,7 @@ mod tests {
         assert_eq!(games.len(), 1);
         assert_eq!(games[0].path, PathBuf::from("D:/moved/one.gb"));
         assert_eq!(games[0].platform, Platform::Gb);
-        assert_eq!(storage.schema_version().unwrap(), 14);
+        assert_eq!(storage.schema_version().unwrap(), 15);
         let attempts_table: bool = storage
             .connection
             .lock()
@@ -3116,7 +3195,7 @@ mod tests {
         drop(storage);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 14);
+        assert_eq!(migrated.schema_version().unwrap(), 15);
         assert!(
             migrated
                 .list_study_attempts(&existing.profile_id, 20)
@@ -3174,8 +3253,79 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 14);
+        assert_eq!(version, 15);
         assert!(table_sql.contains("audio-listening"));
+        assert!(table_sql.contains("sentence-builder"));
+    }
+
+    #[test]
+    fn schema_fourteen_migrates_attempt_objective_constraint_to_sentence_builder() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection.execute_batch(
+            "CREATE TABLE games (sha256 TEXT PRIMARY KEY);
+             CREATE TABLE dialogs (id INTEGER PRIMARY KEY);
+             CREATE TABLE learner_profiles (id TEXT PRIMARY KEY);
+             CREATE TABLE learning_events (event_id TEXT PRIMARY KEY);
+             CREATE TABLE study_attempts (
+                event_id TEXT PRIMARY KEY NOT NULL REFERENCES learning_events(event_id) ON DELETE CASCADE,
+                profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                objective TEXT NOT NULL CHECK(objective IN ('particle-cloze','conjugation-cloze','kanji-reading','audio-listening')),
+                answer TEXT NOT NULL CHECK(length(answer)<=2000),
+                correct INTEGER NOT NULL CHECK(correct IN (0,1)),
+                exercise_snapshot TEXT NOT NULL CHECK(length(exercise_snapshot)<=65536),
+                rubric_snapshot TEXT NOT NULL CHECK(length(rubric_snapshot)<=16384),
+                item_type TEXT NOT NULL CHECK(item_type='lexeme'),
+                lemma TEXT NOT NULL CHECK(length(lemma) BETWEEN 1 AND 100),
+                reading TEXT NOT NULL DEFAULT '' CHECK(length(reading)<=100),
+                game_sha256 TEXT NOT NULL CHECK(length(game_sha256)=64),
+                dialog_id INTEGER NOT NULL CHECK(dialog_id>0),
+                occurred_at INTEGER NOT NULL CHECK(occurred_at>0)
+             );
+             CREATE INDEX study_attempt_history_idx ON study_attempts(profile_id, occurred_at DESC, event_id DESC);
+             PRAGMA user_version=14;",
+        )
+        .unwrap();
+        connection
+            .execute(
+                "INSERT INTO learner_profiles (id) VALUES ('preserved-profile')",
+                [],
+            )
+            .unwrap();
+        connection
+            .execute(
+                "INSERT INTO learning_events (event_id) VALUES ('preserved-attempt')",
+                [],
+            )
+            .unwrap();
+        connection
+            .execute(
+                "INSERT INTO study_attempts (event_id, profile_id, objective, answer, correct, exercise_snapshot, rubric_snapshot, item_type, lemma, reading, game_sha256, dialog_id, occurred_at) VALUES ('preserved-attempt','preserved-profile','audio-listening','かな',1,'{}','{}','lexeme','準備','ジュンビ',?1,1,1)",
+                ["a".repeat(64)],
+            )
+            .unwrap();
+
+        migrate(&connection).unwrap();
+
+        let version: i64 = connection
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        let table_sql: String = connection
+            .query_row(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name='study_attempts'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(version, 15);
+        assert!(table_sql.contains("sentence-builder"));
+        let preserved_objective: String = connection
+            .query_row(
+                "SELECT objective FROM study_attempts WHERE event_id='preserved-attempt'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(preserved_objective, "audio-listening");
     }
 
     #[test]
@@ -3482,7 +3632,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 14);
+        assert_eq!(version, 15);
         assert!(has_roi);
         let has_correction_confirmation: bool = connection
             .query_row(
@@ -3913,13 +4063,13 @@ mod tests {
             )
             .unwrap();
         assert_eq!(integrity, "ok");
-        assert_eq!(schema, 14);
+        assert_eq!(schema, 15);
         assert_eq!(created_at, 1_704_240_000);
         assert_eq!(format, 1);
 
-        let preview = AppStorage::inspect_database_backup(&backup_path, 14).unwrap();
-        assert_eq!(preview.schema_version, 14);
-        assert_eq!(preview.supported_schema_version, 14);
+        let preview = AppStorage::inspect_database_backup(&backup_path, 15).unwrap();
+        assert_eq!(preview.schema_version, 15);
+        assert_eq!(preview.supported_schema_version, 15);
         assert_eq!(preview.format_version, 1);
         assert_eq!(preview.created_at, 1_704_240_000);
         assert!(!preview.requires_migration);
@@ -3930,19 +4080,19 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let corrupt_path = directory.path().join("corrupt.kbbackup");
         std::fs::write(&corrupt_path, b"not a sqlite database").unwrap();
-        assert!(AppStorage::inspect_database_backup(&corrupt_path, 14).is_err());
+        assert!(AppStorage::inspect_database_backup(&corrupt_path, 15).is_err());
 
         let newer_path = directory.path().join("newer.kbbackup");
         let newer = Connection::open(&newer_path).unwrap();
         newer.execute_batch(
             "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
-             INSERT INTO kotobaboy_backup_manifest VALUES (15, 1, 1);
-             PRAGMA user_version=15;",
+             INSERT INTO kotobaboy_backup_manifest VALUES (16, 1, 1);
+             PRAGMA user_version=16;",
         ).unwrap();
         drop(newer);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&newer_path, 14),
-            Err(StorageError::UnsupportedSchema(15))
+            AppStorage::inspect_database_backup(&newer_path, 15),
+            Err(StorageError::UnsupportedSchema(16))
         ));
 
         let incomplete_path = directory.path().join("incomplete.kbbackup");
@@ -3954,7 +4104,7 @@ mod tests {
         ).unwrap();
         drop(incomplete);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&incomplete_path, 14),
+            AppStorage::inspect_database_backup(&incomplete_path, 15),
             Err(StorageError::InvalidInput(_))
         ));
     }
@@ -4214,8 +4364,38 @@ mod tests {
                 "Ouça a palavra em japonês e escreva a leitura em kana.",
             );
         assert!(storage.record_study_attempt(&listening_attempt).unwrap());
+        let mut builder_attempt = attempt.clone();
+        builder_attempt.event_id = "study-sentence-builder-attempt-1".into();
+        builder_attempt.objective = "sentence-builder".into();
+        builder_attempt.answer = attempt.source_text.clone();
+        let mut builder_snapshot: serde_json::Value =
+            serde_json::from_str(&attempt.exercise_snapshot).unwrap();
+        builder_snapshot["prompt"] =
+            serde_json::json!("Reordene os blocos para reconstruir a frase revisada.");
+        builder_snapshot["template"]["objective"] = serde_json::json!("sentence-builder");
+        let builder_rubric = serde_json::json!({
+            "method": "exact-nfc-trim",
+            "acceptedAnswers": [attempt.source_text.clone()],
+            "description": "Aceita a ordem exata da frase revisada, após trim externo e NFC."
+        });
+        builder_snapshot["template"]["rubric"] = builder_rubric.clone();
+        builder_snapshot["target"]["startUtf16"] = serde_json::json!(5);
+        builder_snapshot["builderPieces"] = serde_json::json!([
+            { "id": "0", "text": "明日までに" },
+            { "id": "5", "text": "準備しとく。" }
+        ]);
+        builder_attempt.exercise_snapshot = serde_json::to_string(&builder_snapshot).unwrap();
+        builder_attempt.rubric_snapshot = serde_json::to_string(&builder_rubric).unwrap();
+        assert!(storage.record_study_attempt(&builder_attempt).unwrap());
+        let mut malformed_builder = builder_attempt.clone();
+        malformed_builder.event_id = "study-sentence-builder-malformed".into();
+        let mut malformed_snapshot: serde_json::Value =
+            serde_json::from_str(&malformed_builder.exercise_snapshot).unwrap();
+        malformed_snapshot["builderPieces"][0]["text"] = serde_json::json!("spoof");
+        malformed_builder.exercise_snapshot = serde_json::to_string(&malformed_snapshot).unwrap();
+        assert!(storage.record_study_attempt(&malformed_builder).is_err());
         let attempts = storage.list_study_attempts(&profile.id, 20).unwrap();
-        assert_eq!(attempts.len(), 3);
+        assert_eq!(attempts.len(), 4);
         let saved_correct = attempts
             .iter()
             .find(|saved| saved.event_id == attempt.event_id)
@@ -4230,12 +4410,18 @@ mod tests {
             .unwrap();
         assert_eq!(reading.evidence_count, 3);
         assert_eq!(reading.correct_count, 2);
+        let sentence_use = estimates
+            .iter()
+            .find(|estimate| estimate.dimension == KnowledgeDimension::SentenceUse)
+            .unwrap();
+        assert_eq!(sentence_use.evidence_count, 1);
+        assert_eq!(sentence_use.correct_count, 1);
         assert_eq!(
             storage
                 .daily_learning_analytics(&profile.id, 2, None, 86_500)
                 .unwrap()[0]
                 .answers,
-            3
+            4
         );
         let other_profile = LearnerProfile {
             id: "study-attempt-other".into(),

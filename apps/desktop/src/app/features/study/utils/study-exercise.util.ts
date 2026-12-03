@@ -2,6 +2,7 @@ import type {
   StudyExerciseInstance,
   StudyExerciseToken,
   StudyExerciseSource,
+  StudySentenceBuilderPiece,
 } from '../models/study-card.model';
 
 const BLANK = '＿＿＿';
@@ -129,6 +130,100 @@ export function createListeningExercise(
       explanation: `Leitura fornecida pelo dicionário local (${token.dictionaryVersion}).`,
     },
   };
+}
+
+export function createSentenceBuilderExercise(
+  correctedText: string,
+  tokens: StudyExerciseToken[],
+  target: StudyExerciseToken,
+  source: StudyExerciseSource,
+): StudyExerciseInstance {
+  const orderedTokens = [...tokens].sort((left, right) => left.startUtf16 - right.startUtf16);
+  if (
+    !correctedText.trim() ||
+    Array.from(correctedText).length > 4_000 ||
+    correctedText !== source.correctedText ||
+    !isClozeCandidate(target) ||
+    !orderedTokens.length ||
+    !orderedTokens.some(
+      (token) =>
+        token.startUtf16 === target.startUtf16 &&
+        token.endUtf16 === target.endUtf16 &&
+        token.surface === target.surface &&
+        token.lemma === target.lemma,
+    )
+  ) {
+    throw new Error('NÃ£o foi possÃ­vel validar os blocos da frase revisada.');
+  }
+
+  let cursor = 0;
+  const pieces: StudySentenceBuilderPiece[] = [];
+  for (const token of orderedTokens) {
+    if (
+      !Number.isInteger(token.startUtf16) ||
+      !Number.isInteger(token.endUtf16) ||
+      token.startUtf16 < cursor ||
+      token.endUtf16 <= token.startUtf16 ||
+      token.endUtf16 > correctedText.length ||
+      correctedText.slice(token.startUtf16, token.endUtf16) !== token.surface
+    ) {
+      throw new Error('NÃ£o foi possÃ­vel validar os blocos da frase revisada.');
+    }
+    if (token.startUtf16 > cursor && pieces.length) {
+      pieces[pieces.length - 1].text += correctedText.slice(cursor, token.startUtf16);
+    }
+    const prefix = pieces.length ? '' : correctedText.slice(cursor, token.startUtf16);
+    pieces.push({ id: String(token.startUtf16), text: `${prefix}${token.surface}` });
+    cursor = token.endUtf16;
+  }
+  if (cursor < correctedText.length && pieces.length) {
+    pieces[pieces.length - 1].text += correctedText.slice(cursor);
+  }
+  if (pieces.length < 2 || pieces.length > 120) {
+    throw new Error('A frase precisa conter de 2 a 120 blocos para este exercÃ­cio.');
+  }
+
+  const shuffledPieces = deterministicShuffle(pieces, correctedText);
+  return {
+    prompt: 'Reordene os blocos para reconstruir a frase revisada.',
+    target,
+    builderPieces: shuffledPieces,
+    template: {
+      objective: 'sentence-builder',
+      difficulty: 'unknown',
+      rubric: {
+        method: 'exact-nfc-trim',
+        acceptedAnswers: [correctedText],
+        description: 'Aceita a ordem exata da frase revisada, apÃ³s trim externo e NFC.',
+      },
+      explanation: 'A construÃ§Ã£o usa somente a ordem salva na frase confirmada.',
+      source,
+      dictionaryVersion: target.dictionaryVersion,
+      version: 'kotobaboy-study-exercise-v1',
+    },
+  };
+}
+
+function deterministicShuffle<T extends { id: string }>(items: T[], seedText: string): T[] {
+  const shuffled = [...items];
+  let seed = 2_166_136_261;
+  for (const character of seedText) {
+    seed = Math.imul(seed ^ character.charCodeAt(0), 16_777_619) >>> 0;
+  }
+  const next = (): number => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return (seed >>> 0) / 4_294_967_296;
+  };
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const other = Math.floor(next() * (index + 1));
+    [shuffled[index], shuffled[other]] = [shuffled[other], shuffled[index]];
+  }
+  if (shuffled.every((item, index) => item.id === items[index].id)) {
+    [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
+  }
+  return shuffled;
 }
 
 export function evaluateExactClozeAnswer(
