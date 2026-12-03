@@ -32,10 +32,19 @@
       <p>OCR de imagem requer o aplicativo desktop.</p>
     }
     @if (currentImagePage(); as page) {
-      <section class="page-reader" [class.rtl]="readingDirection() === 'rtl'">
+      <section
+        class="page-reader"
+        [class.rtl]="readingDirection() === 'rtl'"
+        tabindex="0"
+        aria-label="Leitor de páginas PNG"
+        (keydown)="handlePageKeydown($event)"
+      >
         <img
           [src]="page.objectUrl"
+          [style.width.px]="pageImageWidth()"
+          [style.max-width.%]="pageZoom() === 1 ? 100 : null"
           [alt]="'Página ' + (imagePageIndex() + 1) + ': ' + page.source.displayName"
+          (load)="onPageImageLoad($event)"
         />
         <div class="page-navigation" aria-label="Navegação entre páginas">
           <button
@@ -64,6 +73,21 @@
             <option value="rtl">Direita para esquerda</option>
             <option value="ltr">Esquerda para direita</option>
           </select>
+          <button
+            class="kb-btn"
+            type="button"
+            (click)="zoomPage(-1)"
+            [disabled]="pageZoom() <= 0.5"
+          >
+            Diminuir zoom
+          </button>
+          <span>{{ (pageZoom() * 100).toFixed(0) }}%</span>
+          <button class="kb-btn" type="button" (click)="zoomPage(1)" [disabled]="pageZoom() >= 2.5">
+            Aumentar zoom
+          </button>
+          <button class="kb-btn" type="button" (click)="fitPage()" [disabled]="pageZoom() === 1">
+            Ajustar à largura
+          </button>
           <button
             class="kb-btn"
             type="button"

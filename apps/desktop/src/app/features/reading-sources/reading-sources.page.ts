@@ -26,6 +26,8 @@ export class ReadingSourcesPage implements OnDestroy {
   protected readonly imagePages = signal<ReadingImagePage[]>([]);
   protected readonly imagePageIndex = signal(0);
   protected readonly readingDirection = signal<'ltr' | 'rtl'>('rtl');
+  protected readonly pageZoom = signal(1);
+  protected readonly naturalPageWidth = signal(0);
   protected readonly analysis = signal<ReaderAnalysis | null>(null);
   protected readonly busy = signal(false);
   protected readonly ocrRunning = signal(false);
@@ -135,6 +137,30 @@ export class ReadingSourcesPage implements OnDestroy {
 
   protected currentImagePage(): ReadingImagePage | null {
     return this.imagePages()[this.imagePageIndex()] ?? null;
+  }
+
+  protected pageImageWidth(): number | null {
+    const naturalWidth = this.naturalPageWidth();
+    return naturalWidth ? Math.min(1600, Math.min(760, naturalWidth) * this.pageZoom()) : null;
+  }
+
+  protected onPageImageLoad(event: Event): void {
+    this.naturalPageWidth.set((event.target as HTMLImageElement).naturalWidth);
+  }
+
+  protected zoomPage(offset: -1 | 1): void {
+    this.pageZoom.update((zoom) => Math.min(2.5, Math.max(0.5, zoom + offset * 0.25)));
+  }
+
+  protected fitPage(): void {
+    this.pageZoom.set(1);
+  }
+
+  protected handlePageKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const nextKey = this.readingDirection() === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+    this.changeImagePage(event.key === nextKey ? 1 : -1);
   }
 
   protected changeImagePage(offset: -1 | 1): void {

@@ -14,7 +14,7 @@ Manual QA is pending for actual TXT imports in the desktop WebView, Unicode/larg
 
 ## Complemento PNG multipagina ? 2026-12-03
 
-The reader now accepts multiple user-provided PNG pages, orders them naturally by filename, previews one page at a time, supports RTL/LTR navigation layout and reuses the local OCR worker for the selected page. Files stay in memory, with bounded count and aggregate bytes; object URLs are revoked when pages are replaced or the view closes. No PDF/EPUB/CBZ parser, page-region selection or persistent reading position is claimed.
+The reader accepts multiple user-provided PNG pages, orders them naturally by filename, previews one page at a time, supports RTL/LTR navigation by button or arrow keys, bounded zoom (50-250%) and fit-to-width, and reuses local OCR for the selected page. Files stay in memory with count/aggregate-byte limits; object URLs are revoked when pages are replaced or the view closes. PDF/EPUB/CBZ, region selection and persistent reading position remain unsupported.
 
 - `npm run check`: passou com arquitetura 138 TS, testes de arquitetura 9/9, Angular 80/80, Rust workspace 101 ativos/3 integracoes live opcionais ignoradas, format, lint, rustfmt e Clippy.
 - `npm run build`: Angular production e Tauri Release locked passaram. Aviso preexistente do emulador: SCSS 10,90 KiB/8 KiB.

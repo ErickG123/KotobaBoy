@@ -50,6 +50,23 @@ describe('ReadingSourcesPage', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('2 / 2');
     expect(fixture.nativeElement.querySelector('.page-reader img').alt).toContain('page-2.png');
+    const pageReader = fixture.nativeElement.querySelector('.page-reader') as HTMLElement;
+    pageReader.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('1 / 2');
+    const direction = fixture.nativeElement.querySelector(
+      '#reading-direction',
+    ) as HTMLSelectElement;
+    direction.value = 'ltr';
+    direction.dispatchEvent(new Event('change', { bubbles: true }));
+    pageReader.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('2 / 2');
+    buttons.find((button) => button.textContent?.includes('Aumentar zoom'))?.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('125%');
+    buttons.find((button) => button.textContent?.includes('Ajustar à largura'))?.click();
+    fixture.detectChanges();
     buttons.find((button) => button.textContent?.includes('Reconhecer página atual'))?.click();
     await fixture.whenStable();
     fixture.detectChanges();

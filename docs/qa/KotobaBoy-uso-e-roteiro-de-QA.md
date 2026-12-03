@@ -45,7 +45,7 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 
 ### Fontes de leitura locais (`/reading-sources`)
 
-1. Selecione varias paginas PNG autorizadas, com nomes como page1.png/page2.png. Confira a ordenacao natural, anterior/proxima e mudanca RTL/LTR.
+1. Selecione varias paginas PNG autorizadas, com nomes como page1.png/page2.png. Confira ordenacao natural, botoes e setas do teclado em RTL/LTR, zoom e ajuste a largura.
 2. Execute OCR em paginas distintas e confira que o texto pode ser corrigido e analisado localmente.
 3. Teste 51 arquivos, total acima de 64 MiB, imagem acima de 8 MiB/16 MP e formato PNG invalido; confirme erro sem travar a tela.
 4. Navegue para outra rota durante import/OCR; confirme cancelamento, responsividade e revogacao das URLs temporarias.
