@@ -1,9 +1,11 @@
 export type OverlayMode = 'off' | 'subtitle' | 'bilingual';
 export type OverlayPosition = 'above' | 'below';
+export type OverlayContrast = 'standard' | 'high';
 
 export interface OverlayPreferences {
   mode: OverlayMode;
   position: OverlayPosition;
+  contrast: OverlayContrast;
   opacity: number;
   fontScale: number;
   widthPercent: number;

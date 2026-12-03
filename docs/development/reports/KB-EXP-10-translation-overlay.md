@@ -31,7 +31,7 @@
 
 ## Limitações e pendências
 
-- Ainda não há tooltip por token, camada de furigana, posicionamento por arraste, controle de contraste independente, suporte confiável a layout da caixa de diálogo/ROI, seleção/ordenação de várias regiões ou identificação exata de frame nativo. A geração é por nova captura e invalidação do conteúdo, não um número de frame do core.
+- Ainda não há tooltip por token, camada de furigana, posicionamento por arraste, suporte confiável a layout da caixa de diálogo/ROI, seleção/ordenação de várias regiões ou identificação exata de frame nativo. A geração é por nova captura e invalidação do conteúdo, não um número de frame do core.
 - Preferências ficam por jogo no armazenamento local do WebView, sem perfis múltiplos de usuário. Não há captura PNG com overlay opt-in; PNG e WebM permanecem sempre sem a camada.
 - Não foi medido FPS/latência comparando overlay ligado/desligado; os testes unitários não demonstram DPI 100–200%, resize, fullscreen, teclado ou comportamento visual sobre gameplay. Essas verificações estão no guia manual ao final do trabalho.
 - A assistência em nível inferior a 4 impede tradução sobreposta mesmo se uma preferência persistida pedir para exibi-la.
@@ -40,3 +40,14 @@
 ## Decisão
 
 **PARCIAL.** O fluxo de legenda temporária e bilíngue está integrado, protegido contra resultados de sessão/texto antigos e sem compor sobre o framebuffer usado em OCR/captura. Não declarar a fase concluída até testar o desktop real, validar o layout com jogo em andamento e cobrir os itens de tooltip, furigana, frame e export destacados acima.
+
+
+## Follow-up de contraste e persistência — 2026-12-03
+
+- Preferências locais da legenda agora incluem contraste padrão/alto, com classe CSS de alto contraste independente do canvas do jogo. A ação Restaurar padrão redefine modo, posição, contraste, opacidade, tamanho, largura e duração para o jogo ativo.
+- A leitura/escrita do storage compartilha normalização: chaves ROM inválidas não são usadas, JSON malformado volta ao padrão, preferências antigas sem contraste recebem o padrão e valores numéricos são limitados também na gravação.
+- Novo teste do serviço cobre isolamento por hash de ROM, modo bilíngue, contraste, valores fora de faixa, JSON inválido e rejeição de chave inválida.
+- Validação: npm run check passou com arquitetura 129 arquivos TypeScript/9 testes, Angular 63/63, e Rust workspace 89 testes passaram com três integrações opcionais ignoradas. npm run build passou Angular production e Tauri Release locked.
+- Aviso atual de estilo: emulator.page.scss 10,90 KiB versus budget 8 KiB. A build e os testes não substituem QA visual com DPI, fullscreen e leitor de tela; esses itens permanecem no roteiro final.
+
+Status PARCIAL. Tooltip contextual por token, furigana seletivo na camada, arraste livre, ROI/layout confiável, composição de screenshot opt-in e medições pareadas de FPS/latência continuam sem implementação ou evidência. Preferências continuam locais por ROM no perfil do WebView; não houve migração SQLite.

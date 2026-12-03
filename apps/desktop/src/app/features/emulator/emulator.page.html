@@ -740,7 +740,10 @@
                 class="translation-overlay"
                 [class.position-above]="overlayPreferences().position === 'above'"
                 [class.position-below]="overlayPreferences().position === 'below'"
-                [style.opacity]="overlayPreferences().opacity"
+                [class.contrast-high]="overlayPreferences().contrast === 'high'"
+                [style.opacity]="
+                  overlayPreferences().contrast === 'high' ? 1 : overlayPreferences().opacity
+                "
                 [style.max-width.%]="overlayPreferences().widthPercent"
                 [style.font-size.rem]="overlayPreferences().fontScale"
                 role="status"
@@ -805,6 +808,18 @@
             </select>
           </label>
           <label>
+            <span>Contraste</span>
+            <select
+              class="kb-select"
+              [value]="overlayPreferences().contrast"
+              (change)="setOverlayContrast($event)"
+              aria-label="Contraste da legenda"
+            >
+              <option value="standard">Padrão</option>
+              <option value="high">Alto contraste</option>
+            </select>
+          </label>
+          <label>
             <span>Opacidade {{ (overlayPreferences().opacity * 100).toFixed(0) }}%</span>
             <input
               type="range"
@@ -857,6 +872,9 @@
             title="Mostrar ou ocultar temporariamente a tradução (Alt+T)"
           >
             {{ visibleOverlayPayload() ? 'Ocultar legenda' : 'Mostrar por atalho' }} · Alt+T
+          </button>
+          <button type="button" class="kb-btn kb-btn-sm" (click)="resetOverlayPreferences()">
+            Restaurar padrão
           </button>
           @if (prefs.assistanceLevel() < 4) {
             <small>O nível de ajuda atual oculta traduções no jogo.</small>

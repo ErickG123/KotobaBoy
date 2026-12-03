@@ -129,3 +129,8 @@ Schema v6, glossário por escopo, import/export JSON e inclusão opcional de ter
 ### EXP-09 — atualização de gramática — 2026-12-03
 
 O Grammar Lab usa o ruleset kotobaboy-grammar-0.3.0, com candidatos para ば/たら/なら/と, volitiva, causativa, contração de ている, つもり e べき, mais três comparações de nuance exibidas na interface. Validação local registrada no relatório KB-EXP-09-advanced-grammar.md: arquitetura 128 arquivos/9 testes, Angular 60/60, Rust workspace 89 passaram e três integrações opcionais foram ignoradas; Clippy, compilação Tauri e build Release locked passaram. O aviso SCSS de 10,72/8 KiB permanece. A fase segue PARCIAL por cobertura e revisão linguística independentes.
+
+
+### EXP-10 — overlay de tradução — 2026-12-03
+
+A legenda ganhou seletor de alto contraste e ação de restaurar preferências por ROM. Normalização de storage e testes cobrem chaves inválidas, JSON corrompido, limites e isolamento. npm run check passou (129 arquivos de arquitetura, 9 regras, Angular 63/63, Rust 89; três integrações opcionais ignoradas); npm run build passou Angular/Tauri Release locked. A fase permanece PARCIAL pelos itens técnicos listados em KB-EXP-10-translation-overlay.md e pelo QA manual.

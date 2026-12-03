@@ -35,6 +35,7 @@ import type {
 import type { DialogueDetectionProfile } from './models/dialogue-detection.model';
 import type {
   OverlayMode,
+  OverlayContrast,
   OverlayPayload,
   OverlayPosition,
   OverlayPreferences,
@@ -76,7 +77,10 @@ import { KbIconComponent } from '../../shared/ui/icon/kb-icon.component';
 import { EmulatorAudioService } from './services/emulator-audio.service';
 import { EmulatorInputProfileService } from './services/input-profile.service';
 import { ScreenshotGalleryService } from './services/screenshot-gallery.service';
-import { OverlayPreferencesService } from './services/overlay-preferences.service';
+import {
+  DEFAULT_OVERLAY_PREFERENCES,
+  OverlayPreferencesService,
+} from './services/overlay-preferences.service';
 import { JapaneseTtsService } from './services/japanese-tts.service';
 import { gameVolumeForSpeech } from './utils/japanese-audio.util';
 import { isOverlayPayloadCurrent } from './utils/overlay-payload.util';
@@ -214,12 +218,7 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   protected readonly translationBusy = signal(false);
   protected readonly translation = signal<TranslationResult | null>(null);
   protected readonly overlayPreferences = signal<OverlayPreferences>({
-    mode: 'off',
-    position: 'below',
-    opacity: 0.9,
-    fontScale: 1,
-    widthPercent: 90,
-    durationSeconds: 15,
+    ...DEFAULT_OVERLAY_PREFERENCES,
   });
   protected readonly temporaryOverlay = signal(false);
   protected readonly overlaySuppressed = signal(false);
@@ -1891,6 +1890,20 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     const position: OverlayPosition | null = value === 'above' || value === 'below' ? value : null;
     if (position === null) return;
     this.updateOverlayPreferences({ ...this.overlayPreferences(), position });
+  }
+
+  protected setOverlayContrast(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    const contrast: OverlayContrast | null =
+      value === 'standard' || value === 'high' ? value : null;
+    if (contrast === null) return;
+    this.updateOverlayPreferences({ ...this.overlayPreferences(), contrast });
+  }
+
+  protected resetOverlayPreferences(): void {
+    this.updateOverlayPreferences({ ...DEFAULT_OVERLAY_PREFERENCES });
+    this.temporaryOverlay.set(false);
+    this.overlaySuppressed.set(false);
   }
 
   protected setOverlayOpacity(event: Event): void {

@@ -525,6 +525,17 @@
   color: #f4e2a7;
 }
 
+.translation-overlay.contrast-high {
+  border: 2px solid #fff;
+  background: #000;
+  color: #fff;
+  text-shadow: 0 1px 1px #000;
+}
+
+.translation-overlay.contrast-high .overlay-source {
+  color: #fff;
+}
+
 .screen-stage.filter-smooth canvas {
   image-rendering: auto;
   filter: saturate(1.05) contrast(1.02);

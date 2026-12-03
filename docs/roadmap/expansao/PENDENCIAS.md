@@ -167,3 +167,8 @@ SQLite v8 e tela de Mapa de conhecimento implementados com múltiplos perfis, se
 ## Revalidação EXP-09 — 2026-12-03
 
 A cobertura do Grammar Lab foi ampliada com candidatos morfológicos para ば/たら/なら/と, volitiva, causativa, contração de ている, intenção つもり e expectativa べき, além de comparações curadas apresentadas na UI. Testes NLP 12/12, lint/arquitetura/Angular e workspace Rust passaram (npm run check; 89 testes Rust, 3 integrações opcionais ignoradas). Consulte KB-EXP-09-advanced-grammar.md; a fase continua PARCIAL até cobertura/corpus e revisão humana.
+
+
+## Revalidação EXP-10 — 2026-12-03
+
+A legenda agora tem contraste alto e restauração de todas as preferências por ROM. Normalização e testes verificam dados inválidos, limites e isolamento. npm run check passou (Angular 63/63, arquitetura 129 arquivos/9 regras e Rust workspace 89, com três integrações opcionais ignoradas); npm run build passou Angular/Tauri Release. Tooltip, furigana na camada, arraste, captura opt-in e QA visual permanecem pendentes. Ver KB-EXP-10-translation-overlay.md.

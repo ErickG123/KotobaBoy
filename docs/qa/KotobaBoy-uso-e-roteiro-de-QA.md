@@ -93,7 +93,20 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 - [ ] Teste arquivo vazio, acima do limite e caracteres suplementares.
 - [ ] Confirme que não há request externo e que a fonte some ao sair da página.
 
-### F. Fonte de leitura por imagem
+
+
+### F. Overlay de tradução
+
+- [ ] Com uma ROM em execução, use OCR e tradução local; confirme que o modo desligado não cobre o jogo.
+- [ ] Ative Tradução e Japonês + tradução; confira a posição acima/abaixo e a validade da legenda ao trocar texto/diálogo.
+- [ ] Use Alt+T para ocultar e reexibir temporariamente; confira expiração pelo TTL.
+- [ ] Teste opacidade, tamanho, largura e contraste alto; depois clique em Restaurar padrão e confirme o estado inicial.
+- [ ] Repita após fechar e reabrir o jogo para confirmar preferências isoladas por ROM.
+- [ ] Compare screenshot exportado com a legenda ativa; o arquivo deve continuar usando o canvas bruto, sem overlay.
+- [ ] Repita em janela estreita, tela cheia e escala do Windows 125%/150%; verifique foco/teclado e que os controles do jogo continuam responsivos.
+
+
+### G. Fonte de leitura por imagem
 
 - [ ] Importe um PNG autorizado abaixo de 8 MiB/16 MP e execute OCR pelo worker local sem ROM ativa.
 - [ ] Corrija o texto reconhecido, analise-o e confirme tokens/gramática.
@@ -101,7 +114,7 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 - [ ] Cancele OCR ou troque de fonte durante a inferência; resultado obsoleto não pode reaparecer.
 - [ ] Confirme que a imagem não é persistida e que não ocorre tráfego externo.
 
-### G. Regressão geral
+### H. Regressão geral
 
 - [ ] Biblioteca lista e remove apenas catálogo, sem apagar o arquivo da ROM.
 - [ ] Saves/slots e histórico continuam associados à ROM/perfil corretos.
@@ -119,7 +132,7 @@ npm run build
 cargo test -p kotobaboy-storage --locked
 ```
 
-O check local de 2026-12-03 passou com 60 testes Angular, 9 testes de arquitetura e 85 testes Rust; três integrações live de OCR/Ollama foram ignoradas por dependerem de recursos locais. `npm run build` passou para Angular production e Tauri Release. O teste live de OCR e soak de 30 minutos no código atual passaram, com 2,30% de underruns (limite <5%). Permanece um aviso conhecido: `emulator.page.scss` tem 10,72 KiB contra budget de 8 KiB. O build e o soak não substituem as verificações manuais acima nem aprovação de release.
+O check local atualizado de 2026-12-03 passou com 63 testes Angular, 9 testes de arquitetura e 89 testes Rust; três integrações live de OCR/Ollama foram ignoradas por dependerem de recursos locais. npm run build passou para Angular production e Tauri Release. O teste live de OCR e o soak de 30 minutos passaram, com 2,30% de underruns (limite <5%). Aviso atual: emulator.page.scss tem 10,90 KiB contra budget de 8 KiB. O build e o soak não substituem as verificações manuais acima nem aprovação de release.
 
 ## 5. Registro do QA
 
