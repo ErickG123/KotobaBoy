@@ -5,11 +5,13 @@ import {
   createMobileStudyCards,
   createMobileStudyPackage,
   createMobileStudySyncPackage,
+  importMobileHistory,
   importMobileVocabulary,
   mergeMobileStudyStates,
   mergeMobileCards,
   nextMobileSchedule,
   parseMobileStudySyncPackage,
+  parseMobileHistoryPackage,
   parseMobileVocabularyPackage,
   parseMobileStudyState,
   reviewMobileCard,
@@ -210,5 +212,27 @@ describe('mobile companion study', () => {
         }),
       ),
     ).toThrow('item de vocabulário inválido');
+  });
+
+  it('imports selected dialogue text and keeps it out of the causal backup', () => {
+    const transfer = {
+      schemaVersion: 1,
+      format: 'kotobaboy-mobile-history',
+      exportedAt: '2026-12-03T00:00:00.000Z',
+      manifest: {
+        schemaVersion: 1,
+        exportedAt: '2026-12-03T00:00:00.000Z',
+        sections: ['history'],
+        includesSelectedText: true,
+      },
+      entries: [{ text: '猫がいます。' }],
+    };
+    const incoming = parseMobileHistoryPackage(JSON.stringify(transfer));
+    const state = importMobileHistory(createEmptyMobileStudyState('device-a'), incoming);
+    expect(state.history).toEqual([{ id: '2026-12-03T00:00:00.000Z:0', text: '猫がいます。' }]);
+    expect(importMobileHistory(state, incoming).history).toEqual(state.history);
+    expect(
+      createMobileStudySyncPackage(state, new Date('2026-12-03T00:01:00.000Z'), false),
+    ).not.toContain('猫がいます。');
   });
 });

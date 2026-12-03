@@ -14,6 +14,7 @@ import {
   createMobileStudyPackage,
   createMobileStudySyncPackage,
   parseMobileVocabularyPackage,
+  parseMobileHistoryPackage,
   parseMobileStudySyncPackage,
 } from './utils/mobile-study.util';
 import { parseStudyCardImport } from '../study/public-api';
@@ -41,6 +42,7 @@ export class CompanionMobilePage implements OnInit {
   protected readonly message = signal('');
   protected readonly cards = computed(() => this.state()?.cards ?? []);
   protected readonly vocabulary = computed(() => this.state()?.vocabulary ?? []);
+  protected readonly history = computed(() => this.state()?.history ?? []);
   protected readonly dueCards = computed(() =>
     this.cards()
       .filter((card) => card.dueAt <= this.now())
@@ -76,6 +78,18 @@ export class CompanionMobilePage implements OnInit {
     try {
       const json = await file.text();
       const value: unknown = JSON.parse(json);
+      if (isRecord(value) && value['format'] === 'kotobaboy-mobile-history') {
+        const incoming = parseMobileHistoryPackage(json);
+        const next = this.storage.importHistory(state, incoming);
+        const added = next.history.length - state.history.length;
+        this.state.set(next);
+        this.message.set(
+          added > 0
+            ? `${added} texto(s) selecionado(s) importado(s) para leitura offline.`
+            : 'Os textos selecionados deste pacote já estão neste dispositivo.',
+        );
+        return;
+      }
       if (isRecord(value) && value['format'] === 'kotobaboy-mobile-vocabulary') {
         const incoming = parseMobileVocabularyPackage(json);
         const next = this.storage.importVocabulary(state, incoming);

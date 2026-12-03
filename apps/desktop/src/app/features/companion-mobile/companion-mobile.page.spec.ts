@@ -140,4 +140,37 @@ describe('CompanionMobilePage', () => {
     });
     expect(fixture.nativeElement.textContent).toContain('猫がいます。');
   });
+
+  it('imports and displays only selected dialogue text offline', async () => {
+    await TestBed.configureTestingModule({ imports: [CompanionMobilePage] }).compileComponents();
+    const fixture = TestBed.createComponent(CompanionMobilePage);
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('#mobile-study-package') as HTMLInputElement;
+    const transfer = {
+      schemaVersion: 1,
+      format: 'kotobaboy-mobile-history',
+      exportedAt: '2026-12-03T00:00:00.000Z',
+      manifest: {
+        schemaVersion: 1,
+        exportedAt: '2026-12-03T00:00:00.000Z',
+        sections: ['history'],
+        includesSelectedText: true,
+      },
+      entries: [{ text: '猫がいます。' }],
+    };
+    const file = new File([JSON.stringify(transfer)], 'selected-dialogs.json', {
+      type: 'application/json',
+    });
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('texto(s) selecionado(s) importado(s)');
+    });
+    expect(fixture.nativeElement.textContent).toContain('猫がいます。');
+    const state = JSON.parse(localStorage.getItem(MOBILE_STUDY_STORAGE_KEY) ?? '{}');
+    expect(state).not.toHaveProperty('gameSha256');
+    expect(state).not.toHaveProperty('sessionId');
+  });
 });

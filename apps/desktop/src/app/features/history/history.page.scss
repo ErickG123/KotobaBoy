@@ -52,6 +52,26 @@
   padding-left: 32px;
 }
 
+.mobile-history-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kb-space-3);
+  padding: var(--kb-space-3);
+  border: 1px solid var(--kb-border-subtle);
+  border-radius: var(--kb-radius-md);
+  color: var(--kb-text-secondary);
+}
+
+.mobile-history-select {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kb-space-1);
+  color: var(--kb-text-secondary);
+  font-size: var(--kb-text-xs);
+}
+
 .dialog-list {
   display: grid;
   gap: var(--kb-space-4);

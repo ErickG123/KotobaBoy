@@ -18,6 +18,9 @@
       <span>{{ error() }}</span>
     </div>
   }
+  @if (exportMessage()) {
+    <p role="status">{{ exportMessage() }}</p>
+  }
 
   @if (!state.games().length) {
     <kb-empty-state
@@ -56,6 +59,20 @@
       </div>
     </div>
 
+    @if (filteredDialogs().length) {
+      <div class="mobile-history-toolbar">
+        <span>{{ mobileSelectedIds().length }} diálogo(s) selecionado(s)</span>
+        <button
+          type="button"
+          class="kb-btn kb-btn-primary"
+          [disabled]="!mobileSelectedIds().length"
+          (click)="exportSelectedForMobile()"
+        >
+          Exportar seleção para companion mobile
+        </button>
+      </div>
+    }
+
     @if (!filteredDialogs().length) {
       <kb-empty-state
         icon="history"
@@ -77,6 +94,17 @@
           >
             <header class="dialog-head">
               <div class="dialog-meta">
+                <label class="mobile-history-select">
+                  <input
+                    type="checkbox"
+                    [checked]="isSelectedForMobile(dialog.id)"
+                    (change)="toggleMobileSelection(dialog.id, $event)"
+                    [attr.aria-label]="
+                      'Selecionar texto revisado de ' + formatDate(dialog.capturedAt)
+                    "
+                  />
+                  Exportar texto selecionado
+                </label>
                 <span class="dialog-date">{{ formatDate(dialog.capturedAt) }}</span>
                 <kb-badge>OCR {{ dialog.ocrModel || 'desconhecido' }}</kb-badge>
                 @if (dialog.ocrElapsedMs !== null) {

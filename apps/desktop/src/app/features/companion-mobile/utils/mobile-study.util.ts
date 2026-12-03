@@ -1,6 +1,7 @@
 import type { StudyGrade, StudyCardType, StudyCardImportItem } from '../../study/public-api';
 import type {
   MobileReviewEvent,
+  MobileHistoryItem,
   MobileStudyCard,
   MobileStudySchedule,
   MobileStudyState,
@@ -11,6 +12,7 @@ const MAX_PACKAGE_BYTES = 2 * 1024 * 1024;
 const MAX_CARDS = 1_000;
 const MAX_EVENTS = 20_000;
 const MAX_VOCABULARY = 2_000;
+const MAX_HISTORY_ITEMS = 500;
 const MAX_STORED_BYTES = 4 * 1024 * 1024;
 const MAX_SYNC_PACKAGE_BYTES = 2 * 1024 * 1024;
 const STATE_KEY = 'kotobaboy.mobile-study.v1';
@@ -151,6 +153,27 @@ function readState(value: unknown): MobileStudyState {
   if (new Set(vocabulary.map((item) => item.id)).size !== vocabulary.length) {
     throw new Error('O vocabulário local contém IDs duplicados.');
   }
+  const rawHistory = value['history'] === undefined ? [] : value['history'];
+  if (!Array.isArray(rawHistory) || rawHistory.length > MAX_HISTORY_ITEMS) {
+    throw new Error('O histórico selecionado está inválido ou excede o limite.');
+  }
+  const history = rawHistory.map((entry): MobileHistoryItem => {
+    if (
+      !isRecord(entry) ||
+      typeof entry['id'] !== 'string' ||
+      entry['id'].length === 0 ||
+      entry['id'].length > 160 ||
+      typeof entry['text'] !== 'string' ||
+      entry['text'].trim().length === 0 ||
+      entry['text'].length > 10_000
+    ) {
+      throw new Error('Um item de histórico selecionado está inválido.');
+    }
+    return { id: entry['id'], text: entry['text'] };
+  });
+  if (new Set(history.map((item) => item.id)).size !== history.length) {
+    throw new Error('O histórico local contém IDs duplicados.');
+  }
   const eventById = new Map<string, MobileReviewEvent>();
   const childrenByParent = new Map<string, MobileReviewEvent[]>();
   const eventsByCard = new Map<string, MobileReviewEvent[]>();
@@ -238,11 +261,19 @@ function readState(value: unknown): MobileStudyState {
     cards,
     reviewEvents: cards.flatMap((card) => orderedEventsByCard.get(card.id) ?? []),
     vocabulary,
+    history,
   };
 }
 
 export function createEmptyMobileStudyState(deviceId: string): MobileStudyState {
-  return { schemaVersion: 1, deviceId, cards: [], reviewEvents: [], vocabulary: [] };
+  return {
+    schemaVersion: 1,
+    deviceId,
+    cards: [],
+    reviewEvents: [],
+    vocabulary: [],
+    history: [],
+  };
 }
 
 export function parseMobileVocabularyPackage(json: string): MobileVocabularyItem[] {
@@ -292,6 +323,42 @@ export function parseMobileVocabularyPackage(json: string): MobileVocabularyItem
       reading: entry['reading'],
       sourcePhrase: entry['sourcePhrase'],
     };
+  });
+}
+
+export function parseMobileHistoryPackage(json: string): MobileHistoryItem[] {
+  if (new TextEncoder().encode(json).byteLength > MAX_PACKAGE_BYTES) {
+    throw new Error('O pacote de histórico excede 2 MiB para transferência móvel.');
+  }
+  const value: unknown = JSON.parse(json);
+  if (
+    !isRecord(value) ||
+    value['schemaVersion'] !== 1 ||
+    value['format'] !== 'kotobaboy-mobile-history' ||
+    typeof value['exportedAt'] !== 'string' ||
+    !Number.isFinite(Date.parse(value['exportedAt'])) ||
+    !isRecord(value['manifest']) ||
+    value['manifest']['schemaVersion'] !== 1 ||
+    value['manifest']['exportedAt'] !== value['exportedAt'] ||
+    !Array.isArray(value['manifest']['sections']) ||
+    value['manifest']['sections'].length !== 1 ||
+    value['manifest']['sections'][0] !== 'history' ||
+    value['manifest']['includesSelectedText'] !== true ||
+    !Array.isArray(value['entries']) ||
+    value['entries'].length > MAX_HISTORY_ITEMS
+  ) {
+    throw new Error('O pacote de histórico mobile tem formato inválido.');
+  }
+  return value['entries'].map((entry, index): MobileHistoryItem => {
+    if (
+      !isRecord(entry) ||
+      typeof entry['text'] !== 'string' ||
+      entry['text'].trim().length === 0 ||
+      entry['text'].length > 10_000
+    ) {
+      throw new Error('O pacote contém um texto de histórico inválido.');
+    }
+    return { id: `${value['exportedAt']}:${index}`, text: entry['text'] };
   });
 }
 
@@ -455,6 +522,7 @@ export function mergeMobileStudyStates(
     cards: [...cards.values()],
     reviewEvents: orderedMergedEvents,
     vocabulary,
+    history: mergeHistory(local.history, incoming.history),
   });
 }
 
@@ -463,6 +531,35 @@ export function importMobileVocabulary(
   incoming: MobileVocabularyItem[],
 ): MobileStudyState {
   return readState({ ...state, vocabulary: mergeVocabulary(state.vocabulary, incoming) });
+}
+
+export function importMobileHistory(
+  state: MobileStudyState,
+  incoming: MobileHistoryItem[],
+): MobileStudyState {
+  return readState({ ...state, history: mergeHistory(state.history, incoming) });
+}
+
+function mergeHistory(
+  existingItems: MobileHistoryItem[],
+  incomingItems: MobileHistoryItem[],
+): MobileHistoryItem[] {
+  const items = new Map(existingItems.map((item) => [item.id, item]));
+  const content = new Set(existingItems.map((item) => item.text));
+  for (const item of incomingItems) {
+    const existing = items.get(item.id);
+    if (existing && existing.text !== item.text) {
+      throw new Error('O ID de histórico já existe com outro conteúdo.');
+    }
+    if (!existing && !content.has(item.text)) {
+      items.set(item.id, item);
+      content.add(item.text);
+    }
+  }
+  if (items.size > MAX_HISTORY_ITEMS) {
+    throw new Error('O companion aceita até 500 textos de histórico locais.');
+  }
+  return [...items.values()];
 }
 
 function mergeVocabulary(
@@ -679,6 +776,7 @@ export function createMobileStudySyncPackage(
         ...item,
         sourcePhrase: includeSourceText ? item.sourcePhrase : null,
       })),
+      history: [],
     },
   };
   const json = JSON.stringify(packageContent, null, 2);
@@ -718,6 +816,11 @@ export function parseMobileStudySyncPackage(json: string): MobileStudyState {
     throw new Error('O manifesto do pacote de revisão mobile é inválido.');
   }
   const state = readState(value['state']);
+  if (state.history.length > 0) {
+    throw new Error(
+      'Backup causal não pode incluir diálogos; use o pacote de histórico selecionado.',
+    );
+  }
   if (
     !value['includesSourceText'] &&
     (state.cards.some((card) => card.sourceText !== null) ||

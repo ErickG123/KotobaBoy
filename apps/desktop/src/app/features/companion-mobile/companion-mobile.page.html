@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">COMPANION OFFLINE</p>
       <h1 id="mobile-title">KotobaBoy</h1>
-      <p>Leve seus cartões e revise sem conexão.</p>
+      <p>Leve cartões, vocabulário e textos escolhidos; revise sem conexão.</p>
     </div>
     <span class="offline-badge"><span aria-hidden="true"></span> Dados neste dispositivo</span>
   </header>
@@ -53,6 +53,7 @@
       Nenhum dado é enviado pela rede. O backup inclui cartões e histórico causal de revisão; frases
       de origem só entram com autorização. Guarde o arquivo em local privado. O backup de revisão
       pode ser importado em outro companion mobile, mas ainda não atualiza a agenda no desktop.
+      Textos de histórico selecionados usam pacote separado e não entram no backup causal.
       Importações que encontrem revisões concorrentes são recusadas sem alterar os dados.
     </p>
   </section>
@@ -78,6 +79,24 @@
             @if (item.sourcePhrase) {
               <blockquote lang="ja">{{ item.sourcePhrase }}</blockquote>
             }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (history().length) {
+    <section class="vocabulary-panel" aria-labelledby="history-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="history-title">Textos selecionados</h2>
+          <p>{{ history().length }} diálogo(s) escolhidos no desktop</p>
+        </div>
+      </div>
+      <ul class="vocabulary-list history-list">
+        @for (item of history(); track item.id) {
+          <li>
+            <p lang="ja">{{ item.text }}</p>
           </li>
         }
       </ul>

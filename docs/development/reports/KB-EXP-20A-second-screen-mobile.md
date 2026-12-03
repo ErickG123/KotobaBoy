@@ -70,3 +70,17 @@ Evidências observadas:
 - `npm run package` passou. NSIS x64 unsigned: 29,55 MiB (30.980.872 bytes), SHA-256 `97D76C78E81510FCBDCEBB36E4DCD71CFE18CD862D3945EA7561BE93B3588DFD`, Authenticode `NotSigned`; não instalado nem publicado.
 - Build gerou `ngsw-worker.js`, `manifest.webmanifest` e dois grupos de assets (shell: 6 arquivos pré-carregados; chunks: 31 arquivos por demanda; 0 grupos de dados). Isso comprova os artefatos gerados, não instalação/offline em dispositivo real.
 - `git diff --check` passou. Não foram validados dispositivo Android/iOS, origem HTTPS, modo avião, leitor de tela, atualização/remoção do service worker ou recuperação após limpeza/quota. O sync causal manual entre PWAs foi implementado; resolução de ramos concorrentes e importação do histórico mobile no desktop permanecem pendentes. EXP-20A continua PARCIAL.
+
+## Follow-up — exportação seletiva de textos do histórico para mobile — 2026-12-03
+
+A tela `/analysis` agora permite marcar diálogos individualmente e exportar um pacote `kotobaboy-mobile-history` v1. O conteúdo inclui apenas texto corrigido atualmente exibido; quando não existe correção salva, usa o texto OCR bruto. A exportação limita-se a 500 entradas, 10.000 caracteres por entrada e 2 MiB no pacote. O usuário precisa selecionar diálogos e acionar a exportação; não há exportação automática ou envio em segundo plano.
+
+A projeção deixa de fora ID de diálogo, hash da ROM, IDs de jogo/sessão, metadados de OCR/captura, recortes e traduções. A PWA importa os itens localmente e os apresenta mesmo offline. O pacote de histórico é separado do backup causal de revisão e não participa do merge de cartões/vocabulário/eventos. O texto selecionado pode conter dados pessoais; ele só é incluído após seleção/exportação explícita e o arquivo continua sob controle do usuário.
+
+Validação observada nesta etapa:
+
+- Suíte focada do companion, exportador de vocabulário e exportação do histórico: 19/19 testes.
+- `npm run check`: passou com 169 arquivos TypeScript, 9 regras de arquitetura, Angular 141/141, lint/formatação e workspace Rust; três integrações live OCR/Ollama opcionais foram ignoradas por dependerem de serviços locais.
+- `npm run package`: passou; NSIS x64 unsigned, 29,47 MiB (30.904.378 bytes), SHA-256 `CC7C9A47E6FEF620096B70E599B78C76BF5F1FD7155FA0123A100DA27F72679E`, Authenticode `NotSigned`, não instalado/publicado.
+- O build gerou service worker com shell de seis arquivos, chunks lazy e zero data groups; isso não comprova instalação ou operação offline em um aparelho real.
+- `git diff --check`: passou. QA de dispositivo/host HTTPS/modo avião/leitor de tela ainda fica para o usuário. A fase continua PARCIAL; não há importação do histórico para o desktop nem pareamento/rede.

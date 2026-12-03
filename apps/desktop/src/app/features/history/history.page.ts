@@ -14,6 +14,7 @@ import { KbBadgeComponent } from '../../shared/ui/badge/kb-badge.component';
 import { KbEmptyStateComponent } from '../../shared/ui/empty-state/kb-empty-state.component';
 import { KbIconComponent } from '../../shared/ui/icon/kb-icon.component';
 import { KbSectionHeaderComponent } from '../../shared/ui/section-header/kb-section-header.component';
+import { createMobileHistoryPackage } from './mobile-history-export.util';
 
 @Component({
   selector: 'app-history-page',
@@ -32,6 +33,8 @@ export class HistoryPage implements OnInit {
   protected readonly query = signal('');
   protected readonly focusedDialogId = signal<number | null>(null);
   protected readonly error = signal('');
+  protected readonly exportMessage = signal('');
+  protected readonly mobileSelectedIds = signal<number[]>([]);
   private readonly edits = signal<Record<number, string>>({});
 
   protected readonly filteredDialogs = computed(() => {
@@ -75,8 +78,53 @@ export class HistoryPage implements OnInit {
     this.query.set((event.target as HTMLInputElement).value);
   }
 
+  protected isSelectedForMobile(id: number): boolean {
+    return this.mobileSelectedIds().includes(id);
+  }
+
+  protected toggleMobileSelection(id: number, event: Event): void {
+    const selected = (event.target as HTMLInputElement).checked;
+    this.mobileSelectedIds.update((current) =>
+      selected
+        ? current.includes(id)
+          ? current
+          : [...current, id]
+        : current.filter((selectedId) => selectedId !== id),
+    );
+    this.exportMessage.set('');
+  }
+
+  protected exportSelectedForMobile(): void {
+    const selectedIds = new Set(this.mobileSelectedIds());
+    const selected = this.dialogs()
+      .filter((dialog) => selectedIds.has(dialog.id))
+      .map((dialog) => ({
+        rawText: dialog.rawText,
+        correctedText: this.correctionFor(dialog),
+      }));
+    try {
+      const content = createMobileHistoryPackage(selected, new Date());
+      const url = URL.createObjectURL(
+        new Blob([content], { type: 'application/json;charset=utf-8' }),
+      );
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'kotobaboy-historico-selecionado-mobile.json';
+      link.click();
+      globalThis.setTimeout(() => URL.revokeObjectURL(url), 0);
+      this.exportMessage.set(`${selected.length} diálogo(s) selecionado(s) exportado(s).`);
+      this.error.set('');
+    } catch (error) {
+      this.exportMessage.set('');
+      this.error.set(
+        error instanceof Error ? error.message : 'Não foi possível exportar o pacote.',
+      );
+    }
+  }
+
   protected selectGame(event: Event): void {
     this.selectedGame.set((event.target as HTMLSelectElement).value);
+    this.mobileSelectedIds.set([]);
     void this.refresh();
   }
 
@@ -84,9 +132,10 @@ export class HistoryPage implements OnInit {
     const sha = this.selectedGame();
     if (!sha || !this.tauri.isDesktop) return;
     try {
-      this.dialogs.set(
-        await this.tauri.invoke<DialogRecord[]>('list_dialogs', { gameSha256: sha }),
-      );
+      const dialogs = await this.tauri.invoke<DialogRecord[]>('list_dialogs', { gameSha256: sha });
+      this.dialogs.set(dialogs);
+      const dialogIds = new Set(dialogs.map((dialog) => dialog.id));
+      this.mobileSelectedIds.update((selected) => selected.filter((id) => dialogIds.has(id)));
       this.edits.set({});
       this.error.set('');
     } catch (error) {
