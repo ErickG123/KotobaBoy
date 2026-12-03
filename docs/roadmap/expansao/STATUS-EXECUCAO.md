@@ -141,3 +141,8 @@ A cobertura do Grammar Lab foi ampliada com candidatos morfológicos para ば/�
 ## Revalidação EXP-10 — 2026-12-03
 
 A legenda agora tem contraste alto e restauração de todas as preferências por ROM. Normalização e testes verificam dados inválidos, limites e isolamento. npm run check passou (Angular 63/63, arquitetura 129 arquivos/9 regras e Rust workspace 89, com três integrações opcionais ignoradas); npm run build passou Angular/Tauri Release. Tooltip, furigana na camada, arraste, captura opt-in e QA visual permanecem pendentes. Ver KB-EXP-10-translation-overlay.md.
+
+
+### EXP-12 vocabulary-meaning ? 2026-12-03
+
+O exerc?cio local usa apenas tradu??o preferida e aliases de entrada aplic?vel ao jogo, sem inventar equival?ncias sem?nticas. A persist?ncia confirma em transa??o que o gloss?rio n?o mudou e projeta evid?ncia `Meaning`. Migra??o v15?v16 preserva tentativas existentes. `npm run check` passou (135 TS, arquitetura 9/9, Angular 77/77, Rust workspace 97 passados/3 integra??es live opcionais ignoradas); `npm run build` passou Angular production e Tauri Release locked. Storage 33/33. Aviso existente: SCSS 10,90/8 KiB. Guia atualizado; teste manual do fluxo visual segue pendente.
