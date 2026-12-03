@@ -64,6 +64,12 @@
           Limpar desenho
         </button>
         <button type="button" (click)="compare()">Comparar tentativa</button>
+        <button type="button" [disabled]="!strokes().length" (click)="exportSvg()">
+          Exportar SVG local
+        </button>
+        <button type="button" [disabled]="!strokes().length" (click)="exportPng()">
+          Exportar PNG local
+        </button>
       </div>
       <p class="writing-hint">
         Desenhe os traços na ordem indicada. Use “Mostrar guia” para traçar com referência ou

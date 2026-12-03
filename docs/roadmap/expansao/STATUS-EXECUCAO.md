@@ -20,7 +20,7 @@ Atualizado em 2026-12-02. O escopo completo e os prompts ficam neste diretorio; 
 | EXP-10 | PARCIAL | Legenda DOM e bilíngue com Alt+T, TTL, preferências locais por jogo e bloqueio por sessão/texto/assistência. Sem tooltip/furigana, overlay arrastável, frame ID ou captura visual exportável; ver `KB-EXP-10-translation-overlay.md`. |
 | EXP-11 | PARCIAL | TTS Web Speech com vozes japonesas locais, controles de velocidade/repetição/volume, listening challenge, shadowing consentido e ducking gradual. Sem export/cache e QA com voz/dispositivo real; ver KB-EXP-11. |
 | EXP-12 | PARCIAL | Cartões por perfil, revisão SM-2 local, export/import, cloze/leitura/listening, sentence builder determinístico e tentativas atômicas em EXP-08; schema SQLite v15. Interpretação livre, compreensão contextual, rubricas semânticas, export de mídia e dia de estudo por fuso/DST pendentes; ver KB-EXP-12. |
-| EXP-12A | PARCIAL | KanjiVG local fixado/verificado, Canvas responsivo, guia de traços, demonstração respeitando reduced motion e feedback geométrico aproximado. Sem salvar/exportar desenho ou revisão humana; ver KB-EXP-12A. |
+| EXP-12A | PARCIAL | KanjiVG local fixado/verificado, Canvas responsivo, guia, reduced motion, feedback geometrico aproximado e export SVG/PNG local; persistencia de tentativas e revisao humana pendentes. QA no guia. |
 | EXP-13 | PARCIAL | Eventos persistidos agregados, filtros, cursor estável, notas/bookmarks por perfil e export JSON/CSV/Markdown. Sem eventos runtime/save/rewind, branches, tombstones ou replay; ver KB-EXP-13. |
 | EXP-14 | PARCIAL | Análise limitada do corpus capturado/corrigido, cobertura por perfil e ranking explicável por objetivo implementados e validados; ver KB-EXP-14. Persistência de snapshots, senses/JLPT/gêneros e QA visual/manual pendentes. |
 | EXP-15 | PARCIAL | Companion `/companion` consulta dicionário, gramática, ocorrências e notas locais; sem modelo conversacional, streaming ou histórico persistido; ver KB-EXP-15. |
@@ -146,3 +146,8 @@ A legenda agora tem contraste alto e restauração de todas as preferências por
 ### EXP-12 vocabulary-meaning ? 2026-12-03
 
 O exerc?cio local usa apenas tradu??o preferida e aliases de entrada aplic?vel ao jogo, sem inventar equival?ncias sem?nticas. A persist?ncia confirma em transa??o que o gloss?rio n?o mudou e projeta evid?ncia `Meaning`. Migra??o v15?v16 preserva tentativas existentes. `npm run check` passou (135 TS, arquitetura 9/9, Angular 77/77, Rust workspace 97 passados/3 integra??es live opcionais ignoradas); `npm run build` passou Angular production e Tauri Release locked. Storage 33/33. Aviso existente: SCSS 10,90/8 KiB. Guia atualizado; teste manual do fluxo visual segue pendente.
+
+
+### EXP-12A export local — 2026-12-03
+
+SVG/PNG de tracos do usuario, sem incluir referencia, exportados localmente com limite/validacao de coordenadas. `npm run check` passou (135 TS, arquitetura 9/9, Angular 79/79, Rust workspace 97 passaram/3 integracoes live opcionais ignoradas); `npm run build` passou Angular production e Tauri Release locked. Aviso SCSS 10,90/8 KiB. QA real permanece no guia. Persistencia e evidencias de escrita seguem pendentes.

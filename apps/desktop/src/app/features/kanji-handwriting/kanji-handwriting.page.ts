@@ -16,6 +16,7 @@ import type {
   StrokeFeedback,
 } from './models/kanji-stroke.model';
 import { KanjiHandwritingService } from './services/kanji-handwriting.service';
+import { serializeStrokeSvg, validateStrokes } from './utils/handwriting-export.util';
 import {
   evaluateStrokeAttempt,
   normalizePointerPoint,
@@ -158,6 +159,59 @@ export class KanjiHandwritingPage implements AfterViewInit, OnDestroy {
 
   protected compare(): void {
     this.feedback.set(evaluateStrokeAttempt(this.referenceSamples, this.strokes()));
+  }
+
+  protected exportSvg(): void {
+    try {
+      this.downloadDrawing(
+        new Blob([serializeStrokeSvg(this.strokes())], { type: 'image/svg+xml' }),
+        'svg',
+      );
+      this.error.set('');
+    } catch (error) {
+      this.setError(error);
+    }
+  }
+
+  protected exportPng(): void {
+    const strokes = this.strokes();
+    try {
+      validateStrokes(strokes);
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Não foi possível preparar a imagem PNG.');
+      context.strokeStyle = '#20252b';
+      context.lineWidth = 6;
+      context.lineCap = 'round';
+      context.lineJoin = 'round';
+      for (const stroke of strokes) {
+        const first = stroke[0];
+        if (!first) continue;
+        context.beginPath();
+        context.moveTo(first.x * canvas.width, first.y * canvas.height);
+        for (const point of stroke.slice(1))
+          context.lineTo(point.x * canvas.width, point.y * canvas.height);
+        context.stroke();
+      }
+      canvas.toBlob((blob) => {
+        if (blob) this.downloadDrawing(blob, 'png');
+        else this.error.set('Não foi possível exportar o desenho como PNG.');
+      }, 'image/png');
+      this.error.set('');
+    } catch (error) {
+      this.setError(error);
+    }
+  }
+
+  private downloadDrawing(blob: Blob, extension: 'svg' | 'png'): void {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `kotobaboy-tracado-kanji.${extension}`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
   protected async demonstrate(): Promise<void> {

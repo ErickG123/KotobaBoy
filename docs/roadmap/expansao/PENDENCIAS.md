@@ -58,7 +58,7 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-10 | Overlay de tradução | Não iniciada; gate EXP-00 |
 | EXP-11 | Áudio japonês e listening | Não iniciada; gate EXP-00 |
 | EXP-12 | Exercícios interativos e flashcards | Parcial; detalhes e pendências atualizados acima |
-| EXP-12A | Escrita manual de kanji | Não iniciada; gate EXP-00 |
+| EXP-12A | Escrita manual de kanji | Parcial: desenho/guia/feedback aproximado e export local SVG/PNG. Persistencia, evidencia EXP-08, revisao humana e QA pendentes. |
 | EXP-13 | Timeline de aventura | Não iniciada; gate EXP-00 |
 | EXP-14 | Dificuldade e recomendações | Não iniciada; gate EXP-00 |
 | EXP-15 | Kotoba Companion | Não iniciada; gate EXP-00 |
