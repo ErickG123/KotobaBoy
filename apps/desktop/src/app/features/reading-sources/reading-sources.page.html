@@ -1,0 +1,87 @@
+<main class="reader-page">
+  <header>
+    <p class="eyebrow">WORKSPACE DE LEITURA</p>
+    <h1>Textos locais</h1>
+    <p>
+      Analise texto japonês fornecido por você sem iniciar um jogo. O conteúdo é mantido apenas
+      nesta tela e não é enviado a serviços externos.
+    </p>
+  </header>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <section class="panel">
+    <label for="source-file">Importar arquivo TXT local</label>
+    <input id="source-file" type="file" accept=".txt,text/plain" (change)="importText($event)" />
+    <label for="source-text">Texto japonês</label>
+    <textarea
+      id="source-text"
+      class="kb-input"
+      rows="10"
+      maxlength="200000"
+      [value]="text()"
+      (input)="setText($event)"
+      placeholder="Cole ou importe texto autorizado, até 200.000 caracteres."
+    ></textarea>
+    <div class="actions">
+      <span>{{ text().length }} / {{ limit }} caracteres</span
+      ><button
+        class="kb-btn kb-btn-primary"
+        type="button"
+        [disabled]="busy() || !text().trim()"
+        (click)="analyze()"
+      >
+        {{ busy() ? 'Analisando…' : 'Analisar localmente' }}
+      </button>
+    </div>
+  </section>
+  @if (source(); as current) {
+    <section class="panel source-meta">
+      <h2>Fonte da sessão</h2>
+      <dl>
+        <dt>Tipo</dt>
+        <dd>Texto local</dd>
+        <dt>Nome</dt>
+        <dd>{{ current.displayName }}</dd>
+        <dt>Identidade SHA-256</dt>
+        <dd class="hash">{{ current.contentHash }}</dd>
+        <dt>Frames, replay, OCR</dt>
+        <dd>Indisponíveis para esta fonte</dd>
+      </dl>
+    </section>
+  }
+  @if (analysis(); as result) {
+    <section class="panel">
+      <h2>Tokens analisados</h2>
+      <div class="tokens">
+        @for (token of result.tokens; track $index) {
+          <article>
+            <strong>{{ token.surface }}</strong><span
+              >{{ token.reading ?? 'leitura desconhecida' }} ·
+              {{ token.lemma ?? 'lema desconhecido' }}</span
+            ><small>{{ token.partOfSpeech ?? 'classe indisponível' }}</small>
+          </article>
+        }
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Padrões gramaticais candidatos</h2>
+      @if (!result.grammar.length) {
+        <p>Nenhum padrão do catálogo foi encontrado.</p>
+      } @else {
+        <ul>
+          @for (match of result.grammar; track $index) {
+            <li>
+              <strong>{{ match.original }}</strong> · {{ match.alternativesPtBr.join(' / ') }}
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+  <p class="notice">
+    Limite desta etapa: fonte e posição não são persistidas; não há OCR de imagem, leitor de
+    PDF/EPUB/CBZ, tradução ou contexto antisspoiler nesta tela. A análise usa os serviços locais já
+    integrados.
+  </p>
+</main>

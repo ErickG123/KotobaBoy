@@ -1,0 +1,226 @@
+<main class="grammar-page">
+  <section class="grammar-intro">
+    <p class="eyebrow">Estudo da língua</p>
+    <h1>Laboratório de gramática</h1>
+    <p>
+      Analise construções com apoio de morfologia e regras locais. As correspondências são
+      candidatas e o contexto pode mudar a interpretação.
+    </p>
+  </section>
+
+  @if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  }
+
+  <section class="workbench" aria-labelledby="analysis-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="analysis-title">Grammar Lab</h2>
+        <p>Texto original preservado; os spans usam offsets UTF-16 compatíveis com JavaScript.</p>
+      </div>
+      <button class="primary-button" type="button" [disabled]="busy()" (click)="analyze()">
+        {{ busy() ? 'Analisando…' : 'Analisar texto' }}
+      </button>
+    </div>
+
+    <label class="field-label" for="grammar-source">Texto em japonês</label>
+    <textarea
+      id="grammar-source"
+      rows="3"
+      maxlength="20000"
+      [value]="sourceText()"
+      (input)="setSource($event)"
+    ></textarea>
+
+    @if (analysis(); as result) {
+      <div class="analysis-result">
+        <div
+          class="highlighted-text"
+          lang="ja"
+          aria-label="Texto com construções candidatas destacadas"
+        >
+          @for (segment of displaySegments(); track $index) {
+            @if (segment.highlighted) {
+              <mark>{{ segment.text }}</mark>
+            } @else {
+              <span>{{ segment.text }}</span>
+            }
+          }
+        </div>
+        <p class="version-label">
+          Regras {{ result.rulesetVersion }} · dicionário
+          {{ result.tokens[0]?.dictionaryVersion ?? 'IPADIC' }}
+        </p>
+
+        <details class="token-breakdown">
+          <summary>Decomposição morfológica</summary>
+          <ul>
+            @for (token of result.tokens; track $index) {
+              <li lang="ja">
+                <strong>{{ token.surface }}</strong>
+                <span>{{ token.reading ?? 'leitura indisponível' }}</span>
+                <small
+                  >{{ token.lemma ?? 'lema indisponível' }} ·
+                  {{ token.partOfSpeech ?? 'classe indisponível' }}</small
+                >
+                @if (token.conjugationType || token.conjugationForm) {
+                  <small>{{ token.conjugationType ?? '' }} {{ token.conjugationForm ?? '' }}</small>
+                }
+              </li>
+            }
+          </ul>
+        </details>
+
+        @if (result.matches.length) {
+          <div class="match-list" aria-label="Construções identificadas">
+            @for (match of result.matches; track $index) {
+              <button class="match-card" type="button" (click)="selectMatch(match)">
+                <strong>{{ match.original }}</strong>
+                <span>{{
+                  result.patterns.find((pattern) => pattern.id === match.patternId)?.title ??
+                    match.patternId
+                }}</span>
+                <small>{{ match.expansionProposal ?? 'Interpretação depende do contexto' }}</small>
+              </button>
+            }
+          </div>
+        } @else {
+          <p class="empty-message">
+            Nenhuma regra local reconheceu uma construção candidata. Isso não significa que o texto
+            esteja errado.
+          </p>
+        }
+      </div>
+    }
+  </section>
+
+  <div class="study-columns">
+    <section class="pattern-panel" aria-labelledby="catalog-title">
+      <div class="section-heading compact">
+        <div>
+          <h2 id="catalog-title">Catálogo de padrões</h2>
+          <p>Regras versionadas, sem nível JLPT estimado sem fonte confiável.</p>
+        </div>
+      </div>
+      <div class="pattern-list">
+        @for (pattern of analysis()?.patterns ?? []; track pattern.id) {
+          <button
+            class="pattern-row"
+            type="button"
+            [class.selected]="selectedPatternId() === pattern.id"
+            (click)="selectPattern(pattern)"
+          >
+            <span class="pattern-form">{{ pattern.form }}</span>
+            <span>{{ pattern.title }}</span>
+          </button>
+        }
+        @if (!analysis()) {
+          <p class="empty-message">Analise um texto para carregar o catálogo nesta sessão.</p>
+        }
+      </div>
+
+      @if (selectedPattern(); as pattern) {
+        <article class="pattern-detail">
+          <h3>{{ pattern.title }}</h3>
+          <p class="pattern-form">{{ pattern.form }}</p>
+          <p>{{ pattern.explanationPtBr }}</p>
+          <p><strong>Condições:</strong> {{ pattern.conditionsPtBr }}</p>
+          <p><strong>Registro:</strong> {{ pattern.register }}</p>
+          @for (example of pattern.examples; track example.japanese) {
+            <p class="example" lang="ja">
+              <span>{{ example.japanese }}</span><small>{{ example.notePtBr }}</small>
+            </p>
+          }
+          <a [href]="pattern.referenceUrl" target="_blank" rel="noreferrer">Abrir referência</a>
+        </article>
+      }
+    </section>
+
+    <section class="notebook-panel" aria-labelledby="notebook-title">
+      <div class="section-heading compact">
+        <div>
+          <h2 id="notebook-title">Caderno de gramática</h2>
+          <p>Anotações privadas neste perfil local do aplicativo.</p>
+        </div>
+        <button
+          class="secondary-button"
+          type="button"
+          [disabled]="notes().length === 0"
+          (click)="exportNotes()"
+        >
+          Exportar JSON
+        </button>
+      </div>
+
+      <label class="field-label" for="expanded-form">Forma expandida / análise corrigida</label>
+      <input
+        id="expanded-form"
+        maxlength="512"
+        [value]="expandedText()"
+        (input)="setExpandedText($event)"
+      />
+      <label class="field-label" for="grammar-reading">Leitura</label>
+      <input
+        id="grammar-reading"
+        maxlength="512"
+        [value]="reading()"
+        (input)="setReading($event)"
+      />
+      <label class="field-label" for="grammar-example">Exemplo visto</label>
+      <input
+        id="grammar-example"
+        maxlength="2000"
+        [value]="exampleText()"
+        (input)="setExample($event)"
+      />
+      <label class="field-label" for="grammar-note">Anotação pessoal</label>
+      <textarea
+        id="grammar-note"
+        rows="3"
+        maxlength="2000"
+        [value]="annotation()"
+        (input)="setAnnotation($event)"
+      ></textarea>
+      <label class="favorite-toggle">
+        <input type="checkbox" [checked]="favorite()" (change)="setFavorite($event)" />
+        Favoritar construção
+      </label>
+      <button class="primary-button" type="button" (click)="saveNote()">
+        {{ editingNoteId() ? 'Atualizar anotação' : 'Salvar no caderno' }}
+      </button>
+
+      <label class="field-label" for="notebook-search">Buscar anotações</label>
+      <input
+        id="notebook-search"
+        type="search"
+        [value]="noteQuery()"
+        (input)="setNoteQuery($event)"
+      />
+      <ul class="note-list">
+        @for (note of filteredNotes(); track note.id) {
+          <li>
+            <button class="note-entry" type="button" (click)="editNote(note)">
+              <strong
+                >{{ note.favorite ? '★ ' : '' }}{{ note.exampleText || note.originalText }}</strong
+              >
+              <span>{{ note.expandedText || note.patternId }}</span>
+              @if (note.annotation) {
+                <small>{{ note.annotation }}</small>
+              }
+            </button>
+            <button
+              class="remove-button"
+              type="button"
+              (click)="removeNote(note)"
+              aria-label="Excluir anotação"
+            >
+              Excluir
+            </button>
+          </li>
+        } @empty {
+          <li class="empty-message">Ainda não há anotações neste caderno.</li>
+        }
+      </ul>
+    </section>
+  </div>
+</main>

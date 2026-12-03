@@ -1,0 +1,180 @@
+<main class="ocr-lab-page">
+  <header class="ocr-lab-header">
+    <div>
+      <p class="eyebrow">FERRAMENTAS LOCAIS</p>
+      <h1>Laboratório de OCR</h1>
+      <p>Importe uma imagem permitida, marque regiões e compare o texto reconhecido.</p>
+    </div>
+    <label class="kb-btn kb-btn-primary">
+      <kb-icon name="scan" [size]="16" />
+      Abrir imagem
+      <input
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        (change)="importImage($event)"
+        aria-label="Importar imagem local para testar OCR"
+      />
+    </label>
+  </header>
+
+  @if (error()) {
+    <p class="lab-message error" role="alert">{{ error() }}</p>
+  }
+  @if (!tauri.isDesktop || !ocrReady()) {
+    <p class="lab-message info" role="status">
+      O worker local de OCR não está disponível nesta sessão. Você ainda pode importar e marcar
+      regiões.
+    </p>
+  }
+
+  <section class="lab-workspace">
+    <section class="image-workbench" aria-label="Imagem original e regiões selecionadas">
+      <div class="panel-heading">
+        <div>
+          <strong>{{ imageName() || 'Imagem original' }}</strong>
+          @if (imageSize(); as size) {
+            <span>{{ size.width }} × {{ size.height }} px</span>
+          }
+        </div>
+        <small>Coordenadas preservadas na resolução original</small>
+      </div>
+      <div class="source-image-frame">
+        <div
+          class="source-image-layer"
+          (pointerdown)="beginRegionSelection($event)"
+          (pointermove)="updateRegionSelection($event)"
+          (pointerup)="finishRegionSelection($event)"
+          (pointercancel)="finishRegionSelection($event)"
+        >
+          <canvas #sourceCanvas aria-label="Imagem; arraste para adicionar regiões OCR"></canvas>
+          @for (region of regions(); track region.id) {
+            <div
+              class="region-outline"
+              [class.selected]="selectedRegionId() === region.id"
+              [style.left.%]="regionBox(region).left"
+              [style.top.%]="regionBox(region).top"
+              [style.width.%]="regionBox(region).width"
+              [style.height.%]="regionBox(region).height"
+            >
+              <span>{{ region.order }}</span>
+            </div>
+          }
+          @if (draftBox(); as draft) {
+            <div
+              class="region-outline draft"
+              [style.left.%]="draft.left"
+              [style.top.%]="draft.top"
+              [style.width.%]="draft.width"
+              [style.height.%]="draft.height"
+            ></div>
+          }
+        </div>
+        @if (!imageSize()) {
+          <div class="empty-image">
+            Importe PNG, JPEG ou WebP até 20 MiB para selecionar regiões.
+          </div>
+        }
+      </div>
+      <p class="helper-text">
+        Arraste sobre a imagem para criar regiões. A ordem numerada define a sequência de OCR.
+      </p>
+    </section>
+
+    <aside class="region-workbench" aria-label="Configuração e regiões de OCR">
+      <label class="field-label">
+        <span>Pré-processamento</span>
+        <select
+          class="kb-select"
+          [value]="preprocessing()"
+          (change)="setPreprocessing($event)"
+          [disabled]="busy()"
+        >
+          @for (option of preprocessingOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <div class="region-list-heading">
+        <strong>Regiões ({{ regions().length }}/32)</strong>
+        <button
+          type="button"
+          class="kb-btn kb-btn-primary kb-btn-sm"
+          (click)="runOcr()"
+          [disabled]="busy() || !ocrReady() || regions().length === 0"
+        >
+          {{ busy() ? 'Processando…' : 'Executar OCR' }}
+        </button>
+        @if (busy()) {
+          <button type="button" class="kb-btn kb-btn-danger kb-btn-sm" (click)="cancelOcr()">
+            Cancelar
+          </button>
+        }
+      </div>
+      @if (regions().length === 0) {
+        <p class="empty-regions">Marque uma área da imagem para iniciar.</p>
+      } @else {
+        <ol class="region-list">
+          @for (region of regions(); track region.id) {
+            <li [class.selected]="selectedRegionId() === region.id">
+              <button type="button" class="region-select" (click)="selectRegion(region)">
+                <strong>Região {{ region.order }}</strong>
+                <span>{{ region.width }} × {{ region.height }} px</span>
+              </button>
+              <button
+                type="button"
+                class="kb-icon-btn remove-region"
+                (click)="removeRegion(region.id)"
+                [attr.aria-label]="'Remover região ' + region.order"
+              >
+                <kb-icon name="trash" [size]="14" />
+              </button>
+            </li>
+          }
+        </ol>
+      }
+
+      <section class="processed-preview" aria-label="Prévia processada da região selecionada">
+        <strong>Prévia processada</strong>
+        @if (processedPreviewUrl(); as preview) {
+          <img [src]="preview" alt="Recorte processado em ampliação para OCR" />
+        } @else {
+          <p>Selecione uma região para visualizar o recorte.</p>
+        }
+      </section>
+    </aside>
+  </section>
+
+  @if (results().length > 0) {
+    <section class="result-list" aria-label="Resultados de OCR por região">
+      <h2>Resultados</h2>
+      @for (result of results(); track result.regionId) {
+        <article class="result-card">
+          <header>
+            <strong>Região {{ regionNumber(result.regionId) }}</strong>
+            @if (result.elapsedMs !== null) {
+              <span>{{ result.elapsedMs }} ms · {{ result.preprocessing }}</span>
+            }
+          </header>
+          @if (result.error) {
+            <p class="lab-message error">{{ result.error }}</p>
+          } @else {
+            <div class="result-comparison">
+              <label>
+                <span>Reconhecimento original</span>
+                <textarea readonly [value]="result.rawText" rows="3"></textarea>
+              </label>
+              <label>
+                <span>Texto corrigido manualmente</span>
+                <textarea
+                  [value]="result.correctedText"
+                  (input)="correctResult(result.regionId, $event)"
+                  rows="3"
+                ></textarea>
+              </label>
+            </div>
+          }
+        </article>
+      }
+    </section>
+  }
+</main>

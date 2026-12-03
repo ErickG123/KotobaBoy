@@ -1,0 +1,85 @@
+<div class="page-container">
+  <kb-section-header
+    kicker="DEPENDÊNCIAS LOCAIS"
+    title="Component Manager"
+    subtitle="Consulte o estado real dos componentes e o uso local de recursos. Instalações ou remoções só aparecem quando houver catálogo verificado e transação segura."
+  >
+    <button type="button" class="kb-btn" (click)="refresh()" [disabled]="busy()">
+      {{ busy() ? 'Atualizando…' : 'Atualizar inventário' }}
+    </button>
+  </kb-section-header>
+
+  @if (error()) {
+    <div class="alert-banner error" role="alert">{{ error() }}</div>
+  }
+
+  <section class="kb-card platform-summary">
+    <strong>KotobaBoy {{ appVersion() }}</strong>
+    <span>{{ platform() }} · nenhum componente será baixado ou removido por esta página</span>
+  </section>
+
+  <section class="component-list" aria-label="Componentes e providers">
+    @for (component of components(); track component.id) {
+      <article class="kb-card component-card">
+        <div class="component-heading">
+          <h2>{{ component.label }}</h2>
+          <span class="status-chip" [class.ready]="component.state === 'ready'">{{
+            component.state
+          }}</span>
+        </div>
+        <p>{{ component.detail }}</p>
+        <span class="version">{{ component.version ?? 'Versão ou tamanho indisponível' }}</span>
+        @if (component.id === 'ollama') {
+          <button
+            type="button"
+            class="kb-btn"
+            (click)="checkOllama()"
+            [disabled]="checkingModels()"
+          >
+            {{
+              checkingModels() ? 'Consultando serviço local…' : 'Verificar Ollama neste computador'
+            }}
+          </button>
+          @if (ollamaModels(); as models) {
+            <ul>
+              @for (model of models; track model) {
+                <li>{{ model }}</li>
+              } @empty {
+                <li>Nenhum modelo local disponível.</li>
+              }
+            </ul>
+          }
+        }
+      </article>
+    }
+  </section>
+
+  @if (resources(); as usage) {
+    <section class="kb-card resource-panel">
+      <div class="resource-heading">
+        <div>
+          <span class="eyebrow">RESOURCE MANAGER · SOMENTE LEITURA</span>
+          <h2>{{ formatBytes(totalResources()) }} em pastas conhecidas</h2>
+        </div>
+        <span>Varredura limitada; nenhum arquivo de usuário é removido.</span>
+      </div>
+      <dl>
+        <dt>Banco do aplicativo</dt>
+        <dd>{{ formatBytes(usage.appDatabaseBytes) }}</dd>
+        <dt>Banco de japonês</dt>
+        <dd>{{ formatBytes(usage.languageDatabaseBytes) }}</dd>
+        <dt>Capturas OCR locais</dt>
+        <dd>{{ usage.captures.files }} arquivos · {{ formatBytes(usage.captures.bytes) }}</dd>
+        <dt>Cache de recortes OCR</dt>
+        <dd>{{ usage.ocrCache.files }} arquivos · {{ formatBytes(usage.ocrCache.bytes) }}</dd>
+      </dl>
+      @if (usage.captures.scanLimited || usage.ocrCache.scanLimited) {
+        <p class="notice">Uma varredura atingiu o limite de entradas; os totais são parciais.</p>
+      }
+      <p>
+        Limpeza, instalação offline e atualização aguardam manifesto assinado/verificado, preview de
+        espaço e tratamento de dependências em uso.
+      </p>
+    </section>
+  }
+</div>

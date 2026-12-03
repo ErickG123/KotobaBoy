@@ -1,0 +1,78 @@
+<div class="page-container">
+  <kb-section-header
+    kicker="PROVIDERS E EXTENSÕES"
+    title="Integrações locais"
+    subtitle="Status de providers internos e declarativos. Código executável de terceiros permanece desativado até existir isolamento verificável."
+  >
+    <button type="button" class="kb-btn" (click)="refresh()" [disabled]="busy()">
+      {{ busy() ? 'Atualizando…' : 'Atualizar status local' }}
+    </button>
+  </kb-section-header>
+
+  @if (error()) {
+    <div class="alert-banner error" role="alert">{{ error() }}</div>
+  }
+
+  <div class="actions">
+    <button type="button" class="kb-btn" (click)="checkOllama()" [disabled]="checkingOllama()">
+      {{ checkingOllama() ? 'Consultando loopback…' : 'Verificar modelos Ollama local' }}
+    </button>
+    <button type="button" class="kb-btn" (click)="checkLocalVoices()" [disabled]="checkingVoices()">
+      {{ checkingVoices() ? 'Verificando…' : 'Verificar vozes japonesas locais' }}
+    </button>
+    <span>A verificação Ollama acessa apenas o serviço local em loopback.</span>
+  </div>
+
+  <section class="provider-list" aria-label="Catálogo de providers">
+    @for (provider of providers(); track provider.id) {
+      <article class="kb-card provider-card">
+        <header>
+          <div>
+            <span class="domain">{{ provider.domain }}</span>
+            <h2>{{ provider.name }}</h2>
+          </div>
+          <span
+            class="status"
+            [class.blocked]="provider.health === 'blocked'"
+            [class.ready]="provider.health === 'ready'"
+            >{{ provider.health }}</span
+          >
+        </header>
+        <p>{{ provider.note }}</p>
+        <p class="execution">
+          Execução: {{ provider.execution }} · Versão: {{ provider.version ?? 'indisponível' }}
+        </p>
+        @if (provider.capabilities.length) {
+          <ul>
+            @for (capability of provider.capabilities; track capability) {
+              <li>{{ capability }}</li>
+            }
+          </ul>
+        }
+        @if (provider.permissions.length) {
+          <div class="permissions">
+            <strong>Escopo declarado</strong><span>{{ provider.permissions.join(' · ') }}</span>
+          </div>
+        }
+      </article>
+    }
+  </section>
+
+  <section class="kb-card declarative">
+    <h2>Pacotes declarativos disponíveis</h2>
+    <p>
+      Perfis OCR e glossários são importados e validados em suas telas próprias. Eles contêm dados,
+      não código executável.
+    </p>
+    <div>
+      <a class="kb-btn" routerLink="/game-profiles">Perfis de leitura</a
+      ><a class="kb-btn" routerLink="/glossary">Glossário</a>
+    </div>
+  </section>
+
+  <aside class="security-note" role="note">
+    O app não carrega DLLs/plugins de terceiros, não concede permissões arbitrárias e não expõe
+    segredos. Extensões externas só poderão ser habilitadas depois de um sandbox e limites de
+    recursos serem comprovados no Windows.
+  </aside>
+</div>

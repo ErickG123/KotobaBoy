@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import type { DialogRecord } from './models/dialog.model';
 import { AppStateService } from '../../core/services/app-state.service';
 import { TauriBridgeService } from '../../core/services/tauri-bridge.service';
@@ -24,10 +25,12 @@ import { KbSectionHeaderComponent } from '../../shared/ui/section-header/kb-sect
 export class HistoryPage implements OnInit {
   protected readonly state = inject(AppStateService);
   private readonly tauri = inject(TauriBridgeService);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly selectedGame = signal('');
   protected readonly dialogs = signal<DialogRecord[]>([]);
   protected readonly query = signal('');
+  protected readonly focusedDialogId = signal<number | null>(null);
   protected readonly error = signal('');
   private readonly edits = signal<Record<number, string>>({});
 
@@ -47,8 +50,24 @@ export class HistoryPage implements OnInit {
     await this.state.refreshLibrary();
     const games = this.state.games();
     if (games.length) {
-      this.selectedGame.set(this.state.activeRom()?.sha256 ?? games[0].sha256);
+      const queryGame = this.route.snapshot.queryParamMap.get('gameSha256');
+      const selectedGame = games.some((game) => game.sha256 === queryGame)
+        ? (queryGame ?? '')
+        : (this.state.activeRom()?.sha256 ?? games[0]?.sha256 ?? '');
+      this.selectedGame.set(selectedGame);
+      const requestedDialogId = Number(this.route.snapshot.queryParamMap.get('dialogId'));
+      this.focusedDialogId.set(
+        Number.isSafeInteger(requestedDialogId) && requestedDialogId > 0 ? requestedDialogId : null,
+      );
       await this.refresh();
+      const focused = this.focusedDialogId();
+      if (focused && this.dialogs().some((dialog) => dialog.id === focused)) {
+        requestAnimationFrame(() =>
+          document
+            .getElementById(`dialog-${focused}`)
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+        );
+      }
     }
   }
 

@@ -1,0 +1,135 @@
+<main class="study-page">
+  <section class="study-intro">
+    <p class="eyebrow">Aprendizado</p>
+    <h1>Revisão e exercícios</h1>
+    <p>
+      Crie cartões a partir de frases revisadas e faça a revisão diária no seu ritmo. A avaliação é
+      sua; o agendamento não mede fluência.
+    </p>
+  </section>
+
+  @if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  }
+  @if (savedMessage()) {
+    <p class="success-message" role="status">{{ savedMessage() }}</p>
+  }
+
+  <section class="study-panel" aria-labelledby="review-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="review-title">Revisão diária</h2>
+        <p>Cartões vencidos do perfil selecionado: {{ remaining() }}.</p>
+      </div>
+      @if (profiles().length) {
+        <label class="profile-field"
+          >Perfil
+          <select [value]="selectedProfileId()" (change)="setProfile($event)">
+            @for (profile of profiles(); track profile.id) {
+              <option [value]="profile.id">{{ profile.name }}</option>
+            }
+          </select>
+        </label>
+      }
+    </div>
+
+    @if (!profiles().length) {
+      <p class="empty-message">Crie um perfil local para começar a guardar cartões.</p>
+      <button class="primary-button" type="button" [disabled]="busy()" (click)="createProfile()">
+        Criar perfil de estudo
+      </button>
+    } @else if (currentCard(); as card) {
+      <article class="review-card" aria-live="polite">
+        <p class="card-kind">{{ card.cardType }} · frente</p>
+        <p class="card-text" lang="ja">{{ card.front }}</p>
+        @if (card.sourceText) {
+          <p class="source-text">
+            Frase de origem: <span lang="ja">{{ card.sourceText }}</span>
+          </p>
+        }
+        @if (!revealed()) {
+          <label class="field-label" for="study-attempt"
+            >Tente responder antes de revelar (a resposta não é salva)</label
+          >
+          <textarea
+            id="study-attempt"
+            rows="2"
+            maxlength="4000"
+            [value]="draftAnswer()"
+            (input)="setDraftAnswer($event)"
+            autocomplete="off"
+          ></textarea>
+          <button class="primary-button" type="button" [disabled]="busy()" (click)="reveal()">
+            Mostrar resposta
+          </button>
+        } @else {
+          <div class="answer-panel">
+            <h3>Resposta</h3>
+            <p lang="ja">{{ card.back }}</p>
+          </div>
+          <p class="rating-help">
+            Como foi lembrar? Escolha uma avaliação para agendar a próxima revisão.
+          </p>
+          <div class="rating-actions">
+            <button type="button" [disabled]="busy()" (click)="grade(0)">Errei</button>
+            <button type="button" [disabled]="busy()" (click)="grade(1)">Difícil</button>
+            <button type="button" [disabled]="busy()" (click)="grade(2)">Bom</button>
+            <button type="button" [disabled]="busy()" (click)="grade(3)">Fácil</button>
+          </div>
+        }
+      </article>
+    } @else {
+      <p class="empty-message">Nenhum cartão vencido agora. Você pode adicionar cartões abaixo.</p>
+    }
+  </section>
+
+  <section class="study-panel" aria-labelledby="new-card-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="new-card-title">Criar cartão</h2>
+        <p>Revise o texto antes de adicioná-lo. Cartões novos vencem imediatamente.</p>
+      </div>
+    </div>
+    <label class="field-label" for="card-type">Tipo</label>
+    <select id="card-type" [value]="cardType()" (change)="setType($event)">
+      <option value="phrase">Frase</option>
+      <option value="word">Palavra</option>
+      <option value="kanji">Kanji</option>
+      <option value="grammar">Gramática</option>
+      <option value="audio">Áudio</option>
+    </select>
+    <label class="field-label" for="card-front">Frente — pergunta, termo ou frase em japonês</label>
+    <input
+      id="card-front"
+      maxlength="2000"
+      [value]="front()"
+      (input)="setFront($event)"
+      lang="ja"
+    />
+    <label class="field-label" for="card-back">Verso — leitura, significado ou explicação</label>
+    <textarea
+      id="card-back"
+      rows="3"
+      maxlength="4000"
+      [value]="back()"
+      (input)="setBack($event)"
+    ></textarea>
+    <label class="field-label" for="card-source">Frase de origem revisada (opcional)</label>
+    <textarea
+      id="card-source"
+      rows="2"
+      maxlength="20000"
+      [value]="sourceText()"
+      (input)="setSource($event)"
+      lang="ja"
+    ></textarea>
+    <button
+      class="primary-button"
+      type="button"
+      [disabled]="busy() || !selectedProfileId() || !front().trim() || !back().trim()"
+      (click)="addCard()"
+    >
+      Salvar cartão
+    </button>
+  </section>
+</main>

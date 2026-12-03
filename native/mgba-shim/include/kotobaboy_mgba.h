@@ -17,7 +17,7 @@
 extern "C" {
 #endif
 
-#define KOTOBA_MGBA_ABI_VERSION 2u
+#define KOTOBA_MGBA_ABI_VERSION 3u
 #define KOTOBA_MGBA_AUDIO_SAMPLE_RATE_HZ 96000u
 
 typedef struct kb_mgba_core kb_mgba_core;
@@ -38,6 +38,25 @@ typedef enum kb_mgba_platform {
     KB_MGBA_PLATFORM_GB = 1
 } kb_mgba_platform;
 
+typedef enum kb_mgba_cheat_format {
+    KB_MGBA_CHEAT_GB_AUTO = 0,
+    KB_MGBA_CHEAT_GB_GAMESHARK = 1,
+    KB_MGBA_CHEAT_GB_GAME_GENIE = 2,
+    KB_MGBA_CHEAT_GB_VBA = 3,
+    KB_MGBA_CHEAT_GBA_AUTO = 4,
+    KB_MGBA_CHEAT_GBA_CODEBREAKER = 5,
+    KB_MGBA_CHEAT_GBA_GAMESHARK = 6,
+    KB_MGBA_CHEAT_GBA_ACTION_REPLAY = 7,
+    KB_MGBA_CHEAT_GBA_VBA = 8
+} kb_mgba_cheat_format;
+
+typedef struct kb_mgba_cheat_entry {
+    const char* name;
+    const char* code;
+    kb_mgba_cheat_format format;
+    uint8_t enabled;
+} kb_mgba_cheat_entry;
+
 KOTOBA_MGBA_API uint32_t kb_mgba_abi_version(void);
 KOTOBA_MGBA_API uint32_t kb_mgba_audio_sample_rate_hz(void);
 KOTOBA_MGBA_API kb_mgba_status kb_mgba_core_create(kb_mgba_platform platform, kb_mgba_core** out_core);
@@ -49,6 +68,7 @@ KOTOBA_MGBA_API kb_mgba_status kb_mgba_core_copy_rgba(kb_mgba_core* core, uint8_
 KOTOBA_MGBA_API kb_mgba_status kb_mgba_core_frame_timing(kb_mgba_core* core, uint32_t* cycles, uint32_t* frequency);
 KOTOBA_MGBA_API void kb_mgba_core_reset(kb_mgba_core* core);
 KOTOBA_MGBA_API kb_mgba_status kb_mgba_core_set_keys(kb_mgba_core* core, uint32_t keys);
+KOTOBA_MGBA_API kb_mgba_status kb_mgba_core_replace_cheats(kb_mgba_core* core, const kb_mgba_cheat_entry* entries, uint32_t count);
 KOTOBA_MGBA_API kb_mgba_status kb_mgba_core_state_size(kb_mgba_core* core, uint64_t* size);
 KOTOBA_MGBA_API kb_mgba_status kb_mgba_core_save_state(kb_mgba_core* core, uint8_t* output, uint64_t capacity);
 KOTOBA_MGBA_API kb_mgba_status kb_mgba_core_load_state(kb_mgba_core* core, const uint8_t* state, uint64_t length);

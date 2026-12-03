@@ -11,6 +11,7 @@ Fixar versao/revisao/hash das fontes. Avaliar codigo, modelo, dicionario e datas
 
 - mGBA 0.10.5, commit `26b7884bc25a5933960f3cdcd98bac1ae14d42e2`, MPL-2.0; consulte `native/dependencies.lock.json` e upstream `LICENSE`/`res/licenses`.
 - JMdict/KANJIDIC2 release `3.6.2+20261201004531`, EDRDG CC BY-SA 4.0. URLs, tamanhos e hashes estao em `scripts/fetch-language-data.ps1` e `data/language/manifest.json`.
+- KanjiVG release `r20260714` (main archive), CC BY-SA 3.0, copyright Ulrich Apel e contribuidores. O arquivo e o hash da arvore extraida ficam em `data/language/manifest.json`; atribuir e identificar transformacoes. A base e baixada/importada separadamente, fora do Git/instalador. Consulte `docs/development/THIRD_PARTY_NOTICES.md`.
 - Manga OCR model `kha-white/manga-ocr-base` revision `aa6573bd10b0d446cbf622e29c3e084914df9741`, Apache-2.0, weight SHA-256 registrado em `services/ocr-worker/fetch_model.py`.
 - Manga OCR worker upstream package Apache-2.0; Python dependency lock em `services/ocr-worker/requirements.lock`.
 - Lindera crates declaram MIT. Preservar avisos do IPADIC/dictionary incorporado conforme o crate especifico; nao assumir que todo corpus usa a licenca do wrapper.

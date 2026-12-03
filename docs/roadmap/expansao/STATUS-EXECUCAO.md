@@ -6,10 +6,46 @@ Atualizado em 2026-12-02. O escopo completo e os prompts ficam neste diretorio; 
 
 | Fase | Status | Evidencia / pendencia |
 |---|---|---|
-| EXP-00 — runtime | PARCIAL | mGBA gera PCM nao silencioso; teste com Manga OCR real confirmou frames, comandos de input e PCM enquanto a inferencia rodava. Configuracoes agora mostra contadores reais PCM/IPC e limites da fila. Desktop/Web Audio, audibilidade fisica, controles de audio e medidas comparativas de desempenho ainda nao foram validados. |
-| EXP-01..EXP-23 e complementares EXP-01A, EXP-12A, EXP-20A, EXP-21A, EXP-21B, EXP-21C | NAO INICIADAS; aguardam EXP-00 | Os prompts foram preservados. Requisitos ainda nao auditados nao significam ausencia nem aceite das capacidades existentes. Siga a ordem e os gates especificados no pacote. |
+| EXP-00 — runtime | PARCIAL | CPAL, OCR live, sessão de 15 minutos e áudio audível confirmado pelo usuário. Desktop durante OCR, controles/dispositivo desconectado, inspeção visual e baseline pareado ainda sem QA/evidência. |
+| EXP-01 — experiência de emulação | EM ANDAMENTO | Velocidade, frame advance, rewind limitado, quick resume, cinco slots, import/export .kbst, atalhos, perfis/gamepad capture, filtros e galeria local com ordenar/exportar/excluir implementados. Calibração avançada de eixos e QA manual faltam; ver relatório KB-EXP-01. |
+| EXP-01A | PARCIAL | WebM local sem áudio e cheats mGBA integrados; falta A/V, efeito de gameplay e QA manual. Ver relatório KB-EXP-01A. |
+| EXP-02 | PARCIAL | Detector heurístico opt-in integrado ao OCR; sem corpus rotulado ou métricas. Ver relatório KB-EXP-02. |
+| EXP-03 | PARCIAL | OCR Lab local com múltiplas regiões; sem CER/holdout, comparação de providers ou glifos. Ver relatório KB-EXP-03. |
+| EXP-04 | PARCIAL | Perfis OCR declarativos locais por hash e JSON v1; memória/tiles indisponíveis no runtime. Ver relatório KB-EXP-04. |
+| EXP-05 | PARCIAL | Schema SQLite v6 e glossário local global/por jogo com conflito de escopo, aliases, leitura, tradução preferida, import JSON validado/transacional, export e opt-in na tradução local. Cache incorpora termos aplicados. Comparação de providers, estilos, revisão/rollback e integração da blacklist pendentes; ver KB-EXP-05. |
+| EXP-06 | PARCIAL | Base de afirmações locais por jogo com evidência e origem, retrieval opt-in por sessão/cursor de diálogo com orçamento de contexto. Sem branch de save state, speaker profiles, revisão/merge ou garantia absoluta antisspoiler; ver KB-EXP-06. |
+| EXP-07 | PARCIAL | Preferência local de ajuda 0–4: texto original, furigana seletivo, vocabulário, gramática, tradução/contexto; conteúdo e controles de tradução ficam ocultos em níveis inferiores. Sem eventos de revelação, adaptação por conhecimento ou perfis por jogo; ver KB-EXP-07. |
+| EXP-08 | PARCIAL | Schema v8 com perfis de estudante isolados, itens com chave de sentido e log idempotente; projeção determinística qualitativa em cinco dimensões ignora exposição passiva. Sem correção/remoção de eventos, export ou integração de SRS/revelações; ver KB-EXP-08. |
+| EXP-09 | PARCIAL / EM IMPLEMENTAÇÃO | Grammar Lab com análise morfológica, spans UTF-8/UTF-16 e regras candidatas; caderno local e export JSON. Faltam cobertura ampla, perfil de falante, import e QA manual; ver `KB-EXP-09-advanced-grammar.md`. |
+| EXP-10 | PARCIAL | Legenda DOM e bilíngue com Alt+T, TTL, preferências locais por jogo e bloqueio por sessão/texto/assistência. Sem tooltip/furigana, overlay arrastável, frame ID ou captura visual exportável; ver `KB-EXP-10-translation-overlay.md`. |
+| EXP-11 | PARCIAL | TTS Web Speech com vozes japonesas locais, controles de velocidade/repetição/volume, listening challenge, shadowing consentido e ducking gradual. Sem export/cache e QA com voz/dispositivo real; ver KB-EXP-11. |
+| EXP-12 | PARCIAL | Cartões manuais por perfil, resposta livre antes de revelar, revisão vencida e agenda SM-2 local/versionada com histórico; sem geradores variados, integração EXP-08, export/import e calendário por fuso; ver KB-EXP-12. |
+| EXP-12A | PARCIAL | KanjiVG local fixado/verificado, Canvas responsivo, guia de traços, demonstração respeitando reduced motion e feedback geométrico aproximado. Sem salvar/exportar desenho ou revisão humana; ver KB-EXP-12A. |
+| EXP-13 | PARCIAL | Eventos persistidos agregados, filtros, cursor estável, notas/bookmarks por perfil e export JSON/CSV/Markdown. Sem eventos runtime/save/rewind, branches, tombstones ou replay; ver KB-EXP-13. |
+| EXP-14 | PARCIAL | Análise limitada do corpus capturado/corrigido, cobertura por perfil e ranking explicável por objetivo implementados e validados; ver KB-EXP-14. Persistência de snapshots, senses/JLPT/gêneros e QA visual/manual pendentes. |
+| EXP-15 | PARCIAL | Companion `/companion` consulta dicionário, gramática, ocorrências e notas locais; sem modelo conversacional, streaming ou histórico persistido; ver KB-EXP-15. |
+| EXP-16 | PARCIAL | `/developer-studio` opt-in amostra status real do runtime, áudio e OCR; export redigido; memória/tiles/IPC/profilers indisponíveis no adapter atual; ver KB-EXP-16. |
+| EXP-17 | PARCIAL | `/component-manager` mostra estados reais de componentes e leitura limitada de bancos/capturas/cache; instalar/atualizar/remover indisponível sem catálogo/transação verificados; ver KB-EXP-17. |
+| EXP-18 | PARCIAL | `/extensions` cataloga providers internos/declarativos e limita Ollama a consulta explícita de loopback; plugins externos permanecem bloqueados sem sandbox; ver KB-EXP-18. |
+| EXP-19 | PARCIAL | `/analytics`, schema 11, métricas por perfil/período/jogo, metas diárias e export local; dimensões sem evidência omitidas. Ver KB-EXP-19. |
+| EXP-20 | PARCIAL | `/backups` snapshot SQLite consistente verificado e com SHA-256; sem restore, saves externos ou Portable Mode. Ver KB-EXP-20. |
+| EXP-20A | BLOQUEADA | Segunda tela sem contrato de sync; mobile exige pacote seletivo/merge causal que ainda não existe. Ver KB-EXP-20A. |
+| EXP-21 | PARCIAL | Fonte TXT local com análise NLP/gramática por sessão; sem persistência de origem ou fluxo de imagem. Ver KB-EXP-21. |
+| EXP-21A | PARCIAL | Leitura TXT local; formatos paginados/compactados aguardam parser e fixtures verificadas. Ver KB-EXP-21A. |
+| EXP-21B | BLOQUEADA | Snes9x restringe uso comercial e bsnes é GPLv3; nenhum core/ABI foi validado. Ver KB-EXP-21B. |
+| EXP-21C | BLOQUEADA | melonDS GPLv3; firmware/telas/touch/core ainda sem validação. Ver KB-EXP-21C. |
+| EXP-22 | PARCIAL | Checks/builds locais passaram; integração visual, soak, CI remoto e instalação limpa pendentes. Ver KB-EXP-22. |
+| EXP-23 | BLOQUEADA | Sem gates QA/recovery/licença completos; sem release ou publicação. Ver KB-EXP-23. |
 
 ## Validacoes recentes
+
+### Revalidação após adoção de CPAL — 2026-12-02
+
+- Corrigido o lint de `audio-engine` (`as_chunks`) e formatado `settings.page.html`; Clippy, rustfmt, Prettier, ESLint, verificações de arquitetura e testes arquiteturais passaram.
+- Testes Angular passaram 21/21. Workspace Rust passou com 45 testes e 3 integrações opcionais ignoradas; Python OCR passou 3/3.
+- mGBA Release/CTest passou 1/1; `npm run build` concluiu Angular production e Tauri Release locked.
+- Teste live atual passou: Manga OCR cold 6.162 s/warm 281 ms durante 363 frames (58.90 FPS); callback consumiu 296.736 PCM frames, nenhum frame descartado, 5.119 underruns e fila limitada a 2.128/16.384. O cancelamento real também passou. A primeira falha revelou que a fixture de áudio perdia o tom após o envelope expirar; ela agora mantém volume sustentado. Uma falha posterior revelou cancelamento perdido durante a gravação de captura; a geração agora é capturada antes dessa preparação.
+- O callback ativo não comprova audibilidade. Confirmação humana e inspeção visual falharam em ser obtidas: Computer Use não conectou ao pipe nativo em duas tentativas. Controles no desktop, desconexão de dispositivo, sessão prolongada e benchmark pareado continuam sem evidência. EXP-00 continua PARCIAL; EXP-01 e posteriores permanecem bloqueadas.
 
 - Arquitetura: `npm run check:architecture` passou (33 arquivos); `npm run test:architecture` passou (9/9); `npm run lint` passou.
 - Frontend: `npm test -- --watch=false` passou (21/21); `npm run format:check` passou depois de formatar os dois arquivos TS alterados; bundle Angular de producao passou.
@@ -34,6 +70,48 @@ As fases dependentes nao devem ser iniciadas em paralelo antes de o gate EXP-00 
 
 O caminho Web Audio via Tauri descrito nas evidências anteriores foi substituído por saída nativa CPAL. `cargo check --workspace --locked` e `cargo test --workspace --locked` passaram com o novo crate (`44` testes passaram; `3` integrações opcionais ignoradas; `audio-engine` 3/3). Angular passou 21/21, lint e verificações de arquitetura passaram. Clippy falhou na regra `chunks_exact_to_as_chunks` em `crates/audio-engine/src/lib.rs`; `npm run format:check` falhou apenas em `settings.page.html`. O bundle Angular de produção foi gerado, mas o usuário solicitou parar sem concluir o build Tauri Release. O teste live de OCR não foi repetido com CPAL; as medições anteriores são da implementação Web Audio. A confirmação auditiva e demais itens manuais/benchmark seguem pendentes. Consulte [PENDENCIAS.md](PENDENCIAS.md) e o adendo no relatório EXP-00.
 
+### Retomada EXP-01A a EXP-03 — 2026-12-02
+
+- EXP-01A: gravação WebM limitada sem áudio, cheats locais via API nativa mGBA, pacotes `.kbc`, perfis por hash e backup SRAM antes de ativar. Status parcial porque áudio/A-V e QA real não foram implementados/verificados.
+- EXP-02: heurística opt-in por região, 4 Hz, contraste/estabilidade, dedupe por sessão e acionamento do OCR. Status parcial sem corpus rotulado, métricas e calibração visual.
+- EXP-03: OCR Lab separado com importação local, seleção de até 32 regiões em coordenadas originais, prévia de preprocessamento, OCR sequencial e correção temporária. Status parcial sem providers alternativos, CER/holdout ou banco de glifos.
+- EXP-04: Studio com CRUD e JSON declarativo OCR v1 por SHA exato; import validado e pré-visualizado; memória/tiles permanecem indisponíveis. Status parcial sem hooks, fixture runner ou catálogo comunitário.
+- `npm run check` passou: arquitetura 59 arquivos/9 testes; Angular 36 testes; Rust 64 testes e 3 integrações locais ignoradas; lint, formato, rustfmt e Clippy.
+- `npm run build` passou (Angular production + Tauri Release locked), com aviso de orçamento de estilos de `emulator.page.scss` em 9,64 KiB/8 KiB. mGBA Release/CTest passou 1/1 e OCR worker Python 3/3.
+- EXP-00 e EXP-01 continuam parciais. QA manual solicitado para o final continua pendente. Consulte os relatórios `KB-EXP-01A` a `KB-EXP-04`.
+
 ## Organizacao documental
 
 O material de entrada foi organizado em `docs/roadmap/expansao/`: indice, regras, retomada, modelo de relatorio, matrizes Markdown/CSV e prompts. O README da raiz aponta para o indice. Os documentos e prompts originais foram preservados no repositorio sob `docs/`.
+
+### Revalidacao EXP-01 apos captura de eixo - 2026-12-02
+
+Perfis por ROM/dispositivo agora persistem bindings de botao, eixo e deadzone. A captura de eixo exige uma transicao de movimento, salva direcao/eixo, troca conflitos e pode ser cancelada com Escape. Galeria inclui ordenacao, export local e exclusao confirmada; estados `.kbst` podem ser importados/exportados com validacao. `npm run check` passou (25 testes Angular, 57 Rust, 3 integracoes Rust opcionais ignoradas, arquitetura 40 arquivos/9 testes, lint, formatacao, rustfmt e Clippy). Python OCR 3/3 e build Angular production + Tauri release passaram. EXP-01 segue parcial por QA de UI/gamepad real e renomeacao de slots. EXP-00 segue parcial e fases dependentes nao foram iniciadas.
+
+### Validacao EXP-05 — 2026-12-02
+
+`npm run check` passou: arquitetura 64 arquivos TypeScript/9 testes, Angular 38/38, Rust 68 testes passaram e 3 integrações live opcionais foram ignoradas; lint, formato, rustfmt e Clippy passaram. `npm run build` passou com Angular production e Tauri Release locked. Aviso Angular conhecido: `emulator.page.scss` 9,64 KiB, limite 8 KiB. Relatório `KB-EXP-05-translation-memory.md`.
+
+### Validação EXP-06 — 2026-12-03
+
+`npm run check` passou: arquitetura 67 arquivos TypeScript/9 testes, Angular 38/38, Rust 69 testes passaram e 3 integrações live foram ignoradas; lint, formato, rustfmt e Clippy passaram. `cargo check -p kotobaboy-desktop --locked` e `npm run build` passaram com Tauri Release. O aviso do orçamento de estilos do emulador permanece. QA visual manual fica para o final. Ver `KB-EXP-06-context-engine.md`.
+
+### Validação EXP-07 — 2026-12-03
+
+`npm run check` e `npm run build` passaram. Resultados: arquitetura 67 arquivos TypeScript/9 testes, Angular 39/39, Rust 69 testes passaram e 3 integrações opcionais ignoradas, lint/format/rustfmt/Clippy e Tauri Release. O orçamento SCSS do emulador excede em 1,64 KiB; sem falha de build. Ver `KB-EXP-07-progressive-assistance.md`.
+
+### Validação EXP-08 — 2026-12-03
+
+`npm run check` passou após remover o único aviso de lint: arquitetura em 70 arquivos/9 regras, Angular 39/39, rustfmt, Clippy com `-D warnings` e testes Rust do workspace; 3 integrações live opcionais foram ignoradas por dependerem de serviços/modelos locais. `npm run build` passou com bundle Angular e Tauri Release locked. O aviso SCSS existente do emulador permanece (9,64 KiB/8 KiB). QA manual visual e fluxo completo de áudio/OCR permanecem para a rodada do usuário. Ver `KB-EXP-08-knowledge-engine.md`.
+
+### Auditoria EXP-09 — 2026-12-03
+
+Motor atual é Lindera/IPADIC no crate `japanese-nlp`, com offsets UTF-8/UTF-16 e dicas de partículas. A EXP-09 adiciona catálogo versionado e analisador conservador alinhado aos limites morfológicos, Grammar Lab para texto arbitrário, decomposição, explicações e caderno local com busca, edição, favoritos e export JSON. Ainda faltam cobertura de contrações/dialetos e formas avançadas, comparações estruturadas, perfil de falante, import, corpus rotulado, métricas e QA visual. Não há métrica de precisão/recall disponível; ver relatório `KB-EXP-09-advanced-grammar.md`.
+
+### Validação EXP-10 — 2026-12-03
+
+Legenda DOM opcional renderiza por cima do stage sem compor no canvas. Resultado exige ROM, sessão, geração de captura, texto atual, TTL e assistência nível 4. Preferências são locais por SHA da ROM; modo padrão desligado; modo bilíngue, posição, opacidade, tamanho, largura, duração e atalho Alt+T disponíveis. `npm run check` passou com 79 arquivos TypeScript/9 regras, Angular 42/42, Rust workspace 74 passaram/3 integrações live opcionais ignoradas; lint, rustfmt e Clippy passaram. `npm run build` passou Angular production e Tauri Release. Aviso SCSS de `emulator.page.scss` aumentou para 10,72 KiB/8 KiB. Captura de screenshot/gravação permanece canvas bruto; não há opção de screenshot com overlay nesta fase. QA visual, DPI/fullscreen e sessão real ficam para a rodada do usuário. Ver `KB-EXP-10-translation-overlay.md`.
+
+### Validacao EXP-11 — 2026-12-03
+
+`npm run check` passou (arquitetura 83 arquivos TS, testes arquiteturais 9/9, Angular 46/46, Rust workspace 74 passaram/3 integrações opcionais ignoradas, lint/formato/rustfmt/Clippy). `npm run build` passou com Angular production e Tauri Release locked. TTS usa somente vozes japonesas que o WebView reporta como locais; disponibilidade, audibilidade e microfone aguardam QA do usuário. Listening challenge, shadowing consentido e ducking gradual estão integrados; export/cache de waveform não estão implementados. O aviso SCSS continua em 10,72 KiB/8 KiB. Ver `KB-EXP-11-japanese-audio.md`.

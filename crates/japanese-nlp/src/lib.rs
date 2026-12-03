@@ -1,9 +1,11 @@
 use std::borrow::Cow;
 
+pub mod grammar;
+
 use lindera::{dictionary::load_dictionary, mode::Mode, segmenter::Segmenter};
 
 const IPADIC_VERSION: &str = "embedded-ipadic (Lindera 7.0.0)";
-const GRAMMAR_RULESET_VERSION: &str = "kotobaboy-particles-0.1.0";
+const GRAMMAR_RULESET_VERSION: &str = grammar::GRAMMAR_RULESET_VERSION;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GrammarHint {

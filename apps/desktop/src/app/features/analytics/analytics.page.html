@@ -1,0 +1,193 @@
+<main class="analytics-page">
+  <header>
+    <p class="eyebrow">ACOMPANHAMENTO LOCAL</p>
+    <h1>Estatísticas de estudo</h1>
+    <p>
+      Eventos observados e avaliações qualitativas do perfil selecionado. Ausência de consulta não
+      significa compreensão.
+    </p>
+  </header>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <section class="panel filters" aria-label="Filtros do relatório">
+    <label
+      >Perfil
+      <select class="kb-select" [value]="selectedProfileId()" (change)="setProfile($event)">
+        <option value="">Selecione</option>
+        @for (profile of profiles(); track profile.id) {
+          <option [value]="profile.id">{{ profile.name }}</option>
+        }
+      </select>
+    </label>
+    <label
+      >Período
+      <select class="kb-select" [value]="days()" (change)="setDays($event)">
+        <option [value]="7">7 dias</option>
+        <option [value]="30">30 dias</option>
+        <option [value]="90">90 dias</option>
+        <option [value]="365">365 dias</option>
+      </select>
+    </label>
+    <label
+      >SHA-256 do jogo (opcional)
+      <input
+        class="kb-input"
+        maxlength="64"
+        [value]="selectedGameSha256()"
+        (change)="setGame($event)"
+        placeholder="Todos os jogos"
+      />
+    </label>
+    <button
+      class="kb-btn"
+      type="button"
+      [disabled]="busy() || !selectedProfileId()"
+      (click)="refresh()"
+    >
+      Atualizar
+    </button>
+  </section>
+
+  @if (!profiles().length) {
+    <section class="panel">
+      <h2>Crie um perfil de estudante</h2>
+      <p>Eventos de aprendizagem e revisões são isolados por perfil.</p>
+      <div class="create-row">
+        <input
+          class="kb-input"
+          maxlength="80"
+          [value]="profileName()"
+          (input)="setProfileName($event)"
+          aria-label="Nome do perfil"
+        /><button
+          class="kb-btn kb-btn-primary"
+          type="button"
+          [disabled]="busy() || !profileName().trim()"
+          (click)="createProfile()"
+        >
+          Criar perfil
+        </button>
+      </div>
+    </section>
+  } @else if (selectedProfileId()) {
+    <section class="metrics" aria-label="Totais no período">
+      <article class="panel metric">
+        <span>Exposições registradas</span><strong>{{ totals().exposures }}</strong>
+      </article>
+      <article class="panel metric">
+        <span>Consultas explícitas</span><strong>{{ totals().lookups }}</strong>
+      </article>
+      <article class="panel metric">
+        <span>Ajuda revelada</span><strong>{{ totals().reveals }}</strong>
+      </article>
+      <article class="panel metric">
+        <span>Respostas corretas</span
+        ><strong>{{ totals().answers ? (accuracy() | number: '1.0-1') + '%' : '—' }}</strong
+        ><small>{{ totals().correct }} / {{ totals().answers }} respostas avaliadas</small>
+      </article>
+      <article class="panel metric">
+        <span>Revisões SRS</span><strong>{{ totals().reviews }}</strong>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <h2>Atividade diária (UTC)</h2>
+          <p>
+            Agregação determinística dos eventos persistidos no intervalo. Dias sem eventos não
+            entram na tabela.
+          </p>
+        </div>
+        <div class="exports">
+          <button class="kb-btn" (click)="export('csv')" type="button">CSV</button
+          ><button class="kb-btn" (click)="export('json')" type="button">JSON</button
+          ><button class="kb-btn" (click)="export('markdown')" type="button">Markdown</button>
+        </div>
+      </div>
+      @if (!aggregates().length) {
+        <p class="empty">
+          Sem eventos de aprendizagem no período. Dados de diálogo capturado são globais e não foram
+          atribuídos ao perfil.
+        </p>
+      }
+      <div class="table-scroll">
+        <table>
+          <caption>
+            Eventos por dia UTC
+          </caption>
+          <thead>
+            <tr>
+              <th>Dia UTC</th>
+              <th>Exposições</th>
+              <th>Consultas</th>
+              <th>Ajuda</th>
+              <th>Respostas</th>
+              <th>Corretas</th>
+              <th>Autoavaliações</th>
+              <th>Revisões SRS</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (day of aggregates(); track day.utcDay) {
+              <tr>
+                <th scope="row">{{ day.utcDay }}</th>
+                <td>{{ day.exposures }}</td>
+                <td>{{ day.lookups }}</td>
+                <td>{{ day.reveals }}</td>
+                <td>{{ day.answers }}</td>
+                <td>{{ day.correctAnswers }}</td>
+                <td>{{ day.selfAssessments }}</td>
+                <td>{{ day.srsReviews }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Meta diária de revisões</h2>
+      <p>
+        A meta é uma preferência por perfil. O progresso atual só será calculado quando houver
+        revisão datada no dia local; esta versão mostra o alvo configurado.
+      </p>
+      <div class="goal-row">
+        <label for="daily-goal">Cartões por dia</label
+        ><input
+          id="daily-goal"
+          class="kb-input"
+          type="number"
+          min="1"
+          max="500"
+          [value]="dailyGoal()"
+          (input)="setGoal($event)"
+        /><button class="kb-btn" type="button" (click)="saveGoal()">Salvar meta</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Distribuição de estimativas de conhecimento</h2>
+      <p>Estados calculados por evidências avaliadas; não representam certificação JLPT.</p>
+      @if (!knowledgeCounts().length) {
+        <p class="empty">Ainda não há evidências suficientes para estimativas.</p>
+      } @else {
+        <ul class="distribution">
+          @for (entry of knowledgeCounts(); track entry[0]) {
+            <li>
+              <span>{{ entry[0] }}</span><strong>{{ entry[1] }}</strong>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+    <p class="method">
+      Eventos repetidos são deduplicados pela chave de evento no banco. Métricas de tempo ativo,
+      leitura, cobertura lexical e dependência de furigana/tradução não estão disponíveis e não são
+      estimadas.
+    </p>
+  }
+</main>

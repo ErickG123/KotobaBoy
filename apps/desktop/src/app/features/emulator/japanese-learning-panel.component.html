@@ -5,6 +5,21 @@
       <h2>Estudo de japonês</h2>
     </div>
     <div class="panel-toggles">
+      <label class="assistance-select">
+        <span>Ajuda</span>
+        <select
+          class="kb-select"
+          [value]="prefs.assistanceLevel()"
+          (change)="setAssistanceLevel($event)"
+          aria-label="Nível de assistência"
+        >
+          <option value="0">0 · Original</option>
+          <option value="1">1 · Furigana seletivo</option>
+          <option value="2">2 · Vocabulário</option>
+          <option value="3">3 · Gramática</option>
+          <option value="4">4 · Tradução e contexto</option>
+        </select>
+      </label>
       <button
         type="button"
         class="kb-btn kb-btn-sm"
@@ -15,17 +30,19 @@
       >
         Furigana
       </button>
-      <button
-        type="button"
-        class="kb-btn kb-btn-sm"
-        [class.kb-btn-primary]="prefs.immersionMode()"
-        (click)="toggleImmersion()"
-        [attr.aria-pressed]="prefs.immersionMode()"
-        title="Ocultar ou revelar tradução"
-      >
-        <kb-icon [name]="prefs.immersionMode() ? 'eye-off' : 'eye'" [size]="14" />
-        {{ prefs.immersionMode() ? 'Imersão' : 'Tradução' }}
-      </button>
+      @if (prefs.assistanceLevel() >= 4) {
+        <button
+          type="button"
+          class="kb-btn kb-btn-sm"
+          [class.kb-btn-primary]="prefs.immersionMode()"
+          (click)="toggleImmersion()"
+          [attr.aria-pressed]="prefs.immersionMode()"
+          title="Ocultar ou revelar tradução"
+        >
+          <kb-icon [name]="prefs.immersionMode() ? 'eye-off' : 'eye'" [size]="14" />
+          {{ prefs.immersionMode() ? 'Imersão' : 'Tradução' }}
+        </button>
+      }
     </div>
   </div>
 
@@ -60,10 +77,16 @@
           </div>
         </div>
 
-        @if (!editing() && tokens().length && prefs.showFurigana()) {
+        @if (
+          !editing() && tokens().length && prefs.showFurigana() && prefs.assistanceLevel() >= 1
+        ) {
           <div class="japanese-reading kb-jp" aria-label="Texto com furigana">
             @for (token of tokens(); track $index) {
-              @if (token.reading && hasKanji(token.surface)) {
+              @if (
+                token.reading &&
+                hasKanji(token.surface) &&
+                (prefs.assistanceLevel() >= 2 || selectedTokenIndex() === $index)
+              ) {
                 <button
                   type="button"
                   class="ruby-token"
@@ -125,7 +148,7 @@
         </div>
       </section>
 
-      @if (tokens().length) {
+      @if (tokens().length && prefs.assistanceLevel() >= 2) {
         <section class="study-section" aria-label="Análise morfológica">
           <div class="section-top">
             <span class="section-label">TOKENS ({{ tokens().length }})</span>
@@ -185,7 +208,7 @@
                 </div>
               </dl>
 
-              @if (token.grammarHints.length) {
+              @if (token.grammarHints.length && prefs.assistanceLevel() >= 3) {
                 <div class="grammar-hints">
                   <span class="section-label">ESTRUTURAS GRAMATICAIS</span>
                   @for (hint of token.grammarHints; track hint.ruleId) {
@@ -276,94 +299,295 @@
         </section>
       }
 
-      <section class="study-section" aria-label="Tradução local opcional">
+      <section class="study-section audio-study" aria-label="Áudio japonês para estudo">
         <div class="section-top">
-          <span class="section-label">TRADUÇÃO CONTEXTUAL</span>
-          @if (prefs.immersionMode()) {
-            <kb-badge tone="warning">Oculta (Modo Imersão)</kb-badge>
-          }
+          <span class="section-label">ÁUDIO JAPONÊS</span>
+          <span class="section-hint">Síntese local do sistema</span>
         </div>
-
-        @if (prefs.immersionMode()) {
-          <p class="muted-copy">
-            Modo imersão ativo: traduções ocultas para priorizar a leitura em japonês.
-          </p>
-        } @else {
-          <div class="translation-controls">
-            <label class="check-row">
-              <input
-                type="checkbox"
-                [checked]="translationOptIn()"
-                (change)="translationOptInChanged.emit($event)"
-              />
-              <span>Autorizo o envio somente deste texto japonês ao Ollama local</span>
+        <p class="muted-copy">
+          Usa somente vozes ja-JP locais instaladas. A voz é síntese do sistema, não voz oficial de
+          personagem.
+        </p>
+        @if (japaneseTts.voices().length) {
+          <label class="audio-field">
+            <span>Voz</span>
+            <select
+              class="kb-select"
+              [value]="selectedVoiceId() || japaneseTts.voices()[0]?.id"
+              (change)="setVoice($event)"
+            >
+              @for (voice of japaneseTts.voices(); track voice.id) {
+                <option [value]="voice.id">{{ voice.name }} · {{ voice.language }}</option>
+              }
+            </select>
+          </label>
+          <p class="kb-jp audio-source">{{ selectedSpeechText() || 'Nenhuma fala disponível' }}</p>
+          <label class="audio-field">
+            <span>Leitura alternativa (kana, opcional)</span>
+            <input
+              class="kb-input kb-jp"
+              maxlength="256"
+              [value]="readingOverride()"
+              (input)="setReadingOverride($event)"
+            />
+          </label>
+          <div class="audio-controls-row">
+            <label class="audio-field">
+              <span>Velocidade</span>
+              <select class="kb-select" [value]="speechRate()" (change)="setSpeechRate($event)">
+                <option value="1">Normal</option>
+                <option value="0.7">Lenta</option>
+              </select>
             </label>
-
-            <label class="check-row" [class.disabled]="!translationOptIn()">
-              <input
-                type="checkbox"
-                [checked]="translationContextOptIn()"
-                [disabled]="!translationOptIn()"
-                (change)="translationContextOptInChanged.emit($event)"
-              />
-              <span>Incluir até 3 diálogos anteriores desta sessão como contexto</span>
+            <label class="audio-field">
+              <span>Repetições</span>
+              <select class="kb-select" [value]="repeatCount()" (change)="setRepeatCount($event)">
+                <option value="1">1 vez</option>
+                <option value="2">2 vezes</option>
+                <option value="3">3 vezes</option>
+              </select>
             </label>
-
-            <div class="ollama-row">
-              <button type="button" class="kb-btn kb-btn-sm" (click)="loadModelsRequested.emit()">
-                <kb-icon name="refresh" [size]="13" />
-                Carregar modelos Ollama
+            @if (japaneseTts.playback().status === 'speaking') {
+              <button type="button" class="kb-btn kb-btn-danger kb-btn-sm" (click)="cancelSpeech()">
+                Cancelar
               </button>
-
-              @if (translationModels().length) {
-                <select
-                  class="kb-select model-select"
-                  [value]="selectedTranslationModel()"
-                  (change)="modelSelected.emit($event)"
-                  aria-label="Modelo Ollama local"
-                >
-                  @for (model of translationModels(); track model) {
-                    <option [value]="model">{{ model }}</option>
-                  }
-                </select>
-                <button
-                  type="button"
-                  class="kb-btn kb-btn-primary kb-btn-sm"
-                  (click)="translateRequested.emit()"
-                  [disabled]="!translationOptIn() || translationBusy()"
-                >
-                  {{ translationBusy() ? 'Traduzindo…' : 'Traduzir' }}
-                </button>
-              }
-
-              @if (translationBusy()) {
-                <button
-                  type="button"
-                  class="kb-btn kb-btn-danger kb-btn-sm"
-                  (click)="cancelTranslationRequested.emit()"
-                >
-                  Cancelar
-                </button>
-              }
-            </div>
+            } @else {
+              <button
+                type="button"
+                class="kb-btn kb-btn-primary kb-btn-sm"
+                (click)="speakSelected()"
+                [disabled]="!selectedSpeechText()"
+              >
+                Ouvir palavra/frase
+              </button>
+            }
           </div>
+          <small class="audio-status" role="status">{{ japaneseTts.playback().message }}</small>
+          <label class="audio-field">
+            <span>Volume da síntese {{ (mixer().ttsVolume * 100).toFixed(0) }}%</span>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              [value]="mixer().ttsVolume"
+              (input)="setTtsVolume($event)"
+            />
+          </label>
+          <label class="check-row">
+            <input type="checkbox" [checked]="mixer().duckGame" (change)="setDuckGame($event)" />
+            <span>Reduzir temporariamente o volume do jogo durante a fala</span>
+          </label>
+          @if (mixer().duckGame) {
+            <label class="audio-field">
+              <span>Volume do jogo durante TTS {{ (mixer().duckRatio * 100).toFixed(0) }}%</span>
+              <input
+                type="range"
+                min="0.1"
+                max="0.8"
+                step="0.05"
+                [value]="mixer().duckRatio"
+                (input)="setDuckRatio($event)"
+              />
+            </label>
+          }
 
-          @if (translation(); as tr) {
-            <div class="translation-output">
-              <p>{{ tr.text }}</p>
-              <div class="translation-meta kb-mono">
-                <span>{{ tr.provider }} · {{ tr.model }} · {{ tr.providerVersion }}</span>
-                @if (tr.uncertain) {
-                  <kb-badge tone="warning">Incerto</kb-badge>
-                }
-              </div>
-              @if (tr.context) {
-                <small class="context-used">Contexto usado: {{ tr.context }}</small>
+          <details class="audio-challenge">
+            <summary>Desafio de escuta</summary>
+            <textarea
+              class="kb-textarea kb-jp"
+              rows="2"
+              maxlength="2000"
+              [value]="challengeText()"
+              (input)="setChallengeText($event)"
+              aria-label="Texto do desafio de escuta"
+            ></textarea>
+            <div class="audio-controls-row">
+              <button type="button" class="kb-btn kb-btn-sm" (click)="playListeningChallenge()">
+                Ouvir sem revelar
+              </button>
+              @if (challengeHidden()) {
+                <button type="button" class="kb-btn kb-btn-sm" (click)="revealChallenge()">
+                  Revelar texto
+                </button>
               }
             </div>
+            @if (!challengeHidden() && challengeText()) {
+              <p class="kb-jp audio-source">{{ challengeText() }}</p>
+            }
+          </details>
+        } @else {
+          <p class="empty-audio" role="status">
+            {{ japaneseTts.playback().message }} Instale uma voz japonesa offline nas configurações
+            de fala do sistema, se disponível.
+          </p>
+        }
+
+        <details class="audio-challenge">
+          <summary>Shadowing (gravação local opcional)</summary>
+          <label class="check-row">
+            <input
+              type="checkbox"
+              [checked]="microphoneOptIn()"
+              (change)="setMicrophoneOptIn($event)"
+            />
+            <span
+              >Autorizo o uso do microfone para gravar minha fala localmente por até 60 segundos. O
+              áudio não é enviado.</span
+            >
+          </label>
+          @if (recordingShadowing()) {
+            <button
+              type="button"
+              class="kb-btn kb-btn-danger kb-btn-sm"
+              (click)="stopShadowingRecording()"
+            >
+              Parar gravação
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="kb-btn kb-btn-sm"
+              [disabled]="!microphoneOptIn()"
+              (click)="startShadowingRecording()"
+            >
+              Gravar pronúncia
+            </button>
           }
+          @if (shadowing(); as recording) {
+            <small
+              >{{ recording.durationMs }} ms · {{ recording.mimeType }} · mantida nesta
+              sessão</small
+            >
+            <div class="audio-controls-row">
+              <button type="button" class="kb-btn kb-btn-sm" (click)="playShadowingRecording()">
+                Reproduzir minha fala
+              </button>
+              <button type="button" class="kb-btn kb-btn-sm" (click)="deleteShadowingRecording()">
+                Excluir gravação
+              </button>
+            </div>
+            <small>Sem avaliação automática de pronúncia.</small>
+          }
+        </details>
+        @if (speechError()) {
+          <p class="error-copy" role="alert">{{ speechError() }}</p>
         }
       </section>
+
+      @if (prefs.assistanceLevel() >= 4) {
+        <section class="study-section" aria-label="Tradução local opcional">
+          <div class="section-top">
+            <span class="section-label">TRADUÇÃO CONTEXTUAL</span>
+            @if (prefs.immersionMode()) {
+              <kb-badge tone="warning">Oculta (Modo Imersão)</kb-badge>
+            }
+          </div>
+
+          @if (prefs.immersionMode()) {
+            <p class="muted-copy">
+              Modo imersão ativo: traduções ocultas para priorizar a leitura em japonês.
+            </p>
+          } @else {
+            <div class="translation-controls">
+              <label class="check-row">
+                <input
+                  type="checkbox"
+                  [checked]="translationOptIn()"
+                  (change)="translationOptInChanged.emit($event)"
+                />
+                <span
+                  >Autorizo enviar este texto ao Ollama local; diálogos, fatos e glossário só entram
+                  se eu marcar abaixo</span
+                >
+              </label>
+
+              <label class="check-row" [class.disabled]="!translationOptIn()">
+                <input
+                  type="checkbox"
+                  [checked]="translationStoryContextOptIn()"
+                  [disabled]="!translationOptIn()"
+                  (change)="translationStoryContextOptInChanged.emit($event)"
+                />
+                <span>Incluir fatos locais até o último diálogo desta sessão</span>
+              </label>
+
+              <label class="check-row" [class.disabled]="!translationOptIn()">
+                <input
+                  type="checkbox"
+                  [checked]="translationContextOptIn()"
+                  [disabled]="!translationOptIn()"
+                  (change)="translationContextOptInChanged.emit($event)"
+                />
+                <span>Incluir até 3 diálogos anteriores desta sessão como contexto</span>
+              </label>
+
+              <label class="check-row" [class.disabled]="!translationOptIn()">
+                <input
+                  type="checkbox"
+                  [checked]="translationGlossaryOptIn()"
+                  [disabled]="!translationOptIn()"
+                  (change)="translationGlossaryOptInChanged.emit($event)"
+                />
+                <span>Incluir somente termos correspondentes do glossário local</span>
+              </label>
+
+              <div class="ollama-row">
+                <button type="button" class="kb-btn kb-btn-sm" (click)="loadModelsRequested.emit()">
+                  <kb-icon name="refresh" [size]="13" />
+                  Carregar modelos Ollama
+                </button>
+
+                @if (translationModels().length) {
+                  <select
+                    class="kb-select model-select"
+                    [value]="selectedTranslationModel()"
+                    (change)="modelSelected.emit($event)"
+                    aria-label="Modelo Ollama local"
+                  >
+                    @for (model of translationModels(); track model) {
+                      <option [value]="model">{{ model }}</option>
+                    }
+                  </select>
+                  <button
+                    type="button"
+                    class="kb-btn kb-btn-primary kb-btn-sm"
+                    (click)="translateRequested.emit()"
+                    [disabled]="!translationOptIn() || translationBusy()"
+                  >
+                    {{ translationBusy() ? 'Traduzindo…' : 'Traduzir' }}
+                  </button>
+                }
+
+                @if (translationBusy()) {
+                  <button
+                    type="button"
+                    class="kb-btn kb-btn-danger kb-btn-sm"
+                    (click)="cancelTranslationRequested.emit()"
+                  >
+                    Cancelar
+                  </button>
+                }
+              </div>
+            </div>
+
+            @if (translation(); as tr) {
+              <div class="translation-output">
+                <p>{{ tr.text }}</p>
+                <div class="translation-meta kb-mono">
+                  <span>{{ tr.provider }} · {{ tr.model }} · {{ tr.providerVersion }}</span>
+                  @if (tr.uncertain) {
+                    <kb-badge tone="warning">Incerto</kb-badge>
+                  }
+                </div>
+                @if (tr.context) {
+                  <small class="context-used">Contexto usado: {{ tr.context }}</small>
+                }
+              </div>
+            }
+          }
+        </section>
+      }
     }
   </div>
 </aside>

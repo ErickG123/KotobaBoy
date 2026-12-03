@@ -1,0 +1,158 @@
+<main class="glossary-page">
+  <header class="glossary-header">
+    <div>
+      <p class="eyebrow">MEMÓRIA DE TRADUÇÃO</p>
+      <h1>Glossário</h1>
+      <p>
+        Guarde nomes, leituras e traduções preferidas. Os termos do jogo selecionado prevalecem
+        sobre os globais.
+      </p>
+    </div>
+    <div class="header-actions">
+      <label class="kb-btn import-button">
+        <kb-icon name="load" [size]="14" /> Importar JSON
+        <input type="file" accept="application/json,.json" (change)="previewImport($event)" />
+      </label>
+      <button type="button" class="kb-btn" [disabled]="!entries().length" (click)="exportJson()">
+        <kb-icon name="save" [size]="14" /> Exportar JSON
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="glossary-error" role="alert">{{ error() }}</p>
+  }
+  @if (pendingImport(); as preview) {
+    <section class="glossary-card import-preview" aria-live="polite">
+      <h2>Prévia da importação</h2>
+      <p>
+        {{ preview.entries.length }} termos válidos. Entradas repetidas no mesmo escopo foram
+        deduplicadas; conflitos com termos existentes serão atualizados ao confirmar.
+      </p>
+      <div class="preview-actions">
+        <button
+          type="button"
+          class="kb-btn kb-btn-primary"
+          [disabled]="busy()"
+          (click)="confirmImport()"
+        >
+          Confirmar importação
+        </button>
+        <button type="button" class="kb-btn" (click)="pendingImport.set(null)">Cancelar</button>
+      </div>
+    </section>
+  }
+
+  <section class="glossary-card">
+    <label class="field">
+      <span>Escopo</span>
+      <select class="kb-select" [value]="selectedGameSha256()" (change)="setScope($event)">
+        <option value="">Global</option>
+        @for (game of state.games(); track game.sha256) {
+          <option [value]="game.sha256">
+            {{ game.fileName }} · {{ game.sha256.slice(0, 12) }}
+          </option>
+        }
+      </select>
+    </label>
+    @if (selectedGame(); as game) {
+      <p class="scope-note">
+        Vinculado ao SHA-256 {{ game.sha256 }}. Entradas globais também aparecem nesta lista.
+      </p>
+    }
+  </section>
+
+  <section class="glossary-card">
+    <h2>Adicionar termo</h2>
+    <div class="form-grid">
+      <label class="field"
+        ><span>Termo japonês</span
+        ><input
+          class="kb-input"
+          maxlength="64"
+          [value]="sourceTerm()"
+          (input)="setText('sourceTerm', $event)"
+      /></label>
+      <label class="field"
+        ><span>Leitura</span
+        ><input
+          class="kb-input"
+          maxlength="64"
+          [value]="reading()"
+          (input)="setText('reading', $event)"
+      /></label>
+      <label class="field"
+        ><span>Tradução preferida</span
+        ><input
+          class="kb-input"
+          maxlength="128"
+          [value]="preferredTranslation()"
+          (input)="setText('preferredTranslation', $event)"
+      /></label>
+      <label class="field"
+        ><span>Aliases separados por vírgula</span
+        ><input
+          class="kb-input"
+          maxlength="512"
+          [value]="aliases()"
+          (input)="setText('aliases', $event)"
+      /></label>
+      <label class="field note-field"
+        ><span>Nota opcional</span
+        ><textarea
+          class="kb-input"
+          maxlength="256"
+          [value]="note()"
+          (input)="setText('note', $event)"
+        ></textarea>
+      </label>
+      <label class="check-row"
+        ><input type="checkbox" [checked]="excludeFromReview()" (change)="setExclude($event)" />
+        Excluir este termo das futuras métricas e revisões</label
+      >
+    </div>
+    <button
+      type="button"
+      class="kb-btn kb-btn-primary"
+      [disabled]="busy() || !sourceTerm().trim() || !preferredTranslation().trim()"
+      (click)="save()"
+    >
+      <kb-icon name="plus" [size]="14" /> Salvar termo
+    </button>
+  </section>
+
+  <section class="entry-list" aria-label="Entradas do glossário">
+    @for (entry of entries(); track entry.id) {
+      <article class="glossary-card entry-card">
+        <div class="entry-title">
+          <strong class="kb-jp">{{ entry.sourceTerm }}</strong><span>{{
+            entry.preferredTranslation
+          }}</span>
+        </div>
+        @if (entry.reading) {
+          <p class="entry-reading kb-jp">Leitura: {{ entry.reading }}</p>
+        }
+        @if (entry.aliases.length) {
+          <p>Aliases: {{ entry.aliases.join(', ') }}</p>
+        }
+        @if (entry.note) {
+          <p>{{ entry.note }}</p>
+        }
+        <footer>
+          <small
+            >{{ entry.gameSha256 ? 'Escopo deste jogo' : 'Global'
+            }}{{ entry.excludeFromReview ? ' · excluído de revisão' : '' }}</small
+          >
+          <button type="button" class="kb-btn kb-btn-danger kb-btn-sm" (click)="remove(entry)">
+            <kb-icon name="trash" [size]="13" /> Remover
+          </button>
+        </footer>
+      </article>
+    } @empty {
+      <div class="glossary-card empty-state">
+        <h2>Nenhum termo salvo</h2>
+        <p>Adicione termos globais ou escolha uma ROM para criar entradas específicas.</p>
+      </div>
+    }
+  </section>
+</main>

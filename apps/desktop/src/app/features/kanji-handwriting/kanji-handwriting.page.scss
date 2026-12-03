@@ -1,0 +1,159 @@
+.handwriting-page {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+.handwriting-intro,
+.writing-panel {
+  padding: 1.25rem;
+  border: 1px solid var(--kb-border, #34404b);
+  border-radius: 1rem;
+  background: var(--kb-surface, #151c22);
+}
+.handwriting-intro h1,
+.section-heading h2 {
+  margin: 0;
+}
+.handwriting-intro p,
+.section-heading p,
+.writing-hint,
+.license-note {
+  color: var(--kb-text-muted, #aab4be);
+}
+.eyebrow {
+  color: var(--kb-accent, #9fc5ff);
+  font-size: 0.8rem;
+}
+.section-heading {
+  margin-bottom: 1rem;
+}
+.section-heading p {
+  margin: 0.35rem 0 0;
+}
+.lookup-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  max-width: 36rem;
+}
+.lookup-row label {
+  font-weight: 700;
+}
+input:not([type='checkbox']) {
+  box-sizing: border-box;
+  width: min(8rem, 25vw);
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--kb-border, #34404b);
+  border-radius: 0.55rem;
+  background: var(--kb-control, #0e1419);
+  color: var(--kb-text, #f2f5f7);
+  font: inherit;
+  font-size: 1.25rem;
+}
+button {
+  min-height: 2.5rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--kb-border, #34404b);
+  border-radius: 0.55rem;
+  background: var(--kb-control, #0e1419);
+  color: var(--kb-text, #f2f5f7);
+  font: inherit;
+  cursor: pointer;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--kb-accent, #9fc5ff);
+  outline-offset: 2px;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.primary-button {
+  background: var(--kb-accent, #9fc5ff);
+  color: #111820;
+  font-weight: 700;
+}
+.kanji-summary {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.25rem 0;
+}
+.kanji-summary p {
+  margin: 0.25rem 0;
+}
+.large-kanji {
+  display: grid;
+  width: 4.5rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid var(--kb-border, #34404b);
+  border-radius: 0.7rem;
+  background: var(--kb-control, #0e1419);
+  font-size: 3rem;
+}
+.writing-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.guide-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+}
+.drawing-stage {
+  display: grid;
+  width: min(100%, 34rem);
+  margin: 1rem auto;
+  place-items: center;
+}
+canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--kb-border, #34404b);
+  border-radius: 0.75rem;
+  background-color: var(--kb-control, #0e1419);
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent calc(50% - 0.5px),
+      rgba(130, 151, 169, 0.14) 50%,
+      transparent calc(50% + 0.5px)
+    ),
+    linear-gradient(
+      transparent calc(50% - 0.5px),
+      rgba(130, 151, 169, 0.14) 50%,
+      transparent calc(50% + 0.5px)
+    );
+  touch-action: none;
+}
+.feedback {
+  padding: 0.8rem;
+  border-left: 3px solid var(--kb-warning, #f4cf76);
+  background: var(--kb-control, #0e1419);
+}
+.feedback-positive {
+  border-color: var(--kb-success, #91d6a5);
+}
+.license-note {
+  font-size: 0.8rem;
+}
+.error-message {
+  color: var(--kb-danger, #ff9999);
+}
+
+@media (max-width: 560px) {
+  .handwriting-page {
+    padding: 1rem;
+  }
+  .lookup-row {
+    flex-wrap: wrap;
+  }
+}

@@ -58,6 +58,7 @@ fn health(
 struct RuntimeStatus {
     status: EmulatorStatus,
     capabilities: EmulatorCapabilities,
+    modified_session: bool,
 }
 
 #[tauri::command]
@@ -72,6 +73,7 @@ fn emulator_status(runtime: State<'_, emulator_runtime::EmulatorRuntime>) -> Run
             save_states: Support::Ready,
             memory_domains: Support::Unavailable,
         },
+        modified_session: runtime.modified_session(),
     }
 }
 
@@ -79,6 +81,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(emulator_runtime::EmulatorRuntime::start())
+        .manage(commands::emulator::RecordingStorage::default())
         .manage(commands::study::TranslationJobs::default())
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
@@ -120,7 +123,34 @@ fn main() {
             commands::library::launch_catalog_game,
             commands::study::save_dialog,
             commands::study::save_translation,
+            commands::study::list_glossary,
+            commands::study::save_glossary_entry,
+            commands::study::remove_glossary_entry,
+            commands::study::import_glossary_entries,
+            commands::study::list_knowledge_entities,
+            commands::study::list_knowledge_assertions,
+            commands::study::save_knowledge_entity,
+            commands::study::save_knowledge_assertion,
+            commands::study::retrieve_story_context,
+            commands::study::current_app_session,
+            commands::study::list_learner_profiles,
+            commands::study::create_learner_profile,
+            commands::study::delete_learner_profile,
+            commands::study::record_learning_evidence,
+            commands::study::learning_estimates,
+            commands::study::daily_learning_analytics,
+            commands::study::daily_review_goal,
+            commands::study::set_daily_review_goal,
+            commands::study::save_study_card,
+            commands::study::list_due_study_cards,
+            commands::study::review_study_card,
+            commands::study::list_adventure_timeline,
+            commands::study::save_personal_note,
+            commands::study::remove_personal_note,
+            commands::study::save_context_bookmark,
+            commands::study::remove_context_bookmark,
             commands::study::list_dialogs,
+            commands::study::list_companion_dialogs,
             commands::study::correct_dialog,
             commands::study::remove_dialog,
             commands::ocr::store_capture_png,
@@ -128,26 +158,49 @@ fn main() {
             commands::vocabulary::list_vocabulary,
             commands::vocabulary::remove_vocabulary,
             commands::study::analyze_japanese,
+            commands::study::analyze_game_corpus,
+            commands::study::analyze_japanese_grammar,
+            commands::study::grammar_ruleset_version,
             commands::study::language_data_release,
             commands::study::lookup_japanese_word,
             commands::study::lookup_kanji,
+            commands::study::lookup_kanji_strokes,
             commands::study::local_ollama_models,
             commands::study::translate_locally,
             commands::study::cancel_translation,
+            commands::components::resource_usage,
+            commands::backup::create_database_backup,
             commands::ocr::ocr_status,
             commands::ocr::cancel_ocr,
             commands::ocr::recognize_crop,
             commands::emulator::pause_emulator,
             commands::emulator::resume_emulator,
             commands::emulator::reset_emulator,
+            commands::emulator::advance_emulator_frame,
+            commands::emulator::set_emulator_speed,
+            commands::emulator::set_emulator_rewind_policy,
+            commands::emulator::rewind_emulator,
             commands::emulator::save_state,
             commands::emulator::load_state,
+            commands::emulator::quick_resume_available,
+            commands::emulator::export_save_state,
+            commands::emulator::import_save_state,
+            commands::emulator::list_state_slots,
+            commands::emulator::save_state_slot,
+            commands::emulator::load_state_slot,
             commands::emulator::flush_sram,
+            commands::emulator::set_emulator_cheats,
+            commands::emulator::export_cheat_package,
+            commands::emulator::import_cheat_package,
             commands::emulator::read_latest_frame,
             commands::emulator::audio_diagnostics,
             commands::emulator::set_audio_volume,
             commands::emulator::set_audio_muted,
-            commands::emulator::set_emulator_keys
+            commands::emulator::set_emulator_keys,
+            commands::emulator::begin_video_recording,
+            commands::emulator::append_video_recording_chunk,
+            commands::emulator::finish_video_recording,
+            commands::emulator::cancel_video_recording
         ])
         .run(tauri::generate_context!())
         .expect("failed to run KotobaBoy desktop application");

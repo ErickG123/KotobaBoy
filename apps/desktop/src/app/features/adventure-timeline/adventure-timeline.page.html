@@ -1,0 +1,194 @@
+<main class="timeline-page">
+  <section class="timeline-intro">
+    <p class="eyebrow">Histórico local</p>
+    <h1>Linha do tempo da aventura</h1>
+    <p>
+      Revise diálogos, vocabulário, avaliações, anotações e marcadores. O histórico não restaura uma
+      partida nem infere estado de jogo.
+    </p>
+  </section>
+
+  @if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="success-message" role="status">{{ notice() }}</p>
+  }
+
+  <section class="timeline-panel" aria-labelledby="timeline-controls-title">
+    <h2 id="timeline-controls-title">Filtros e exportação</h2>
+    <div class="filter-grid">
+      <label for="timeline-game"
+        >Jogo
+        <select id="timeline-game" [value]="selectedGameSha256()" (change)="setGame($event)">
+          <option value="">Todos</option>
+          @for (game of state.games(); track game.sha256) {
+            <option [value]="game.sha256">{{ game.fileName }}</option>
+          }
+        </select>
+      </label>
+      <label for="timeline-profile"
+        >Perfil
+        <select id="timeline-profile" [value]="selectedProfileId()" (change)="setProfile($event)">
+          <option value="">Todos os perfis</option>
+          @for (profile of profiles(); track profile.id) {
+            <option [value]="profile.id">{{ profile.name }}</option>
+          }
+        </select>
+      </label>
+      <label for="timeline-search"
+        >Buscar japonês/português
+        <input
+          id="timeline-search"
+          maxlength="200"
+          [value]="search()"
+          (input)="setSearch($event)"
+          (keydown.enter)="searchNow()"
+        />
+      </label>
+      <button type="button" [disabled]="busy()" (click)="searchNow()">Buscar</button>
+    </div>
+    <div class="export-actions" aria-label="Exportar itens carregados">
+      <span>{{ events().length }} itens carregados</span>
+      <button type="button" [disabled]="!events().length" (click)="export('json')">
+        Exportar JSON
+      </button>
+      <button type="button" [disabled]="!events().length" (click)="export('csv')">
+        Exportar CSV
+      </button>
+      <button type="button" [disabled]="!events().length" (click)="export('markdown')">
+        Exportar Markdown
+      </button>
+    </div>
+    <p class="muted-note">
+      A exportação inclui apenas os itens carregados nesta tela; imagens e estados de jogo não são
+      incluídos.
+    </p>
+  </section>
+
+  @if (busy() && !events().length) {
+    <p role="status">Carregando histórico…</p>
+  }
+  @if (!busy() && !events().length) {
+    <p class="empty-message">Nenhum evento encontrado para estes filtros.</p>
+  }
+
+  @for (group of groups(); track group.key) {
+    <section class="day-group" [attr.aria-label]="group.label">
+      <h2>{{ group.label }}</h2>
+      @for (event of group.events; track event.eventId) {
+        <article class="timeline-event" [class.is-selected]="selectedEventId() === event.eventId">
+          <button
+            class="event-summary"
+            type="button"
+            (click)="selectEvent(event)"
+            [attr.aria-expanded]="selectedEventId() === event.eventId"
+          >
+            <span class="event-type">{{ eventLabel(event.eventType) }}</span>
+            <strong>{{ event.title }}</strong>
+            <time [attr.datetime]="event.occurredAt * 1000 | date: 'yyyy-MM-ddTHH:mm:ss'">{{
+              formatTimestamp(event.occurredAt)
+            }}</time>
+          </button>
+          @if (selectedEventId() === event.eventId) {
+            <div class="event-details">
+              @if (event.detail) {
+                <p class="event-text" lang="ja">{{ event.detail }}</p>
+              }
+              <dl class="event-meta">
+                @if (event.sessionId) {
+                  <div>
+                    <dt>Sessão</dt>
+                    <dd>{{ event.sessionId }}</dd>
+                  </div>
+                }
+                @if (event.dialogId) {
+                  <div>
+                    <dt>Diálogo</dt>
+                    <dd>#{{ event.dialogId }}</dd>
+                  </div>
+                }
+                @if (event.gameSha256) {
+                  <div>
+                    <dt>ROM SHA-256</dt>
+                    <dd>{{ event.gameSha256 }}</dd>
+                  </div>
+                }
+              </dl>
+              @if (event.dialogId) {
+                <a
+                  class="text-link"
+                  [routerLink]="['/analysis']"
+                  [queryParams]="{ gameSha256: event.gameSha256, dialogId: event.dialogId }"
+                  >Abrir este diálogo no histórico</a
+                >
+              }
+              @if (event.eventType === 'note' || event.eventType === 'bookmark') {
+                <button
+                  class="danger-action"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="removeSelected()"
+                >
+                  Remover {{ event.eventType === 'note' ? 'anotação' : 'marcador' }}
+                </button>
+              }
+              @if (!selectedProfileId()) {
+                <p class="muted-note">
+                  Selecione um perfil existente para salvar anotações e marcadores.
+                </p>
+              } @else {
+                <div class="annotation-editor">
+                  <h3>{{ event.eventType === 'note' ? 'Editar anotação' : 'Anotação pessoal' }}</h3>
+                  <label for="note-title">Título</label>
+                  <input
+                    id="note-title"
+                    maxlength="100"
+                    [value]="noteTitle()"
+                    (input)="setNoteTitle($event)"
+                  />
+                  <label for="note-body">Nota (até 5.000 caracteres)</label>
+                  <textarea
+                    id="note-body"
+                    rows="3"
+                    maxlength="5000"
+                    [value]="noteText()"
+                    (input)="setNoteText($event)"
+                  ></textarea>
+                  <button
+                    type="button"
+                    [disabled]="busy() || !noteText().trim()"
+                    (click)="saveNote()"
+                  >
+                    Salvar anotação
+                  </button>
+                  <h3>Marcador contextual</h3>
+                  <label for="bookmark-title">Nome</label>
+                  <input
+                    id="bookmark-title"
+                    maxlength="100"
+                    [value]="bookmarkTitle()"
+                    (input)="setBookmarkTitle($event)"
+                  />
+                  <button
+                    type="button"
+                    [disabled]="busy() || !bookmarkTitle().trim()"
+                    (click)="saveBookmark()"
+                  >
+                    {{ event.eventType === 'bookmark' ? 'Atualizar marcador' : 'Marcar contexto' }}
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </article>
+      }
+    </section>
+  }
+
+  @if (hasMore()) {
+    <button class="load-more" type="button" [disabled]="busy()" (click)="loadMore()">
+      {{ busy() ? 'Carregando…' : 'Carregar mais' }}
+    </button>
+  }
+</main>

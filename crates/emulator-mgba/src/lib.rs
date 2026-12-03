@@ -1,9 +1,12 @@
 use std::{ptr::NonNull, time::Duration};
 
-use emulator_contracts::{EmulatorError, FrameSnapshot, Platform};
-use emulator_mgba_sys::{self as sys, KbMgbaPlatform, KbMgbaStatus};
+use emulator_contracts::{
+    EmulatorCheat, EmulatorCheatFormat, EmulatorError, FrameSnapshot, Platform,
+};
+use emulator_mgba_sys::{self as sys, KbMgbaCheatEntry, KbMgbaPlatform, KbMgbaStatus};
+use std::ffi::CString;
 
-const ABI_VERSION: u32 = 2;
+const ABI_VERSION: u32 = 3;
 const MAX_ROM_BYTES: usize = 64 * 1024 * 1024;
 const MAX_FRAME_BYTES: usize = 256 * 160 * 4;
 const MAX_STATE_BYTES: usize = 64 * 1024 * 1024;
@@ -148,6 +151,53 @@ impl MgbaCore {
         check_status(unsafe { sys::kb_mgba_core_set_keys(self.handle.as_ptr(), keys) })
     }
 
+    pub fn replace_cheats(&mut self, cheats: &[EmulatorCheat]) -> Result<(), EmulatorError> {
+        if !self.loaded {
+            return Err(EmulatorError::InvalidState("nenhuma ROM carregada".into()));
+        }
+        if cheats.len() > 128 {
+            return Err(EmulatorError::InvalidRom(
+                "limite de 128 cheats por ROM excedido".into(),
+            ));
+        }
+        let mut names = Vec::with_capacity(cheats.len());
+        let mut codes = Vec::with_capacity(cheats.len());
+        for cheat in cheats {
+            if cheat.name.trim().is_empty()
+                || cheat.name.len() > 64
+                || cheat.code.trim().is_empty()
+                || cheat.code.len() > 128
+            {
+                return Err(EmulatorError::InvalidRom(
+                    "nome ou codigo de cheat invalido".into(),
+                ));
+            }
+            names.push(CString::new(cheat.name.as_str()).map_err(|_| {
+                EmulatorError::InvalidRom("nome do cheat contem caractere nulo".into())
+            })?);
+            codes.push(CString::new(cheat.code.as_str()).map_err(|_| {
+                EmulatorError::InvalidRom("codigo do cheat contem caractere nulo".into())
+            })?);
+        }
+        let mut entries = Vec::with_capacity(cheats.len());
+        for ((cheat, name), code) in cheats.iter().zip(&names).zip(&codes) {
+            let format = cheat_format_code(self.platform, &cheat.format)?;
+            entries.push(KbMgbaCheatEntry {
+                name: name.as_ptr(),
+                code: code.as_ptr(),
+                format,
+                enabled: u8::from(cheat.enabled),
+            });
+        }
+        let count = u32::try_from(entries.len())
+            .map_err(|_| EmulatorError::InvalidRom("quantidade de cheats invalida".into()))?;
+        // SAFETY: C strings and entry pointers stay alive for the synchronous shim call; the shim
+        // validates formats and builds every native set before replacing the existing sets.
+        check_status(unsafe {
+            sys::kb_mgba_core_replace_cheats(self.handle.as_ptr(), entries.as_ptr(), count)
+        })
+    }
+
     pub fn save_state(&mut self) -> Result<Vec<u8>, EmulatorError> {
         if !self.loaded {
             return Err(EmulatorError::InvalidState("nenhuma ROM carregada".into()));
@@ -260,6 +310,29 @@ impl MgbaCore {
     }
 }
 
+fn cheat_format_code(
+    platform: Platform,
+    format: &EmulatorCheatFormat,
+) -> Result<i32, EmulatorError> {
+    let code = match (platform, format) {
+        (Platform::Gb | Platform::Gbc, EmulatorCheatFormat::GameBoyAuto) => 0,
+        (Platform::Gb | Platform::Gbc, EmulatorCheatFormat::GameBoyGameShark) => 1,
+        (Platform::Gb | Platform::Gbc, EmulatorCheatFormat::GameBoyGameGenie) => 2,
+        (Platform::Gb | Platform::Gbc, EmulatorCheatFormat::GameBoyVba) => 3,
+        (Platform::Gba, EmulatorCheatFormat::GameAdvanceAuto) => 4,
+        (Platform::Gba, EmulatorCheatFormat::GameAdvanceCodeBreaker) => 5,
+        (Platform::Gba, EmulatorCheatFormat::GameAdvanceGameShark) => 6,
+        (Platform::Gba, EmulatorCheatFormat::GameAdvanceActionReplay) => 7,
+        (Platform::Gba, EmulatorCheatFormat::GameAdvanceVba) => 8,
+        _ => {
+            return Err(EmulatorError::InvalidRom(
+                "formato de cheat incompativel com a plataforma".into(),
+            ));
+        }
+    };
+    Ok(code)
+}
+
 impl Drop for MgbaCore {
     fn drop(&mut self) {
         // SAFETY: this handle came from the matching create call and is destroyed exactly once here.
@@ -295,6 +368,7 @@ fn check_status(status: KbMgbaStatus) -> Result<(), EmulatorError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use emulator_contracts::EmulatorCheatOrigin;
 
     #[test]
     fn creates_and_drops_real_gb_and_gba_cores() {
@@ -349,6 +423,58 @@ mod tests {
                     .expect("restore cartridge save data");
             }
         }
+    }
+
+    #[test]
+    fn real_cores_parse_and_apply_only_platform_compatible_cheats() {
+        let root =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/generated");
+        let gb_rom = std::fs::read(root.join("kotobaboy-homebrew.gb")).expect("GB fixture");
+        let mut gb = MgbaCore::new(Platform::Gb).expect("GB core");
+        gb.load_rom(&gb_rom).expect("load GB fixture");
+        let gb_cheat = EmulatorCheat {
+            id: "health".into(),
+            name: "Homebrew RAM value".into(),
+            code: "C000:42".into(),
+            format: EmulatorCheatFormat::GameBoyVba,
+            origin: EmulatorCheatOrigin::Manual,
+            enabled: true,
+        };
+        gb.replace_cheats(std::slice::from_ref(&gb_cheat))
+            .expect("mGBA parses GB VBA cheat format");
+        gb.run_frame().expect("GB frame with native cheat active");
+        let invalid_gb_cheat = EmulatorCheat {
+            code: "not a cheat".into(),
+            ..gb_cheat
+        };
+        assert!(gb.replace_cheats(&[invalid_gb_cheat]).is_err());
+        gb.replace_cheats(&[]).expect("clear native GB cheats");
+
+        let gba_rom = std::fs::read(root.join("kotobaboy-homebrew.gba")).expect("GBA fixture");
+        let mut gba = MgbaCore::new(Platform::Gba).expect("GBA core");
+        gba.load_rom(&gba_rom).expect("load GBA fixture");
+        let gba_cheat = EmulatorCheat {
+            id: "value".into(),
+            name: "Homebrew memory value".into(),
+            code: "02000000:01".into(),
+            format: EmulatorCheatFormat::GameAdvanceVba,
+            origin: EmulatorCheatOrigin::Manual,
+            enabled: false,
+        };
+        gba.replace_cheats(&[gba_cheat])
+            .expect("mGBA parses GBA VBA cheat format");
+        gba.run_frame().expect("GBA frame with disabled cheat set");
+        assert!(
+            gba.replace_cheats(&[EmulatorCheat {
+                id: "wrong-platform".into(),
+                name: "Invalid format".into(),
+                code: "C000:42".into(),
+                format: EmulatorCheatFormat::GameBoyVba,
+                origin: EmulatorCheatOrigin::Manual,
+                enabled: true,
+            }])
+            .is_err()
+        );
     }
 
     #[test]

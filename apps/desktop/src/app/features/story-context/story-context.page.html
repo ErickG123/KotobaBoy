@@ -1,0 +1,195 @@
+<main class="story-page">
+  <header class="story-header">
+    <div>
+      <p class="eyebrow">BASE DE CONHECIMENTO LOCAL</p>
+      <h1>Contexto da aventura</h1>
+      <p>
+        Registre fatos ligados a diálogos vistos. Consultas respeitam jogo, sessão e cursor
+        selecionados.
+      </p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="story-error" role="alert">{{ error() }}</p>
+  }
+
+  <section class="story-card scope-card">
+    <label class="field"
+      ><span>Jogo</span>
+      <select class="kb-select" [value]="selectedGameSha256()" (change)="setGame($event)">
+        <option value="">Selecione uma ROM</option>
+        @for (game of state.games(); track game.sha256) {
+          <option [value]="game.sha256">
+            {{ game.fileName }} · {{ game.sha256.slice(0, 12) }}
+          </option>
+        }
+      </select>
+    </label>
+    <p class="scope-note">
+      Antisspoiler filtra fontes após o cursor selecionado. Isso não controla conhecimento prévio do
+      modelo. Branch de save state ainda não é rastreado; o escopo disponível aqui é a sessão do
+      aplicativo.
+    </p>
+  </section>
+
+  @if (selectedGame()) {
+    <div class="story-columns">
+      <section class="story-card">
+        <h2>Entidades</h2>
+        <label class="field"
+          ><span>Tipo</span>
+          <select class="kb-select" [value]="entityType()" (change)="setEntityType($event)">
+            <option value="character">Personagem</option>
+            <option value="place">Local</option>
+            <option value="item">Item</option>
+            <option value="mission">Missão</option>
+            <option value="event">Evento</option>
+            <option value="term">Termo</option>
+          </select>
+        </label>
+        <label class="field"
+          ><span>Nome observado</span
+          ><input
+            class="kb-input"
+            maxlength="100"
+            [value]="entityName()"
+            (input)="setEntityName($event)"
+        /></label>
+        <label class="field"
+          ><span>Aliases separados por vírgula</span
+          ><input
+            class="kb-input"
+            maxlength="512"
+            [value]="entityAliases()"
+            (input)="setEntityAliases($event)"
+        /></label>
+        <button
+          type="button"
+          class="kb-btn kb-btn-primary"
+          [disabled]="busy() || !entityName().trim()"
+          (click)="createEntity()"
+        >
+          Salvar entidade
+        </button>
+        <ul class="entity-list">
+          @for (entity of entities(); track entity.id) {
+            <li>
+              <strong>{{ entity.canonicalName }}</strong><span
+                >{{ entity.entityType
+                }}{{ entity.aliases.length ? ' · ' + entity.aliases.join(', ') : '' }}</span
+              >
+            </li>
+          } @empty {
+            <li class="muted">Nenhuma entidade cadastrada para este jogo.</li>
+          }
+        </ul>
+      </section>
+
+      <section class="story-card">
+        <h2>Vincular afirmação a evidência</h2>
+        <label class="field"
+          ><span>Entidade</span>
+          <select class="kb-select" [value]="selectedEntityId()" (change)="setEntity($event)">
+            <option [value]="0">Selecione</option>
+            @for (entity of entities(); track entity.id) {
+              <option [value]="entity.id">{{ entity.canonicalName }}</option>
+            }
+          </select>
+        </label>
+        <label class="field"
+          ><span>Diálogo desta sessão</span>
+          <select class="kb-select" [value]="selectedDialogId()" (change)="setDialog($event)">
+            <option [value]="0">Selecione uma captura</option>
+            @for (dialog of activeSessionDialogs(); track dialog.id) {
+              <option [value]="dialog.id">
+                #{{ dialog.id }} · {{ (dialog.correctedText || dialog.rawText).slice(0, 90) }}
+              </option>
+            }
+          </select>
+        </label>
+        @if (selectedAssertionDialog(); as evidence) {
+          <blockquote class="evidence kb-jp">
+            {{ evidence.correctedText || evidence.rawText }}
+          </blockquote>
+        }
+        <label class="field"
+          ><span>Afirmação curta</span
+          ><textarea
+            class="kb-input"
+            maxlength="1000"
+            [value]="statement()"
+            (input)="setStatement($event)"
+            placeholder="Descreva somente o que a evidência sustenta"
+          ></textarea>
+        </label>
+        <label class="field"
+          ><span>Origem</span>
+          <select class="kb-select" [value]="origin()" (change)="setOrigin($event)">
+            <option value="observation">Observação literal</option>
+            <option value="inference">Inferência</option>
+            <option value="humanConfirmed">Confirmado por mim</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          class="kb-btn kb-btn-primary"
+          [disabled]="busy() || !selectedEntityId() || !selectedDialogId() || !statement().trim()"
+          (click)="createAssertion()"
+        >
+          Salvar com fonte
+        </button>
+      </section>
+    </div>
+
+    <section class="story-card retrieval-card">
+      <h2>Prévia de contexto antisspoiler</h2>
+      <div class="retrieval-controls">
+        <label class="field"
+          ><span>Cursor (diálogo selecionado)</span>
+          <select class="kb-select" [value]="selectedDialogId()" (change)="setDialog($event)">
+            @for (dialog of activeSessionDialogs(); track dialog.id) {
+              <option [value]="dialog.id">
+                #{{ dialog.id }} · {{ (dialog.correctedText || dialog.rawText).slice(0, 70) }}
+              </option>
+            }
+          </select>
+        </label>
+        <label class="field"
+          ><span>Filtrar fatos relevantes (opcional)</span
+          ><input class="kb-input" [value]="query()" (input)="setQuery($event)"
+        /></label>
+        <button
+          type="button"
+          class="kb-btn"
+          [disabled]="busy() || !selectedDialogId()"
+          (click)="retrieve()"
+        >
+          Montar contexto
+        </button>
+      </div>
+      <pre class="context-output" aria-live="polite">{{
+        contextText() ||
+          'O contexto recuperado aparecerá aqui, limitado a 4.000 caracteres e ao cursor selecionado.'
+      }}</pre>
+    </section>
+
+    <section class="assertion-list" aria-label="Afirmações salvas">
+      <h2>Afirmações com evidência</h2>
+      @for (assertion of assertions(); track assertion.id) {
+        <article class="story-card assertion-card">
+          <header>
+            <strong>{{ entityNameFor(assertion) }}</strong><span
+              >{{ assertion.origin }} · captura #{{ assertion.dialogId }} ·
+              {{ formatDate(assertion.capturedAt) }}</span
+            >
+          </header>
+          <p>{{ assertion.statement }}</p>
+          <blockquote class="evidence kb-jp">{{ assertion.sourceText }}</blockquote>
+        </article>
+      } @empty {
+        <p class="muted">Ainda não há afirmações.</p>
+      }
+    </section>
+  }
+</main>

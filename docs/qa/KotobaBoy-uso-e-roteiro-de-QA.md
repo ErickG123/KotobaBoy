@@ -1,0 +1,110 @@
+# KotobaBoy — Guia de uso e roteiro de QA
+
+Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A. Registre **Passou / Falhou / Não testado**, versão, máquina e observações. Não use ROM comercial ou BIOS proprietária nos testes; prefira a fixture homebrew do repositório ou conteúdo local autorizado.
+
+## 1. Preparação
+
+- Execute na raiz do repositório `npm run check` e `npm run build`. Os comandos usam toolchain instalado e podem levar alguns minutos.
+- Abra `target/release/kotobaboy-desktop.exe` após o build release (ou use o launcher configurado no ambiente).
+- Para testar emulação, carregue `tests/fixtures/generated/kotobaboy-homebrew-audio.gb` pela Biblioteca.
+- Para testes automáticos, o áudio do PC pode ficar mutado. Para confirmar **som audível**, desmute o Windows e o dispositivo de saída, confira o volume do app e teste um trecho com som contínuo da fixture.
+- Para testes OCR live, confirme o worker/modelo local configurado. Os testes da suite que exigem modelos externos podem aparecer como ignorados.
+
+## 2. Uso rápido
+
+### Biblioteca e emulador
+
+1. Abra **Biblioteca** e carregue uma ROM GB/GBC/GBA local autorizada.
+2. Em **Emulador**, teste input, pausa/retomada, reset e controles de volume/mute.
+3. No painel de aprendizado, capture diálogo, corrija texto, rode análise e confira a origem da sessão.
+4. Use a barra lateral para acessar **Histórico**, **Vocabulário**, **Gramática**, **Revisão diária**, **Contexto da aventura** e ferramentas avançadas.
+
+### Estatísticas de estudo (`/analytics`)
+
+1. Crie ou selecione um perfil de estudante.
+2. Escolha uma janela de 7, 30, 90 ou 365 dias; opcionalmente filtre por SHA-256 exato da ROM.
+3. Confira exposições, consultas, ajuda revelada, respostas avaliadas, taxa correta e revisões SRS. Sem denominador, a taxa deve aparecer como indisponível (—).
+4. Ajuste e salve a meta diária de revisões, de 1 a 500.
+5. Exporte CSV, JSON ou Markdown apenas quando desejar. O relatório usa dias UTC. Capturas de diálogo sem vínculo seguro não são atribuídas ao perfil.
+
+### Backup (`/backups`)
+
+1. Selecione **Escolher destino e criar backup** e escolha um nome novo com extensão `.kbbackup`.
+2. Confira o local, tamanho e SHA-256 do arquivo exibidos ao final.
+3. O backup desta versão contém o banco SQLite, inclusive histórico e notas pessoais; mantenha-o em local protegido.
+4. ROMs, BIOS, saves de cartucho, save states, capturas PNG, caches e arquivos externos ficam fora do pacote. Ainda não existe restauração suportada; não substitua manualmente o banco ativo.
+
+### Textos locais (`/reading-sources`)
+
+1. Cole texto japonês autorizado ou importe um `.txt` local.
+2. Confira o limite de 200.000 caracteres, nome da fonte e hash de conteúdo.
+3. Clique em **Analisar localmente** para tokenização e padrões gramaticais candidatos.
+4. Saia da tela para descartar a fonte: ela fica apenas na memória desta página e não recebe OCR, replay ou frames.
+
+## 3. Checklist de QA manual
+
+### A. Áudio e controles
+
+- [ ] ROM homebrew produz som audível com PC desmutado e saída selecionada.
+- [ ] Volume baixo/alto altera a saída; mute silencia e desmute restaura o áudio.
+- [ ] Pausa interrompe áudio; retomada não deixa fila antiga atrasada.
+- [ ] Reset e troca de ROM não reproduzem áudio obsoleto.
+- [ ] Fechar a ROM encerra a saída; reabrir volta ao estado esperado.
+- [ ] Com dispositivo de saída desconectado, a UI apresenta estado compreensível e o app continua utilizável.
+
+### B. OCR junto do emulador
+
+- [ ] Inicie OCR real enquanto o jogo roda; janela, vídeo e input continuam responsivos.
+- [ ] Compare FPS/áudio antes, durante e depois; anote underruns observados no Developer Studio.
+- [ ] Feche ou troque de ROM durante uma inferência; resposta antiga não substitui captura da nova sessão.
+- [ ] Cancele OCR e confirme que a tela volta ao estado normal.
+
+### C. Analytics e perfil
+
+- [ ] Dois perfis mostram eventos isolados.
+- [ ] Evento sem consulta não aparece como compreensão.
+- [ ] Filtro de jogo não inclui evidência de outro SHA-256.
+- [ ] Período sem dados mostra estado vazio; dias sem eventos não geram linhas falsas.
+- [ ] Meta aceita 1 e 500 e rejeita zero ou valor acima de 500.
+- [ ] Revise o conteúdo exportado e confirme data UTC, período, perfil e versão do algoritmo.
+
+### D. Backup
+
+- [ ] Crie backup com o banco aberto e confirme sucesso/integridade.
+- [ ] Tente escolher um destino existente: a ferramenta deve recusar sem sobrescrever.
+- [ ] Compare SHA-256 mostrado pela UI com `Get-FileHash -Algorithm SHA256 <arquivo>` no PowerShell.
+- [ ] Confira que o arquivo não contém ROM/BIOS/save state/captura por inclusão acidental.
+- [ ] Não teste restore substituindo seu banco real; restore não está implementado.
+
+### E. Fonte de leitura TXT
+
+- [ ] Importe um `.txt` japonês pequeno e confira análise de tokens/gramática.
+- [ ] Cole texto equivalente e confirme hash estável após normalização de quebras de linha.
+- [ ] Teste arquivo vazio, acima do limite e caracteres suplementares.
+- [ ] Confirme que não há request externo e que a fonte some ao sair da página.
+
+### F. Regressão geral
+
+- [ ] Biblioteca lista e remove apenas catálogo, sem apagar o arquivo da ROM.
+- [ ] Saves/slots e histórico continuam associados à ROM/perfil corretos.
+- [ ] Navegação por teclado alcança botões, selects e campos; foco é visível.
+- [ ] Verifique layout em janela estreita e escala Windows 125%/150%.
+- [ ] Se usar Narrator, confira rótulos de botões/estados e tabelas.
+
+## 4. Resultado da automação
+
+Comandos executados pelo desenvolvimento:
+
+```powershell
+npm run check
+npm run build
+cargo test -p kotobaboy-storage --locked
+```
+
+O último check local passou com 57 testes Angular; testes de integração OCR/Ollama dependentes de modelo/serviço local podem ser ignorados. Build Release passou. Permanece um aviso conhecido: `emulator.page.scss` tem 10,72 KiB contra budget de 8 KiB. O build não substitui as verificações manuais acima nem aprovação de release.
+
+## 5. Registro do QA
+
+| Data / build | Windows / hardware | PC desmutado? | Item | Resultado | Observações |
+| ------------ | ------------------ | ------------- | ---- | --------- | ----------- |
+|              |                    |               |      |           |             |

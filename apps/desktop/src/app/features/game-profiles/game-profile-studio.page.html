@@ -1,0 +1,228 @@
+<main class="profile-studio-page">
+  <header class="studio-header">
+    <div>
+      <p class="eyebrow">EXTRAÇÃO POR JOGO</p>
+      <h1>Perfis de leitura</h1>
+      <p>Defina regiões OCR declarativas vinculadas ao SHA-256 exato da ROM.</p>
+    </div>
+    <a class="kb-btn" routerLink="/ocr-lab">Abrir laboratório OCR</a>
+  </header>
+
+  @if (error()) {
+    <p class="studio-message error" role="alert">{{ error() }}</p>
+  }
+
+  <section class="studio-card">
+    <label class="field">
+      <span>Jogo da biblioteca local</span>
+      <select class="kb-select" [value]="selectedGameSha256()" (change)="setGame($event)">
+        <option value="">Selecione uma ROM</option>
+        @for (game of state.games(); track game.sha256) {
+          <option [value]="game.sha256">
+            {{ game.fileName }} · {{ game.platform }} · {{ game.sha256.slice(0, 12) }}
+          </option>
+        }
+      </select>
+    </label>
+    @if (selectedGame(); as game) {
+      <p class="game-identity">
+        Compatibilidade exata · {{ game.platform }} · SHA-256 {{ game.sha256 }}
+      </p>
+      <div class="profile-actions">
+        <label class="kb-btn">
+          Importar perfil JSON
+          <input type="file" accept="application/json,.json" (change)="importProfile($event)" />
+        </label>
+        <button type="button" class="kb-btn kb-btn-primary" (click)="createProfile()">
+          <kb-icon name="plus" [size]="14" /> Criar perfil OCR
+        </button>
+      </div>
+    } @else {
+      <p class="empty-copy">
+        Importe uma ROM homebrew ou sua cópia local na Biblioteca para editar perfis.
+      </p>
+    }
+  </section>
+
+  @if (pendingImport(); as imported) {
+    <section class="studio-card import-preview" aria-live="polite">
+      <div>
+        <strong>Prévia do perfil importado</strong>
+        <p>
+          {{ imported.profile.name }} · estratégia OCR ·
+          {{ imported.profile.regions.length }} regiões
+        </p>
+        <p>
+          O pacote corresponde ao hash e ao console selecionados. Ele contém apenas dados
+          declarativos, sem scripts.
+        </p>
+      </div>
+      <button type="button" class="kb-btn kb-btn-primary" (click)="confirmImport()">
+        Salvar localmente
+      </button>
+      <button type="button" class="kb-btn" (click)="cancelImport()">Cancelar</button>
+    </section>
+  }
+
+  @if (selectedGame()) {
+    <section class="profile-workspace">
+      <aside class="studio-card profile-list" aria-label="Perfis salvos para esta ROM">
+        <h2>Perfis locais ({{ profiles().length }}/32)</h2>
+        @if (profiles().length === 0) {
+          <p class="empty-copy">Ainda não há perfis vinculados a este hash.</p>
+        } @else {
+          @for (profile of profiles(); track profile.id) {
+            <button
+              type="button"
+              class="profile-choice"
+              [class.selected]="selectedProfileId() === profile.id"
+              (click)="selectProfile(profile)"
+            >
+              <strong>{{ profile.name }}</strong>
+              <span>{{ profile.regions.length }} regiões · {{ profile.strategy }}</span>
+            </button>
+          }
+        }
+      </aside>
+
+      @if (selectedProfile(); as profile) {
+        <section class="studio-card profile-editor" aria-label="Editor de perfil OCR">
+          <div class="editor-heading">
+            <div>
+              <h2>{{ profile.name }}</h2>
+              <span>{{ profile.platform.toUpperCase() }} · estratégia OCR segura</span>
+            </div>
+            <div class="profile-actions">
+              <button type="button" class="kb-btn kb-btn-sm" (click)="exportProfile(profile)">
+                Exportar JSON
+              </button>
+              <button
+                type="button"
+                class="kb-btn kb-btn-danger kb-btn-sm"
+                (click)="deleteProfile(profile)"
+              >
+                Excluir
+              </button>
+            </div>
+          </div>
+
+          <div class="profile-fields">
+            <label class="field">
+              <span>Nome</span>
+              <input
+                class="kb-input"
+                maxlength="64"
+                [value]="profileName()"
+                (input)="setProfileName($event)"
+              />
+            </label>
+            <label class="field">
+              <span>Revisão (rótulo informativo)</span>
+              <input
+                class="kb-input"
+                maxlength="64"
+                [value]="gameRevision()"
+                (input)="setGameRevision($event)"
+              />
+            </label>
+            <button type="button" class="kb-btn kb-btn-sm" (click)="updateProfileDetails()">
+              Salvar dados
+            </button>
+          </div>
+
+          <div class="region-builder">
+            <h3>Adicionar região em pixels nativos</h3>
+            <div class="region-fields">
+              <label class="field"
+                ><span>Nome</span
+                ><input
+                  class="kb-input"
+                  maxlength="64"
+                  [value]="regionName()"
+                  (input)="setRegionField('name', $event)"
+              /></label>
+              <label class="field"
+                ><span>X</span
+                ><input
+                  class="kb-input"
+                  type="number"
+                  min="0"
+                  [max]="maxWidth() - 1"
+                  [value]="regionX()"
+                  (input)="setRegionField('x', $event)"
+              /></label>
+              <label class="field"
+                ><span>Y</span
+                ><input
+                  class="kb-input"
+                  type="number"
+                  min="0"
+                  [max]="maxHeight() - 1"
+                  [value]="regionY()"
+                  (input)="setRegionField('y', $event)"
+              /></label>
+              <label class="field"
+                ><span>Largura</span
+                ><input
+                  class="kb-input"
+                  type="number"
+                  min="1"
+                  [max]="maxWidth()"
+                  [value]="regionWidth()"
+                  (input)="setRegionField('width', $event)"
+              /></label>
+              <label class="field"
+                ><span>Altura</span
+                ><input
+                  class="kb-input"
+                  type="number"
+                  min="1"
+                  [max]="maxHeight()"
+                  [value]="regionHeight()"
+                  (input)="setRegionField('height', $event)"
+              /></label>
+              <button
+                type="button"
+                class="kb-btn kb-btn-primary"
+                (click)="addRegion()"
+                [disabled]="profile.regions.length >= 32"
+              >
+                Adicionar
+              </button>
+            </div>
+          </div>
+
+          @if (profile.regions.length === 0) {
+            <p class="empty-copy">Este perfil ainda não define regiões OCR.</p>
+          } @else {
+            <ol class="profile-regions">
+              @for (region of profile.regions; track region.id) {
+                <li>
+                  <span class="region-order">{{ region.order }}</span>
+                  <div>
+                    <strong>{{ region.name }}</strong><small
+                      >{{ region.x }}, {{ region.y }} · {{ region.width }} × {{ region.height }} ·
+                      {{ region.preprocessing }}</small
+                    >
+                  </div>
+                  <button
+                    type="button"
+                    class="kb-icon-btn"
+                    (click)="removeRegion(region.id)"
+                    [attr.aria-label]="'Excluir região ' + region.name"
+                  >
+                    <kb-icon name="trash" [size]="14" />
+                  </button>
+                </li>
+              }
+            </ol>
+          }
+          <p class="capability-note">
+            Leitura de memória e tiles indisponível: o runtime ainda não expõe esses domínios com
+            segurança. O perfil só aplica OCR e não modifica ROM ou memória.
+          </p>
+        </section>
+      }
+    </section>
+  }
+</main>

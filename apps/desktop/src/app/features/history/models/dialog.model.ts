@@ -10,6 +10,7 @@ export interface DialogTranslationRecord {
 export interface DialogRecord {
   id: number;
   gameSha256: string;
+  sessionId: string;
   rawText: string;
   correctedText: string | null;
   ocrModel: string | null;

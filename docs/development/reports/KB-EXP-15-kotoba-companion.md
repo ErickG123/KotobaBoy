@@ -1,0 +1,34 @@
+# KB-EXP-15 — Kotoba Companion
+
+**Status: PARCIAL** — consulta local determinística integrada; provider conversacional, histórico persistido e comportamento interativo completo não implementados.
+
+## Inventário e decisão
+
+- O repositório tinha dicionário local, parser Lindera/IPADIC, catálogo gramatical, histórico de diálogo, retrieval local de afirmações de aventura e tradução local via Ollama. Não existia provider de chat com streaming e política de consentimento.
+- Não conectei o texto do jogo a Ollama nem a outro modelo. O Companion anuncia claramente o modo determinístico e usa apenas as APIs locais existentes. A resposta reúne verbetes, padrões gramaticais candidatos, ocorrência aproximada entre até 100 diálogos recentes e notas de contexto limitadas pelo jogo/sessão/diálogo atual.
+- As respostas são voláteis na tela. A ação de adicionar vocabulário é explícita; limpar a conversa remove o histórico em memória. A funcionalidade não lê ROM, save, credenciais ou arquivos arbitrários, nem muda aprendizado automaticamente.
+- Foi criada uma consulta de diálogos limitada a 100 registros, truncando os campos de texto a 4.001 caracteres. Isso evita carregar o histórico completo só para compor sugestões.
+
+## Requisitos e evidências
+
+| Requisito | Implementação | Evidência |
+|---|---|---|
+| Painel contextual separado | Página lazy `/companion` com seleção explícita de jogo e diálogo | compilação Angular em `npm run check` e bundle em `npm run build` |
+| Sem provider funcional | Estado do produto informa ausência de modelo e apresenta consulta local sem fingir resposta generativa | caminho `ask()` chama somente análise local, dicionário, gramática, histórico limitado e contexto local |
+| Fontes navegáveis | Diálogo atual e diálogos de afirmações recuperadas viram links ao histórico; dicionário e gramática abrem seus recursos locais | contratos `CompanionCitation` e links RouterLink na página |
+| Antisspoiler/injection | Sem modelo, ferramentas ou execução de comandos; texto de pergunta é limitado a 300 caracteres e retrieval só lê fatos do jogo até o cursor, na sessão em vigor | Tauri `retrieve_story_context` valida hash/cursor/sessão e mantém consulta SQL parametrizada |
+| Sugestão requer ação | Termos podem ser adicionados ao vocabulário somente ao clicar no botão | serviço chama `save_vocabulary` após ação explícita |
+| Escopo de dados controlado | Seletor de jogo; seleciona diálogo; query limita contexto e corpus recente | `list_recent_dialogs` limita 100 e retorna recortes de texto; `context_bundle` limita 4.000 chars |
+| Construção e regressão | `npm run check` passou: arquitetura, formatação, lint, Angular 52/52, Rust fmt/Clippy e workspace Rust 79 passou/3 integrações live opcionais ignoradas. `npm run build` passou Angular production e Tauri Release |
+
+## Limitações e QA pendente
+
+- Não há provider LLM local/remoto para perguntas livres, streaming, cancelamento, timeout/custo/retry ou política de consentimento por provider. O usuário deve interpretar “resposta” como painel de consulta estruturada, não chat semântico.
+- O histórico não é salvo nem exportável e não tem preferência de persistência; fica apenas em memória até limpar/navegar para fora. Não há conversas por perfil, controle de ramo de save ou seleção por cursor histórico independente da sessão corrente.
+- O ranking de ocorrências conta diálogos recentes contendo um lema, não todas as ocorrências/tokenizações. O dicionário usa o primeiro verbete e pode apresentar glossas fora do português. As sugestões de gramática são candidatas heurísticas.
+- A página não foi submetida a QA visual/manual nem a conversa real com modelo. QA final deve testar mudança de jogo/diálogo, diálogo sem contexto da sessão atual, links de fonte, adição voluntária de vocabulário, limpar conversa, entrada de 300 caracteres e responsividade durante consultas.
+- Sem CI remoto, sem upload de dados e sem dependências externas adicionadas.
+
+## Rollback
+
+Não houve migração. Remova a rota `/companion`, o comando Tauri `list_companion_dialogs` e os módulos `features/companion`; `list_recent_dialogs` pode ser removido se não restarem consumidores. O restante do sistema não depende desta tela.

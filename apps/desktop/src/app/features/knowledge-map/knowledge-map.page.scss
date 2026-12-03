@@ -1,0 +1,160 @@
+.knowledge-page {
+  display: grid;
+  gap: 1rem;
+  max-width: 1050px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+.knowledge-header h1 {
+  margin: 0.25rem 0;
+}
+.knowledge-header p:last-child,
+.muted-copy,
+.section-heading p {
+  color: var(--kb-text-muted);
+}
+.eyebrow {
+  color: var(--kb-primary);
+  font: 600 0.72rem/1.4 var(--kb-font-mono);
+  letter-spacing: 0.08em;
+}
+.knowledge-card {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px solid var(--kb-border-subtle);
+  border-radius: var(--kb-radius-lg);
+  background: var(--kb-bg-secondary);
+}
+.knowledge-card h2,
+.section-heading h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.profile-card {
+  grid-template-columns: 1fr 1fr auto auto;
+  align-items: end;
+}
+.field {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--kb-text-secondary);
+  font-size: 0.85rem;
+}
+.field input,
+.field select {
+  width: 100%;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+.result-field {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border: 1px solid var(--kb-border-subtle);
+  border-radius: var(--kb-radius-sm);
+  color: var(--kb-text-secondary);
+}
+.result-field legend {
+  padding-inline: 0.25rem;
+}
+.result-field label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.knowledge-section {
+  display: grid;
+  gap: 0.75rem;
+}
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+}
+.section-heading p {
+  margin: 0.3rem 0 0;
+  font-size: 0.82rem;
+}
+.notice {
+  margin: 0;
+  padding: 0.7rem;
+  border-left: 2px solid var(--kb-warning);
+  background: var(--kb-warning-subtle);
+  color: var(--kb-text-secondary);
+  font-size: 0.85rem;
+}
+.estimate-card header,
+.estimate-card footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+}
+.estimate-card header > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.reading,
+.sense,
+.estimate-card footer {
+  color: var(--kb-text-muted);
+  font-size: 0.82rem;
+}
+.status {
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--kb-border-default);
+  border-radius: var(--kb-radius-pill);
+  font-size: 0.8rem;
+}
+.status[data-state='consolidated'] {
+  color: var(--kb-success);
+  border-color: var(--kb-success);
+}
+.status[data-state='recognized'] {
+  color: var(--kb-info);
+  border-color: var(--kb-info);
+}
+.status[data-state='studying'] {
+  color: var(--kb-warning);
+  border-color: var(--kb-warning);
+}
+.empty {
+  text-align: center;
+}
+.empty h3,
+.empty p {
+  margin: 0;
+}
+.empty p {
+  color: var(--kb-text-muted);
+}
+.knowledge-error {
+  padding: 0.75rem;
+  border: 1px solid var(--kb-danger);
+  border-radius: var(--kb-radius-md);
+  color: var(--kb-danger);
+}
+@media (max-width: 780px) {
+  .profile-card {
+    grid-template-columns: 1fr 1fr;
+  }
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .profile-card {
+    grid-template-columns: 1fr;
+  }
+  .estimate-card header,
+  .estimate-card footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

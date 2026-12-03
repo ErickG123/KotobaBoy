@@ -4,6 +4,22 @@ export type GameKeyAction =
 export type GamepadAction = GameKeyAction;
 export type GameKeyBindings = Record<GameKeyAction, string>;
 export type GamepadButtonBindings = Record<GamepadAction, number>;
+export type GamepadAxisDirection = -1 | 1;
+export type GamepadAxisBinding = { axis: number; direction: GamepadAxisDirection };
+export type GamepadAxisBindings = Pick<
+  Record<GamepadAction, GamepadAxisBinding>,
+  'right' | 'left' | 'up' | 'down'
+>;
+
+export const DEFAULT_GAMEPAD_AXIS_BINDINGS: GamepadAxisBindings = {
+  right: { axis: 0, direction: 1 },
+  left: { axis: 0, direction: -1 },
+  up: { axis: 1, direction: -1 },
+  down: { axis: 1, direction: 1 },
+};
+
+export const GAMEPAD_DIRECTION_ACTIONS = ['right', 'left', 'up', 'down'] as const;
+export type GamepadDirectionAction = (typeof GAMEPAD_DIRECTION_ACTIONS)[number];
 
 export const GAME_KEY_ACTIONS: GameKeyAction[] = [
   'up',
@@ -61,18 +77,41 @@ export function mapGamepadToKeys(
   gamepad: Pick<Gamepad, 'buttons' | 'axes'>,
   platform: string,
   bindings: GamepadButtonBindings = DEFAULT_GAMEPAD_BUTTON_BINDINGS,
+  deadzone = 0.5,
+  axisBindings: GamepadAxisBindings = DEFAULT_GAMEPAD_AXIS_BINDINGS,
 ): number {
   let keys = 0;
+  const axisThreshold = Number.isFinite(deadzone) ? Math.max(0.1, Math.min(0.9, deadzone)) : 0.5;
   const actions: GameKeyAction[] = ['a', 'b', 'start', 'select', 'right', 'left', 'up', 'down'];
   if (platform.toLowerCase() === 'gba') actions.push('l', 'r');
   for (const action of actions) {
     if (gamepad.buttons[bindings[action]]?.pressed) keys |= GAME_KEY_BITS[action];
   }
-  if ((gamepad.axes[0] ?? 0) < -0.5) keys |= 1 << 5;
-  if ((gamepad.axes[0] ?? 0) > 0.5) keys |= 1 << 4;
-  if ((gamepad.axes[1] ?? 0) < -0.5) keys |= 1 << 6;
-  if ((gamepad.axes[1] ?? 0) > 0.5) keys |= 1 << 7;
+  for (const action of GAMEPAD_DIRECTION_ACTIONS) {
+    const binding = axisBindings[action];
+    if ((gamepad.axes[binding.axis] ?? 0) * binding.direction > axisThreshold) {
+      keys |= GAME_KEY_BITS[action];
+    }
+  }
   return keys;
+}
+
+export function rebindGamepadAxis(
+  bindings: GamepadAxisBindings,
+  action: GamepadDirectionAction,
+  binding: GamepadAxisBinding,
+): GamepadAxisBindings {
+  const previousBinding = bindings[action];
+  const displacedAction = GAMEPAD_DIRECTION_ACTIONS.find(
+    (key) => bindings[key].axis === binding.axis && bindings[key].direction === binding.direction,
+  );
+  const updated = { ...bindings, [action]: binding };
+  if (displacedAction && displacedAction !== action) updated[displacedAction] = previousBinding;
+  return updated;
+}
+
+export function formatGamepadAxis(binding: GamepadAxisBinding): string {
+  return `Eixo ${binding.axis + 1} ${binding.direction < 0 ? '−' : '+'}`;
 }
 
 export function combineInputMasks(

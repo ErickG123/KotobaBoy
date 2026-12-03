@@ -1,0 +1,42 @@
+# KB-EXP-10 — Overlay de tradução
+
+**Status:** PARCIAL
+**Data:** 2026-12-03
+
+## Inventário e implementação
+
+- O emulador já exibia OCR, análise morfológica e tradução local no painel de estudo. A região do OCR vem de uma seleção do framebuffer original e os screenshots/gravações leem diretamente o canvas.
+- A EXP-10 adiciona preferências `OverlayPreferences` locais por SHA de ROM: modo desligado/tradução/bilíngue, posição superior/inferior, opacidade, tamanho, largura e TTL. O padrão é desligado.
+- Um `OverlayPayload` contém ROM, sessão ativa, geração de captura, texto japonês de origem, tradução, região e expiração. A exibição valida sessão, ROM, texto, geração, TTL e nível de assistência 4. OCR novo, edição do texto, troca de ROM, reset, rewind, import de estado e destruição da página invalidam o payload.
+- `Alt+T` alterna a exibição temporária quando há resultado válido. O overlay usa HTML/CSS DOM sobre `.screen-stage`, não altera canvas/VRAM e tem `pointer-events: none`. Tela cheia mantém a camada posicionada em percentuais com safe area.
+- Captura PNG e gravação WebM continuam lendo o canvas bruto, sem overlay. Nenhum framebuffer extra é enviado nem um novo worker foi criado.
+
+## Requisito → evidência
+
+| Requisito | Implementação | Evidência |
+|---|---|---|
+| Overlay opcional que não encobre por padrão | Preferência desligada; posição acima/abaixo e largura ajustável | Build Angular/Tauri; QA visual manual pendente |
+| Legenda bilíngue e atalho temporário | Modos tradução/bilíngue, Alt+T e TTL local | Teste utilitário para gating de conteúdo; interação real pendente |
+| Dados atuais e não resultado antigo | Payload vinculado a ROM/sessão/geração/texto/TTL e assistência nível 4 | `overlay-payload.util.spec.ts` cobre sucesso, sessão/generation/texto divergentes, expiração, nível inferior e modo oculto |
+| Canvas bruto para OCR, screenshot e gravação | Overlay em elemento DOM separado; serviços existentes continuam usando canvas | Revisão do caminho `recognizeCrop`, `captureScreenshot` e `EmulatorRecordingService`; nenhum screenshot visual foi coletado nesta fase |
+| Preferências por ROM | Storage local versionado por SHA-256 | Implementado; persistência e isolamento precisam de QA no WebView real |
+
+## Validação executada
+
+- `npm run check`: passou em 2026-12-03. Doctor, arquitetura em 79 arquivos TypeScript/9 regras, Prettier, lint, 42/42 testes Angular, rustfmt, Clippy com `-D warnings` e workspace Rust (74 passaram). Três testes de integração opcionais foram ignorados por dependerem de Manga OCR/Python ou Ollama/modelo local.
+- `npm run build`: passou com bundle Angular production e Tauri Release locked.
+- Aviso de orçamento Angular: `emulator.page.scss` agora mede 10,72 KiB para limite de 8 KiB; era 9,64 KiB antes do overlay desta fase. Não bloqueia o build, mas deve ser reduzido ou o CSS extraído numa fase de refinamento.
+- `git diff --check`: passou; Git emitiu apenas avisos de normalização CRLF/LF em arquivos existentes.
+- Nenhum desktop real foi aberto para QA, conforme a rodada manual reservada ao usuário. O estado físico da saída de áudio não afeta as verificações visuais/funcionais; somente ouvir o som requer desmutar a saída.
+
+## Limitações e pendências
+
+- Ainda não há tooltip por token, camada de furigana, posicionamento por arraste, controle de contraste independente, suporte confiável a layout da caixa de diálogo/ROI, seleção/ordenação de várias regiões ou identificação exata de frame nativo. A geração é por nova captura e invalidação do conteúdo, não um número de frame do core.
+- Preferências ficam por jogo no armazenamento local do WebView, sem perfis múltiplos de usuário. Não há captura PNG com overlay opt-in; PNG e WebM permanecem sempre sem a camada.
+- Não foi medido FPS/latência comparando overlay ligado/desligado; os testes unitários não demonstram DPI 100–200%, resize, fullscreen, teclado ou comportamento visual sobre gameplay. Essas verificações estão no guia manual ao final do trabalho.
+- A assistência em nível inferior a 4 impede tradução sobreposta mesmo se uma preferência persistida pedir para exibi-la.
+- Não há mudança de schema SQLite. Rollback reverte os arquivos da feature/overlay; as chaves `kotobaboy.emulator.overlay.v1:<sha>` podem ser apagadas nas ferramentas de armazenamento do WebView se necessário.
+
+## Decisão
+
+**PARCIAL.** O fluxo de legenda temporária e bilíngue está integrado, protegido contra resultados de sessão/texto antigos e sem compor sobre o framebuffer usado em OCR/captura. Não declarar a fase concluída até testar o desktop real, validar o layout com jogo em andamento e cobrir os itens de tooltip, furigana, frame e export destacados acima.

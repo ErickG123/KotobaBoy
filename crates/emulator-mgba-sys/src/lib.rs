@@ -1,3 +1,4 @@
+use std::ffi::c_char;
 use std::ffi::c_void;
 
 #[repr(C)]
@@ -18,6 +19,15 @@ pub enum KbMgbaStatus {
 pub enum KbMgbaPlatform {
     Gba = 0,
     Gb = 1,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct KbMgbaCheatEntry {
+    pub name: *const c_char,
+    pub code: *const c_char,
+    pub format: i32,
+    pub enabled: u8,
 }
 
 unsafe extern "C" {
@@ -46,6 +56,11 @@ unsafe extern "C" {
     ) -> KbMgbaStatus;
     pub fn kb_mgba_core_reset(core: *mut c_void);
     pub fn kb_mgba_core_set_keys(core: *mut c_void, keys: u32) -> KbMgbaStatus;
+    pub fn kb_mgba_core_replace_cheats(
+        core: *mut c_void,
+        entries: *const KbMgbaCheatEntry,
+        count: u32,
+    ) -> KbMgbaStatus;
     pub fn kb_mgba_core_state_size(core: *mut c_void, size: *mut u64) -> KbMgbaStatus;
     pub fn kb_mgba_core_save_state(
         core: *mut c_void,

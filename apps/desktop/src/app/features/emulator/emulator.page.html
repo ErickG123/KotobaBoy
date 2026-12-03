@@ -24,6 +24,17 @@
         >
           <kb-icon [name]="state.emulatorPaused() ? 'play' : 'pause'" [size]="16" />
         </button>
+        @if (state.emulatorPaused()) {
+          <button
+            type="button"
+            class="kb-icon-btn"
+            (click)="advanceFrame()"
+            aria-label="Avançar um quadro"
+            title="Avançar exatamente um quadro"
+          >
+            <kb-icon name="step" [size]="16" />
+          </button>
+        }
         <button
           type="button"
           class="kb-icon-btn"
@@ -51,11 +62,142 @@
         >
           <kb-icon name="load" [size]="16" />
         </button>
+        <button
+          type="button"
+          class="kb-btn kb-btn-sm"
+          (click)="exportSaveState()"
+          title="Exportar estado local compatível como .kbst"
+        >
+          Exportar estado
+        </button>
+        <button
+          type="button"
+          class="kb-btn kb-btn-sm"
+          (click)="importSaveState()"
+          title="Importar um arquivo .kbst compatível com esta ROM e versão do mGBA"
+        >
+          Importar estado
+        </button>
+        <button
+          type="button"
+          class="kb-icon-btn"
+          (click)="captureScreenshot()"
+          aria-label="Salvar captura de tela"
+          title="Salvar captura PNG local"
+        >
+          <kb-icon name="camera" [size]="16" />
+        </button>
+        @if (recording.status().supported) {
+          <button
+            type="button"
+            class="kb-btn kb-btn-sm"
+            (click)="toggleRecordingOptions()"
+            [attr.aria-expanded]="showRecordingOptions()"
+          >
+            Opções de vídeo
+          </button>
+          <button
+            type="button"
+            class="kb-btn kb-btn-sm"
+            [class.kb-btn-primary]="recording.status().active"
+            (click)="toggleVideoRecording()"
+            [disabled]="busy() || dialogSaving()"
+            [attr.aria-label]="
+              recording.status().active ? 'Finalizar gravação de vídeo' : 'Gravar vídeo do jogo'
+            "
+            [title]="
+              recording.status().active
+                ? 'Finalizar e salvar vídeo WebM'
+                : 'Grava vídeo local da tela; sem áudio, microfone ou desktop'
+            "
+          >
+            {{ recording.status().active ? 'Finalizar vídeo' : 'Gravar vídeo' }}
+          </button>
+        }
+        <button
+          type="button"
+          class="kb-btn kb-btn-sm"
+          (click)="toggleScreenshotGallery()"
+          [attr.aria-expanded]="showScreenshotGallery()"
+        >
+          Galeria ({{ screenshots().length }})
+        </button>
+        <button
+          type="button"
+          class="kb-btn kb-btn-sm"
+          (click)="toggleCheatPanel()"
+          [attr.aria-expanded]="showCheats()"
+          title="Códigos locais usando os formatos suportados pelo mGBA"
+        >
+          Códigos ({{ cheatActiveCount() }})
+        </button>
+        <button
+          type="button"
+          class="kb-btn kb-btn-sm"
+          (click)="toggleSaveSlots()"
+          [attr.aria-expanded]="showSaveSlots()"
+        >
+          Slots ({{ saveSlots().length }})
+        </button>
       }
     </div>
 
     @if (state.activeRom()) {
       <div class="toolbar-group">
+        <button
+          type="button"
+          class="kb-icon-btn"
+          (click)="rewindOneSnapshot()"
+          [disabled]="!prefs.emulatorRewindEnabled()"
+          aria-label="Voltar um ponto no tempo"
+          title="Voltar ao snapshot anterior e pausar"
+        >
+          <kb-icon name="history" [size]="16" />
+        </button>
+        <label
+          class="rewind-toggle"
+          title="Snapshots a cada segundo; histórico limitado a 30 s e 64 MiB"
+        >
+          <input
+            type="checkbox"
+            [checked]="prefs.emulatorRewindEnabled()"
+            (change)="setRewindEnabled($event)"
+          />
+          <span>Rewind</span>
+        </label>
+        <label
+          class="rewind-toggle"
+          title="Perguntar antes de carregar o estado compatível deste jogo ao abrir"
+        >
+          <input
+            type="checkbox"
+            [checked]="prefs.emulatorQuickResume()"
+            (change)="setQuickResumeEnabled($event)"
+          />
+          <span>Retomar</span>
+        </label>
+        <select
+          class="kb-select speed-select"
+          [value]="prefs.emulatorSpeed()"
+          (change)="setEmulatorSpeed($event)"
+          aria-label="Velocidade da emulação"
+          title="O áudio é silenciado fora da velocidade normal para evitar distorção"
+        >
+          @for (mode of speedModes; track mode.value) {
+            <option [value]="mode.value">{{ mode.label }}</option>
+          }
+        </select>
+        <select
+          class="kb-select speed-select"
+          [value]="prefs.emulatorVisualFilter()"
+          (change)="setEmulatorVisualFilter($event)"
+          aria-label="Filtro visual do emulador"
+          title="Filtros visuais não alteram os pixels usados pelo OCR"
+        >
+          @for (filter of visualFilters; track filter.value) {
+            <option [value]="filter.value">{{ filter.label }}</option>
+          }
+        </select>
         <button
           type="button"
           class="kb-icon-btn"
@@ -121,6 +263,33 @@
       </div>
     }
 
+    @if (crop() && state.activeRom()) {
+      <div class="toolbar-group dialogue-detection-controls">
+        <select
+          class="kb-select prep-select"
+          [value]="dialogueStabilitySamples()"
+          (change)="setDialogueStability($event)"
+          aria-label="Amostras para estabilidade do diálogo"
+          [disabled]="dialogueDetection.profile().enabled"
+        >
+          <option value="3">Estabilidade: rápida</option>
+          <option value="4">Estabilidade: normal</option>
+          <option value="5">Estabilidade: alta</option>
+          <option value="6">Estabilidade: máxima</option>
+        </select>
+        <button
+          type="button"
+          class="kb-btn kb-btn-sm"
+          [class.kb-btn-primary]="dialogueDetection.profile().enabled"
+          (click)="toggleDialogueDetection()"
+          [disabled]="!state.activeRom() || !state.ocrReady() || ocrBusy()"
+          [attr.aria-pressed]="dialogueDetection.profile().enabled"
+        >
+          {{ dialogueDetection.profile().enabled ? 'Parar detecção' : 'Detectar diálogo' }}
+        </button>
+      </div>
+    }
+
     <div class="toolbar-group toolbar-right">
       <div class="view-mode-switch" role="group" aria-label="Modo de visualização">
         @for (mode of viewModes; track mode.value) {
@@ -160,10 +329,302 @@
     </div>
   </header>
 
+  @if (dialogueDetection.profile().enabled) {
+    <section class="emu-banner info" aria-live="polite">
+      <span>
+        Detecção ativa a 4 Hz ·
+        {{
+          dialogueDetection.state() === 'candidate' ? 'diálogo estável' : 'aguardando estabilidade'
+        }}
+      </span>
+      @if (dialogueDetection.candidate(); as candidate) {
+        <span
+          >Região {{ (candidate.region.left * 100).toFixed(0) }}%,
+          {{ (candidate.region.top * 100).toFixed(0) }}%</span
+        >
+        <button type="button" class="kb-btn kb-btn-sm" (click)="recognizeCrop()">
+          Recapturar OCR
+        </button>
+        <button type="button" class="kb-btn kb-btn-sm" (click)="ignoreDialogueCandidate()">
+          Ignorar
+        </button>
+      }
+    </section>
+  }
+
+  @if (showRecordingOptions()) {
+    <section class="recording-options" aria-label="Opções da gravação de vídeo">
+      <label>
+        <span>Quadros por segundo</span>
+        <select
+          class="kb-select"
+          [value]="recording.options().frameRate"
+          (change)="setRecordingFrameRate($event)"
+          [disabled]="recording.status().active"
+        >
+          <option value="15">15 FPS</option>
+          <option value="30">30 FPS</option>
+          <option value="60">60 FPS</option>
+        </select>
+      </label>
+      <label>
+        <span>Taxa de vídeo</span>
+        <select
+          class="kb-select"
+          [value]="recording.options().videoBitsPerSecond"
+          (change)="setRecordingBitrate($event)"
+          [disabled]="recording.status().active"
+        >
+          <option value="1000000">1 Mbps</option>
+          <option value="2000000">2 Mbps</option>
+          <option value="4000000">4 Mbps</option>
+        </select>
+      </label>
+      <label>
+        <span>Duração máxima</span>
+        <select
+          class="kb-select"
+          [value]="recording.options().maxDurationMs"
+          (change)="setRecordingDuration($event)"
+          [disabled]="recording.status().active"
+        >
+          <option value="15000">15 segundos</option>
+          <option value="30000">30 segundos</option>
+          <option value="60000">60 segundos</option>
+        </select>
+      </label>
+      <label>
+        <span>Limite do arquivo</span>
+        <select
+          class="kb-select"
+          [value]="recording.options().maxBytes"
+          (change)="setRecordingLimit($event)"
+          [disabled]="recording.status().active"
+        >
+          <option value="16777216">16 MiB</option>
+          <option value="33554432">32 MiB</option>
+          <option value="67108864">64 MiB</option>
+        </select>
+      </label>
+      <p>
+        Vídeo da tela em resolução nativa. Áudio do jogo, microfone e desktop não são capturados.
+      </p>
+    </section>
+  }
+
+  @if (showCheats()) {
+    <section class="cheat-panel" aria-label="Códigos locais do jogo">
+      <div class="gallery-heading">
+        <strong>Códigos locais</strong>
+        <span
+          >Os códigos ficam vinculados ao hash desta ROM. A ativação cria backup do save do
+          cartucho.</span
+        >
+      </div>
+      <p class="cheat-risk" role="note">
+        Códigos incorretos podem corromper o progresso. Não há busca ou download de códigos.
+      </p>
+      <div class="cheat-package-actions">
+        <button type="button" class="kb-btn kb-btn-sm" (click)="importCheatPackage()">
+          Importar .kbc
+        </button>
+        <button
+          type="button"
+          class="kb-btn kb-btn-sm"
+          (click)="exportCheatPackage()"
+          [disabled]="cheats().length === 0"
+        >
+          Exportar .kbc
+        </button>
+      </div>
+      <div class="cheat-form">
+        <label>
+          <span>Nome</span>
+          <input
+            type="text"
+            maxlength="64"
+            [value]="cheatNameInput()"
+            (input)="setCheatName($event)"
+          />
+        </label>
+        <label>
+          <span>Formato e console</span>
+          <select class="kb-select" [value]="cheatFormatInput()" (change)="setCheatFormat($event)">
+            @for (format of availableCheatFormats(); track format.value) {
+              <option [value]="format.value">{{ format.label }}</option>
+            }
+          </select>
+        </label>
+        <label class="cheat-code-field">
+          <span>Código (uma linha)</span>
+          <textarea
+            rows="2"
+            maxlength="128"
+            [value]="cheatCodeInput()"
+            (input)="setCheatCode($event)"
+          ></textarea>
+        </label>
+        <button
+          type="button"
+          class="kb-btn kb-btn-primary kb-btn-sm"
+          (click)="addCheat()"
+          [disabled]="busy()"
+        >
+          Salvar código
+        </button>
+      </div>
+      @if (cheats().length === 0) {
+        <p class="cheat-empty">Nenhum código salvo para esta ROM.</p>
+      } @else {
+        <div class="cheat-list">
+          @for (cheat of cheats(); track cheat.id) {
+            <article class="cheat-row">
+              <label class="cheat-toggle">
+                <input
+                  type="checkbox"
+                  [checked]="cheat.enabled"
+                  (change)="setCheatEnabled(cheat.id, $event)"
+                />
+                <span>{{ cheat.name }}</span>
+              </label>
+              <code>{{ cheat.code }}</code>
+              <span>{{ cheat.format }}</span>
+              <span>
+                {{
+                  cheat.origin === 'imported_file' ? 'Importado localmente' : 'Inserido manualmente'
+                }}
+              </span>
+              <button type="button" class="kb-btn kb-btn-sm" (click)="removeCheat(cheat.id)">
+                Remover
+              </button>
+            </article>
+          }
+        </div>
+      }
+      @if (cheatActiveCount() > 0) {
+        <div class="emu-banner info" role="status">
+          Sessão modificada por cheats ({{ cheatActiveCount() }}). Benchmarks e métricas de
+          dificuldade não devem usar esta sessão.
+        </div>
+      }
+    </section>
+  }
+
+  @if (showSaveSlots()) {
+    <section class="save-slot-panel" aria-label="Slots de estado do jogo">
+      <div class="gallery-heading">
+        <strong>Estados deste jogo</strong>
+        <span>Até cinco slots locais; carregar substitui o estado em execução.</span>
+      </div>
+      <div class="save-slot-grid">
+        @for (slotId of saveSlotIds; track slotId) {
+          <article class="save-slot-card">
+            @if (saveSlotFor(slotId); as slot) {
+              <img [src]="slot.thumbnailUrl" [alt]="'Miniatura de ' + slot.name" />
+              <strong>{{ slot.name }}</strong>
+              <time>{{ slot.savedAtLabel }}</time>
+            } @else {
+              <div class="save-slot-empty">{{ slotId }}</div>
+              <strong>Vazio</strong>
+              <span>Sem estado salvo</span>
+            }
+            <div class="save-slot-actions">
+              <button type="button" class="kb-btn kb-btn-sm" (click)="saveStateSlot(slotId)">
+                Salvar
+              </button>
+              <button
+                type="button"
+                class="kb-btn kb-btn-sm"
+                [disabled]="!saveSlotFor(slotId)"
+                (click)="loadStateSlot(slotId)"
+              >
+                Carregar
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    </section>
+  }
+
+  @if (showScreenshotGallery()) {
+    <section class="screenshot-gallery" aria-label="Galeria local de capturas">
+      <div class="gallery-heading">
+        <strong>Capturas deste jogo</strong>
+        <span>PNG bruto do framebuffer · armazenado neste dispositivo</span>
+        <select
+          class="kb-select gallery-sort"
+          [value]="screenshotSort()"
+          (change)="setScreenshotSort($event)"
+          aria-label="Ordenar capturas"
+        >
+          <option value="newest">Mais recentes</option>
+          <option value="oldest">Mais antigas</option>
+        </select>
+      </div>
+      @if (screenshots().length) {
+        <div class="gallery-grid">
+          @for (screenshot of displayedScreenshots(); track screenshot.id) {
+            <article class="gallery-item">
+              <img [src]="screenshot.thumbnailUrl" alt="Captura do jogo" />
+              <div class="gallery-item-meta">
+                <time [attr.datetime]="screenshot.capturedAt">{{ screenshot.capturedAt }}</time>
+                <button
+                  type="button"
+                  class="kb-btn kb-btn-sm"
+                  (click)="exportScreenshot(screenshot)"
+                >
+                  Exportar PNG
+                </button>
+                <button
+                  type="button"
+                  class="kb-btn kb-btn-sm"
+                  (click)="deleteScreenshot(screenshot)"
+                  [attr.aria-label]="'Excluir captura de ' + screenshot.capturedAt"
+                >
+                  Excluir
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <p class="gallery-empty">Ainda não há capturas salvas para esta ROM.</p>
+      }
+    </section>
+  }
+
   @if (error()) {
     <div class="emu-banner error" role="alert">
       <kb-icon name="alert" [size]="15" />
       <span>{{ error() }}</span>
+    </div>
+  }
+
+  @if (recording.status().active || recording.status().error || recording.status().savedPath) {
+    <div
+      class="emu-banner"
+      [class.info]="recording.status().active"
+      [class.error]="!!recording.status().error"
+      role="status"
+    >
+      @if (recording.status().error) {
+        <span>{{ recording.status().error }}</span>
+      } @else if (recording.status().savedPath) {
+        <span>Vídeo salvo: {{ recording.status().savedPath }}</span>
+      } @else {
+        <span
+          >Gravando vídeo sem áudio · {{ recordingDurationLabel() }} ·
+          {{ (recording.status().bytesWritten / 1048576).toFixed(1) }} MiB /
+          {{ recording.options().maxBytes / 1048576 }} MiB</span
+        >
+      }
+    </div>
+  }
+
+  @if (state.activeRom() && !recording.status().supported) {
+    <div class="emu-banner info" role="status">
+      <span>Gravação WebM indisponível neste WebView. Nenhum vídeo está sendo gravado.</span>
     </div>
   }
 
@@ -177,7 +638,16 @@
   @if (showKeyBindings()) {
     <section class="key-drawer" aria-label="Mapeamento de teclado e gamepad">
       <div class="key-drawer-head">
-        <strong>Controles (Teclado e Gamepad)</strong>
+        <div>
+          <strong>Controles (Teclado e Gamepad)</strong>
+          <p class="profile-hint">
+            {{
+              inputProfile()
+                ? 'Perfil deste jogo e dispositivo; alterações ficam salvas localmente.'
+                : 'Perfil padrão do gamepad.'
+            }}
+          </p>
+        </div>
         <div class="key-drawer-actions">
           <button type="button" class="kb-btn kb-btn-sm" (click)="resetKeyBindings()">
             Restaurar teclado
@@ -187,6 +657,18 @@
           </button>
         </div>
       </div>
+      <label class="deadzone-control">
+        <span>Zona morta do analógico: {{ deadzonePercent() }}%</span>
+        <input
+          type="range"
+          min="0.1"
+          max="0.9"
+          step="0.05"
+          [value]="activeDeadzone()"
+          (input)="setGamepadDeadzone($event)"
+          aria-label="Zona morta do analógico do gamepad"
+        />
+      </label>
       <div class="key-grid">
         @for (action of keyActions; track action) {
           <div class="key-item">
@@ -209,6 +691,26 @@
                 <option [value]="buttonIndex">Btn {{ buttonIndex + 1 }}</option>
               }
             </select>
+            <button
+              type="button"
+              class="kb-btn kb-btn-sm pad-capture-btn"
+              [class.kb-btn-primary]="pendingGamepadAction() === action"
+              (click)="beginGamepadRebind(action)"
+              [attr.aria-label]="'Capturar botão do gamepad para ' + keyActionLabel(action)"
+            >
+              {{ pendingGamepadAction() === action ? 'Pressione…' : 'Capturar' }}
+            </button>
+            @if (isGamepadDirection(action)) {
+              <button
+                type="button"
+                class="kb-btn kb-btn-sm axis-capture-btn"
+                [class.kb-btn-primary]="pendingGamepadAxisAction() === action"
+                (click)="beginGamepadAxisCapture(action)"
+                [attr.aria-label]="'Capturar eixo do gamepad para ' + keyActionLabel(action)"
+              >
+                {{ pendingGamepadAxisAction() === action ? 'Mova…' : gamepadAxisLabel(action) }}
+              </button>
+            }
           </div>
         }
       </div>
@@ -222,6 +724,10 @@
           <div
             class="screen-stage"
             [class.pixel-perfect]="prefs.pixelPerfect()"
+            [class.filter-smooth]="prefs.emulatorVisualFilter() === 'smooth'"
+            [class.filter-lcd]="prefs.emulatorVisualFilter() === 'lcd'"
+            [class.filter-crt]="prefs.emulatorVisualFilter() === 'crt'"
+            [class.filter-dmg]="prefs.emulatorVisualFilter() === 'dmg'"
             [style.aspect-ratio]="nativeAspectRatio()"
             (pointerdown)="beginCrop($event)"
             (pointermove)="moveCrop($event)"
@@ -229,6 +735,24 @@
             (pointercancel)="cancelCrop()"
           >
             <canvas #screen aria-label="Tela do jogo" width="240" height="160"></canvas>
+            @if (visibleOverlayPayload(); as overlay) {
+              <div
+                class="translation-overlay"
+                [class.position-above]="overlayPreferences().position === 'above'"
+                [class.position-below]="overlayPreferences().position === 'below'"
+                [style.opacity]="overlayPreferences().opacity"
+                [style.max-width.%]="overlayPreferences().widthPercent"
+                [style.font-size.rem]="overlayPreferences().fontScale"
+                role="status"
+                aria-live="polite"
+                aria-label="Legenda de tradução temporária"
+              >
+                @if (overlayPreferences().mode === 'bilingual') {
+                  <span class="overlay-source" lang="ja">{{ overlay.sourceText }}</span>
+                }
+                <span lang="pt-BR">{{ overlay.translatedText }}</span>
+              </div>
+            }
             @if (crop(); as sel) {
               <div
                 class="crop-selection"
@@ -254,6 +778,90 @@
             }
           </span>
         </div>
+
+        <section class="overlay-controls" aria-label="Configuração da legenda de tradução">
+          <label>
+            <span>Legenda</span>
+            <select
+              class="kb-select"
+              [value]="overlayPreferences().mode"
+              (change)="setOverlayMode($event)"
+              aria-label="Modo da legenda de tradução"
+            >
+              <option value="off">Desligada</option>
+              <option value="subtitle">Tradução</option>
+              <option value="bilingual">Japonês + tradução</option>
+            </select>
+          </label>
+          <label>
+            <span>Posição</span>
+            <select
+              class="kb-select"
+              [value]="overlayPreferences().position"
+              (change)="setOverlayPosition($event)"
+            >
+              <option value="above">Acima</option>
+              <option value="below">Abaixo</option>
+            </select>
+          </label>
+          <label>
+            <span>Opacidade {{ (overlayPreferences().opacity * 100).toFixed(0) }}%</span>
+            <input
+              type="range"
+              min="0.35"
+              max="1"
+              step="0.05"
+              [value]="overlayPreferences().opacity"
+              (input)="setOverlayOpacity($event)"
+            />
+          </label>
+          <label>
+            <span>Tamanho {{ (overlayPreferences().fontScale * 100).toFixed(0) }}%</span>
+            <input
+              type="range"
+              min="0.75"
+              max="1.75"
+              step="0.05"
+              [value]="overlayPreferences().fontScale"
+              (input)="setOverlayFontScale($event)"
+            />
+          </label>
+          <label>
+            <span>Largura {{ overlayPreferences().widthPercent }}%</span>
+            <input
+              type="range"
+              min="45"
+              max="100"
+              step="1"
+              [value]="overlayPreferences().widthPercent"
+              (input)="setOverlayWidth($event)"
+            />
+          </label>
+          <label>
+            <span>Duração {{ overlayPreferences().durationSeconds }} s</span>
+            <input
+              type="range"
+              min="3"
+              max="120"
+              step="1"
+              [value]="overlayPreferences().durationSeconds"
+              (input)="setOverlayDuration($event)"
+            />
+          </label>
+          <button
+            type="button"
+            class="kb-btn kb-btn-sm"
+            (click)="toggleTemporaryOverlay()"
+            [disabled]="!translation() || prefs.assistanceLevel() < 4"
+            aria-keyshortcuts="Alt+T"
+            title="Mostrar ou ocultar temporariamente a tradução (Alt+T)"
+          >
+            {{ visibleOverlayPayload() ? 'Ocultar legenda' : 'Mostrar por atalho' }} · Alt+T
+          </button>
+          @if (prefs.assistanceLevel() < 4) {
+            <small>O nível de ajuda atual oculta traduções no jogo.</small>
+          }
+        </section>
       } @else {
         <div class="empty-viewport">
           <kb-empty-state
@@ -345,9 +953,15 @@
         (loadModelsRequested)="loadTranslationModels()"
         (translationOptInChanged)="setTranslationOptIn($event)"
         (translationContextOptInChanged)="setTranslationContextOptIn($event)"
+        [translationGlossaryOptIn]="translationGlossaryOptIn()"
+        (translationGlossaryOptInChanged)="setTranslationGlossaryOptIn($event)"
+        [translationStoryContextOptIn]="translationStoryContextOptIn()"
+        (translationStoryContextOptInChanged)="setTranslationStoryContextOptIn($event)"
         (modelSelected)="selectTranslationModel($event)"
         (translateRequested)="translateLocally()"
         (cancelTranslationRequested)="cancelTranslation()"
+        (speechPlaybackChanged)="onSpeechPlaybackChanged($event)"
+        (mixerPreferencesChanged)="onMixerPreferencesChanged()"
       />
     }
   </div>

@@ -1,7 +1,7 @@
 use std::{
     collections::HashSet,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Arc, Mutex},
     time::Duration,
 };
 
@@ -50,6 +50,7 @@ pub struct GameRecord {
 pub struct DialogRecord {
     pub id: i64,
     pub game_sha256: String,
+    pub session_id: String,
     pub raw_text: String,
     pub corrected_text: Option<String>,
     pub ocr_model: Option<String>,
@@ -63,6 +64,32 @@ pub struct DialogRecord {
     pub preprocessing: Option<String>,
     pub ocr_elapsed_ms: Option<u64>,
     pub captured_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecentDialogRecord {
+    pub id: i64,
+    pub session_id: String,
+    pub raw_text: String,
+    pub corrected_text: Option<String>,
+    pub captured_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameCorpusDialog {
+    pub id: i64,
+    pub raw_text: String,
+    pub corrected_text: Option<String>,
+    pub captured_at: i64,
+    pub text_truncated: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameCorpusSource {
+    pub total_dialog_count: u64,
+    pub dialogs: Vec<GameCorpusDialog>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -89,6 +116,221 @@ pub struct TranslationRecord {
     pub created_at: i64,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GlossaryEntry {
+    pub id: i64,
+    pub game_sha256: Option<String>,
+    pub source_term: String,
+    pub reading: Option<String>,
+    pub preferred_translation: String,
+    pub aliases: Vec<String>,
+    pub note: Option<String>,
+    pub exclude_from_review: bool,
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KnowledgeEntity {
+    pub id: i64,
+    pub game_sha256: String,
+    pub entity_type: String,
+    pub canonical_name: String,
+    pub aliases: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KnowledgeAssertion {
+    pub id: i64,
+    pub entity_id: i64,
+    pub game_sha256: String,
+    pub session_id: String,
+    pub dialog_id: i64,
+    pub statement: String,
+    pub origin: String,
+    pub source_text: String,
+    pub captured_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextBundle {
+    pub dialog_ids: Vec<i64>,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LearnerProfile {
+    pub id: String,
+    pub name: String,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LearningItemKey {
+    pub item_type: String,
+    pub lemma: String,
+    pub reading: Option<String>,
+    pub sense_key: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum KnowledgeDimension {
+    Recognition,
+    Meaning,
+    Reading,
+    SentenceUse,
+    Retention,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LearningEvidence {
+    pub event_id: String,
+    pub profile_id: String,
+    pub item: LearningItemKey,
+    pub dimension: KnowledgeDimension,
+    pub event_type: String,
+    pub correct: Option<bool>,
+    pub game_sha256: Option<String>,
+    pub dialog_id: Option<i64>,
+    pub occurred_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DailyLearningAggregate {
+    pub utc_day: String,
+    pub exposures: u32,
+    pub lookups: u32,
+    pub reveals: u32,
+    pub answers: u32,
+    pub correct_answers: u32,
+    pub self_assessments: u32,
+    pub srs_reviews: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DailyReviewGoal {
+    pub profile_id: String,
+    pub target: u32,
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KnowledgeEstimate {
+    pub item: LearningItemKey,
+    pub dimension: KnowledgeDimension,
+    pub status: String,
+    pub evidence_count: u32,
+    pub correct_count: u32,
+    pub policy_version: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KanjiStrokeData {
+    pub literal: String,
+    pub view_box: [f64; 4],
+    pub stroke_count: u32,
+    pub strokes: Vec<KanjiStrokeReference>,
+    pub dataset_release: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KanjiStrokeReference {
+    pub order: u32,
+    pub path: String,
+    pub r#type: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StudyCardInput {
+    pub profile_id: String,
+    pub card_type: String,
+    pub front: String,
+    pub back: String,
+    pub source_text: Option<String>,
+    pub game_sha256: Option<String>,
+    pub dialog_id: Option<i64>,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StudyCard {
+    pub id: i64,
+    pub profile_id: String,
+    pub card_type: String,
+    pub front: String,
+    pub back: String,
+    pub source_text: Option<String>,
+    pub game_sha256: Option<String>,
+    pub dialog_id: Option<i64>,
+    pub due_at: i64,
+    pub interval_days: u32,
+    pub repetitions: u32,
+    pub ease_milli: u32,
+    pub algorithm_version: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StudySchedule {
+    pub due_at: i64,
+    pub interval_days: u32,
+    pub repetitions: u32,
+    pub ease_milli: u32,
+    pub algorithm_version: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AdventureEvent {
+    pub event_id: String,
+    pub event_type: String,
+    pub game_sha256: Option<String>,
+    pub session_id: Option<String>,
+    pub profile_id: Option<String>,
+    pub dialog_id: Option<i64>,
+    pub title: String,
+    pub detail: String,
+    pub occurred_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PersonalNoteInput {
+    pub id: Option<i64>,
+    pub profile_id: String,
+    pub game_sha256: Option<String>,
+    pub session_id: Option<String>,
+    pub dialog_id: Option<i64>,
+    pub title: String,
+    pub note: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextBookmarkInput {
+    pub id: Option<i64>,
+    pub profile_id: String,
+    pub game_sha256: Option<String>,
+    pub session_id: Option<String>,
+    pub dialog_id: Option<i64>,
+    pub title: String,
+    pub context_text: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VocabularyRecord {
     pub id: i64,
@@ -100,8 +342,9 @@ pub struct VocabularyRecord {
     pub created_at: i64,
 }
 
+#[derive(Clone)]
 pub struct AppStorage {
-    connection: Mutex<Connection>,
+    connection: Arc<Mutex<Connection>>,
 }
 
 pub struct LanguageDatabase {
@@ -202,6 +445,40 @@ impl LanguageDatabase {
         .transpose()
         .map_err(Into::into)
     }
+
+    pub fn lookup_kanji_strokes(
+        &self,
+        literal: &str,
+    ) -> Result<Option<KanjiStrokeData>, StorageError> {
+        let Some(connection) = &self.connection else {
+            return Ok(None);
+        };
+        if literal.chars().count() != 1 {
+            return Ok(None);
+        }
+        let connection = connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let has_dataset: bool = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='kanji_strokes')",
+            [],
+            |row| row.get(0),
+        )?;
+        if !has_dataset {
+            return Ok(None);
+        }
+        let payload: Option<String> = connection
+            .query_row(
+                "SELECT payload FROM kanji_strokes WHERE literal=?1",
+                [literal],
+                |row| row.get(0),
+            )
+            .optional()?;
+        payload
+            .map(|json| {
+                serde_json::from_str(&json)
+                    .map_err(|_| StorageError::InvalidInput("referência de traços inválida"))
+            })
+            .transpose()
+    }
 }
 
 impl AppStorage {
@@ -216,8 +493,35 @@ impl AppStorage {
         connection.execute_batch("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;")?;
         migrate(&connection)?;
         Ok(Self {
-            connection: Mutex::new(connection),
+            connection: Arc::new(Mutex::new(connection)),
         })
+    }
+
+    pub fn backup_database(
+        &self,
+        destination: impl AsRef<Path>,
+        created_at: i64,
+    ) -> Result<(), StorageError> {
+        let source = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut copy = Connection::open(destination)?;
+        {
+            let backup = rusqlite::backup::Backup::new(&source, &mut copy)?;
+            backup.run_to_completion(128, Duration::from_millis(20), None)?;
+        }
+        copy.execute_batch("PRAGMA journal_mode=DELETE;")?;
+        let schema_version: i64 = copy.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+        copy.execute_batch("CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);")?;
+        copy.execute(
+            "INSERT INTO kotobaboy_backup_manifest VALUES (?1, ?2, 1)",
+            params![schema_version, created_at],
+        )?;
+        let integrity: String = copy.query_row("PRAGMA integrity_check", [], |row| row.get(0))?;
+        if integrity != "ok" {
+            return Err(StorageError::InvalidInput(
+                "cÃ³pia de seguranÃ§a falhou na verificaÃ§Ã£o de integridade",
+            ));
+        }
+        Ok(())
     }
 
     pub fn in_memory() -> Result<Self, StorageError> {
@@ -225,7 +529,7 @@ impl AppStorage {
         connection.execute_batch("PRAGMA foreign_keys = ON;")?;
         migrate(&connection)?;
         Ok(Self {
-            connection: Mutex::new(connection),
+            connection: Arc::new(Mutex::new(connection)),
         })
     }
 
@@ -440,29 +744,113 @@ impl AppStorage {
         Ok(context.chars().skip(total_chars - 1_000).collect())
     }
 
+    pub fn latest_session_dialog_id(
+        &self,
+        game_sha256: &str,
+        session_id: &str,
+    ) -> Result<Option<i64>, StorageError> {
+        validate_game_hash(game_sha256)?;
+        if session_id.is_empty() || session_id.len() > 128 {
+            return Err(StorageError::InvalidInput("sessão inválida"));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        connection
+            .query_row(
+                "SELECT MAX(id) FROM dialogs WHERE game_sha256=?1 AND session_id=?2",
+                params![game_sha256, session_id],
+                |row| row.get(0),
+            )
+            .map_err(Into::into)
+    }
+
     pub fn list_dialogs(&self, game_sha256: &str) -> Result<Vec<DialogRecord>, StorageError> {
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
-        let mut statement = connection.prepare("SELECT id, game_sha256, raw_text, corrected_text, ocr_model, crop_sha256, roi_x, roi_y, roi_width, roi_height, frame_width, frame_height, preprocessing, ocr_elapsed_ms, captured_at FROM dialogs WHERE game_sha256=?1 ORDER BY captured_at DESC, id DESC")?;
+        let mut statement = connection.prepare("SELECT id, game_sha256, session_id, raw_text, corrected_text, ocr_model, crop_sha256, roi_x, roi_y, roi_width, roi_height, frame_width, frame_height, preprocessing, ocr_elapsed_ms, captured_at FROM dialogs WHERE game_sha256=?1 ORDER BY captured_at DESC, id DESC")?;
         let rows = statement.query_map([game_sha256], |row| {
             Ok(DialogRecord {
                 id: row.get(0)?,
                 game_sha256: row.get(1)?,
-                raw_text: row.get(2)?,
-                corrected_text: row.get(3)?,
-                ocr_model: row.get(4)?,
-                crop_sha256: row.get(5)?,
-                roi_x: row.get(6)?,
-                roi_y: row.get(7)?,
-                roi_width: row.get(8)?,
-                roi_height: row.get(9)?,
-                frame_width: row.get(10)?,
-                frame_height: row.get(11)?,
-                preprocessing: row.get(12)?,
-                ocr_elapsed_ms: row.get::<_, Option<i64>>(13)?.map(|value| value as u64),
-                captured_at: row.get(14)?,
+                session_id: row.get(2)?,
+                raw_text: row.get(3)?,
+                corrected_text: row.get(4)?,
+                ocr_model: row.get(5)?,
+                crop_sha256: row.get(6)?,
+                roi_x: row.get(7)?,
+                roi_y: row.get(8)?,
+                roi_width: row.get(9)?,
+                roi_height: row.get(10)?,
+                frame_width: row.get(11)?,
+                frame_height: row.get(12)?,
+                preprocessing: row.get(13)?,
+                ocr_elapsed_ms: row.get::<_, Option<i64>>(14)?.map(|value| value as u64),
+                captured_at: row.get(15)?,
             })
         })?;
         rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn list_recent_dialogs(
+        &self,
+        game_sha256: &str,
+        limit: usize,
+    ) -> Result<Vec<RecentDialogRecord>, StorageError> {
+        validate_game_hash(game_sha256)?;
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare(
+            "SELECT id,session_id,substr(raw_text,1,4001),CASE WHEN corrected_text IS NULL THEN NULL ELSE substr(corrected_text,1,4001) END,captured_at FROM dialogs WHERE game_sha256=?1 ORDER BY captured_at DESC,id DESC LIMIT ?2",
+        )?;
+        let rows = statement.query_map(
+            params![
+                game_sha256,
+                i64::try_from(limit.clamp(1, 100)).unwrap_or(100)
+            ],
+            |row| {
+                Ok(RecentDialogRecord {
+                    id: row.get(0)?,
+                    session_id: row.get(1)?,
+                    raw_text: row.get(2)?,
+                    corrected_text: row.get(3)?,
+                    captured_at: row.get(4)?,
+                })
+            },
+        )?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn game_corpus_sample(
+        &self,
+        game_sha256: &str,
+        limit: usize,
+    ) -> Result<GameCorpusSource, StorageError> {
+        validate_game_hash(game_sha256)?;
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let total_dialog_count: i64 = connection.query_row(
+            "SELECT COUNT(*) FROM dialogs WHERE game_sha256=?1",
+            [game_sha256],
+            |row| row.get(0),
+        )?;
+        let mut statement = connection.prepare(
+            "SELECT id, substr(raw_text,1,20001), CASE WHEN corrected_text IS NULL THEN NULL ELSE substr(corrected_text,1,20001) END, captured_at, length(COALESCE(corrected_text,raw_text))>20000 FROM dialogs WHERE game_sha256=?1 ORDER BY captured_at DESC,id DESC LIMIT ?2",
+        )?;
+        let rows = statement.query_map(
+            params![
+                game_sha256,
+                i64::try_from(limit.clamp(1, 100)).unwrap_or(100)
+            ],
+            |row| {
+                Ok(GameCorpusDialog {
+                    id: row.get(0)?,
+                    raw_text: row.get(1)?,
+                    corrected_text: row.get(2)?,
+                    captured_at: row.get(3)?,
+                    text_truncated: row.get(4)?,
+                })
+            },
+        )?;
+        Ok(GameCorpusSource {
+            total_dialog_count: u64::try_from(total_dialog_count).unwrap_or(0),
+            dialogs: rows.collect::<Result<Vec<_>, _>>()?,
+        })
     }
 
     pub fn update_dialog_correction(
@@ -591,6 +979,847 @@ impl AppStorage {
             .map_err(Into::into)
     }
 
+    pub fn list_glossary(
+        &self,
+        game_sha256: Option<&str>,
+    ) -> Result<Vec<GlossaryEntry>, StorageError> {
+        if let Some(hash) = game_sha256 {
+            validate_game_hash(hash)?;
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare(
+            "SELECT id, game_sha256, source_term, reading, preferred_translation, aliases, note, exclude_from_review, updated_at FROM glossary_entries WHERE game_sha256 IS NULL OR game_sha256=?1 ORDER BY game_sha256 IS NOT NULL, source_term COLLATE NOCASE LIMIT 1000",
+        )?;
+        let rows = statement.query_map([game_sha256], |row| {
+            let aliases_json: String = row.get(5)?;
+            let aliases = serde_json::from_str(&aliases_json).map_err(|error| {
+                rusqlite::Error::FromSqlConversionFailure(
+                    5,
+                    rusqlite::types::Type::Text,
+                    Box::new(error),
+                )
+            })?;
+            Ok(GlossaryEntry {
+                id: row.get(0)?,
+                game_sha256: row.get(1)?,
+                source_term: row.get(2)?,
+                reading: row.get(3)?,
+                preferred_translation: row.get(4)?,
+                aliases,
+                note: row.get(6)?,
+                exclude_from_review: row.get::<_, i64>(7)? != 0,
+                updated_at: row.get(8)?,
+            })
+        })?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn upsert_glossary_entry(&self, entry: &GlossaryEntry) -> Result<i64, StorageError> {
+        validate_glossary_entry(entry)?;
+        let aliases = serde_json::to_string(&entry.aliases)
+            .map_err(|_| StorageError::InvalidInput("aliases do glossário inválidos"))?;
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        connection.execute(
+            "INSERT INTO glossary_entries (game_sha256, source_term, reading, preferred_translation, aliases, note, exclude_from_review, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, unixepoch()) ON CONFLICT DO UPDATE SET reading=excluded.reading, preferred_translation=excluded.preferred_translation, aliases=excluded.aliases, note=excluded.note, exclude_from_review=excluded.exclude_from_review, updated_at=unixepoch()",
+            params![entry.game_sha256, entry.source_term, entry.reading, entry.preferred_translation, aliases, entry.note, i64::from(entry.exclude_from_review)],
+        )?;
+        connection.query_row(
+            "SELECT id FROM glossary_entries WHERE source_term=?1 AND ((game_sha256 IS NULL AND ?2 IS NULL) OR game_sha256=?2)",
+            params![entry.source_term, entry.game_sha256],
+            |row| row.get(0),
+        ).map_err(Into::into)
+    }
+
+    pub fn remove_glossary_entry(&self, id: i64) -> Result<bool, StorageError> {
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        Ok(connection.execute("DELETE FROM glossary_entries WHERE id=?1", [id])? == 1)
+    }
+
+    pub fn import_glossary_entries(
+        &self,
+        entries: &[GlossaryEntry],
+    ) -> Result<usize, StorageError> {
+        if entries.len() > 1_000 {
+            return Err(StorageError::InvalidInput(
+                "importação do glossário excede 1.000 entradas",
+            ));
+        }
+        for entry in entries {
+            validate_glossary_entry(entry)?;
+        }
+        let mut connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let transaction = connection.transaction()?;
+        let mut imported = 0;
+        for entry in entries {
+            let aliases = serde_json::to_string(&entry.aliases)
+                .map_err(|_| StorageError::InvalidInput("aliases do glossário inválidos"))?;
+            imported += transaction.execute(
+                "INSERT INTO glossary_entries (game_sha256, source_term, reading, preferred_translation, aliases, note, exclude_from_review, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, unixepoch()) ON CONFLICT DO UPDATE SET reading=excluded.reading, preferred_translation=excluded.preferred_translation, aliases=excluded.aliases, note=excluded.note, exclude_from_review=excluded.exclude_from_review, updated_at=unixepoch()",
+                params![entry.game_sha256, entry.source_term, entry.reading, entry.preferred_translation, aliases, entry.note, i64::from(entry.exclude_from_review)],
+            )?;
+        }
+        transaction.commit()?;
+        Ok(imported)
+    }
+
+    pub fn matching_glossary(
+        &self,
+        game_sha256: Option<&str>,
+        text: &str,
+        limit: usize,
+    ) -> Result<Vec<GlossaryEntry>, StorageError> {
+        if let Some(hash) = game_sha256 {
+            validate_game_hash(hash)?;
+        }
+        let entries = self.list_glossary(game_sha256)?;
+        let mut matches = Vec::new();
+        let mut matched_sources = HashSet::new();
+        for entry in entries.into_iter().rev() {
+            if std::iter::once(entry.source_term.as_str())
+                .chain(entry.aliases.iter().map(String::as_str))
+                .any(|term| !term.is_empty() && text.contains(term))
+            {
+                if matched_sources.insert(entry.source_term.clone()) {
+                    matches.push(entry);
+                }
+                if matches.len() >= limit.min(32) {
+                    break;
+                }
+            }
+        }
+        Ok(matches)
+    }
+
+    pub fn save_knowledge_entity(
+        &self,
+        game_sha256: &str,
+        entity_type: &str,
+        canonical_name: &str,
+        aliases: &[String],
+    ) -> Result<i64, StorageError> {
+        validate_game_hash(game_sha256)?;
+        if !matches!(
+            entity_type,
+            "character" | "place" | "item" | "mission" | "event" | "term"
+        ) || canonical_name.trim().is_empty()
+            || canonical_name.chars().count() > 100
+            || aliases.len() > 16
+            || aliases
+                .iter()
+                .any(|alias| alias.trim().is_empty() || alias.chars().count() > 100)
+        {
+            return Err(StorageError::InvalidInput(
+                "entidade de conhecimento fora dos limites",
+            ));
+        }
+        let aliases_json = serde_json::to_string(aliases)
+            .map_err(|_| StorageError::InvalidInput("aliases inválidos"))?;
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        connection.execute(
+            "INSERT INTO knowledge_entities (game_sha256, entity_type, canonical_name, aliases, created_at) VALUES (?1, ?2, ?3, ?4, unixepoch()) ON CONFLICT(game_sha256, entity_type, canonical_name) DO UPDATE SET aliases=excluded.aliases",
+            params![game_sha256, entity_type, canonical_name, aliases_json],
+        )?;
+        connection.query_row(
+            "SELECT id FROM knowledge_entities WHERE game_sha256=?1 AND entity_type=?2 AND canonical_name=?3",
+            params![game_sha256, entity_type, canonical_name], |row| row.get(0),
+        ).map_err(Into::into)
+    }
+
+    pub fn list_knowledge_entities(
+        &self,
+        game_sha256: &str,
+    ) -> Result<Vec<KnowledgeEntity>, StorageError> {
+        validate_game_hash(game_sha256)?;
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare("SELECT id, game_sha256, entity_type, canonical_name, aliases FROM knowledge_entities WHERE game_sha256=?1 ORDER BY canonical_name COLLATE NOCASE LIMIT 500")?;
+        let rows = statement.query_map([game_sha256], |row| {
+            let aliases_json: String = row.get(4)?;
+            let aliases = serde_json::from_str(&aliases_json).map_err(|error| {
+                rusqlite::Error::FromSqlConversionFailure(
+                    4,
+                    rusqlite::types::Type::Text,
+                    Box::new(error),
+                )
+            })?;
+            Ok(KnowledgeEntity {
+                id: row.get(0)?,
+                game_sha256: row.get(1)?,
+                entity_type: row.get(2)?,
+                canonical_name: row.get(3)?,
+                aliases,
+            })
+        })?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn list_knowledge_assertions(
+        &self,
+        game_sha256: &str,
+    ) -> Result<Vec<KnowledgeAssertion>, StorageError> {
+        validate_game_hash(game_sha256)?;
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare("SELECT a.id, a.entity_id, a.game_sha256, a.session_id, a.dialog_id, a.statement, a.origin, COALESCE(d.corrected_text,d.raw_text), d.captured_at FROM knowledge_assertions a JOIN dialogs d ON d.id=a.dialog_id WHERE a.game_sha256=?1 ORDER BY a.dialog_id DESC, a.id DESC LIMIT 1_000")?;
+        let rows = statement.query_map([game_sha256], |row| {
+            Ok(KnowledgeAssertion {
+                id: row.get(0)?,
+                entity_id: row.get(1)?,
+                game_sha256: row.get(2)?,
+                session_id: row.get(3)?,
+                dialog_id: row.get(4)?,
+                statement: row.get(5)?,
+                origin: row.get(6)?,
+                source_text: row.get(7)?,
+                captured_at: row.get(8)?,
+            })
+        })?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn save_knowledge_assertion(
+        &self,
+        entity_id: i64,
+        game_sha256: &str,
+        session_id: &str,
+        dialog_id: i64,
+        statement: &str,
+        origin: &str,
+    ) -> Result<i64, StorageError> {
+        validate_game_hash(game_sha256)?;
+        if session_id.is_empty()
+            || session_id.len() > 128
+            || statement.trim().is_empty()
+            || statement.chars().count() > 1_000
+            || !matches!(origin, "observation" | "inference" | "humanConfirmed")
+        {
+            return Err(StorageError::InvalidInput(
+                "afirmação de conhecimento fora dos limites",
+            ));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let source_matches: bool = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM dialogs WHERE id=?1 AND game_sha256=?2 AND session_id=?3) AND EXISTS(SELECT 1 FROM knowledge_entities WHERE id=?4 AND game_sha256=?2)",
+            params![dialog_id, game_sha256, session_id, entity_id], |row| row.get(0),
+        )?;
+        if !source_matches {
+            return Err(StorageError::InvalidInput(
+                "a fonte e a entidade devem pertencer ao mesmo jogo e sessão",
+            ));
+        }
+        connection.execute(
+            "INSERT INTO knowledge_assertions (entity_id, game_sha256, session_id, dialog_id, statement, origin, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, unixepoch())",
+            params![entity_id, game_sha256, session_id, dialog_id, statement, origin],
+        )?;
+        Ok(connection.last_insert_rowid())
+    }
+
+    pub fn context_bundle(
+        &self,
+        game_sha256: &str,
+        session_id: &str,
+        cursor_dialog_id: i64,
+        query: &str,
+        max_chars: usize,
+    ) -> Result<ContextBundle, StorageError> {
+        validate_game_hash(game_sha256)?;
+        if session_id.is_empty()
+            || session_id.len() > 128
+            || query.chars().count() > 500
+            || cursor_dialog_id <= 0
+        {
+            return Err(StorageError::InvalidInput("escopo do contexto inválido"));
+        }
+        let limit = max_chars.clamp(1, 4_000);
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let cursor_exists: bool = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM dialogs WHERE id=?1 AND game_sha256=?2 AND session_id=?3)",
+            params![cursor_dialog_id, game_sha256, session_id],
+            |row| row.get(0),
+        )?;
+        if !cursor_exists {
+            return Err(StorageError::InvalidInput(
+                "cursor não pertence ao jogo e sessão",
+            ));
+        }
+        let mut statement = connection.prepare(
+            "SELECT a.id, a.dialog_id, e.canonical_name, a.statement, a.origin FROM knowledge_assertions a JOIN knowledge_entities e ON e.id=a.entity_id JOIN dialogs d ON d.id=a.dialog_id WHERE a.game_sha256=?1 AND a.session_id=?2 AND a.dialog_id<=?3 AND (?4='' OR a.statement LIKE '%' || ?4 || '%' OR e.canonical_name LIKE '%' || ?4 || '%') ORDER BY a.dialog_id DESC, a.id DESC LIMIT 128",
+        )?;
+        let rows = statement
+            .query_map(
+                params![game_sha256, session_id, cursor_dialog_id, query],
+                |row| {
+                    Ok((
+                        row.get::<_, i64>(1)?,
+                        row.get::<_, String>(2)?,
+                        row.get::<_, String>(3)?,
+                        row.get::<_, String>(4)?,
+                    ))
+                },
+            )?
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut text = String::new();
+        let mut dialog_ids = Vec::new();
+        for (dialog_id, entity, assertion, origin) in rows.into_iter().rev() {
+            let line = format!("[{origin}] {entity}: {assertion}\n");
+            if text.chars().count() + line.chars().count() > limit {
+                continue;
+            }
+            text.push_str(&line);
+            if !dialog_ids.contains(&dialog_id) {
+                dialog_ids.push(dialog_id);
+            }
+        }
+        Ok(ContextBundle { dialog_ids, text })
+    }
+
+    pub fn create_learner_profile(&self, profile: &LearnerProfile) -> Result<(), StorageError> {
+        if profile.id.is_empty()
+            || profile.id.len() > 64
+            || !profile
+                .id
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+            || profile.name.trim().is_empty()
+            || profile.name.chars().count() > 80
+        {
+            return Err(StorageError::InvalidInput(
+                "perfil de estudo fora dos limites",
+            ));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        connection.execute(
+            "INSERT INTO learner_profiles (id, name, created_at) VALUES (?1, ?2, unixepoch())",
+            params![profile.id, profile.name],
+        )?;
+        Ok(())
+    }
+
+    pub fn list_learner_profiles(&self) -> Result<Vec<LearnerProfile>, StorageError> {
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare(
+            "SELECT id, name, created_at FROM learner_profiles ORDER BY created_at, id LIMIT 32",
+        )?;
+        let rows = statement.query_map([], |row| {
+            Ok(LearnerProfile {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                created_at: row.get(2)?,
+            })
+        })?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn delete_learner_profile(&self, profile_id: &str) -> Result<bool, StorageError> {
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        Ok(connection.execute("DELETE FROM learner_profiles WHERE id=?1", [profile_id])? == 1)
+    }
+
+    pub fn record_learning_evidence(
+        &self,
+        evidence: &LearningEvidence,
+    ) -> Result<bool, StorageError> {
+        validate_learning_evidence(evidence)?;
+        let mut connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let transaction = connection.transaction()?;
+        transaction.execute(
+            "INSERT INTO learning_items (profile_id, item_type, lemma, reading, sense_key) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(profile_id, item_type, lemma, reading, sense_key) DO NOTHING",
+            params![evidence.profile_id, evidence.item.item_type, evidence.item.lemma, evidence.item.reading.as_deref().unwrap_or(""), evidence.item.sense_key.as_deref().unwrap_or("")],
+        )?;
+        let item_id: i64 = transaction.query_row(
+            "SELECT id FROM learning_items WHERE profile_id=?1 AND item_type=?2 AND lemma=?3 AND reading=?4 AND sense_key=?5",
+            params![evidence.profile_id, evidence.item.item_type, evidence.item.lemma, evidence.item.reading.as_deref().unwrap_or(""), evidence.item.sense_key.as_deref().unwrap_or("")],
+            |row| row.get(0),
+        )?;
+        if let (Some(dialog_id), Some(game_sha256)) =
+            (evidence.dialog_id, evidence.game_sha256.as_deref())
+        {
+            let source_valid: bool = transaction.query_row(
+                "SELECT EXISTS(SELECT 1 FROM dialogs WHERE id=?1 AND game_sha256=?2)",
+                params![dialog_id, game_sha256],
+                |row| row.get(0),
+            )?;
+            if !source_valid {
+                return Err(StorageError::InvalidInput(
+                    "captura de evidência não pertence ao jogo",
+                ));
+            }
+        }
+        let inserted = transaction.execute(
+            "INSERT OR IGNORE INTO learning_events (event_id, profile_id, item_id, dimension, event_type, correct, game_sha256, dialog_id, occurred_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            params![evidence.event_id, evidence.profile_id, item_id, dimension_name(evidence.dimension), evidence.event_type, evidence.correct.map(i64::from), evidence.game_sha256, evidence.dialog_id, evidence.occurred_at],
+        )? == 1;
+        transaction.commit()?;
+        Ok(inserted)
+    }
+
+    pub fn daily_learning_analytics(
+        &self,
+        profile_id: &str,
+        days: u16,
+        game_sha256: Option<&str>,
+        now: i64,
+    ) -> Result<Vec<DailyLearningAggregate>, StorageError> {
+        if profile_id.is_empty() || profile_id.len() > 64 || !(1..=365).contains(&days) {
+            return Err(StorageError::InvalidInput("filtro de analytics invÃ¡lido"));
+        }
+        if game_sha256.is_some_and(|hash| {
+            hash.len() != 64 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit())
+        }) {
+            return Err(StorageError::InvalidInput("hash de jogo invÃ¡lido"));
+        }
+        let start = now.saturating_sub(i64::from(days) * 86_400);
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare(
+            "SELECT date(occurred_at, 'unixepoch') AS utc_day,
+                    SUM(event_type='exposure'), SUM(event_type='lookup'), SUM(event_type='reveal'),
+                    SUM(event_type IN ('answer','review')),
+                    SUM(event_type IN ('answer','review') AND correct=1),
+                    SUM(event_type='selfAssessment')
+             FROM learning_events
+             WHERE profile_id=?1 AND occurred_at>=?2 AND occurred_at<?3
+               AND (?4 IS NULL OR game_sha256=?4)
+             GROUP BY utc_day ORDER BY utc_day",
+        )?;
+        let rows = statement.query_map(params![profile_id, start, now, game_sha256], |row| {
+            Ok(DailyLearningAggregate {
+                utc_day: row.get(0)?,
+                exposures: row.get::<_, Option<i64>>(1)?.unwrap_or_default() as u32,
+                lookups: row.get::<_, Option<i64>>(2)?.unwrap_or_default() as u32,
+                reveals: row.get::<_, Option<i64>>(3)?.unwrap_or_default() as u32,
+                answers: row.get::<_, Option<i64>>(4)?.unwrap_or_default() as u32,
+                correct_answers: row.get::<_, Option<i64>>(5)?.unwrap_or_default() as u32,
+                self_assessments: row.get::<_, Option<i64>>(6)?.unwrap_or_default() as u32,
+                srs_reviews: 0,
+            })
+        })?;
+        let mut aggregates = rows.collect::<Result<Vec<_>, _>>()?;
+        drop(statement);
+        let mut review_statement = connection.prepare(
+            "SELECT date(reviewed_at, 'unixepoch'), COUNT(*) FROM study_review_events r
+             JOIN study_cards c ON c.id=r.card_id
+             WHERE r.profile_id=?1 AND r.reviewed_at>=?2 AND r.reviewed_at<?3
+               AND (?4 IS NULL OR c.game_sha256=?4)
+             GROUP BY date(reviewed_at, 'unixepoch')",
+        )?;
+        let review_rows = review_statement
+            .query_map(params![profile_id, start, now, game_sha256], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)? as u32))
+            })?;
+        for (day, count) in review_rows.collect::<Result<Vec<_>, _>>()? {
+            if let Some(aggregate) = aggregates.iter_mut().find(|entry| entry.utc_day == day) {
+                aggregate.srs_reviews = count;
+            } else {
+                aggregates.push(DailyLearningAggregate {
+                    utc_day: day,
+                    exposures: 0,
+                    lookups: 0,
+                    reveals: 0,
+                    answers: 0,
+                    correct_answers: 0,
+                    self_assessments: 0,
+                    srs_reviews: count,
+                });
+            }
+        }
+        aggregates.sort_by(|left, right| left.utc_day.cmp(&right.utc_day));
+        Ok(aggregates)
+    }
+
+    pub fn set_daily_review_goal(
+        &self,
+        profile_id: &str,
+        target: u32,
+        updated_at: i64,
+    ) -> Result<DailyReviewGoal, StorageError> {
+        if profile_id.is_empty() || profile_id.len() > 64 || !(1..=500).contains(&target) {
+            return Err(StorageError::InvalidInput(
+                "meta diÃ¡ria deve ficar entre 1 e 500",
+            ));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        connection.execute(
+            "INSERT INTO study_goals(profile_id,daily_review_target,updated_at) VALUES(?1,?2,?3)
+             ON CONFLICT(profile_id) DO UPDATE SET daily_review_target=excluded.daily_review_target, updated_at=excluded.updated_at",
+            params![profile_id, target, updated_at],
+        )?;
+        Ok(DailyReviewGoal {
+            profile_id: profile_id.into(),
+            target,
+            updated_at,
+        })
+    }
+
+    pub fn daily_review_goal(
+        &self,
+        profile_id: &str,
+    ) -> Result<Option<DailyReviewGoal>, StorageError> {
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        connection.query_row(
+            "SELECT profile_id,daily_review_target,updated_at FROM study_goals WHERE profile_id=?1",
+            [profile_id],
+            |row| Ok(DailyReviewGoal { profile_id: row.get(0)?, target: row.get(1)?, updated_at: row.get(2)? }),
+        ).optional().map_err(Into::into)
+    }
+
+    pub fn learning_estimates(
+        &self,
+        profile_id: &str,
+    ) -> Result<Vec<KnowledgeEstimate>, StorageError> {
+        if profile_id.is_empty() || profile_id.len() > 64 {
+            return Err(StorageError::InvalidInput("perfil inválido"));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare("SELECT id, item_type, lemma, reading, sense_key FROM learning_items WHERE profile_id=?1 ORDER BY lemma, item_type LIMIT 500")?;
+        let items = statement
+            .query_map([profile_id], |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    LearningItemKey {
+                        item_type: row.get(1)?,
+                        lemma: row.get(2)?,
+                        reading: {
+                            let value: String = row.get(3)?;
+                            (!value.is_empty()).then_some(value)
+                        },
+                        sense_key: {
+                            let value: String = row.get(4)?;
+                            (!value.is_empty()).then_some(value)
+                        },
+                    },
+                ))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        let dimensions = [
+            KnowledgeDimension::Recognition,
+            KnowledgeDimension::Meaning,
+            KnowledgeDimension::Reading,
+            KnowledgeDimension::SentenceUse,
+            KnowledgeDimension::Retention,
+        ];
+        let mut estimates = Vec::with_capacity(items.len() * dimensions.len());
+        for (item_id, item) in items {
+            for dimension in dimensions {
+                let (evidence_count, correct_count): (i64, i64) = connection.query_row(
+                    "SELECT COUNT(*), COALESCE(SUM(CASE WHEN correct=1 THEN 1 ELSE 0 END),0) FROM learning_events WHERE item_id=?1 AND dimension=?2 AND event_type IN ('answer','review','selfAssessment') AND correct IS NOT NULL",
+                    params![item_id, dimension_name(dimension)], |row| Ok((row.get(0)?, row.get(1)?)),
+                )?;
+                let status = if evidence_count == 0 {
+                    "unknown"
+                } else if evidence_count >= 3 && correct_count * 5 >= evidence_count * 4 {
+                    "consolidated"
+                } else if evidence_count >= 3 && correct_count * 2 >= evidence_count {
+                    "recognized"
+                } else {
+                    "studying"
+                };
+                estimates.push(KnowledgeEstimate {
+                    item: item.clone(),
+                    dimension,
+                    status: status.into(),
+                    evidence_count: evidence_count as u32,
+                    correct_count: correct_count as u32,
+                    policy_version: "qualitative-v1".into(),
+                });
+            }
+        }
+        Ok(estimates)
+    }
+
+    pub fn list_adventure_timeline(
+        &self,
+        game_sha256: Option<&str>,
+        profile_id: Option<&str>,
+        search: Option<&str>,
+        before_at: Option<i64>,
+        before_id: Option<&str>,
+        limit: usize,
+    ) -> Result<Vec<AdventureEvent>, StorageError> {
+        if game_sha256.is_some_and(|hash| hash.len() != 64)
+            || profile_id.is_some_and(|profile| profile.is_empty() || profile.len() > 64)
+            || search.is_some_and(|text| text.chars().count() > 200)
+            || before_id.is_some_and(|id| id.len() > 128)
+        {
+            return Err(StorageError::InvalidInput(
+                "filtro de linha do tempo inválido",
+            ));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare(
+            "WITH timeline_events AS (
+                SELECT 'dialog:' || id AS event_id, 'dialog' AS event_type, game_sha256, session_id, NULL AS profile_id, id AS dialog_id, COALESCE(corrected_text, raw_text) AS title, raw_text AS detail, captured_at AS occurred_at FROM dialogs
+                UNION ALL
+                SELECT 'vocabulary:' || v.id, 'vocabulary', v.game_sha256, d.session_id, NULL, v.source_dialog_id, v.surface, COALESCE(v.source_phrase, ''), v.created_at FROM vocabulary v LEFT JOIN dialogs d ON d.id=v.source_dialog_id
+                UNION ALL
+                SELECT 'review:' || r.id, 'review', c.game_sha256, NULL, r.profile_id, c.dialog_id, c.front, c.back, r.reviewed_at FROM study_review_events r JOIN study_cards c ON c.id=r.card_id
+                UNION ALL
+                SELECT 'note:' || id, 'note', game_sha256, session_id, profile_id, dialog_id, title, note, updated_at FROM personal_notes
+                UNION ALL
+                SELECT 'bookmark:' || id, 'bookmark', game_sha256, session_id, profile_id, dialog_id, title, context_text, created_at FROM context_bookmarks
+             )
+             SELECT event_id, event_type, game_sha256, session_id, profile_id, dialog_id, title, detail, occurred_at
+             FROM timeline_events
+             WHERE (?1 IS NULL OR game_sha256=?1 OR game_sha256 IS NULL)
+               AND (?2 IS NULL OR profile_id=?2 OR profile_id IS NULL)
+               AND (?3='' OR title LIKE '%' || ?3 || '%' OR detail LIKE '%' || ?3 || '%')
+               AND (?4 IS NULL OR occurred_at<?4 OR (occurred_at=?4 AND event_id<?5))
+             ORDER BY occurred_at DESC, event_id DESC LIMIT ?6",
+        )?;
+        let rows = statement.query_map(
+            params![
+                game_sha256,
+                profile_id,
+                search.unwrap_or(""),
+                before_at,
+                before_id.unwrap_or(""),
+                i64::try_from(limit.clamp(1, 100)).unwrap_or(100)
+            ],
+            |row| {
+                Ok(AdventureEvent {
+                    event_id: row.get(0)?,
+                    event_type: row.get(1)?,
+                    game_sha256: row.get(2)?,
+                    session_id: row.get(3)?,
+                    profile_id: row.get(4)?,
+                    dialog_id: row.get(5)?,
+                    title: row.get(6)?,
+                    detail: row.get(7)?,
+                    occurred_at: row.get(8)?,
+                })
+            },
+        )?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn save_personal_note(&self, note: &PersonalNoteInput) -> Result<i64, StorageError> {
+        validate_personal_context(
+            &note.profile_id,
+            note.game_sha256.as_deref(),
+            note.session_id.as_deref(),
+            note.dialog_id,
+            &note.title,
+            &note.note,
+            5_000,
+        )?;
+        let mut connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let transaction = connection.transaction()?;
+        validate_timeline_source(
+            &transaction,
+            note.game_sha256.as_deref(),
+            note.session_id.as_deref(),
+            note.dialog_id,
+        )?;
+        let id = if let Some(id) = note.id {
+            let changed = transaction.execute(
+                "UPDATE personal_notes SET game_sha256=?1, session_id=?2, dialog_id=?3, title=?4, note=?5, updated_at=unixepoch() WHERE id=?6 AND profile_id=?7",
+                params![note.game_sha256, note.session_id, note.dialog_id, note.title.trim(), note.note.trim(), id, note.profile_id],
+            )?;
+            if changed == 0 {
+                return Err(StorageError::InvalidInput(
+                    "anotação não encontrada para este perfil",
+                ));
+            }
+            id
+        } else {
+            transaction.execute(
+                "INSERT INTO personal_notes (profile_id, game_sha256, session_id, dialog_id, title, note, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, unixepoch(), unixepoch())",
+                params![note.profile_id, note.game_sha256, note.session_id, note.dialog_id, note.title.trim(), note.note.trim()],
+            )?;
+            transaction.last_insert_rowid()
+        };
+        transaction.commit()?;
+        Ok(id)
+    }
+
+    pub fn remove_personal_note(&self, profile_id: &str, id: i64) -> Result<bool, StorageError> {
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        Ok(connection.execute(
+            "DELETE FROM personal_notes WHERE id=?1 AND profile_id=?2",
+            params![id, profile_id],
+        )? == 1)
+    }
+
+    pub fn save_context_bookmark(
+        &self,
+        bookmark: &ContextBookmarkInput,
+    ) -> Result<i64, StorageError> {
+        validate_personal_context(
+            &bookmark.profile_id,
+            bookmark.game_sha256.as_deref(),
+            bookmark.session_id.as_deref(),
+            bookmark.dialog_id,
+            &bookmark.title,
+            &bookmark.context_text,
+            20_000,
+        )?;
+        let mut connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let transaction = connection.transaction()?;
+        validate_timeline_source(
+            &transaction,
+            bookmark.game_sha256.as_deref(),
+            bookmark.session_id.as_deref(),
+            bookmark.dialog_id,
+        )?;
+        let id = if let Some(id) = bookmark.id {
+            let changed = transaction.execute(
+                "UPDATE context_bookmarks SET game_sha256=?1, session_id=?2, dialog_id=?3, title=?4, context_text=?5 WHERE id=?6 AND profile_id=?7",
+                params![bookmark.game_sha256, bookmark.session_id, bookmark.dialog_id, bookmark.title.trim(), bookmark.context_text.trim(), id, bookmark.profile_id],
+            )?;
+            if changed == 0 {
+                return Err(StorageError::InvalidInput(
+                    "marcador não encontrado para este perfil",
+                ));
+            }
+            id
+        } else {
+            transaction.execute(
+                "INSERT INTO context_bookmarks (profile_id, game_sha256, session_id, dialog_id, title, context_text, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, unixepoch())",
+                params![bookmark.profile_id, bookmark.game_sha256, bookmark.session_id, bookmark.dialog_id, bookmark.title.trim(), bookmark.context_text.trim()],
+            )?;
+            transaction.last_insert_rowid()
+        };
+        transaction.commit()?;
+        Ok(id)
+    }
+
+    pub fn remove_context_bookmark(&self, profile_id: &str, id: i64) -> Result<bool, StorageError> {
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        Ok(connection.execute(
+            "DELETE FROM context_bookmarks WHERE id=?1 AND profile_id=?2",
+            params![id, profile_id],
+        )? == 1)
+    }
+
+    pub fn save_study_card(&self, card: &StudyCardInput) -> Result<i64, StorageError> {
+        if card.profile_id.is_empty()
+            || card.profile_id.len() > 64
+            || card.front.trim().is_empty()
+            || card.front.chars().count() > 2_000
+            || card.back.trim().is_empty()
+            || card.back.chars().count() > 4_000
+            || card
+                .source_text
+                .as_ref()
+                .is_some_and(|text| text.chars().count() > 20_000)
+            || !matches!(
+                card.card_type.as_str(),
+                "word" | "phrase" | "kanji" | "grammar" | "audio"
+            )
+            || card.game_sha256.as_ref().is_some_and(|hash| {
+                hash.len() != 64 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit())
+            })
+        {
+            return Err(StorageError::InvalidInput(
+                "cartão de estudo fora dos limites",
+            ));
+        }
+        let mut connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let transaction = connection.transaction()?;
+        if let (Some(dialog_id), Some(game_sha256)) = (card.dialog_id, card.game_sha256.as_deref())
+        {
+            let source_valid: bool = transaction.query_row(
+                "SELECT EXISTS(SELECT 1 FROM dialogs WHERE id=?1 AND game_sha256=?2)",
+                params![dialog_id, game_sha256],
+                |row| row.get(0),
+            )?;
+            if !source_valid {
+                return Err(StorageError::InvalidInput(
+                    "captura de origem não pertence ao jogo",
+                ));
+            }
+        } else if card.dialog_id.is_some() {
+            return Err(StorageError::InvalidInput("captura de origem sem jogo"));
+        }
+        let existing: Option<i64> = transaction
+            .query_row(
+                "SELECT id FROM study_cards WHERE profile_id=?1 AND card_type=?2 AND front=?3 AND back=?4 AND COALESCE(source_text,'')=COALESCE(?5,'') ORDER BY id LIMIT 1",
+                params![card.profile_id, card.card_type, card.front.trim(), card.back.trim(), card.source_text],
+                |row| row.get(0),
+            )
+            .optional()?;
+        if let Some(id) = existing {
+            transaction.commit()?;
+            return Ok(id);
+        }
+        transaction.execute(
+            "INSERT INTO study_cards (profile_id, card_type, front, back, source_text, game_sha256, dialog_id, created_at, due_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)",
+            params![card.profile_id, card.card_type, card.front.trim(), card.back.trim(), card.source_text, card.game_sha256, card.dialog_id, card.created_at],
+        )?;
+        let id = transaction.last_insert_rowid();
+        transaction.commit()?;
+        Ok(id)
+    }
+
+    pub fn list_due_study_cards(
+        &self,
+        profile_id: &str,
+        now: i64,
+        limit: usize,
+    ) -> Result<Vec<StudyCard>, StorageError> {
+        if profile_id.is_empty() || profile_id.len() > 64 {
+            return Err(StorageError::InvalidInput("perfil inválido"));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare(
+            "SELECT id, profile_id, card_type, front, back, source_text, game_sha256, dialog_id, due_at, interval_days, repetitions, ease_milli FROM study_cards WHERE profile_id=?1 AND due_at<=?2 ORDER BY due_at, id LIMIT ?3",
+        )?;
+        let rows = statement.query_map(
+            params![
+                profile_id,
+                now,
+                i64::try_from(limit.clamp(1, 200)).unwrap_or(200)
+            ],
+            |row| {
+                Ok(StudyCard {
+                    id: row.get(0)?,
+                    profile_id: row.get(1)?,
+                    card_type: row.get(2)?,
+                    front: row.get(3)?,
+                    back: row.get(4)?,
+                    source_text: row.get(5)?,
+                    game_sha256: row.get(6)?,
+                    dialog_id: row.get(7)?,
+                    due_at: row.get(8)?,
+                    interval_days: row.get(9)?,
+                    repetitions: row.get(10)?,
+                    ease_milli: row.get(11)?,
+                    algorithm_version: "kotobaboy-sm2-4grade-v1".into(),
+                })
+            },
+        )?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn review_study_card(
+        &self,
+        profile_id: &str,
+        card_id: i64,
+        grade: u8,
+        reviewed_at: i64,
+    ) -> Result<StudySchedule, StorageError> {
+        if profile_id.is_empty() || profile_id.len() > 64 || card_id <= 0 || grade > 3 {
+            return Err(StorageError::InvalidInput("avaliação de cartão inválida"));
+        }
+        let mut connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let transaction = connection.transaction()?;
+        let (previous_due, interval_days, repetitions, ease_milli): (i64, u32, u32, u32) =
+            transaction.query_row(
+                "SELECT due_at, interval_days, repetitions, ease_milli FROM study_cards WHERE id=?1 AND profile_id=?2",
+                params![card_id, profile_id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+            )?;
+        let schedule =
+            next_study_schedule(interval_days, repetitions, ease_milli, grade, reviewed_at);
+        transaction.execute(
+            "INSERT INTO study_review_events (card_id, profile_id, grade, previous_due_at, due_at, interval_days, repetitions, ease_milli, algorithm_version, reviewed_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+            params![card_id, profile_id, grade, previous_due, schedule.due_at, schedule.interval_days, schedule.repetitions, schedule.ease_milli, schedule.algorithm_version, reviewed_at],
+        )?;
+        transaction.execute(
+            "UPDATE study_cards SET due_at=?1, interval_days=?2, repetitions=?3, ease_milli=?4 WHERE id=?5 AND profile_id=?6",
+            params![schedule.due_at, schedule.interval_days, schedule.repetitions, schedule.ease_milli, card_id, profile_id],
+        )?;
+        transaction.commit()?;
+        Ok(schedule)
+    }
+
     pub fn save_vocabulary(
         &self,
         game_sha256: &str,
@@ -677,9 +1906,45 @@ fn chrono_unix() -> u64 {
         .as_secs()
 }
 
+fn validate_game_hash(hash: &str) -> Result<(), StorageError> {
+    if hash.len() != 64 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(StorageError::InvalidInput("hash de jogo inválido"));
+    }
+    Ok(())
+}
+
+fn validate_glossary_entry(entry: &GlossaryEntry) -> Result<(), StorageError> {
+    if let Some(hash) = &entry.game_sha256 {
+        validate_game_hash(hash)?;
+    }
+    if entry.source_term.trim().is_empty()
+        || entry.source_term.chars().count() > 64
+        || entry.preferred_translation.trim().is_empty()
+        || entry.preferred_translation.chars().count() > 128
+        || entry
+            .reading
+            .as_ref()
+            .is_some_and(|value| value.chars().count() > 64)
+        || entry
+            .note
+            .as_ref()
+            .is_some_and(|value| value.chars().count() > 256)
+        || entry.aliases.len() > 16
+        || entry
+            .aliases
+            .iter()
+            .any(|value| value.trim().is_empty() || value.chars().count() > 64)
+    {
+        return Err(StorageError::InvalidInput(
+            "entrada do glossário fora dos limites",
+        ));
+    }
+    Ok(())
+}
+
 fn migrate(connection: &Connection) -> Result<(), StorageError> {
     let mut version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 5 {
+    if version > 11 {
         return Err(StorageError::UnsupportedSchema(version));
     }
     if version == 0 {
@@ -787,6 +2052,348 @@ fn migrate(connection: &Connection) -> Result<(), StorageError> {
         )?;
         transaction.commit()?;
     }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version == 5 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE glossary_entries (
+                id INTEGER PRIMARY KEY,
+                game_sha256 TEXT REFERENCES games(sha256) ON DELETE CASCADE,
+                source_term TEXT NOT NULL CHECK(length(source_term) BETWEEN 1 AND 64),
+                reading TEXT,
+                preferred_translation TEXT NOT NULL CHECK(length(preferred_translation) BETWEEN 1 AND 128),
+                aliases TEXT NOT NULL DEFAULT '[]',
+                note TEXT,
+                exclude_from_review INTEGER NOT NULL DEFAULT 0 CHECK(exclude_from_review IN (0,1)),
+                updated_at INTEGER NOT NULL
+             );
+             CREATE UNIQUE INDEX glossary_scope_term_idx ON glossary_entries(COALESCE(game_sha256, ''), source_term);
+             PRAGMA user_version=6;",
+        )?;
+        transaction.commit()?;
+    }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version == 6 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE knowledge_entities (
+                id INTEGER PRIMARY KEY,
+                game_sha256 TEXT NOT NULL REFERENCES games(sha256) ON DELETE CASCADE,
+                entity_type TEXT NOT NULL CHECK(entity_type IN ('character','place','item','mission','event','term')),
+                canonical_name TEXT NOT NULL CHECK(length(canonical_name) BETWEEN 1 AND 100),
+                aliases TEXT NOT NULL DEFAULT '[]',
+                created_at INTEGER NOT NULL,
+                UNIQUE(game_sha256, entity_type, canonical_name)
+             );
+             CREATE TABLE knowledge_assertions (
+                id INTEGER PRIMARY KEY,
+                entity_id INTEGER NOT NULL REFERENCES knowledge_entities(id) ON DELETE CASCADE,
+                game_sha256 TEXT NOT NULL REFERENCES games(sha256) ON DELETE CASCADE,
+                session_id TEXT NOT NULL,
+                dialog_id INTEGER NOT NULL REFERENCES dialogs(id) ON DELETE CASCADE,
+                statement TEXT NOT NULL CHECK(length(statement) BETWEEN 1 AND 1000),
+                origin TEXT NOT NULL CHECK(origin IN ('observation','inference','humanConfirmed')),
+                created_at INTEGER NOT NULL
+             );
+             CREATE INDEX knowledge_cursor_idx ON knowledge_assertions(game_sha256, session_id, dialog_id);
+             PRAGMA user_version=7;",
+        )?;
+        transaction.commit()?;
+    }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version == 7 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE learner_profiles (
+                id TEXT PRIMARY KEY NOT NULL CHECK(length(id) BETWEEN 1 AND 64),
+                name TEXT NOT NULL CHECK(length(name) BETWEEN 1 AND 80),
+                created_at INTEGER NOT NULL
+             );
+             CREATE TABLE learning_items (
+                id INTEGER PRIMARY KEY,
+                profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                item_type TEXT NOT NULL CHECK(item_type IN ('lexeme','kanji','grammar')),
+                lemma TEXT NOT NULL CHECK(length(lemma) BETWEEN 1 AND 100),
+                reading TEXT NOT NULL DEFAULT '',
+                sense_key TEXT NOT NULL DEFAULT '',
+                UNIQUE(profile_id, item_type, lemma, reading, sense_key)
+             );
+             CREATE TABLE learning_events (
+                event_id TEXT PRIMARY KEY NOT NULL,
+                profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                item_id INTEGER NOT NULL REFERENCES learning_items(id) ON DELETE CASCADE,
+                dimension TEXT NOT NULL CHECK(dimension IN ('recognition','meaning','reading','sentenceUse','retention')),
+                event_type TEXT NOT NULL CHECK(event_type IN ('exposure','lookup','reveal','answer','review','selfAssessment')),
+                correct INTEGER CHECK(correct IN (0,1) OR correct IS NULL),
+                game_sha256 TEXT,
+                dialog_id INTEGER REFERENCES dialogs(id) ON DELETE SET NULL,
+                occurred_at INTEGER NOT NULL,
+                CHECK((event_type IN ('answer','review','selfAssessment') AND correct IS NOT NULL) OR (event_type NOT IN ('answer','review','selfAssessment') AND correct IS NULL))
+             );
+             CREATE INDEX learning_events_projection_idx ON learning_events(profile_id, item_id, dimension, occurred_at, event_id);
+             PRAGMA user_version=8;",
+        )?;
+        transaction.commit()?;
+    }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version == 8 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE study_cards (
+                id INTEGER PRIMARY KEY,
+                profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                card_type TEXT NOT NULL CHECK(card_type IN ('word','phrase','kanji','grammar','audio')),
+                front TEXT NOT NULL CHECK(length(front) BETWEEN 1 AND 2000),
+                back TEXT NOT NULL CHECK(length(back) BETWEEN 1 AND 4000),
+                source_text TEXT CHECK(source_text IS NULL OR length(source_text)<=20000),
+                game_sha256 TEXT REFERENCES games(sha256) ON DELETE SET NULL,
+                dialog_id INTEGER REFERENCES dialogs(id) ON DELETE SET NULL,
+                created_at INTEGER NOT NULL,
+                due_at INTEGER NOT NULL,
+                interval_days INTEGER NOT NULL DEFAULT 0 CHECK(interval_days>=0),
+                repetitions INTEGER NOT NULL DEFAULT 0 CHECK(repetitions>=0),
+                ease_milli INTEGER NOT NULL DEFAULT 2500 CHECK(ease_milli BETWEEN 1300 AND 2800),
+                algorithm_version TEXT NOT NULL DEFAULT 'kotobaboy-sm2-4grade-v1'
+             );
+             CREATE INDEX study_cards_due_idx ON study_cards(profile_id, due_at, id);
+             CREATE TABLE study_review_events (
+                id INTEGER PRIMARY KEY,
+                card_id INTEGER NOT NULL REFERENCES study_cards(id) ON DELETE CASCADE,
+                profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                grade INTEGER NOT NULL CHECK(grade BETWEEN 0 AND 3),
+                previous_due_at INTEGER NOT NULL,
+                due_at INTEGER NOT NULL,
+                interval_days INTEGER NOT NULL,
+                repetitions INTEGER NOT NULL,
+                ease_milli INTEGER NOT NULL,
+                algorithm_version TEXT NOT NULL,
+                reviewed_at INTEGER NOT NULL
+             );
+             CREATE INDEX study_review_history_idx ON study_review_events(profile_id, card_id, reviewed_at, id);
+             PRAGMA user_version=9;",
+        )?;
+        transaction.commit()?;
+    }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version == 9 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE personal_notes (
+                id INTEGER PRIMARY KEY,
+                profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                game_sha256 TEXT REFERENCES games(sha256) ON DELETE SET NULL,
+                session_id TEXT,
+                dialog_id INTEGER REFERENCES dialogs(id) ON DELETE SET NULL,
+                title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 100),
+                note TEXT NOT NULL CHECK(length(note) BETWEEN 1 AND 5000),
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+             );
+             CREATE INDEX personal_notes_context_idx ON personal_notes(profile_id, game_sha256, session_id, dialog_id, updated_at DESC);
+             CREATE TABLE context_bookmarks (
+                id INTEGER PRIMARY KEY,
+                profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                game_sha256 TEXT REFERENCES games(sha256) ON DELETE SET NULL,
+                session_id TEXT,
+                dialog_id INTEGER REFERENCES dialogs(id) ON DELETE SET NULL,
+                title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 100),
+                context_text TEXT NOT NULL CHECK(length(context_text) BETWEEN 1 AND 20000),
+                created_at INTEGER NOT NULL
+             );
+             CREATE INDEX context_bookmarks_context_idx ON context_bookmarks(profile_id, game_sha256, session_id, dialog_id, created_at DESC);
+             PRAGMA user_version=10;",
+        )?;
+        transaction.commit()?;
+    }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version == 10 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE study_goals (
+                profile_id TEXT PRIMARY KEY NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                daily_review_target INTEGER NOT NULL CHECK(daily_review_target BETWEEN 1 AND 500),
+                updated_at INTEGER NOT NULL
+             );
+             PRAGMA user_version=11;",
+        )?;
+        transaction.commit()?;
+    }
+    Ok(())
+}
+
+fn next_study_schedule(
+    interval_days: u32,
+    repetitions: u32,
+    ease_milli: u32,
+    grade: u8,
+    reviewed_at: i64,
+) -> StudySchedule {
+    let ease = match grade {
+        0 => ease_milli.saturating_sub(200).max(1300),
+        1 => ease_milli.saturating_sub(150).max(1300),
+        2 => ease_milli,
+        _ => ease_milli.saturating_add(150).min(2800),
+    };
+    let (next_interval, next_repetitions, due_at) = match grade {
+        0 => (0, 0, reviewed_at.saturating_add(10 * 60)),
+        1 => {
+            let days = if repetitions == 0 {
+                1
+            } else {
+                ((interval_days as f64) * 1.2).ceil() as u32
+            };
+            (
+                days.max(1),
+                repetitions.saturating_add(1),
+                reviewed_at.saturating_add(i64::from(days.max(1)) * 86_400),
+            )
+        }
+        2 => {
+            let days = match repetitions {
+                0 => 1,
+                1 => 3,
+                _ => (((interval_days.max(1) as f64) * f64::from(ease) / 1000.0).ceil() as u32)
+                    .max(interval_days + 1),
+            };
+            (
+                days,
+                repetitions.saturating_add(1),
+                reviewed_at.saturating_add(i64::from(days) * 86_400),
+            )
+        }
+        _ => {
+            let days = if repetitions == 0 {
+                2
+            } else {
+                (((interval_days.max(1) as f64) * f64::from(ease) / 1000.0 * 1.3).ceil() as u32)
+                    .max(interval_days + 1)
+            };
+            (
+                days,
+                repetitions.saturating_add(1),
+                reviewed_at.saturating_add(i64::from(days) * 86_400),
+            )
+        }
+    };
+    StudySchedule {
+        due_at,
+        interval_days: next_interval,
+        repetitions: next_repetitions,
+        ease_milli: ease,
+        algorithm_version: "kotobaboy-sm2-4grade-v1".into(),
+    }
+}
+
+fn dimension_name(dimension: KnowledgeDimension) -> &'static str {
+    match dimension {
+        KnowledgeDimension::Recognition => "recognition",
+        KnowledgeDimension::Meaning => "meaning",
+        KnowledgeDimension::Reading => "reading",
+        KnowledgeDimension::SentenceUse => "sentenceUse",
+        KnowledgeDimension::Retention => "retention",
+    }
+}
+
+fn validate_learning_evidence(evidence: &LearningEvidence) -> Result<(), StorageError> {
+    if evidence.event_id.is_empty()
+        || evidence.event_id.len() > 128
+        || !evidence
+            .event_id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        || evidence.profile_id.is_empty()
+        || evidence.profile_id.len() > 64
+        || !evidence
+            .profile_id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        || !matches!(
+            evidence.item.item_type.as_str(),
+            "lexeme" | "kanji" | "grammar"
+        )
+        || evidence.item.lemma.trim().is_empty()
+        || evidence.item.lemma.chars().count() > 100
+        || evidence
+            .item
+            .reading
+            .as_ref()
+            .is_some_and(|value| value.chars().count() > 100)
+        || evidence
+            .item
+            .sense_key
+            .as_ref()
+            .is_some_and(|value| value.chars().count() > 100)
+        || !matches!(
+            evidence.event_type.as_str(),
+            "exposure" | "lookup" | "reveal" | "answer" | "review" | "selfAssessment"
+        )
+        || (matches!(
+            evidence.event_type.as_str(),
+            "answer" | "review" | "selfAssessment"
+        ) != evidence.correct.is_some())
+        || evidence.occurred_at <= 0
+    {
+        return Err(StorageError::InvalidInput(
+            "evidência de aprendizagem fora dos limites",
+        ));
+    }
+    if let Some(hash) = &evidence.game_sha256 {
+        validate_game_hash(hash)?;
+    }
+    if evidence.dialog_id.is_some() && evidence.game_sha256.is_none() {
+        return Err(StorageError::InvalidInput(
+            "captura de origem exige hash do jogo",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_personal_context(
+    profile_id: &str,
+    game_sha256: Option<&str>,
+    session_id: Option<&str>,
+    dialog_id: Option<i64>,
+    title: &str,
+    body: &str,
+    max_body_chars: usize,
+) -> Result<(), StorageError> {
+    if profile_id.is_empty()
+        || profile_id.len() > 64
+        || title.trim().is_empty()
+        || title.chars().count() > 100
+        || body.trim().is_empty()
+        || body.chars().count() > max_body_chars
+        || session_id.is_some_and(|id| id.is_empty() || id.len() > 128)
+        || (dialog_id.is_some() && game_sha256.is_none())
+    {
+        return Err(StorageError::InvalidInput(
+            "anotação ou marcador fora dos limites",
+        ));
+    }
+    if let Some(hash) = game_sha256 {
+        validate_game_hash(hash)?;
+    }
+    Ok(())
+}
+
+fn validate_timeline_source(
+    connection: &Connection,
+    game_sha256: Option<&str>,
+    session_id: Option<&str>,
+    dialog_id: Option<i64>,
+) -> Result<(), StorageError> {
+    if let Some(dialog_id) = dialog_id {
+        let belongs_to_context: bool = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM dialogs WHERE id=?1 AND game_sha256=?2 AND (?3 IS NULL OR session_id=?3))",
+            params![dialog_id, game_sha256, session_id],
+            |row| row.get(0),
+        )?;
+        if !belongs_to_context {
+            return Err(StorageError::InvalidInput(
+                "diálogo não pertence ao contexto informado",
+            ));
+        }
+    }
     Ok(())
 }
 
@@ -871,6 +2478,44 @@ mod tests {
                 .as_deref(),
             Some("かな語")
         );
+    }
+
+    #[test]
+    fn game_corpus_sample_is_bounded_and_uses_latest_corrected_dialogs() {
+        let storage = AppStorage::in_memory().unwrap();
+        storage
+            .register_game(&identity(), Path::new("C:/game.gb"))
+            .unwrap();
+        let first = storage
+            .save_dialog(&identity().sha256, "古い文章", "古い修正", "fixture")
+            .unwrap();
+        let latest = storage
+            .save_dialog(&identity().sha256, "新しい文章", "新しい文章", "fixture")
+            .unwrap();
+        storage
+            .update_dialog_correction(latest, "直した文章")
+            .unwrap();
+
+        let sample = storage.game_corpus_sample(&identity().sha256, 1).unwrap();
+        assert_eq!(sample.total_dialog_count, 2);
+        assert_eq!(sample.dialogs.len(), 1);
+        assert_eq!(sample.dialogs[0].id, latest);
+        assert_eq!(sample.dialogs[0].raw_text, "新しい文章");
+        assert_eq!(
+            sample.dialogs[0].corrected_text.as_deref(),
+            Some("直した文章")
+        );
+
+        let requested_zero = storage.game_corpus_sample(&identity().sha256, 0).unwrap();
+        assert_eq!(requested_zero.dialogs.len(), 1);
+        let recent = storage
+            .list_recent_dialogs(&identity().sha256, 100)
+            .unwrap();
+        assert_eq!(recent.len(), 2);
+        assert_eq!(recent[0].id, latest);
+        assert_eq!(recent[0].corrected_text.as_deref(), Some("直した文章"));
+        assert!(first < latest);
+        assert!(storage.game_corpus_sample("invalid", 5).is_err());
     }
 
     #[test]
@@ -1061,7 +2706,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 5);
+        assert_eq!(version, 11);
         assert!(has_roi);
         let has_cache_key: bool = connection
             .query_row(
@@ -1071,6 +2716,32 @@ mod tests {
             )
             .unwrap();
         assert!(has_cache_key);
+        let has_cards: bool = connection
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='study_cards')",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let has_review_history: bool = connection
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='study_review_events')",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(has_cards && has_review_history);
+        let has_notes = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_notes')",
+            [],
+            |row| row.get::<_, bool>(0),
+        ).unwrap();
+        let has_bookmarks = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='context_bookmarks')",
+            [],
+            |row| row.get::<_, bool>(0),
+        ).unwrap();
+        assert!(has_notes && has_bookmarks);
     }
 
     #[test]
@@ -1222,6 +2893,632 @@ mod tests {
     }
 
     #[test]
+    fn glossary_is_scoped_and_game_terms_override_global_terms() {
+        let storage = AppStorage::in_memory().unwrap();
+        storage
+            .register_game(&identity(), Path::new("C:/game.gb"))
+            .unwrap();
+        let global = GlossaryEntry {
+            id: 0,
+            game_sha256: None,
+            source_term: "王様".into(),
+            reading: Some("おうさま".into()),
+            preferred_translation: "rei".into(),
+            aliases: vec!["王".into()],
+            note: None,
+            exclude_from_review: false,
+            updated_at: 0,
+        };
+        let scoped = GlossaryEntry {
+            game_sha256: Some(identity().sha256),
+            preferred_translation: "rei de Fogo".into(),
+            ..global.clone()
+        };
+        storage.upsert_glossary_entry(&global).unwrap();
+        storage.upsert_glossary_entry(&scoped).unwrap();
+        let matching = storage
+            .matching_glossary(Some(&identity().sha256), "王様が来た", 32)
+            .unwrap();
+        assert_eq!(matching.len(), 1);
+        assert_eq!(matching[0].preferred_translation, "rei de Fogo");
+        assert_eq!(storage.list_glossary(None).unwrap().len(), 1);
+        assert_eq!(
+            storage
+                .list_glossary(Some(&identity().sha256))
+                .unwrap()
+                .len(),
+            2
+        );
+    }
+
+    #[test]
+    fn glossary_rejects_invalid_hash_and_overlong_terms() {
+        let storage = AppStorage::in_memory().unwrap();
+        let entry = GlossaryEntry {
+            id: 0,
+            game_sha256: Some("not-a-hash".into()),
+            source_term: "王様".into(),
+            reading: None,
+            preferred_translation: "rei".into(),
+            aliases: vec![],
+            note: None,
+            exclude_from_review: false,
+            updated_at: 0,
+        };
+        assert!(storage.upsert_glossary_entry(&entry).is_err());
+        let entry = GlossaryEntry {
+            game_sha256: None,
+            source_term: "語".repeat(65),
+            ..entry
+        };
+        assert!(storage.upsert_glossary_entry(&entry).is_err());
+    }
+
+    #[test]
+    fn glossary_import_is_transactional_and_replaces_duplicate_keys() {
+        let storage = AppStorage::in_memory().unwrap();
+        let valid = GlossaryEntry {
+            id: 0,
+            game_sha256: None,
+            source_term: "猫".into(),
+            reading: Some("ねこ".into()),
+            preferred_translation: "gato".into(),
+            aliases: vec![],
+            note: None,
+            exclude_from_review: false,
+            updated_at: 0,
+        };
+        let invalid = GlossaryEntry {
+            source_term: "".into(),
+            ..valid.clone()
+        };
+        assert!(
+            storage
+                .import_glossary_entries(&[valid.clone(), invalid])
+                .is_err()
+        );
+        assert!(storage.list_glossary(None).unwrap().is_empty());
+
+        let replacement = GlossaryEntry {
+            preferred_translation: "felino".into(),
+            ..valid.clone()
+        };
+        assert_eq!(
+            storage
+                .import_glossary_entries(&[valid, replacement])
+                .unwrap(),
+            2
+        );
+        assert_eq!(
+            storage.list_glossary(None).unwrap()[0].preferred_translation,
+            "felino"
+        );
+        assert_eq!(storage.list_glossary(None).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn story_context_obeys_game_session_and_dialog_cursor() {
+        let storage = AppStorage::in_memory().unwrap();
+        let first_game = identity();
+        let mut second_game = identity();
+        second_game.sha256 = "b".repeat(64);
+        storage
+            .register_game(&first_game, Path::new("C:/one.gb"))
+            .unwrap();
+        storage
+            .register_game(&second_game, Path::new("C:/two.gb"))
+            .unwrap();
+        let entity = storage
+            .save_knowledge_entity(&first_game.sha256, "character", "Mika", &[])
+            .unwrap();
+        let first = storage
+            .save_dialog_in_session(
+                &first_game.sha256,
+                "私はミカです",
+                "私はミカです",
+                "fixture",
+                None,
+                "session-one",
+            )
+            .unwrap();
+        let future = storage
+            .save_dialog_in_session(
+                &first_game.sha256,
+                "未来の町へ行く",
+                "未来の町へ行く",
+                "fixture",
+                None,
+                "session-one",
+            )
+            .unwrap();
+        let other_session = storage
+            .save_dialog_in_session(
+                &first_game.sha256,
+                "別の冒険",
+                "別の冒険",
+                "fixture",
+                None,
+                "session-two",
+            )
+            .unwrap();
+        let other_game_dialog = storage
+            .save_dialog_in_session(
+                &second_game.sha256,
+                "ミカは王だ",
+                "ミカは王だ",
+                "fixture",
+                None,
+                "session-one",
+            )
+            .unwrap();
+        storage
+            .save_knowledge_assertion(
+                entity,
+                &first_game.sha256,
+                "session-one",
+                first,
+                "The speaker identifies as Mika",
+                "observation",
+            )
+            .unwrap();
+        storage
+            .save_knowledge_assertion(
+                entity,
+                &first_game.sha256,
+                "session-one",
+                future,
+                "Future destination is the town",
+                "inference",
+            )
+            .unwrap();
+        storage
+            .save_knowledge_assertion(
+                entity,
+                &first_game.sha256,
+                "session-two",
+                other_session,
+                "Other branch fact",
+                "humanConfirmed",
+            )
+            .unwrap();
+        assert!(
+            storage
+                .save_knowledge_assertion(
+                    entity,
+                    &first_game.sha256,
+                    "session-one",
+                    other_game_dialog,
+                    "Cross-game fact",
+                    "observation"
+                )
+                .is_err()
+        );
+
+        let bundle = storage
+            .context_bundle(&first_game.sha256, "session-one", first, "", 4_000)
+            .unwrap();
+        assert!(bundle.text.contains("The speaker identifies as Mika"));
+        assert!(!bundle.text.contains("Future destination"));
+        assert!(!bundle.text.contains("Other branch fact"));
+        assert!(!bundle.text.contains("Cross-game fact"));
+        assert_eq!(bundle.dialog_ids, vec![first]);
+        assert!(
+            storage
+                .context_bundle(&first_game.sha256, "session-one", other_session, "", 4_000)
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn database_backup_uses_sqlite_snapshot_and_embeds_versioned_manifest() {
+        let storage = AppStorage::in_memory().unwrap();
+        let directory = tempfile::tempdir().unwrap();
+        let backup_path = directory.path().join("kotobaboy-test.kbbackup");
+        storage
+            .backup_database(&backup_path, 1_704_240_000)
+            .unwrap();
+        let backup = Connection::open(backup_path).unwrap();
+        let integrity: String = backup
+            .query_row("PRAGMA integrity_check", [], |row| row.get(0))
+            .unwrap();
+        let (schema, created_at, format): (i64, i64, i64) = backup
+            .query_row(
+                "SELECT schema_version,created_at,format_version FROM kotobaboy_backup_manifest",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(integrity, "ok");
+        assert_eq!(schema, 11);
+        assert_eq!(created_at, 1_704_240_000);
+        assert_eq!(format, 1);
+    }
+
+    #[test]
+    fn analytics_are_profile_scoped_deduplicated_and_goal_persists_per_profile() {
+        let storage = AppStorage::in_memory().unwrap();
+        let profile = LearnerProfile {
+            id: "analytics-a".into(),
+            name: "A".into(),
+            created_at: 0,
+        };
+        let other = LearnerProfile {
+            id: "analytics-b".into(),
+            name: "B".into(),
+            created_at: 0,
+        };
+        storage.create_learner_profile(&profile).unwrap();
+        storage.create_learner_profile(&other).unwrap();
+        let item = LearningItemKey {
+            item_type: "lexeme".into(),
+            lemma: "明日".into(),
+            reading: None,
+            sense_key: None,
+        };
+        let evidence = LearningEvidence {
+            event_id: "analytics-event-1".into(),
+            profile_id: profile.id.clone(),
+            item: item.clone(),
+            dimension: KnowledgeDimension::Meaning,
+            event_type: "answer".into(),
+            correct: Some(true),
+            game_sha256: Some("a".repeat(64)),
+            dialog_id: None,
+            occurred_at: 1_704_153_600,
+        };
+        assert!(storage.record_learning_evidence(&evidence).unwrap());
+        assert!(!storage.record_learning_evidence(&evidence).unwrap());
+        let mut other_evidence = evidence.clone();
+        other_evidence.event_id = "analytics-event-2".into();
+        other_evidence.profile_id = other.id.clone();
+        storage.record_learning_evidence(&other_evidence).unwrap();
+        let rows = storage
+            .daily_learning_analytics(&profile.id, 30, None, 1_704_240_000)
+            .unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].answers, 1);
+        assert_eq!(rows[0].correct_answers, 1);
+        assert_eq!(
+            storage
+                .daily_learning_analytics(&profile.id, 30, Some(&"b".repeat(64)), 1_704_240_000)
+                .unwrap()
+                .len(),
+            0
+        );
+        assert_eq!(
+            storage
+                .daily_learning_analytics(&other.id, 30, None, 1_704_240_000)
+                .unwrap()[0]
+                .answers,
+            1
+        );
+        let goal = storage
+            .set_daily_review_goal(&profile.id, 12, 1_704_240_000)
+            .unwrap();
+        assert_eq!(goal.target, 12);
+        assert!(storage.daily_review_goal(&other.id).unwrap().is_none());
+        assert!(
+            storage
+                .set_daily_review_goal(&profile.id, 0, 1_704_240_000)
+                .is_err()
+        );
+        storage.delete_learner_profile(&profile.id).unwrap();
+        assert!(storage.daily_review_goal(&profile.id).unwrap().is_none());
+    }
+
+    #[test]
+    fn learning_projection_is_idempotent_dimensioned_and_ignores_passive_exposure() {
+        let storage = AppStorage::in_memory().unwrap();
+        let profile = LearnerProfile {
+            id: "profile-a".into(),
+            name: "Estudante".into(),
+            created_at: 0,
+        };
+        let other_profile = LearnerProfile {
+            id: "profile-b".into(),
+            name: "Outro".into(),
+            created_at: 0,
+        };
+        storage.create_learner_profile(&profile).unwrap();
+        storage.create_learner_profile(&other_profile).unwrap();
+        let bridge = LearningItemKey {
+            item_type: "lexeme".into(),
+            lemma: "はし".into(),
+            reading: Some("はし".into()),
+            sense_key: Some("bridge".into()),
+        };
+        let chopsticks = LearningItemKey {
+            sense_key: Some("chopsticks".into()),
+            ..bridge.clone()
+        };
+        let exposure = LearningEvidence {
+            event_id: "event-exposure".into(),
+            profile_id: profile.id.clone(),
+            item: bridge.clone(),
+            dimension: KnowledgeDimension::Meaning,
+            event_type: "exposure".into(),
+            correct: None,
+            game_sha256: None,
+            dialog_id: None,
+            occurred_at: 1,
+        };
+        assert!(storage.record_learning_evidence(&exposure).unwrap());
+        assert!(!storage.record_learning_evidence(&exposure).unwrap());
+        let unknown = storage.learning_estimates(&profile.id).unwrap();
+        assert_eq!(
+            unknown
+                .iter()
+                .find(|e| e.dimension == KnowledgeDimension::Meaning)
+                .unwrap()
+                .status,
+            "unknown"
+        );
+        for index in 0..3 {
+            let evidence = LearningEvidence {
+                event_id: format!("answer-{index}"),
+                profile_id: profile.id.clone(),
+                item: bridge.clone(),
+                dimension: KnowledgeDimension::Meaning,
+                event_type: "review".into(),
+                correct: Some(true),
+                game_sha256: None,
+                dialog_id: None,
+                occurred_at: 10 + index,
+            };
+            storage.record_learning_evidence(&evidence).unwrap();
+        }
+        for index in 0..3 {
+            let evidence = LearningEvidence {
+                event_id: format!("wrong-{index}"),
+                profile_id: profile.id.clone(),
+                item: chopsticks.clone(),
+                dimension: KnowledgeDimension::Meaning,
+                event_type: "answer".into(),
+                correct: Some(false),
+                game_sha256: None,
+                dialog_id: None,
+                occurred_at: 20 + index,
+            };
+            storage.record_learning_evidence(&evidence).unwrap();
+        }
+        let estimates = storage.learning_estimates(&profile.id).unwrap();
+        assert_eq!(estimates.len(), 10);
+        assert_eq!(
+            estimates
+                .iter()
+                .find(|e| e.item.sense_key.as_deref() == Some("bridge")
+                    && e.dimension == KnowledgeDimension::Meaning)
+                .unwrap()
+                .status,
+            "consolidated"
+        );
+        assert_eq!(
+            estimates
+                .iter()
+                .find(|e| e.item.sense_key.as_deref() == Some("chopsticks")
+                    && e.dimension == KnowledgeDimension::Meaning)
+                .unwrap()
+                .status,
+            "studying"
+        );
+        assert!(
+            storage
+                .learning_estimates(&other_profile.id)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(storage.delete_learner_profile(&profile.id).unwrap());
+        assert!(storage.learning_estimates(&profile.id).unwrap().is_empty());
+    }
+
+    #[test]
+    fn study_cards_deduplicate_and_reviews_append_deterministic_four_grade_events() {
+        let storage = AppStorage::in_memory().unwrap();
+        let profile = LearnerProfile {
+            id: "review-profile".into(),
+            name: "Revisão local".into(),
+            created_at: 100,
+        };
+        storage.create_learner_profile(&profile).unwrap();
+        let card = StudyCardInput {
+            profile_id: profile.id.clone(),
+            card_type: "phrase".into(),
+            front: "今日は早く帰りたい。".into(),
+            back: "Hoje quero voltar cedo.".into(),
+            source_text: Some("今日は早く帰りたい。".into()),
+            game_sha256: None,
+            dialog_id: None,
+            created_at: 1_000,
+        };
+        let card_id = storage.save_study_card(&card).unwrap();
+        assert_eq!(storage.save_study_card(&card).unwrap(), card_id);
+        assert_eq!(
+            storage
+                .list_due_study_cards(&profile.id, 1_000, 100)
+                .unwrap()
+                .len(),
+            1
+        );
+
+        let first = storage
+            .review_study_card(&profile.id, card_id, 2, 1_000)
+            .unwrap();
+        assert_eq!(first.interval_days, 1);
+        assert_eq!(first.repetitions, 1);
+        assert_eq!(first.due_at, 1_000 + 86_400);
+        assert!(
+            storage
+                .list_due_study_cards(&profile.id, 1_000, 100)
+                .unwrap()
+                .is_empty()
+        );
+
+        let second = storage
+            .review_study_card(&profile.id, card_id, 0, first.due_at)
+            .unwrap();
+        assert_eq!(second.interval_days, 0);
+        assert_eq!(second.repetitions, 0);
+        assert_eq!(second.due_at, first.due_at + 600);
+        let connection = storage.connection.lock().unwrap();
+        let history_count: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM study_review_events WHERE card_id=?1",
+                [card_id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(history_count, 2);
+    }
+
+    #[test]
+    fn study_schedule_clamps_ease_and_saturates_timestamp_overflow() {
+        let schedule = next_study_schedule(1, 0, 1_300, 0, i64::MAX - 100);
+        assert_eq!(schedule.ease_milli, 1_300);
+        assert_eq!(schedule.due_at, i64::MAX);
+        assert!(matches!(
+            schedule.algorithm_version.as_str(),
+            "kotobaboy-sm2-4grade-v1"
+        ));
+    }
+
+    #[test]
+    fn timeline_paginates_stable_ties_and_keeps_notes_and_bookmarks_profile_scoped() {
+        let storage = AppStorage::in_memory().unwrap();
+        let rom = identity();
+        storage
+            .register_game(&rom, Path::new("homebrew.gb"))
+            .unwrap();
+        let profile = LearnerProfile {
+            id: "timeline-a".into(),
+            name: "A".into(),
+            created_at: 0,
+        };
+        let other_profile = LearnerProfile {
+            id: "timeline-b".into(),
+            name: "B".into(),
+            created_at: 0,
+        };
+        storage.create_learner_profile(&profile).unwrap();
+        storage.create_learner_profile(&other_profile).unwrap();
+        let dialog_a = storage
+            .save_dialog(&rom.sha256, "冒険の記録", "冒険の記録", "fixture")
+            .unwrap();
+        let dialog_b = storage
+            .save_dialog(&rom.sha256, "次の場面", "次の場面", "fixture")
+            .unwrap();
+        let dialogs = storage.list_dialogs(&rom.sha256).unwrap();
+        let source = dialogs.iter().find(|dialog| dialog.id == dialog_a).unwrap();
+        let note_id = storage
+            .save_personal_note(&PersonalNoteInput {
+                id: None,
+                profile_id: profile.id.clone(),
+                game_sha256: Some(rom.sha256.clone()),
+                session_id: Some(source.session_id.clone()),
+                dialog_id: Some(dialog_a),
+                title: "冒険メモ".into(),
+                note: "人物の意図を確認する".into(),
+            })
+            .unwrap();
+        let bookmark_id = storage
+            .save_context_bookmark(&ContextBookmarkInput {
+                id: None,
+                profile_id: profile.id.clone(),
+                game_sha256: Some(rom.sha256.clone()),
+                session_id: Some(source.session_id.clone()),
+                dialog_id: Some(dialog_a),
+                title: "分岐前".into(),
+                context_text: "セーブ確認前の会話".into(),
+            })
+            .unwrap();
+        storage
+            .save_personal_note(&PersonalNoteInput {
+                id: None,
+                profile_id: other_profile.id.clone(),
+                game_sha256: Some(rom.sha256.clone()),
+                session_id: Some(source.session_id.clone()),
+                dialog_id: Some(dialog_a),
+                title: "別プロフィール".into(),
+                note: "隔離される".into(),
+            })
+            .unwrap();
+        {
+            let connection = storage.connection.lock().unwrap();
+            connection
+                .execute(
+                    "UPDATE dialogs SET captured_at=42 WHERE id IN (?1,?2)",
+                    params![dialog_a, dialog_b],
+                )
+                .unwrap();
+            connection
+                .execute(
+                    "UPDATE personal_notes SET created_at=42,updated_at=42 WHERE id=?1",
+                    [note_id],
+                )
+                .unwrap();
+            connection
+                .execute(
+                    "UPDATE context_bookmarks SET created_at=42 WHERE id=?1",
+                    [bookmark_id],
+                )
+                .unwrap();
+        }
+        let first = storage
+            .list_adventure_timeline(Some(&rom.sha256), Some(&profile.id), None, None, None, 2)
+            .unwrap();
+        assert_eq!(first.len(), 2);
+        assert!(first[0].event_id > first[1].event_id);
+        let last = first.last().unwrap();
+        let second = storage
+            .list_adventure_timeline(
+                Some(&rom.sha256),
+                Some(&profile.id),
+                None,
+                Some(last.occurred_at),
+                Some(&last.event_id),
+                10,
+            )
+            .unwrap();
+        assert!(
+            !second
+                .iter()
+                .any(|event| first.iter().any(|seen| seen.event_id == event.event_id))
+        );
+        let complete_page = first.iter().chain(second.iter()).collect::<Vec<_>>();
+        assert!(complete_page.iter().any(|event| event.event_type == "note"));
+        assert!(
+            complete_page
+                .iter()
+                .any(|event| event.event_type == "bookmark")
+        );
+        assert!(
+            !complete_page
+                .iter()
+                .any(|event| event.title == "別プロフィール")
+        );
+        let japanese_search = storage
+            .list_adventure_timeline(
+                Some(&rom.sha256),
+                Some(&profile.id),
+                Some("冒険"),
+                None,
+                None,
+                100,
+            )
+            .unwrap();
+        assert!(
+            japanese_search
+                .iter()
+                .any(|event| event.event_type == "dialog")
+        );
+        assert!(storage.remove_personal_note(&profile.id, note_id).unwrap());
+        assert!(
+            storage
+                .remove_context_bookmark(&profile.id, bookmark_id)
+                .unwrap()
+        );
+    }
+
+    #[test]
     fn vocabulary_is_deduplicated_and_keeps_source_when_game_is_removed() {
         let storage = AppStorage::in_memory().unwrap();
         let rom = identity();
@@ -1267,7 +3564,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("language.sqlite3");
         let connection = Connection::open(&path).unwrap();
-        connection.execute_batch("CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT); CREATE TABLE words(entry_id TEXT PRIMARY KEY,payload TEXT); CREATE TABLE word_forms(term TEXT,reading TEXT,entry_id TEXT,kind TEXT); CREATE TABLE kanji(literal TEXT PRIMARY KEY,payload TEXT);") .unwrap();
+        connection.execute_batch("CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT); CREATE TABLE words(entry_id TEXT PRIMARY KEY,payload TEXT); CREATE TABLE word_forms(term TEXT,reading TEXT,entry_id TEXT,kind TEXT); CREATE TABLE kanji(literal TEXT PRIMARY KEY,payload TEXT); CREATE TABLE kanji_strokes(literal TEXT PRIMARY KEY,payload TEXT,source_release TEXT);") .unwrap();
         connection
             .execute("INSERT INTO metadata VALUES ('release','fixture-v1')", [])
             .unwrap();
@@ -1286,6 +3583,12 @@ mod tests {
         connection
             .execute("INSERT INTO kanji VALUES ('猫','{\"literal\":\"猫\"}')", [])
             .unwrap();
+        connection
+            .execute(
+                "INSERT INTO kanji_strokes VALUES (?1,?2,?3)",
+                params!["猫", r#"{"literal":"猫","viewBox":[0.0,0.0,109.0,109.0],"strokeCount":1,"strokes":[{"order":1,"path":"M1 2L3 4","type":""}],"datasetRelease":"r20260714"}"#, "r20260714"],
+            )
+            .unwrap();
         drop(connection);
         let language = LanguageDatabase::open_optional(&path);
         assert!(language.is_ready());
@@ -1295,5 +3598,20 @@ mod tests {
             language.lookup_kanji("猫").unwrap().unwrap()["literal"],
             "猫"
         );
+        let stroke_data = language.lookup_kanji_strokes("猫").unwrap().unwrap();
+        assert_eq!(stroke_data.stroke_count, 1);
+        assert_eq!(stroke_data.strokes[0].path, "M1 2L3 4");
+        assert!(language.lookup_kanji_strokes("猫猫").unwrap().is_none());
+    }
+
+    #[test]
+    fn readonly_legacy_language_database_gracefully_lacks_stroke_table() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("legacy-language.sqlite3");
+        let connection = Connection::open(&path).unwrap();
+        connection.execute_batch("CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT); CREATE TABLE kanji(literal TEXT PRIMARY KEY,payload TEXT);").unwrap();
+        drop(connection);
+        let language = LanguageDatabase::open_optional(&path);
+        assert!(language.lookup_kanji_strokes("日").unwrap().is_none());
     }
 }

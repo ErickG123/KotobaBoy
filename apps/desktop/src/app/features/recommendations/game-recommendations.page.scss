@@ -1,0 +1,91 @@
+.controls {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding: 1rem;
+}
+
+.controls label {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--kb-text-secondary);
+  font-size: 0.82rem;
+}
+.check-option {
+  display: flex !important;
+  align-items: center;
+  gap: 0.5rem !important;
+}
+.game-list {
+  display: grid;
+  gap: 0.75rem;
+}
+.game-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.9rem 1rem;
+  padding: 1rem;
+}
+.game-title h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.game-title span,
+.metrics span,
+.empty-copy,
+.caveat {
+  color: var(--kb-text-secondary);
+  font-size: 0.82rem;
+}
+.metrics {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  border-top: 1px solid var(--kb-border);
+  padding-top: 0.75rem;
+}
+.notice {
+  color: var(--kb-warning);
+}
+.unknown-list {
+  flex-basis: 100%;
+}
+.unknown-list ul {
+  columns: 2;
+  margin-bottom: 0;
+}
+.ranking {
+  margin-top: 1rem;
+  padding: 1rem;
+}
+.unranked {
+  margin-top: 1rem;
+  padding: 1rem;
+}
+.ranking h2 {
+  margin-top: 0;
+}
+.ranking li {
+  margin: 0.75rem 0;
+}
+.ranking li p {
+  margin: 0.25rem 0;
+  color: var(--kb-text-secondary);
+  font-size: 0.85rem;
+}
+.caveat {
+  border-top: 1px solid var(--kb-border);
+  padding-top: 0.8rem;
+}
+
+@media (max-width: 760px) {
+  .game-row {
+    grid-template-columns: 1fr;
+  }
+  .unknown-list ul {
+    columns: 1;
+  }
+}

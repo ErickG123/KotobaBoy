@@ -70,7 +70,11 @@
     } @else {
       <div class="dialog-list">
         @for (dialog of filteredDialogs(); track dialog.id) {
-          <article class="kb-card dialog-card">
+          <article
+            class="kb-card dialog-card"
+            [class.is-focused]="focusedDialogId() === dialog.id"
+            [attr.id]="'dialog-' + dialog.id"
+          >
             <header class="dialog-head">
               <div class="dialog-meta">
                 <span class="dialog-date">{{ formatDate(dialog.capturedAt) }}</span>

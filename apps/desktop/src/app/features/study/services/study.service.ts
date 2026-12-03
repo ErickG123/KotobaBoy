@@ -1,0 +1,39 @@
+import { Injectable, inject } from '@angular/core';
+import { TauriBridgeService } from '../../../core/services/tauri-bridge.service';
+import type { StudyProfile } from '../models/study-profile.model';
+import type {
+  StudyCard,
+  StudyCardInput,
+  StudyGrade,
+  StudySchedule,
+} from '../models/study-card.model';
+
+@Injectable({ providedIn: 'root' })
+export class StudyService {
+  private readonly tauri = inject(TauriBridgeService);
+
+  profiles(): Promise<StudyProfile[]> {
+    return this.tauri.invoke('list_learner_profiles');
+  }
+
+  createProfile(profile: StudyProfile): Promise<void> {
+    return this.tauri.invoke('create_learner_profile', { profile });
+  }
+
+  saveCard(card: StudyCardInput): Promise<number> {
+    return this.tauri.invoke('save_study_card', { card });
+  }
+
+  dueCards(profileId: string, now: number): Promise<StudyCard[]> {
+    return this.tauri.invoke('list_due_study_cards', { profileId, now, limit: 100 });
+  }
+
+  review(
+    profileId: string,
+    cardId: number,
+    grade: StudyGrade,
+    reviewedAt: number,
+  ): Promise<StudySchedule> {
+    return this.tauri.invoke('review_study_card', { profileId, cardId, grade, reviewedAt });
+  }
+}

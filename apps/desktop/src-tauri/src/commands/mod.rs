@@ -1,3 +1,5 @@
+pub(crate) mod backup;
+pub(crate) mod components;
 pub(crate) mod emulator;
 pub(crate) mod library;
 pub(crate) mod ocr;

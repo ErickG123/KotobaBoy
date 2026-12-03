@@ -63,6 +63,11 @@
   gap: var(--kb-space-3);
 }
 
+.dialog-card.is-focused {
+  outline: 2px solid var(--kb-accent, #9fc5ff);
+  outline-offset: 2px;
+}
+
 .dialog-head {
   display: flex;
   flex-wrap: wrap;

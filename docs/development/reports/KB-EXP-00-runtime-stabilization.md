@@ -75,3 +75,54 @@ O teste live de OCR/emulação não foi repetido após a migração para CPAL. O
 ## Rollback
 
 Reverter somente as alterações desta fase nos arquivos de implementação listados no diff, preservando regressões úteis se outra solução substituir a atual. Os documentos do pacote podem ser movidos de volta apenas se isso for solicitado; prompts e matriz foram preservados. Não há migração de banco nesta fase.
+
+## Retomada e evidências após CPAL — 2026-12-02
+
+**Status: PARCIAL; gate das fases dependentes continua fechado.** Esta seção é a evidência mais recente e substitui os resultados de validação da interrupção anterior. As descrições de Web Audio acima são históricas.
+
+### Causa raiz e correções
+
+- O primeiro teste live após CPAL terminou OCR frio, mas encontrou zero amostras não silenciosas. A fixture homebrew usava envelope de volume decrescente (`NR12=0xF3`), que expirava enquanto o modelo Manga OCR carregava. Alterada para tom sustentado (`NR12=0xF0`) em `tools/fixtures/create_homebrew.py`; hash SHA-256 atual `2f01bd008d10af3c6336fe0d5861d85afb3606456a79beb68d5b8a2bbcee3d5e`.
+- A tentativa live seguinte passou OCR e callback de áudio, mas reproduziu uma corrida no cancelamento: `recognize_png_reserved` lia a geração de cancelamento após gravar e sincronizar a imagem temporária. A geração agora é capturada no início da operação, antes de qualquer preparação de arquivo, em `crates/ocr-runtime/src/lib.rs`.
+- O lint Clippy apontou `chunks_exact` com tamanho constante em `crates/audio-engine/src/lib.rs`; substituído por `as_chunks`, mantendo a semântica de ignorar amostras incompletas.
+- Prettier apontou somente `apps/desktop/src/app/features/settings/settings.page.html`; arquivo formatado.
+- Adicionado teste `runtime_produces_non_silent_audio_from_homebrew_fixture` em `crates/emulator-runtime/src/lib.rs` para garantir amostras não silenciosas pelo runtime, sem depender do tempo de inicialização do OCR.
+
+### Validações desta retomada
+
+| Comando/cenário | Resultado |
+|---|---|
+| `cargo clippy --workspace --all-targets --locked -- -D warnings` | PASS após a correção `as_chunks` |
+| `cargo fmt --all -- --check` | PASS |
+| `npm run format:check` | PASS |
+| `npm run lint` | PASS |
+| `npm run check:architecture` / `npm run test:architecture` | PASS; 33 arquivos / 9 de 9 |
+| `npm test -- --watch=false` | PASS; 21 de 21 |
+| `cargo test --workspace --locked` | PASS; 45 passaram, 3 integrações opcionais ignoradas |
+| `.\\services\\ocr-worker\\.venv\\Scripts\\python.exe -m unittest discover -s services/ocr-worker/tests -v` | PASS; 3 de 3 |
+| `scripts/build-mgba.ps1 -Configuration Release` | PASS; CTest 1 de 1 com PCM não silencioso da fixture sustentada |
+| `npm run build` | PASS; Angular production e Tauri Release locked |
+| `scripts/measure-live-ocr.ps1` | PASS; Manga OCR real cold 6.162 s e warm 281 ms durante avanço do emulador; 363 frames em 6.16 s (58.90 FPS), 583,312 frames PCM, 296,736 frames consumidos pelo callback, 1,166,576 amostras não silenciosas, 0 descartes, 5,119 underruns, fila 2,128/16,384 e pico amostrado de 823.2 MiB para cargo/teste/Python. O teste confirmou 16 frames durante OCR warm e cancelamento real do pedido seguinte. |
+
+O callback CPAL ativo e seus contadores não provam que uma pessoa ouviu som. Os 5,119 underruns são contadores de frames de saída sem dados prontos durante a medição; não equivalem a frames descartados, que ficaram em zero. O working set é do conjunto cargo/teste/Python, não apenas do app. Os 58.90 FPS foram medidos em execução live, mas não há baseline pareado coletado sob as mesmas condições.
+
+### Pendências e desbloqueio
+
+- Confirmação auditiva e leitura do diagnóstico do dispositivo no desktop, incluindo nome/estado/taxa/canais do dispositivo e erros reais.
+- Teste manual de volume, mute, pause/resume, reset, load state, troca/fechamento de ROM, indisponibilidade/desconexão do dispositivo e 15 minutos de sessão.
+- Inspeção visual do desktop e da responsividade durante OCR. Computer Use falhou duas vezes ao conectar ao pipe nativo; nenhuma evidência visual foi inventada.
+- Baseline/final pareado para FPS, frame time, CPU/RSS e OCR cold/warm; execução remota GitHub Actions.
+
+Solicitação manual preparada: abrir `tests/fixtures/generated/kotobaboy-homebrew-audio.gb` no desktop, confirmar som audível e testar os controles listados acima; durante OCR real, confirmar janela/vídeo/controles responsivos. EXP-01 e fases dependentes não foram iniciadas.
+
+Rollback seguro: reverter apenas os cinco arquivos de implementação/teste desta retomada (`crates/audio-engine/src/lib.rs`, `crates/emulator-runtime/src/lib.rs`, `crates/ocr-runtime/src/lib.rs`, `crates/ocr-runtime/tests/live_cancellation.rs`, `tools/fixtures/create_homebrew.py`) e manter ou substituir a formatação do template em commit próprio, se necessário. As fixtures geradas e os logs vivem em caminhos ignorados/`target`; não foram adicionados ao Git. Nenhum commit ou push foi feito porque o gate EXP-00 segue parcial.
+
+## Sessão prolongada e validação corrente — 2026-12-02
+
+A confirmação manual solicitada foi recebida: o usuário informou que há áudio audível nos testes executados. O PC pode permanecer mutado nos testes seguintes de compilação/estabilidade; isso não invalida o que já foi ouvido nem transforma contadores PCM em prova auditiva.
+
+`scripts/measure-live-ocr.ps1` concluiu a sessão de 15 minutos. Manga OCR frio levou 9.399 ms; o pedido morno levou 524 ms, com cancelamento real do pedido seguinte. Durante os 15 minutos o mGBA avançou 52.614 quadros (58,46 FPS), produziu 171.003.514 amostras não silenciosas e o callback consumiu 43.693.056 quadros de saída. Houve 24.711 descartes e 1.140.469 underruns; a ocupação final foi 2.588/16.384 quadros. O pico agregado amostrado de working set cargo/teste/Python foi 822,3 MiB e CPU acumulada agregada 71,61 s. O teste passou com a tolerância de descartes/underruns abaixo de 5%; esses contadores não foram zero. Não há baseline pareado nas mesmas condições.
+
+Validações reexecutadas após as mudanças de EXP-01: Rust workspace 56 testes PASS/3 integrações opcionais ignoradas; Clippy e rustfmt PASS; Angular 24 testes, lint, Prettier, arquitetura em 40 arquivos e testes arquiteturais 9/9 PASS; Python 3/3 PASS; build Angular production e Tauri Release PASS. As métricas representam teste local em dispositivo de saída real e o usuário confirmou que ouviu; não substituem a validação manual de pause/mute/volume/troca de ROM, desconexão do dispositivo ou OCR concorrente visto na janela.
+
+EXP-00 continua PARCIAL até o QA de controles/dispositivo, responsividade visual durante OCR e baseline comparável. O usuário pediu para concentrar o QA manual depois das modificações, por isso EXP-01 foi iniciada sob essa orientação sem declarar o gate EXP-00 aprovado. O estado restante e o checklist final estão em `docs/roadmap/expansao/PENDENCIAS.md`.

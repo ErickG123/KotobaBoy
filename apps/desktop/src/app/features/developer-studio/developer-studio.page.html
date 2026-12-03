@@ -1,0 +1,130 @@
+<div class="page-container">
+  <kb-section-header
+    kicker="INSPEÇÃO LOCAL"
+    title="Developer Studio"
+    subtitle="Inspecione apenas sinais realmente expostos pelo runtime. Leituras de memória, tiles e sprites não são suportadas pelo adapter atual."
+  />
+
+  @if (error()) {
+    <div class="alert-banner error" role="alert">{{ error() }}</div>
+  }
+
+  <section class="kb-card inspector-toggle">
+    <div>
+      <h2>Modo avançado</h2>
+      <p>
+        Desligado por padrão. Quando ligado, consulta diagnósticos a cada segundo enquanto esta
+        página estiver aberta. Nenhum payload IPC é armazenado.
+      </p>
+    </div>
+    <label class="toggle-label"
+      ><input type="checkbox" [checked]="enabled()" (change)="setEnabled($event)" /> Ativar
+      inspeção</label
+    >
+  </section>
+
+  @if (!enabled()) {
+    <p class="idle-note">A amostragem está desligada.</p>
+  } @else if (snapshot(); as current) {
+    <div class="actions">
+      <button type="button" class="kb-btn" (click)="refresh()" [disabled]="busy()">
+        Atualizar agora
+      </button>
+      <button
+        type="button"
+        class="kb-btn"
+        (click)="exportDiagnostics()"
+        [disabled]="!samples().length"
+      >
+        Exportar diagnóstico redigido
+      </button>
+      <button type="button" class="kb-btn" (click)="clearSamples()" [disabled]="!samples().length">
+        Limpar amostras
+      </button>
+      <span>{{ samples().length }}/60 amostras · intervalo mínimo 1 s</span>
+    </div>
+
+    <section class="inspect-grid" aria-label="Diagnósticos disponíveis">
+      <article class="kb-card inspect-card">
+        <h2>Runtime</h2>
+        <dl>
+          <dt>Sessão</dt>
+          <dd>{{ current.emulator.status.state }}</dd>
+          <dt>GB / GBC / GBA</dt>
+          <dd>
+            {{ current.emulator.capabilities.gb ? 'sim' : 'não' }} /
+            {{ current.emulator.capabilities.gbc ? 'sim' : 'não' }} /
+            {{ current.emulator.capabilities.gba ? 'sim' : 'não' }}
+          </dd>
+          <dt>Save states</dt>
+          <dd>{{ current.emulator.capabilities.saveStates }}</dd>
+          <dt>OCR configurado</dt>
+          <dd>{{ current.ocrConfigured ? 'sim' : 'não' }}</dd>
+          <dt>Dicionário</dt>
+          <dd>{{ current.dictionaryRelease ?? 'indisponível' }}</dd>
+        </dl>
+      </article>
+
+      <article class="kb-card inspect-card">
+        <h2>Audio Inspector</h2>
+        <dl>
+          <dt>Saída</dt>
+          <dd>
+            {{ current.audio.streamActive ? 'ativa' : 'indisponível' }} ·
+            {{ current.audio.deviceName ?? 'sem dispositivo' }}
+          </dd>
+          <dt>Taxa core / dispositivo</dt>
+          <dd>
+            {{ current.audio.sampleRateHz }} / {{ current.audio.outputSampleRateHz ?? '—' }} Hz
+          </dd>
+          <dt>Canais</dt>
+          <dd>{{ current.audio.channels }} / {{ current.audio.outputChannels ?? '—' }}</dd>
+          <dt>Callbacks</dt>
+          <dd>{{ current.audio.callbackFrames }}</dd>
+          <dt>Frames produzidos / descartados</dt>
+          <dd>{{ current.audio.producedFrames }} / {{ current.audio.droppedFrames }}</dd>
+          <dt>Underruns</dt>
+          <dd>{{ current.audio.underrunFrames }}</dd>
+          <dt>Ocupação</dt>
+          <dd>
+            {{ current.audio.bufferOccupancyFrames }} /
+            {{ current.audio.bufferCapacityFrames }} frames
+          </dd>
+        </dl>
+        <div
+          class="meter"
+          role="progressbar"
+          [attr.aria-valuenow]="bufferPercent()"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-label="Ocupação da fila de áudio"
+        >
+          <div class="meter-fill" [style.width.%]="bufferPercent()"></div>
+        </div>
+        @if (current.audio.outputError) {
+          <p class="error-copy">{{ current.audio.outputError }}</p>
+        }
+        <p class="muted">O sinal expõe contadores, não a forma de onda nem captura de microfone.</p>
+      </article>
+
+      <article class="kb-card inspect-card unavailable">
+        <h2>Leituras não suportadas</h2>
+        <ul>
+          <li>
+            Memory Explorer/Search: indisponível; o adapter não expõe domínios de memória
+            verificados.
+          </li>
+          <li>
+            Tile, sprite, palette e Character Table: indisponíveis sem snapshots coerentes do core.
+          </li>
+          <li>Text Hook e breakpoints: indisponíveis; nenhum código de perfil é executado.</li>
+          <li>Frame Inspector por pixel: indisponível nesta versão.</li>
+          <li>
+            Profiler de CPU/RSS e IPC Inspector: indisponíveis; essas medidas não são inferidas.
+          </li>
+          <li>OCR Benchmark: sem corpus rotulado, não há CER ou ranking de precisão.</li>
+        </ul>
+      </article>
+    </section>
+  }
+</div>

@@ -1,0 +1,42 @@
+# KB-EXP-13 — Linha do tempo da aventura e anotações
+
+**Status:** PARCIAL
+**Data:** 2026-12-03
+
+## Auditoria e implementação
+
+Os registros existentes estavam espalhados entre diálogos, vocabulário, revisões de cartões, conhecimento e estado de emulação. A fase adiciona uma consulta agregada dos eventos que já possuem timestamp persistido e novas tabelas para notas pessoais e marcadores contextuais. Não cria eventos sintéticos para partidas nem tenta reconstruir progresso por timestamp.
+
+- SQLite passou da v9 para v10 com `personal_notes` e `context_bookmarks`, isoladas por perfil e com índices de contexto. Notas podem ser editadas/removidas e bookmarks editados/removidos; operações exigem diálogo da mesma ROM/sessão quando o ID de diálogo é fornecido.
+- A consulta agregada reúne diálogos, vocabulário, revisões de cartão, notas e marcadores. Filtros incluem jogo, perfil e busca textual em japonês/português. Cursor composto `(occurredAt,eventId)` e ordem descendente estável limitam cada página a 100 eventos.
+- `/adventure-timeline` agrupa por dia local, expande detalhes, filtra registros, pagina, exporta os itens carregados como JSON/CSV/Markdown e abre diálogo selecionado no histórico correspondente. A exportação não inclui screenshot, ROM, save nem mídia.
+- Excluir nota/marcador não remove diálogo, vocabulário ou conhecimento. Excluir perfil segue o cascade já existente para os dados daquele perfil.
+
+## Requisito → implementação → evidência
+
+| Requisito | Implementação | Evidência |
+|---|---|---|
+| Unificar histórico existente sem duplicar payload | CTE `UNION ALL` com IDs tipados apontando aos registros existentes | teste de paginação/search de `crates/storage/src/lib.rs` |
+| Ordenação determinística com timestamp igual e cursor | ordenação `(occurred_at DESC,event_id DESC)` e cursor composto | teste cria eventos no mesmo instante e percorre páginas sem duplicatas |
+| Notas/bookmarks por perfil/contexto | tabelas v10, limite de payload, validação de ROM/sessão/diálogo | teste de timeline cobre filtragem entre dois perfis e remoção isolada |
+| Busca em kana/kanji e filtro por jogo | SQLite `LIKE` vinculado a parâmetro e filtros opcionais | teste busca `冒険` e filtra hash do jogo |
+| Exportação seletiva | página gera JSON, CSV e Markdown a partir dos registros já carregados | build compilou o fluxo; download real aguarda QA desktop |
+| Sessões, branches, screenshot/save state/rewind e replay seguro | Ainda não integrados à timeline; não há botão de replay | pendente; restore segue fluxos existentes do emulador e não é inferido do histórico |
+
+## Validação executada
+
+- `npm run check`: passou após corrigir a expectativa do teste de cursor. Arquitetura (92 arquivos TypeScript), testes arquiteturais 9/9, lint/formato, Angular 49/49, rustfmt, Clippy `-D warnings` e workspace Rust completos. Integrações opcionais que dependem de Ollama/modelos locais continuam ignoradas.
+- `cargo test -p kotobaboy-storage timeline_paginates_stable_ties_and_keeps_notes_and_bookmarks_profile_scoped --locked`: passou 1/1.
+- `npm run build`: passou com os chunks de produção `adventure-timeline-page` e `history-page`, além de Tauri Release locked. O primeiro build detectou um nome de campo inexistente (`game.title`); a página foi ajustada ao contrato real (`fileName`) e o build passou.
+- Aviso Angular não bloqueante permanece em `emulator.page.scss`: 10,72 KiB para orçamento de 8 KiB.
+- Sem desktop aberto, teste manual de download/scroll/link ou CI remoto alegado.
+
+## Limitações e recuperação
+
+O histórico não contém eventos de início/fim de sessão, captura manual sem OCR salvo, screenshot, quick-save/state, rewind nem marcadores de branch. Diálogos e vocabulário antigos não guardam perfil; são eventos históricos globais quando um perfil é selecionado. Revisões de cartões têm perfil. Não há agrupamento por sessão, branch-awareness, política de retenção, virtualização, seleção de mídia, backup/restore a partir da timeline ou export de histórico completo além da janela carregada. Ao remover o diálogo-fonte, a FK fica nula e o texto da nota/marcador continua; a UI ainda não apresenta um estado tombstone explícito.
+
+Rollback: código e rota podem ser revertidos preservando o schema v10 e as tabelas. Não rebaixar `user_version` ou excluir notes/bookmarks já usados. As tabelas são removidas em cascata apenas quando o usuário apaga o respectivo perfil.
+
+## Decisão
+
+**PARCIAL.** Histórico existente, filtros, paginação estável, anotações e marcadores estão integrados. Eventos da sessão/emulador, branches e restauração confirmada com backup continuam pendentes; a página não promete replay.

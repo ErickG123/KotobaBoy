@@ -12,7 +12,11 @@ import {
   signal,
 } from '@angular/core';
 import type { GameSummary, RomIdentity } from '../../shared/models/game.model';
-import type { EmulatorViewMode } from '../../shared/models/preferences.model';
+import type {
+  EmulatorSpeedMode,
+  EmulatorViewMode,
+  EmulatorVisualFilter,
+} from '../../shared/models/preferences.model';
 import type {
   DictionaryWord,
   JapaneseTokenSummary,
@@ -20,22 +24,47 @@ import type {
   OcrCaptureMetadata,
   TranslationResult,
 } from './models/japanese-analysis.model';
+import type { EmulatorInputProfile } from './models/input-profile.model';
+import type { ScreenshotViewModel, StoredScreenshot } from './models/screenshot-metadata.model';
+import type { SaveSlot, SaveSlotViewModel } from './models/save-slot.model';
+import type {
+  EmulatorCheatEntry,
+  EmulatorCheatFormat,
+  EmulatorCheatPackage,
+} from './models/cheat-entry.model';
+import type { DialogueDetectionProfile } from './models/dialogue-detection.model';
+import type {
+  OverlayMode,
+  OverlayPayload,
+  OverlayPosition,
+  OverlayPreferences,
+} from './models/overlay.model';
+import { DialogueDetectionService } from './services/dialogue-detection.service';
+import { EmulatorRecordingService } from './services/emulator-recording.service';
+import { EmulatorCheatProfileService } from './services/emulator-cheat-profile.service';
 import { AppStateService } from '../../core/services/app-state.service';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { TauriBridgeService } from '../../core/services/tauri-bridge.service';
 import {
   DEFAULT_GAMEPAD_BUTTON_BINDINGS,
+  DEFAULT_GAMEPAD_AXIS_BINDINGS,
   DEFAULT_GAME_KEY_BINDINGS,
   GAME_KEY_ACTIONS,
   GAME_KEY_BITS,
+  GAMEPAD_DIRECTION_ACTIONS,
   combineInputMasks,
   formatKeyCode,
   gameKeyActionLabel,
   mapGamepadToKeys,
+  formatGamepadAxis,
   readGameKeyBindings,
   readGamepadButtonBindings,
   rebindGameKey,
   rebindGamepadButton,
+  rebindGamepadAxis,
+  type GamepadAxisBinding,
+  type GamepadAxisBindings,
+  type GamepadDirectionAction,
   type GameKeyAction,
   type GamepadAction,
 } from '../../core/utils/input-mapping';
@@ -45,6 +74,12 @@ import { KbBadgeComponent } from '../../shared/ui/badge/kb-badge.component';
 import { KbEmptyStateComponent } from '../../shared/ui/empty-state/kb-empty-state.component';
 import { KbIconComponent } from '../../shared/ui/icon/kb-icon.component';
 import { EmulatorAudioService } from './services/emulator-audio.service';
+import { EmulatorInputProfileService } from './services/input-profile.service';
+import { ScreenshotGalleryService } from './services/screenshot-gallery.service';
+import { OverlayPreferencesService } from './services/overlay-preferences.service';
+import { JapaneseTtsService } from './services/japanese-tts.service';
+import { gameVolumeForSpeech } from './utils/japanese-audio.util';
+import { isOverlayPayloadCurrent } from './utils/overlay-payload.util';
 import { JapaneseLearningPanelComponent } from './japanese-learning-panel.component';
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -52,6 +87,32 @@ function isEditableElement(target: EventTarget | null): boolean {
   const tag = target.tagName;
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 }
+
+function isEmulatorSpeedMode(value: string): value is EmulatorSpeedMode {
+  return value === 'half' || value === 'normal' || value === 'double' || value === 'quadruple';
+}
+
+function isEmulatorVisualFilter(value: string): value is EmulatorVisualFilter {
+  return (
+    value === 'original' ||
+    value === 'smooth' ||
+    value === 'lcd' ||
+    value === 'crt' ||
+    value === 'dmg'
+  );
+}
+
+const CHEAT_FORMAT_OPTIONS: ReadonlyArray<{ value: EmulatorCheatFormat; label: string }> = [
+  { value: 'game_boy_auto', label: 'GB/GBC · detectar automaticamente' },
+  { value: 'game_boy_game_shark', label: 'GB/GBC · GameShark' },
+  { value: 'game_boy_game_genie', label: 'GB/GBC · Game Genie' },
+  { value: 'game_boy_vba', label: 'GB/GBC · VBA' },
+  { value: 'game_advance_auto', label: 'GBA · detectar automaticamente' },
+  { value: 'game_advance_code_breaker', label: 'GBA · CodeBreaker' },
+  { value: 'game_advance_game_shark', label: 'GBA · GameShark' },
+  { value: 'game_advance_action_replay', label: 'GBA · Action Replay' },
+  { value: 'game_advance_vba', label: 'GBA · VBA' },
+];
 
 @Component({
   selector: 'app-emulator-page',
@@ -74,6 +135,17 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   protected readonly prefs = inject(PreferencesService);
   protected readonly tauri = inject(TauriBridgeService);
   private readonly audio = inject(EmulatorAudioService);
+  private readonly inputProfiles = inject(EmulatorInputProfileService);
+  private readonly screenshotGallery = inject(ScreenshotGalleryService);
+  private readonly overlayPreferencesStore = inject(OverlayPreferencesService);
+  private readonly japaneseTts = inject(JapaneseTtsService);
+  protected readonly recording = inject(EmulatorRecordingService);
+  protected readonly showRecordingOptions = signal(false);
+  private readonly cheatProfiles = inject(EmulatorCheatProfileService);
+  protected readonly dialogueDetection = inject(DialogueDetectionService);
+  protected readonly dialogueStabilitySamples =
+    signal<DialogueDetectionProfile['stabilitySamples']>(4);
+  private dialogueDetectionTimer: ReturnType<typeof setInterval> | null = null;
   private pauseIntentRevision = 0;
 
   protected readonly busy = signal(false);
@@ -81,9 +153,39 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   protected readonly statusNotice = signal('');
   protected readonly keyBindings = signal(readGameKeyBindings());
   protected readonly keyActions = GAME_KEY_ACTIONS;
+  protected readonly gamepadDirectionActions = GAMEPAD_DIRECTION_ACTIONS;
   protected readonly gamepadBindings = signal(readGamepadButtonBindings());
+  protected readonly inputProfile = signal<EmulatorInputProfile | null>(null);
+  protected readonly screenshots = signal<ScreenshotViewModel[]>([]);
+  protected readonly screenshotSort = signal<'newest' | 'oldest'>('newest');
+  protected readonly displayedScreenshots = computed(() => {
+    const screenshots = this.screenshots();
+    return this.screenshotSort() === 'newest' ? screenshots : [...screenshots].reverse();
+  });
+  protected readonly showScreenshotGallery = signal(false);
+  protected readonly cheats = signal<EmulatorCheatEntry[]>([]);
+  protected readonly showCheats = signal(false);
+  protected readonly cheatNameInput = signal('');
+  protected readonly cheatCodeInput = signal('');
+  protected readonly cheatFormatInput = signal<EmulatorCheatFormat>('game_boy_auto');
+  protected readonly cheatActiveCount = computed(
+    () => this.cheats().filter((cheat) => cheat.enabled).length,
+  );
+  protected readonly availableCheatFormats = computed(() => {
+    const platform = this.state.activeRom()?.platform.toLowerCase();
+    return CHEAT_FORMAT_OPTIONS.filter((option) =>
+      platform === 'gba'
+        ? option.value.startsWith('game_advance_')
+        : option.value.startsWith('game_boy_'),
+    );
+  });
+  protected readonly saveSlots = signal<SaveSlotViewModel[]>([]);
+  protected readonly showSaveSlots = signal(false);
+  protected readonly saveSlotIds = ['slot-1', 'slot-2', 'slot-3', 'slot-4', 'slot-5'];
   protected readonly gamepadButtonIndices = Array.from({ length: 16 }, (_, index) => index);
   protected readonly pendingKeyAction = signal<GameKeyAction | null>(null);
+  protected readonly pendingGamepadAction = signal<GamepadAction | null>(null);
+  protected readonly pendingGamepadAxisAction = signal<GamepadDirectionAction | null>(null);
   protected readonly showKeyBindings = signal(false);
   protected readonly fullscreen = signal(false);
 
@@ -107,8 +209,47 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   protected readonly selectedTranslationModel = signal('');
   protected readonly translationOptIn = signal(false);
   protected readonly translationContextOptIn = signal(false);
+  protected readonly translationGlossaryOptIn = signal(false);
+  protected readonly translationStoryContextOptIn = signal(false);
   protected readonly translationBusy = signal(false);
   protected readonly translation = signal<TranslationResult | null>(null);
+  protected readonly overlayPreferences = signal<OverlayPreferences>({
+    mode: 'off',
+    position: 'below',
+    opacity: 0.9,
+    fontScale: 1,
+    widthPercent: 90,
+    durationSeconds: 15,
+  });
+  protected readonly temporaryOverlay = signal(false);
+  protected readonly overlaySuppressed = signal(false);
+  private readonly captureGeneration = signal(0);
+  private readonly overlayPayload = signal<OverlayPayload | null>(null);
+  private overlayExpiryTimer: ReturnType<typeof setTimeout> | null = null;
+  private ttsPlaybackActive = false;
+  private audioGainRevision = 0;
+  private audioGainTransition: Promise<void> = Promise.resolve();
+  private lastNativeAudioVolume: number | null = null;
+  protected readonly visibleOverlayPayload = computed(() => {
+    const payload = this.overlayPayload();
+    const rom = this.state.activeRom();
+    if (!payload || !rom || !this.translation()) {
+      return null;
+    }
+    const current = isOverlayPayloadCurrent(payload, {
+      romSha256: rom.sha256,
+      sessionId: String(this.state.activeRomSession()),
+      generation: this.captureGeneration(),
+      sourceText: this.ocrText() ?? '',
+      now: Date.now(),
+      assistanceLevel: this.prefs.assistanceLevel(),
+      enabled:
+        !this.overlaySuppressed() &&
+        (this.overlayPreferences().mode !== 'off' || this.temporaryOverlay()),
+    });
+    if (!current) return null;
+    return payload;
+  });
   protected readonly savedVocabulary = signal<Record<string, boolean>>({});
 
   protected readonly viewModes: Array<{ value: EmulatorViewMode; label: string }> = [
@@ -117,8 +258,25 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     { value: 'study', label: 'Estudo' },
     { value: 'focus', label: 'Foco' },
   ];
+  protected readonly speedModes: Array<{ value: EmulatorSpeedMode; label: string }> = [
+    { value: 'half', label: '0,5×' },
+    { value: 'normal', label: '1×' },
+    { value: 'double', label: '2×' },
+    { value: 'quadruple', label: '4×' },
+  ];
+  protected readonly visualFilters: Array<{ value: EmulatorVisualFilter; label: string }> = [
+    { value: 'original', label: 'Original' },
+    { value: 'smooth', label: 'Suave' },
+    { value: 'lcd', label: 'LCD' },
+    { value: 'crt', label: 'CRT' },
+    { value: 'dmg', label: 'DMG' },
+  ];
 
   protected readonly showLearningPanel = computed(() => this.prefs.emulatorViewMode() !== 'focus');
+  protected readonly activeDeadzone = computed(
+    () => this.inputProfile()?.deadzone ?? this.prefs.gamepadDeadzone(),
+  );
+  protected readonly deadzonePercent = computed(() => Math.round(this.activeDeadzone() * 100));
 
   protected readonly splitGridTemplate = computed(() => {
     const mode = this.prefs.emulatorViewMode();
@@ -147,10 +305,17 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   private keysSending = false;
   private keysDirty = false;
   private windowFocused = true;
+  private activeGamepadProfileKey = '';
+  private gamepadButtonsHeld = new Set<number>();
+  private previousGamepadAxes: number[] = [];
+  private screenshotUrls: string[] = [];
+  private saveSlotUrls: string[] = [];
 
   ngOnInit(): void {
     void this.state.refreshLibrary();
     void this.state.refreshLanguageRelease();
+    const activeRom = this.state.activeRom();
+    if (activeRom) this.loadOverlayPreferences(activeRom.sha256);
     if (this.tauri.isDesktop) {
       void this.activateAudio();
       void this.tauri
@@ -205,9 +370,15 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.cancelStudySpeech();
+    this.clearOverlayPayload();
     this.cancelTranslation();
     cancelAnimationFrame(this.animationFrame);
     if (this.sramFlushTimer) clearInterval(this.sramFlushTimer);
+    this.releaseScreenshotUrls();
+    this.releaseSaveSlotUrls();
+    void this.recording.cancel();
+    this.stopDialogueDetection();
     if (this.tauri.isDesktop) {
       void this.tauri.invoke('flush_sram').catch(() => undefined);
       void this.tauri.invoke('set_emulator_keys', { keys: 0 }).catch(() => undefined);
@@ -293,9 +464,13 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   protected setOcrText(event: Event): void {
     const text = (event.target as HTMLTextAreaElement).value;
     if (text === this.ocrText()) return;
+    this.cancelStudySpeech();
     this.cancelTranslation();
+    this.invalidateOverlayForNewSource();
     this.translationOptIn.set(false);
     this.translationContextOptIn.set(false);
+    this.translationGlossaryOptIn.set(false);
+    this.translationStoryContextOptIn.set(false);
     this.ocrText.set(text);
     this.translation.set(null);
     this.tokens.set([]);
@@ -339,12 +514,22 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     this.translationOptIn.set(enabled);
     if (!enabled) {
       this.translationContextOptIn.set(false);
+      this.translationGlossaryOptIn.set(false);
+      this.translationStoryContextOptIn.set(false);
       this.cancelTranslation();
     }
   }
 
   protected setTranslationContextOptIn(event: Event): void {
     this.translationContextOptIn.set((event.target as HTMLInputElement).checked);
+  }
+
+  protected setTranslationGlossaryOptIn(event: Event): void {
+    this.translationGlossaryOptIn.set((event.target as HTMLInputElement).checked);
+  }
+
+  protected setTranslationStoryContextOptIn(event: Event): void {
+    this.translationStoryContextOptIn.set((event.target as HTMLInputElement).checked);
   }
 
   protected selectTranslationModel(event: Event): void {
@@ -372,6 +557,10 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
       return;
     }
     const requestId = crypto.randomUUID();
+    const sourceSession = this.state.activeRomSession();
+    const sourceGeneration = this.captureGeneration();
+    const sourceRomSha256 = this.state.activeRom()?.sha256;
+    if (!sourceRomSha256) return;
     this.activeTranslationRequestId = requestId;
     this.translationBusy.set(true);
     try {
@@ -380,8 +569,24 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
         model: this.selectedTranslationModel(),
         requestId,
         includeContext: this.translationContextOptIn(),
+        includeGlossary: this.translationGlossaryOptIn(),
+        includeStoryContext: this.translationStoryContextOptIn(),
       });
-      if (this.ocrText() === text) this.translation.set(result);
+      if (
+        this.ocrText() === text &&
+        this.state.activeRomSession() === sourceSession &&
+        this.captureGeneration() === sourceGeneration &&
+        this.state.activeRom()?.sha256 === sourceRomSha256
+      ) {
+        this.translation.set(result);
+        this.publishOverlayPayload(
+          text,
+          result.text,
+          sourceRomSha256,
+          sourceSession,
+          sourceGeneration,
+        );
+      }
     } catch (error) {
       if (this.activeTranslationRequestId === requestId && this.ocrText() === text) {
         this.error.set(error instanceof Error ? error.message : String(error));
@@ -503,6 +708,9 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     const sourceSession = this.state.activeRomSession();
     const sourceRomHash = this.state.activeRom()?.sha256;
     if (!sourceRomHash) return;
+    this.cancelStudySpeech();
+    this.cancelTranslation();
+    this.invalidateOverlayForNewSource();
     const pauseRevisionAtCapture = this.pauseIntentRevision;
     const sx = Math.round((selection.left / 100) * canvas.width);
     const sy = Math.round((selection.top / 100) * canvas.height);
@@ -561,6 +769,7 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
       });
       this.currentDialogId.set(null);
       this.savedVocabulary.set({});
+      this.translation.set(null);
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : String(error));
     } finally {
@@ -583,18 +792,106 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     }
   }
 
+  protected toggleDialogueDetection(): void {
+    if (this.dialogueDetection.profile().enabled) {
+      this.stopDialogueDetection();
+      return;
+    }
+    const rom = this.state.activeRom();
+    const crop = this.crop();
+    if (!rom || !crop) {
+      this.error.set('Selecione a região do diálogo antes de ativar a detecção automática.');
+      return;
+    }
+    if (!this.state.ocrReady()) {
+      this.error.set(
+        'OCR local indisponível; a captura manual continua disponível quando o worker iniciar.',
+      );
+      return;
+    }
+    const saved = this.dialogueDetection.load(rom.sha256);
+    this.dialogueStabilitySamples.set(saved.stabilitySamples);
+    const started = this.dialogueDetection.start(
+      rom.sha256,
+      this.state.activeRomSession(),
+      {
+        left: crop.left / 100,
+        top: crop.top / 100,
+        width: crop.width / 100,
+        height: crop.height / 100,
+      },
+      this.dialogueStabilitySamples(),
+    );
+    if (!started) {
+      this.error.set('Não foi possível salvar o perfil de detecção local deste jogo.');
+      return;
+    }
+    this.dialogueDetectionTimer = setInterval(() => this.sampleDialogueDetection(), 250);
+    this.statusNotice.set('Detecção ativa: região amostrada 4 vezes por segundo.');
+  }
+
+  protected setDialogueStability(event: Event): void {
+    const value = Number((event.target as HTMLSelectElement).value);
+    if (value !== 3 && value !== 4 && value !== 5 && value !== 6) return;
+    this.dialogueStabilitySamples.set(value);
+  }
+
+  protected ignoreDialogueCandidate(): void {
+    this.dialogueDetection.ignoreCandidate();
+    this.statusNotice.set('Candidato ignorado; a detecção continua ativa nesta região.');
+  }
+
+  private sampleDialogueDetection(): void {
+    const canvas = this.screen?.nativeElement;
+    const rom = this.state.activeRom();
+    if (!canvas || !rom || this.ocrBusy() || this.dialogSaving()) return;
+    const pixels = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height);
+    if (!pixels) return;
+    const candidate = this.dialogueDetection.observe(
+      pixels.data,
+      pixels.width,
+      pixels.height,
+      this.state.activeRomSession(),
+    );
+    if (!candidate || candidate.romSha256 !== rom.sha256) return;
+    this.crop.set({
+      left: candidate.region.left * 100,
+      top: candidate.region.top * 100,
+      width: candidate.region.width * 100,
+      height: candidate.region.height * 100,
+    });
+    this.statusNotice.set('Diálogo estável detectado; iniciando OCR local.');
+    void this.recognizeCrop();
+  }
+
+  private stopDialogueDetection(): void {
+    if (this.dialogueDetectionTimer) clearInterval(this.dialogueDetectionTimer);
+    this.dialogueDetectionTimer = null;
+    this.dialogueDetection.stop();
+  }
+
   protected async launchGame(game: GameSummary): Promise<void> {
+    if (this.recording.status().active) {
+      this.error.set('Finalize ou cancele a gravação antes de trocar de ROM.');
+      return;
+    }
+    this.stopDialogueDetection();
     this.busy.set(true);
     this.error.set('');
     try {
       if (this.state.activeRom()) await this.tauri.invoke('flush_sram');
-      const previousSha = this.state.activeRom()?.sha256;
       const rom = await this.tauri.invoke<RomIdentity>('launch_catalog_game', {
         sha256: game.sha256,
       });
       this.state.setActiveRom(rom);
-      if (previousSha !== game.sha256) this.clearCaptureReview();
+      await this.loadCheatProfile(rom.sha256);
+      await this.refreshScreenshots(rom.sha256);
+      await this.refreshSaveSlots(rom.sha256);
+      await this.applyEmulatorSpeed();
+      this.clearCaptureReview();
+      this.loadOverlayPreferences(rom.sha256);
       this.state.emulatorPaused.set(false);
+      await this.promptQuickResume();
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : String(error));
     } finally {
@@ -604,6 +901,11 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
 
   protected async pickRom(): Promise<void> {
     if (!this.tauri.isDesktop) return;
+    if (this.recording.status().active) {
+      this.error.set('Finalize ou cancele a gravação antes de trocar de ROM.');
+      return;
+    }
+    this.stopDialogueDetection();
     this.error.set('');
     try {
       this.busy.set(true);
@@ -613,8 +915,14 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
       const identity = await this.tauri.invoke<RomIdentity | null>('select_and_load_rom');
       if (!identity) return;
       this.state.setActiveRom(identity);
+      this.loadOverlayPreferences(identity.sha256);
+      await this.loadCheatProfile(identity.sha256);
+      await this.refreshScreenshots(identity.sha256);
+      await this.refreshSaveSlots(identity.sha256);
+      await this.applyEmulatorSpeed();
       this.state.emulatorPaused.set(false);
       this.clearCaptureReview();
+      await this.promptQuickResume();
       await this.state.refreshLibrary();
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : String(error));
@@ -624,6 +932,8 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   }
 
   private clearCaptureReview(): void {
+    this.cancelStudySpeech();
+    this.invalidateOverlayForNewSource();
     this.currentDialogId.set(null);
     this.ocrText.set(null);
     this.ocrRawText.set('');
@@ -637,8 +947,410 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     this.savedVocabulary.set({});
   }
 
+  protected async toggleVideoRecording(): Promise<void> {
+    if (this.recording.status().active) {
+      try {
+        const path = await this.recording.stop();
+        if (path) this.statusNotice.set(`Vídeo salvo localmente: ${path}`);
+      } catch (error) {
+        this.error.set(error instanceof Error ? error.message : String(error));
+      }
+      return;
+    }
+    const canvas = this.screen?.nativeElement;
+    if (!canvas) return;
+    this.busy.set(true);
+    try {
+      const started = await this.recording.start(canvas);
+      if (!started && this.recording.status().error) {
+        this.error.set(this.recording.status().error ?? 'Não foi possível iniciar a gravação.');
+      }
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected toggleRecordingOptions(): void {
+    this.showRecordingOptions.update((visible) => !visible);
+  }
+
+  protected setRecordingFrameRate(event: Event): void {
+    const value = event.target instanceof HTMLSelectElement ? Number(event.target.value) : 0;
+    this.recording.updateOptions({ frameRate: value });
+  }
+
+  protected setRecordingBitrate(event: Event): void {
+    const megabits = event.target instanceof HTMLSelectElement ? Number(event.target.value) : 0;
+    this.recording.updateOptions({ videoBitsPerSecond: megabits * 1_000_000 });
+  }
+
+  protected setRecordingDuration(event: Event): void {
+    const seconds = event.target instanceof HTMLSelectElement ? Number(event.target.value) : 0;
+    this.recording.updateOptions({ maxDurationMs: seconds * 1000 });
+  }
+
+  protected setRecordingLimit(event: Event): void {
+    const megabytes = event.target instanceof HTMLSelectElement ? Number(event.target.value) : 0;
+    this.recording.updateOptions({ maxBytes: megabytes * 1024 * 1024 });
+  }
+
+  protected recordingDurationLabel(): string {
+    const totalSeconds = Math.floor(this.recording.status().durationMs / 1000);
+    return `${String(Math.floor(totalSeconds / 60)).padStart(2, '0')}:${String(totalSeconds % 60).padStart(2, '0')}`;
+  }
+
+  protected setCheatName(event: Event): void {
+    if (event.target instanceof HTMLInputElement) this.cheatNameInput.set(event.target.value);
+  }
+
+  protected setCheatCode(event: Event): void {
+    if (event.target instanceof HTMLTextAreaElement) this.cheatCodeInput.set(event.target.value);
+  }
+
+  protected setCheatFormat(event: Event): void {
+    const value = event.target instanceof HTMLSelectElement ? event.target.value : '';
+    const option = this.availableCheatFormats().find((candidate) => candidate.value === value);
+    if (option) this.cheatFormatInput.set(option.value);
+  }
+
+  protected toggleCheatPanel(): void {
+    this.showCheats.update((visible) => !visible);
+  }
+
+  protected async addCheat(): Promise<void> {
+    const name = this.cheatNameInput().trim();
+    const code = this.cheatCodeInput().trim();
+    const rom = this.state.activeRom();
+    if (!rom || !name || !code || name.length > 64 || code.length > 128) {
+      this.error.set('Informe um nome e um código de até 128 caracteres.');
+      return;
+    }
+    const entry: EmulatorCheatEntry = {
+      id: crypto.randomUUID(),
+      name,
+      code,
+      format: this.cheatFormatInput(),
+      origin: 'manual',
+      enabled: false,
+    };
+    try {
+      await this.applyCheatList([...this.cheats(), entry]);
+      this.cheatNameInput.set('');
+      this.cheatCodeInput.set('');
+      this.statusNotice.set(
+        'Código local salvo neste perfil de jogo. Ative-o após conferir o código.',
+      );
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  protected async setCheatEnabled(id: string, event: Event): Promise<void> {
+    if (!(event.target instanceof HTMLInputElement)) return;
+    const enabled = event.target.checked;
+    if (
+      enabled &&
+      !window.confirm(
+        'Códigos podem corromper o progresso. O save do cartucho será copiado para backup antes da ativação. Ativar este código?',
+      )
+    ) {
+      event.target.checked = false;
+      return;
+    }
+    const next = this.cheats().map((cheat) => (cheat.id === id ? { ...cheat, enabled } : cheat));
+    try {
+      await this.applyCheatList(next);
+    } catch (error) {
+      event.target.checked = !enabled;
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  protected async removeCheat(id: string): Promise<void> {
+    try {
+      await this.applyCheatList(this.cheats().filter((cheat) => cheat.id !== id));
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  protected async importCheatPackage(): Promise<void> {
+    const rom = this.state.activeRom();
+    if (!rom) return;
+    try {
+      const pack = await this.tauri.invoke<EmulatorCheatPackage | null>('import_cheat_package');
+      if (!pack) return;
+      if (pack.platform !== rom.platform.toLowerCase()) {
+        throw new Error('O pacote foi criado para outro console.');
+      }
+      if (
+        !window.confirm(
+          `Importar ${pack.cheats.length} código(s) local(is) desativado(s) para este jogo? Confira a procedência antes de ativar.`,
+        )
+      ) {
+        return;
+      }
+      const existing = new Set(this.cheats().map((cheat) => `${cheat.format}:${cheat.code}`));
+      const imported = pack.cheats
+        .filter((cheat) => !existing.has(`${cheat.format}:${cheat.code}`))
+        .map((cheat) => ({
+          ...cheat,
+          id: crypto.randomUUID(),
+          origin: 'imported_file' as const,
+          enabled: false,
+        }));
+      await this.applyCheatList([...this.cheats(), ...imported]);
+      this.statusNotice.set(`${imported.length} código(s) importado(s) e desativado(s).`);
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  protected async exportCheatPackage(): Promise<void> {
+    try {
+      const exported = await this.tauri.invoke<boolean>('export_cheat_package', {
+        cheats: this.cheats(),
+      });
+      if (exported) this.statusNotice.set('Pacote .kbc exportado localmente.');
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  private async loadCheatProfile(romSha256: string): Promise<void> {
+    const stored = this.cheatProfiles.load(romSha256);
+    let cheats = stored;
+    if (stored.some((cheat) => cheat.enabled)) {
+      const approved = window.confirm(
+        'Este jogo tem códigos habilitados. KotobaBoy salvará um backup do save do cartucho antes de ativá-los. Códigos podem corromper o progresso. Continuar?',
+      );
+      if (!approved) cheats = stored.map((cheat) => ({ ...cheat, enabled: false }));
+    }
+    await this.tauri.invoke('set_emulator_cheats', { cheats });
+    if (cheats !== stored && !this.cheatProfiles.save(romSha256, cheats)) {
+      throw new Error('Não foi possível atualizar o perfil local de códigos.');
+    }
+    this.cheats.set(cheats);
+    const preferredFormat = this.availableCheatFormats()[0]?.value;
+    if (
+      preferredFormat &&
+      !this.availableCheatFormats().some((option) => option.value === this.cheatFormatInput())
+    ) {
+      this.cheatFormatInput.set(preferredFormat);
+    }
+  }
+
+  private async applyCheatList(next: EmulatorCheatEntry[]): Promise<void> {
+    const rom = this.state.activeRom();
+    if (!rom) throw new Error('Nenhuma ROM está carregada.');
+    if (next.length > 128) throw new Error('O limite de 128 códigos por jogo foi atingido.');
+    if (
+      next.some(
+        (cheat) => !this.availableCheatFormats().some((format) => format.value === cheat.format),
+      )
+    ) {
+      throw new Error('Um código usa formato incompatível com este console.');
+    }
+    const previous = this.cheats();
+    if (!this.cheatProfiles.save(rom.sha256, next)) {
+      throw new Error('Não foi possível salvar o perfil local de códigos.');
+    }
+    try {
+      await this.tauri.invoke('set_emulator_cheats', { cheats: next });
+      this.cheats.set(next);
+    } catch (error) {
+      this.cheatProfiles.save(rom.sha256, previous);
+      throw error;
+    }
+  }
+
+  protected async captureScreenshot(): Promise<void> {
+    const canvas = this.screen?.nativeElement;
+    const romSha256 = this.state.activeRom()?.sha256;
+    if (!canvas || !romSha256) return;
+    try {
+      const image = await canvasToPng(canvas);
+      const screenshot: StoredScreenshot = {
+        id: crypto.randomUUID(),
+        romSha256,
+        capturedAt: new Date().toISOString(),
+        width: canvas.width,
+        height: canvas.height,
+        image,
+      };
+      await this.screenshotGallery.add(screenshot);
+      await this.refreshScreenshots(romSha256);
+      this.statusNotice.set('Captura salva na galeria local deste jogo.');
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  protected async toggleScreenshotGallery(): Promise<void> {
+    const hash = this.state.activeRom()?.sha256;
+    if (!hash) return;
+    this.showScreenshotGallery.update((visible) => !visible);
+    if (this.showScreenshotGallery()) await this.refreshScreenshots(hash);
+  }
+
+  protected setScreenshotSort(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (value === 'newest' || value === 'oldest') this.screenshotSort.set(value);
+  }
+
+  protected async deleteScreenshot(screenshot: ScreenshotViewModel): Promise<void> {
+    if (!window.confirm('Excluir esta captura local?')) return;
+    try {
+      await this.screenshotGallery.delete(screenshot.id);
+      await this.refreshScreenshots(screenshot.romSha256);
+      this.showNotice('Captura excluída da galeria local.');
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  protected exportScreenshot(screenshot: ScreenshotViewModel): void {
+    const link = document.createElement('a');
+    link.href = screenshot.thumbnailUrl;
+    link.download = `kotobaboy-${screenshot.romSha256.slice(0, 12)}-${screenshot.capturedAt.replaceAll(':', '-')}.png`;
+    link.click();
+  }
+
+  protected toggleSaveSlots(): void {
+    this.showSaveSlots.update((visible) => !visible);
+    const hash = this.state.activeRom()?.sha256;
+    if (this.showSaveSlots() && hash) void this.refreshSaveSlots(hash);
+  }
+
+  protected saveSlotFor(slotId: string): SaveSlotViewModel | undefined {
+    return this.saveSlots().find((slot) => slot.id === slotId);
+  }
+
+  protected async saveStateSlot(slotId: string): Promise<void> {
+    if (!this.saveSlotIds.includes(slotId)) return;
+    const canvas = this.screen?.nativeElement;
+    const romSha256 = this.state.activeRom()?.sha256;
+    if (!canvas || !romSha256) return;
+    if (this.saveSlotFor(slotId) && !window.confirm('Sobrescrever este slot salvo?')) return;
+    try {
+      const image = await canvasToPng(canvas);
+      const thumbnailPng = Array.from(new Uint8Array(await image.arrayBuffer()));
+      await this.tauri.invoke<SaveSlot>('save_state_slot', {
+        slotId,
+        name: `Ponto ${slotId.slice(-1)}`,
+        thumbnailPng,
+      });
+      await this.refreshSaveSlots(romSha256);
+      this.showNotice('Slot salvo com miniatura local.');
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  protected async loadStateSlot(slotId: string): Promise<void> {
+    const slot = this.saveSlotFor(slotId);
+    if (
+      !slot ||
+      !window.confirm(`Carregar ${slot.name}? O estado atual do jogo será substituído.`)
+    ) {
+      return;
+    }
+    if (this.ocrBusy()) void this.cancelOcr();
+    try {
+      await this.tauri.invoke('load_state_slot', { slotId });
+      this.state.invalidateActiveRomSession();
+      this.clearCaptureReview();
+      this.showNotice('Slot carregado.');
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  protected setQuickResumeEnabled(event: Event): void {
+    this.prefs.setEmulatorQuickResume((event.target as HTMLInputElement).checked);
+  }
+
+  private async promptQuickResume(): Promise<void> {
+    if (!this.prefs.emulatorQuickResume()) return;
+    try {
+      const available = await this.tauri.invoke<boolean>('quick_resume_available');
+      if (!available || !window.confirm('Retomar do último estado salvo para esta ROM?')) return;
+      await this.tauri.invoke('load_state');
+      this.state.invalidateActiveRomSession();
+      this.clearCaptureReview();
+      this.showNotice('Estado anterior carregado.');
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  private async refreshScreenshots(romSha256: string): Promise<void> {
+    try {
+      const stored = await this.screenshotGallery.list(romSha256);
+      this.releaseScreenshotUrls();
+      const urls = stored.map((entry) => URL.createObjectURL(entry.image));
+      this.screenshotUrls = urls;
+      this.screenshots.set(
+        stored.map((entry, index) => ({
+          id: entry.id,
+          romSha256: entry.romSha256,
+          capturedAt: entry.capturedAt,
+          width: entry.width,
+          height: entry.height,
+          thumbnailUrl: urls[index],
+        })),
+      );
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  private releaseScreenshotUrls(): void {
+    for (const url of this.screenshotUrls) URL.revokeObjectURL(url);
+    this.screenshotUrls = [];
+  }
+
+  private async refreshSaveSlots(romSha256: string): Promise<void> {
+    try {
+      const stored = await this.tauri.invoke<SaveSlot[]>('list_state_slots');
+      this.releaseSaveSlotUrls();
+      const urls = stored.map((slot) =>
+        URL.createObjectURL(new Blob([Uint8Array.from(slot.thumbnailPng)], { type: 'image/png' })),
+      );
+      this.saveSlotUrls = urls;
+      this.saveSlots.set(
+        stored
+          .filter((slot) => slot.romSha256 === romSha256)
+          .map((slot, index) => ({
+            ...slot,
+            savedAtLabel: new Date(Number(slot.savedAt.slice(0, 13))).toLocaleString(),
+            thumbnailUrl: urls[index],
+          })),
+      );
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  private releaseSaveSlotUrls(): void {
+    for (const url of this.saveSlotUrls) URL.revokeObjectURL(url);
+    this.saveSlotUrls = [];
+  }
+
   @HostListener('window:keydown', ['$event'])
   protected onKeyDown(event: KeyboardEvent): void {
+    if (this.pendingGamepadAction() && event.code === 'Escape') {
+      event.preventDefault();
+      this.pendingGamepadAction.set(null);
+      return;
+    }
+    if (this.pendingGamepadAxisAction() && event.code === 'Escape') {
+      event.preventDefault();
+      this.pendingGamepadAxisAction.set(null);
+      return;
+    }
     if (this.pendingKeyAction()) {
       event.preventDefault();
       event.stopPropagation();
@@ -647,6 +1359,35 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
       return;
     }
     if (isEditableElement(event.target)) return;
+    if (
+      event.code === 'KeyT' &&
+      event.altKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !event.repeat &&
+      this.state.activeRom()
+    ) {
+      event.preventDefault();
+      this.toggleTemporaryOverlay();
+      return;
+    }
+    if (event.ctrlKey && event.shiftKey && !event.altKey && !event.repeat) {
+      if (event.code === 'KeyP' && this.state.activeRom()) {
+        event.preventDefault();
+        void this.togglePause();
+        return;
+      }
+      if (event.code === 'KeyS' && this.state.activeRom()) {
+        event.preventDefault();
+        void this.saveState();
+        return;
+      }
+      if (event.code === 'KeyL' && this.state.activeRom()) {
+        event.preventDefault();
+        void this.loadState();
+        return;
+      }
+    }
     void this.activateAudio();
     const bit = this.keyBit(event.code);
     if (bit === undefined || !this.state.activeRom()) return;
@@ -741,24 +1482,112 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   protected setGamepadBinding(action: GamepadAction, event: Event): void {
     const button = Number((event.target as HTMLSelectElement).value);
     if (!Number.isInteger(button) || button < 0 || button >= 32) return;
+    this.bindGamepadButton(action, button);
+  }
+
+  protected beginGamepadRebind(action: GamepadAction): void {
+    this.pendingGamepadAxisAction.set(null);
+    this.pendingGamepadAction.set(action);
+    this.seedGamepadCaptureState();
+  }
+
+  protected beginGamepadAxisRebind(action: GamepadDirectionAction): void {
+    this.pendingGamepadAction.set(null);
+    this.pendingGamepadAxisAction.set(action);
+    this.seedGamepadCaptureState();
+  }
+
+  private seedGamepadCaptureState(): void {
+    const gamepad = Array.from(navigator.getGamepads()).find(
+      (pad): pad is Gamepad => pad !== null && pad.connected,
+    );
+    this.gamepadButtonsHeld = new Set<number>();
+    this.previousGamepadAxes = gamepad ? [...gamepad.axes] : [];
+    gamepad?.buttons.forEach((button, index) => {
+      if (button.pressed) this.gamepadButtonsHeld.add(index);
+    });
+  }
+
+  protected isGamepadDirection(action: GameKeyAction): action is GamepadDirectionAction {
+    return this.gamepadDirectionActions.includes(action as GamepadDirectionAction);
+  }
+
+  protected beginGamepadAxisCapture(action: GameKeyAction): void {
+    if (this.isGamepadDirection(action))
+      this.beginGamepadAxisRebind(action as GamepadDirectionAction);
+  }
+
+  protected gamepadAxisLabel(action: GameKeyAction): string {
+    if (!this.isGamepadDirection(action)) return '';
+    return formatGamepadAxis(
+      this.inputProfile()?.axisBindings[action] ?? DEFAULT_GAMEPAD_AXIS_BINDINGS[action],
+    );
+  }
+
+  private bindGamepadButton(action: GamepadAction, button: number): void {
     const bindings = rebindGamepadButton(this.gamepadBindings(), action, button);
     this.gamepadBindings.set(bindings);
-    try {
-      localStorage.setItem('kotobaboy.gamepad-button-bindings.v1', JSON.stringify(bindings));
-    } catch (error) {
-      this.error.set(`Não foi possível salvar os botões: ${String(error)}`);
+    const profile = this.inputProfile();
+    if (profile) {
+      const updated = { ...profile, buttonBindings: bindings };
+      this.inputProfile.set(updated);
+      this.inputProfiles.save(updated);
+    } else {
+      try {
+        localStorage.setItem('kotobaboy.gamepad-button-bindings.v1', JSON.stringify(bindings));
+      } catch (error) {
+        this.error.set(`Não foi possível salvar os botões: ${String(error)}`);
+      }
     }
     void this.sendKeys();
   }
 
+  private bindGamepadAxis(action: GamepadDirectionAction, binding: GamepadAxisBinding): void {
+    const profile = this.inputProfile();
+    if (!profile) return;
+    const axisBindings: GamepadAxisBindings = rebindGamepadAxis(
+      profile.axisBindings,
+      action,
+      binding,
+    );
+    const updated = { ...profile, axisBindings };
+    this.inputProfile.set(updated);
+    this.inputProfiles.save(updated);
+    this.pendingGamepadAxisAction.set(null);
+    void this.sendKeys();
+  }
+
   protected resetGamepadBindings(): void {
-    this.gamepadBindings.set({ ...DEFAULT_GAMEPAD_BUTTON_BINDINGS });
-    try {
-      localStorage.removeItem('kotobaboy.gamepad-button-bindings.v1');
-    } catch (error) {
-      this.error.set(`Não foi possível redefinir os botões: ${String(error)}`);
+    this.pendingGamepadAction.set(null);
+    this.pendingGamepadAxisAction.set(null);
+    const profile = this.inputProfile();
+    if (profile) {
+      const reset = this.inputProfiles.reset(profile.gameSha256, profile.deviceId);
+      this.inputProfile.set(reset);
+      this.gamepadBindings.set(reset.buttonBindings);
+    } else {
+      this.gamepadBindings.set({ ...DEFAULT_GAMEPAD_BUTTON_BINDINGS });
+      try {
+        localStorage.removeItem('kotobaboy.gamepad-button-bindings.v1');
+      } catch (error) {
+        this.error.set(`Não foi possível redefinir os botões: ${String(error)}`);
+      }
     }
     void this.sendKeys();
+  }
+
+  protected setGamepadDeadzone(event: Event): void {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    const deadzone = Number(target.value);
+    const profile = this.inputProfile();
+    if (profile) {
+      const updated = { ...profile, deadzone: Math.max(0.1, Math.min(0.9, deadzone)) };
+      this.inputProfile.set(updated);
+      this.inputProfiles.save(updated);
+    } else {
+      this.prefs.setGamepadDeadzone(deadzone);
+    }
   }
 
   private finishKeyRebind(code: string): void {
@@ -802,8 +1631,49 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
           const gamepad = Array.from(navigator.getGamepads()).find(
             (pad): pad is Gamepad => pad !== null && pad.connected,
           );
-          if (gamepad)
-            gamepadKeys = mapGamepadToKeys(gamepad, rom.platform, this.gamepadBindings());
+          if (gamepad) {
+            this.syncInputProfile(rom.sha256, gamepad.id);
+            const pressedButtons = new Set<number>();
+            gamepad.buttons.forEach((button, index) => {
+              if (button.pressed) pressedButtons.add(index);
+            });
+            const pendingAction = this.pendingGamepadAction();
+            if (pendingAction) {
+              const captured = Array.from(pressedButtons).find(
+                (button) => !this.gamepadButtonsHeld.has(button),
+              );
+              if (captured !== undefined && captured < 32) {
+                this.pendingGamepadAction.set(null);
+                this.bindGamepadButton(pendingAction, captured);
+              }
+            }
+            const pendingAxisAction = this.pendingGamepadAxisAction();
+            if (pendingAxisAction) {
+              const capturedAxis = gamepad.axes.findIndex(
+                (value, index) =>
+                  Math.abs(value) >= 0.75 && Math.abs(this.previousGamepadAxes[index] ?? 0) < 0.45,
+              );
+              if (capturedAxis >= 0) {
+                const binding = {
+                  axis: capturedAxis,
+                  direction: gamepad.axes[capturedAxis] < 0 ? -1 : 1,
+                } as const;
+                this.bindGamepadAxis(pendingAxisAction, binding);
+              }
+            }
+            this.previousGamepadAxes = [...gamepad.axes];
+            this.gamepadButtonsHeld = pressedButtons;
+            gamepadKeys = mapGamepadToKeys(
+              gamepad,
+              rom.platform,
+              this.gamepadBindings(),
+              this.inputProfile()?.deadzone ?? this.prefs.gamepadDeadzone(),
+              this.inputProfile()?.axisBindings ?? DEFAULT_GAMEPAD_AXIS_BINDINGS,
+            );
+          } else {
+            this.gamepadButtonsHeld.clear();
+            this.previousGamepadAxes = [];
+          }
         }
         const keys = combineInputMasks(keyboardKeys, gamepadKeys, this.windowFocused);
         if (keys !== this.lastSentKeys) {
@@ -819,6 +1689,15 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     }
   }
 
+  private syncInputProfile(gameSha256: string, deviceId: string): void {
+    const key = `${gameSha256}:${deviceId}`;
+    if (this.activeGamepadProfileKey === key) return;
+    this.activeGamepadProfileKey = key;
+    const profile = this.inputProfiles.load(gameSha256, deviceId);
+    this.inputProfile.set(profile);
+    this.gamepadBindings.set(profile.buttonBindings);
+  }
+
   protected setAudioVolume(event: Event): void {
     this.prefs.setAudioVolume(Number((event.target as HTMLInputElement).value));
     void this.applyAudioGain();
@@ -830,11 +1709,51 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   }
 
   private async applyAudioGain(): Promise<void> {
-    try {
-      await this.audio.setGain(this.prefs.audioVolume(), this.prefs.audioMuted());
-    } catch (error) {
-      this.error.set(error instanceof Error ? error.message : String(error));
+    const revision = ++this.audioGainRevision;
+    const target = this.effectiveGameAudioVolume();
+    const muted = this.prefs.audioMuted();
+    const start = this.lastNativeAudioVolume ?? this.prefs.audioVolume();
+    this.audioGainTransition = this.audioGainTransition
+      .catch(() => undefined)
+      .then(async () => {
+        try {
+          const steps = 5;
+          for (let step = 1; step <= steps; step += 1) {
+            if (revision !== this.audioGainRevision) return;
+            const volume = start + ((target - start) * step) / steps;
+            await this.audio.setGain(volume, muted);
+            this.lastNativeAudioVolume = volume;
+            if (step < steps) await new Promise((resolve) => setTimeout(resolve, 16));
+          }
+        } catch (error) {
+          this.error.set(error instanceof Error ? error.message : String(error));
+        }
+      });
+    await this.audioGainTransition;
+  }
+
+  protected onSpeechPlaybackChanged(active: boolean): void {
+    this.ttsPlaybackActive = active;
+    void this.applyAudioGain();
+  }
+
+  protected onMixerPreferencesChanged(): void {
+    void this.applyAudioGain();
+  }
+
+  private effectiveGameAudioVolume(): number {
+    const mixer = this.japaneseTts.mixerPreferences();
+    return gameVolumeForSpeech(this.prefs.audioVolume(), mixer, this.ttsPlaybackActive);
+  }
+
+  private cancelStudySpeech(): void {
+    if (!this.ttsPlaybackActive) {
+      this.japaneseTts.cancel();
+      return;
     }
+    this.japaneseTts.cancel();
+    this.ttsPlaybackActive = false;
+    void this.applyAudioGain();
   }
 
   protected async togglePause(): Promise<void> {
@@ -847,6 +1766,16 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
       if (paused) {
         await this.activateAudio();
       }
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  protected async advanceFrame(): Promise<void> {
+    try {
+      await this.tauri.invoke('advance_emulator_frame');
+      this.state.invalidateActiveRomSession();
+      this.showNotice('Um quadro avançado.');
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : String(error));
     }
@@ -882,6 +1811,31 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     }
   }
 
+  protected async exportSaveState(): Promise<void> {
+    try {
+      const exported = await this.tauri.invoke<boolean>('export_save_state');
+      if (exported) this.showNotice('Estado exportado no formato KotobaBoy.');
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  protected async importSaveState(): Promise<void> {
+    if (!window.confirm('Importar um estado compatível vai substituir o estado atual do jogo.')) {
+      return;
+    }
+    if (this.ocrBusy()) void this.cancelOcr();
+    try {
+      const imported = await this.tauri.invoke<boolean>('import_save_state');
+      if (!imported) return;
+      this.state.invalidateActiveRomSession();
+      this.clearCaptureReview();
+      this.showNotice('Estado importado. Use um slot para guardar uma cópia local.');
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
   protected async resetGame(): Promise<void> {
     if (
       !window.confirm(
@@ -893,7 +1847,188 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     try {
       await this.tauri.invoke('reset_emulator');
       this.state.invalidateActiveRomSession();
+      this.clearCaptureReview();
       this.showNotice('Emulador reiniciado.');
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  protected async setEmulatorSpeed(event: Event): Promise<void> {
+    const value = (event.target as HTMLSelectElement).value;
+    if (!isEmulatorSpeedMode(value)) return;
+    const speed = value;
+    try {
+      await this.tauri.invoke('set_emulator_speed', { speed });
+      this.prefs.setEmulatorSpeed(speed);
+      this.showNotice(
+        speed === 'normal'
+          ? 'Velocidade normal; áudio ativado.'
+          : `Velocidade ${this.speedModes.find((mode) => mode.value === speed)?.label}; áudio silenciado para evitar distorção.`,
+      );
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  protected setEmulatorVisualFilter(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (isEmulatorVisualFilter(value)) this.prefs.setEmulatorVisualFilter(value);
+  }
+
+  protected setOverlayMode(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    const mode: OverlayMode | null =
+      value === 'off' || value === 'subtitle' || value === 'bilingual' ? value : null;
+    if (mode === null) return;
+    this.updateOverlayPreferences({ ...this.overlayPreferences(), mode });
+    this.temporaryOverlay.set(false);
+    this.overlaySuppressed.set(false);
+  }
+
+  protected setOverlayPosition(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    const position: OverlayPosition | null = value === 'above' || value === 'below' ? value : null;
+    if (position === null) return;
+    this.updateOverlayPreferences({ ...this.overlayPreferences(), position });
+  }
+
+  protected setOverlayOpacity(event: Event): void {
+    this.updateOverlayPreferences({
+      ...this.overlayPreferences(),
+      opacity: Number((event.target as HTMLInputElement).value),
+    });
+  }
+
+  protected setOverlayFontScale(event: Event): void {
+    this.updateOverlayPreferences({
+      ...this.overlayPreferences(),
+      fontScale: Number((event.target as HTMLInputElement).value),
+    });
+  }
+
+  protected setOverlayWidth(event: Event): void {
+    this.updateOverlayPreferences({
+      ...this.overlayPreferences(),
+      widthPercent: Number((event.target as HTMLInputElement).value),
+    });
+  }
+
+  protected setOverlayDuration(event: Event): void {
+    this.updateOverlayPreferences({
+      ...this.overlayPreferences(),
+      durationSeconds: Number((event.target as HTMLInputElement).value),
+    });
+  }
+
+  protected toggleTemporaryOverlay(): void {
+    if (this.visibleOverlayPayload()) {
+      this.overlaySuppressed.set(true);
+      this.temporaryOverlay.set(false);
+      return;
+    }
+    const payload = this.overlayPayload();
+    if (!payload || payload.expiresAt <= Date.now() || this.prefs.assistanceLevel() < 4) {
+      this.statusNotice.set(
+        'Traduza o diálogo atual e habilite assistência nível 4 para mostrar a legenda.',
+      );
+      return;
+    }
+    this.overlaySuppressed.set(false);
+    this.temporaryOverlay.set(true);
+  }
+
+  private updateOverlayPreferences(preferences: OverlayPreferences): void {
+    this.overlayPreferences.set(preferences);
+    const rom = this.state.activeRom();
+    if (rom) this.overlayPreferencesStore.save(rom.sha256, preferences);
+  }
+
+  private loadOverlayPreferences(romSha256: string): void {
+    this.overlayPreferences.set(this.overlayPreferencesStore.load(romSha256));
+    this.temporaryOverlay.set(false);
+    this.overlaySuppressed.set(false);
+  }
+
+  private publishOverlayPayload(
+    sourceText: string,
+    translatedText: string,
+    romSha256: string,
+    session: number,
+    generation: number,
+  ): void {
+    if (this.overlayExpiryTimer) clearTimeout(this.overlayExpiryTimer);
+    const capture = this.ocrCapture();
+    this.overlayPayload.set({
+      romSha256,
+      sessionId: String(session),
+      generation,
+      sourceText,
+      translatedText,
+      expiresAt: Date.now() + this.overlayPreferences().durationSeconds * 1_000,
+      roi: capture
+        ? {
+            x: capture.roiX,
+            y: capture.roiY,
+            width: capture.roiWidth,
+            height: capture.roiHeight,
+            frameWidth: capture.frameWidth,
+            frameHeight: capture.frameHeight,
+          }
+        : null,
+    });
+    this.overlayExpiryTimer = setTimeout(() => {
+      this.overlayPayload.set(null);
+      this.temporaryOverlay.set(false);
+    }, this.overlayPreferences().durationSeconds * 1_000);
+  }
+
+  private invalidateOverlayForNewSource(): void {
+    this.captureGeneration.update((generation) => generation + 1);
+    this.clearOverlayPayload();
+  }
+
+  private clearOverlayPayload(): void {
+    if (this.overlayExpiryTimer) clearTimeout(this.overlayExpiryTimer);
+    this.overlayExpiryTimer = null;
+    this.overlayPayload.set(null);
+    this.temporaryOverlay.set(false);
+    this.overlaySuppressed.set(false);
+  }
+
+  protected async setRewindEnabled(event: Event): Promise<void> {
+    const enabled = (event.target as HTMLInputElement).checked;
+    const previous = this.prefs.emulatorRewindEnabled();
+    this.prefs.setEmulatorRewindEnabled(enabled);
+    try {
+      await this.tauri.invoke('set_emulator_rewind_policy', { enabled });
+    } catch (error) {
+      this.prefs.setEmulatorRewindEnabled(previous);
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  protected async rewindOneSnapshot(): Promise<void> {
+    if (this.ocrBusy()) void this.cancelOcr();
+    try {
+      await this.tauri.invoke('rewind_emulator');
+      this.state.invalidateActiveRomSession();
+      this.state.emulatorPaused.set(true);
+      this.clearCaptureReview();
+      const canvas = this.screen?.nativeElement;
+      canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+      this.showNotice('Estado restaurado; o jogo ficou pausado.');
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  private async applyEmulatorSpeed(): Promise<void> {
+    try {
+      await this.tauri.invoke('set_emulator_speed', { speed: this.prefs.emulatorSpeed() });
+      await this.tauri.invoke('set_emulator_rewind_policy', {
+        enabled: this.prefs.emulatorRewindEnabled(),
+      });
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : String(error));
     }
@@ -905,4 +2040,13 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
       if (this.statusNotice() === message) this.statusNotice.set('');
     }, 2600);
   }
+}
+
+function canvasToPng(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((image) => {
+      if (image) resolve(image);
+      else reject(new Error('Não foi possível criar a captura PNG.'));
+    }, 'image/png');
+  });
 }

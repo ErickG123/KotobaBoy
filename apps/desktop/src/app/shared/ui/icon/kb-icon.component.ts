@@ -8,6 +8,7 @@ export type KbIconName =
   | 'book'
   | 'settings'
   | 'play'
+  | 'step'
   | 'pause'
   | 'reset'
   | 'volume'
@@ -34,6 +35,7 @@ export type KbIconName =
   | 'sliders'
   | 'sparkles'
   | 'columns'
+  | 'camera'
   | 'refresh';
 
 @Component({

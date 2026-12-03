@@ -1,0 +1,346 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnInit,
+  OnDestroy,
+  ViewChild,
+  inject,
+  signal,
+} from '@angular/core';
+import type { OcrPreprocessing } from '../../shared/models/ocr-image.model';
+import { TauriBridgeService } from '../../core/services/tauri-bridge.service';
+import { KbIconComponent } from '../../shared/ui/icon/kb-icon.component';
+import type {
+  OcrLabImageSize,
+  OcrLabPoint,
+  OcrLabRegion,
+  OcrLabResult,
+  OcrLabSelection,
+} from './models/ocr-lab.model';
+import { rectangleFromPoints, regionFromSelection } from './utils/ocr-lab.util';
+import { createOcrCanvas, ocrImageOptions } from '../../ocr-image.util';
+
+const PREPROCESSING_OPTIONS: ReadonlyArray<{ value: OcrPreprocessing; label: string }> = [
+  { value: 'original', label: 'Original' },
+  { value: 'nearest-2x', label: 'Nearest 2×' },
+  { value: 'nearest-4x', label: 'Nearest 4×' },
+  { value: 'nearest-6x', label: 'Nearest 6×' },
+  { value: 'gray-contrast-4x', label: 'Contraste cinza 4×' },
+  { value: 'threshold-4x', label: 'Limiar preto e branco 4×' },
+];
+
+@Component({
+  selector: 'app-ocr-lab-page',
+  imports: [KbIconComponent],
+  templateUrl: './ocr-lab.page.html',
+  styleUrl: './ocr-lab.page.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class OcrLabPage implements OnDestroy, OnInit {
+  @ViewChild('sourceCanvas') private sourceCanvas?: ElementRef<HTMLCanvasElement>;
+
+  protected readonly tauri = inject(TauriBridgeService);
+  protected readonly preprocessingOptions = PREPROCESSING_OPTIONS;
+  protected readonly imageName = signal('');
+  protected readonly imageSize = signal<OcrLabImageSize | null>(null);
+  protected readonly regions = signal<OcrLabRegion[]>([]);
+  protected readonly selectedRegionId = signal<string | null>(null);
+  protected readonly results = signal<OcrLabResult[]>([]);
+  protected readonly preprocessing = signal<OcrPreprocessing>('original');
+  protected readonly processedPreviewUrl = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly ocrReady = signal(false);
+  protected readonly error = signal('');
+  protected readonly draftSelection = signal<OcrLabSelection | null>(null);
+  private selectionStart: OcrLabPoint | null = null;
+  private runGeneration = 0;
+  private previewGeneration = 0;
+
+  ngOnInit(): void {
+    void this.tauri
+      .invoke<boolean>('ocr_status')
+      .then((ready) => this.ocrReady.set(ready))
+      .catch(() => this.ocrReady.set(false));
+  }
+
+  ngOnDestroy(): void {
+    this.runGeneration += 1;
+    this.previewGeneration += 1;
+    if (this.busy()) void this.tauri.invoke('cancel_ocr').catch(() => undefined);
+    this.revokePreview();
+  }
+
+  protected async importImage(event: Event): Promise<void> {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/') || file.size > 20 * 1024 * 1024) {
+      this.error.set('Escolha uma imagem local de até 20 MiB.');
+      return;
+    }
+    if (this.busy()) await this.cancelOcr();
+    const canvas = this.sourceCanvas?.nativeElement;
+    if (!canvas) return;
+    try {
+      const bitmap = await createImageBitmap(file);
+      try {
+        if (
+          bitmap.width > 8192 ||
+          bitmap.height > 8192 ||
+          bitmap.width * bitmap.height > 16_777_216
+        ) {
+          throw new Error('A imagem deve ter no máximo 8192 pixels por lado e 16 megapixels.');
+        }
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Não foi possível abrir a superfície da imagem.');
+        context.drawImage(bitmap, 0, 0);
+      } finally {
+        bitmap.close();
+      }
+      this.imageName.set(file.name);
+      this.imageSize.set({ width: canvas.width, height: canvas.height });
+      this.regions.set([]);
+      this.selectedRegionId.set(null);
+      this.results.set([]);
+      this.error.set('');
+      this.updatePreview(null);
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  protected setPreprocessing(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    const option = PREPROCESSING_OPTIONS.find((candidate) => candidate.value === value);
+    if (!option) return;
+    this.preprocessing.set(option.value);
+    this.updatePreview(this.selectedRegion());
+  }
+
+  protected beginRegionSelection(event: PointerEvent): void {
+    if (event.button !== 0) return;
+    const point = this.normalizedPoint(event);
+    if (!point) return;
+    this.selectionStart = point;
+    this.draftSelection.set({ left: point.x, top: point.y, width: 0, height: 0 });
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  }
+
+  protected updateRegionSelection(event: PointerEvent): void {
+    if (!this.selectionStart) return;
+    const point = this.normalizedPoint(event);
+    if (!point) return;
+    this.draftSelection.set(rectangleFromPoints(this.selectionStart, point));
+  }
+
+  protected finishRegionSelection(event: PointerEvent): void {
+    const point = this.normalizedPoint(event);
+    const start = this.selectionStart;
+    this.selectionStart = null;
+    if (!point || !start) return;
+    const selection = rectangleFromPoints(start, point);
+    if (selection.width < 0.01 || selection.height < 0.01) {
+      this.draftSelection.set(null);
+      return;
+    }
+    if (this.regions().length >= 32) {
+      this.error.set('O laboratório aceita até 32 regiões por imagem.');
+      this.draftSelection.set(null);
+      return;
+    }
+    const size = this.imageSize();
+    if (!size) return;
+    const region = regionFromSelection(
+      selection,
+      size,
+      crypto.randomUUID(),
+      this.regions().length + 1,
+    );
+    if (!region) {
+      this.error.set('A região selecionada ficou fora dos limites da imagem.');
+      return;
+    }
+    this.regions.update((items) => [...items, region]);
+    this.selectedRegionId.set(region.id);
+    this.draftSelection.set(null);
+    this.updatePreview(region);
+  }
+
+  protected selectRegion(region: OcrLabRegion): void {
+    this.selectedRegionId.set(region.id);
+    this.updatePreview(region);
+  }
+
+  protected removeRegion(regionId: string): void {
+    const next = this.regions().filter((region) => region.id !== regionId);
+    this.regions.set(next.map((region, index) => ({ ...region, order: index + 1 })));
+    this.results.update((items) => items.filter((result) => result.regionId !== regionId));
+    if (this.selectedRegionId() === regionId) {
+      const nextSelected = next[0] ?? null;
+      this.selectedRegionId.set(nextSelected?.id ?? null);
+      this.updatePreview(nextSelected);
+    }
+  }
+
+  protected async runOcr(): Promise<void> {
+    const canvas = this.sourceCanvas?.nativeElement;
+    const regions = this.regions();
+    if (!canvas || regions.length === 0 || !this.tauri.isDesktop || !this.ocrReady()) return;
+    const generation = ++this.runGeneration;
+    const preprocessing = this.preprocessing();
+    this.busy.set(true);
+    this.error.set('');
+    this.results.set([]);
+    for (const region of regions) {
+      if (generation !== this.runGeneration) break;
+      try {
+        const scale = ocrImageOptions(preprocessing).scale;
+        if (region.width * region.height * scale * scale > 12_000_000) {
+          throw new Error('Reduza a região ou a ampliação para limitar o uso de memória.');
+        }
+        const processed = createOcrCanvas(
+          canvas,
+          region.x,
+          region.y,
+          region.width,
+          region.height,
+          preprocessing,
+        );
+        const blob = await canvasToPng(processed);
+        const response = await this.tauri.invoke<{
+          text: string;
+          elapsedMs: number;
+        }>('recognize_crop', new Uint8Array(await blob.arrayBuffer()), {
+          headers: { 'content-type': 'image/png' },
+        });
+        if (generation !== this.runGeneration) break;
+        this.results.update((items) => [
+          ...items,
+          {
+            regionId: region.id,
+            rawText: response.text,
+            correctedText: response.text,
+            preprocessing,
+            elapsedMs: response.elapsedMs,
+            error: null,
+          },
+        ]);
+      } catch (error) {
+        if (generation !== this.runGeneration) break;
+        this.results.update((items) => [
+          ...items,
+          {
+            regionId: region.id,
+            rawText: '',
+            correctedText: '',
+            preprocessing,
+            elapsedMs: null,
+            error: error instanceof Error ? error.message : String(error),
+          },
+        ]);
+      }
+    }
+    if (generation === this.runGeneration) this.busy.set(false);
+  }
+
+  protected async cancelOcr(): Promise<void> {
+    this.runGeneration += 1;
+    this.busy.set(false);
+    await this.tauri.invoke('cancel_ocr').catch(() => undefined);
+  }
+
+  protected correctResult(regionId: string, event: Event): void {
+    const text = (event.target as HTMLTextAreaElement).value;
+    this.results.update((items) =>
+      items.map((item) => (item.regionId === regionId ? { ...item, correctedText: text } : item)),
+    );
+  }
+
+  protected regionNumber(regionId: string): number {
+    return this.regions().find((region) => region.id === regionId)?.order ?? 0;
+  }
+
+  protected regionBox(region: OcrLabRegion): OcrLabSelection {
+    const size = this.imageSize();
+    if (!size) return { left: 0, top: 0, width: 0, height: 0 };
+    return {
+      left: (region.x / size.width) * 100,
+      top: (region.y / size.height) * 100,
+      width: (region.width / size.width) * 100,
+      height: (region.height / size.height) * 100,
+    };
+  }
+
+  protected draftBox(): OcrLabSelection | null {
+    const draft = this.draftSelection();
+    if (!draft) return null;
+    return {
+      left: draft.left * 100,
+      top: draft.top * 100,
+      width: draft.width * 100,
+      height: draft.height * 100,
+    };
+  }
+
+  private selectedRegion(): OcrLabRegion | null {
+    return this.regions().find((region) => region.id === this.selectedRegionId()) ?? null;
+  }
+
+  private updatePreview(region: OcrLabRegion | null): void {
+    const generation = ++this.previewGeneration;
+    const canvas = this.sourceCanvas?.nativeElement;
+    if (!canvas || !region) {
+      this.revokePreview();
+      return;
+    }
+    try {
+      const processed = createOcrCanvas(
+        canvas,
+        region.x,
+        region.y,
+        region.width,
+        region.height,
+        this.preprocessing(),
+      );
+      void canvasToPng(processed).then((blob) => {
+        if (generation !== this.previewGeneration) return;
+        this.revokePreview();
+        this.processedPreviewUrl.set(URL.createObjectURL(blob));
+      });
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  private revokePreview(): void {
+    this.previewGeneration += 1;
+    const url = this.processedPreviewUrl();
+    if (url) URL.revokeObjectURL(url);
+    this.processedPreviewUrl.set(null);
+  }
+
+  private normalizedPoint(event: PointerEvent): OcrLabPoint | null {
+    const canvas = this.sourceCanvas?.nativeElement;
+    if (!canvas || !this.imageSize()) return null;
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return null;
+    return {
+      x: Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width)),
+      y: Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height)),
+    };
+  }
+}
+
+function canvasToPng(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('Não foi possível criar PNG.'))),
+      'image/png',
+    );
+  });
+}

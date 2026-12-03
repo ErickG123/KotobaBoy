@@ -26,6 +26,7 @@ struct SharedState {
     status: Mutex<OutputState>,
     active: AtomicBool,
     muted: AtomicBool,
+    speed_muted: AtomicBool,
     volume_bits: AtomicU32,
     flush_generation: AtomicU64,
     callback_frames: AtomicU64,
@@ -104,6 +105,10 @@ impl AudioOutputStatus {
 
     pub fn set_muted(&self, muted: bool) {
         self.0.muted.store(muted, Ordering::Relaxed);
+    }
+
+    pub fn set_speed_muted(&self, muted: bool) {
+        self.0.speed_muted.store(muted, Ordering::Relaxed);
     }
 }
 
@@ -211,7 +216,8 @@ impl AudioEngine {
     }
 
     pub fn push_i16(&mut self, samples: &[i16]) {
-        for stereo in samples.chunks_exact(SOURCE_CHANNELS) {
+        let (stereo_frames, _) = samples.as_chunks::<SOURCE_CHANNELS>();
+        for stereo in stereo_frames {
             let frame = StereoFrame {
                 left: f32::from(stereo[0]) / 32768.0,
                 right: f32::from(stereo[1]) / 32768.0,
@@ -220,6 +226,10 @@ impl AudioEngine {
             if self.producer.try_push(frame).is_err() {
                 self.status.0.queued_frames.fetch_sub(1, Ordering::Relaxed);
                 self.status.0.dropped_frames.fetch_add(1, Ordering::Relaxed);
+                self.status
+                    .0
+                    .flush_generation
+                    .fetch_add(1, Ordering::AcqRel);
             }
         }
     }
@@ -230,6 +240,10 @@ impl AudioEngine {
 
     pub fn set_muted(&self, muted: bool) {
         self.status.set_muted(muted);
+    }
+
+    pub fn set_speed_muted(&self, muted: bool) {
+        self.status.set_speed_muted(muted);
     }
 
     pub fn set_active(&self, active: bool) {
@@ -299,6 +313,10 @@ fn render<T>(
 {
     let epoch = state.flush_generation.load(Ordering::Acquire);
     let active = state.active.load(Ordering::Acquire);
+    if epoch != resampler.generation {
+        resampler.reset(epoch);
+        while pop_frame(consumer, state).is_some() {}
+    }
     let sample_frames = output.len() / channels.max(1);
     if !active {
         output.fill(T::from_sample(0.0));
@@ -309,11 +327,12 @@ fn render<T>(
         return;
     }
 
-    let target_gain = if state.muted.load(Ordering::Relaxed) {
-        0.0
-    } else {
-        f32::from_bits(state.volume_bits.load(Ordering::Relaxed)).clamp(0.0, 1.0)
-    };
+    let target_gain =
+        if state.muted.load(Ordering::Relaxed) || state.speed_muted.load(Ordering::Relaxed) {
+            0.0
+        } else {
+            f32::from_bits(state.volume_bits.load(Ordering::Relaxed)).clamp(0.0, 1.0)
+        };
     let mut current_gain = target_gain;
     let output_rate_hz = resampler.output_rate_hz;
     for output_frame in output.chunks_mut(channels.max(1)) {
@@ -368,10 +387,7 @@ impl Resampler {
         generation: u64,
     ) -> Option<StereoFrame> {
         if generation != self.generation {
-            self.current = None;
-            self.next = None;
-            self.phase = 0.0;
-            self.generation = generation;
+            self.reset(generation);
         }
         if self.current.is_none() {
             self.current = pop_frame(consumer, state);
@@ -397,6 +413,13 @@ impl Resampler {
             }
         }
         Some(frame)
+    }
+
+    fn reset(&mut self, generation: u64) {
+        self.current = None;
+        self.next = None;
+        self.phase = 0.0;
+        self.generation = generation;
     }
 }
 
@@ -480,5 +503,40 @@ mod tests {
         assert!(output.iter().all(|sample| *sample == 0.0));
         assert_eq!(state.queued_frames.load(Ordering::Relaxed), 0);
         assert_eq!(state.underrun_frames.load(Ordering::Relaxed), 0);
+    }
+
+    #[test]
+    fn non_normal_speed_mutes_output_without_changing_user_mute_preference() {
+        let ring = HeapRb::<StereoFrame>::new(4);
+        let (mut producer, mut consumer) = ring.split();
+        producer
+            .try_push(StereoFrame {
+                left: 0.75,
+                right: -0.75,
+            })
+            .expect("ring has room");
+        producer
+            .try_push(StereoFrame {
+                left: 0.5,
+                right: -0.5,
+            })
+            .expect("ring has room");
+        producer
+            .try_push(StereoFrame {
+                left: 0.25,
+                right: -0.25,
+            })
+            .expect("ring has room");
+        let state = SharedState::default();
+        state.active.store(true, Ordering::Relaxed);
+        state.speed_muted.store(true, Ordering::Relaxed);
+        state.queued_frames.store(3, Ordering::Relaxed);
+        let mut output = [1.0_f32; 2];
+        let mut resampler = Resampler::new(48_000, 48_000, 0);
+
+        render(&mut output, 2, &mut consumer, &mut resampler, &state);
+
+        assert_eq!(output, [0.0, 0.0]);
+        assert!(!state.muted.load(Ordering::Relaxed));
     }
 }

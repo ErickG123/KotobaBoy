@@ -1,0 +1,57 @@
+.backup-page {
+  display: grid;
+  gap: 1rem;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+header h1 {
+  margin: 0.25rem 0;
+}
+header p:last-child,
+.panel p {
+  color: var(--kb-text-muted);
+  line-height: 1.55;
+}
+.eyebrow {
+  color: var(--kb-primary);
+  font: 600 0.72rem/1.4 var(--kb-font-mono);
+  letter-spacing: 0.08em;
+}
+.panel {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1rem;
+  border: 1px solid var(--kb-border-subtle);
+  border-radius: var(--kb-radius-lg);
+  background: var(--kb-bg-secondary);
+}
+.panel h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.warning {
+  padding: 0.75rem;
+  border-left: 2px solid var(--kb-warning);
+  background: var(--kb-warning-subtle);
+}
+dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+dt {
+  color: var(--kb-text-muted);
+}
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.hash {
+  font-family: var(--kb-font-mono);
+  font-size: 0.8rem;
+}
+.error {
+  color: var(--kb-danger);
+}

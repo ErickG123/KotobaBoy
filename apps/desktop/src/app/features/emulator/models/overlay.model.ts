@@ -1,0 +1,38 @@
+export type OverlayMode = 'off' | 'subtitle' | 'bilingual';
+export type OverlayPosition = 'above' | 'below';
+
+export interface OverlayPreferences {
+  mode: OverlayMode;
+  position: OverlayPosition;
+  opacity: number;
+  fontScale: number;
+  widthPercent: number;
+  durationSeconds: number;
+}
+
+export interface OverlayPayload {
+  romSha256: string;
+  sessionId: string;
+  generation: number;
+  sourceText: string;
+  translatedText: string;
+  expiresAt: number;
+  roi: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    frameWidth: number;
+    frameHeight: number;
+  } | null;
+}
+
+export interface OverlayExpectation {
+  romSha256: string;
+  sessionId: string;
+  generation: number;
+  sourceText: string;
+  now: number;
+  assistanceLevel: number;
+  enabled: boolean;
+}

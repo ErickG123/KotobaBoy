@@ -1,0 +1,158 @@
+<div class="page-container">
+  <kb-section-header
+    kicker="LEITURA NA BIBLIOTECA"
+    title="Recomendações de jogos"
+    subtitle="Analise diálogos capturados localmente e compare o desafio com evidências do perfil escolhido."
+  />
+
+  @if (error()) {
+    <div class="alert-banner error" role="alert">{{ error() }}</div>
+  }
+
+  <section class="kb-card controls" aria-label="Filtros de recomendação">
+    <label
+      >Objetivo
+      <select class="kb-select" [value]="objective()" (change)="setObjective($event)">
+        <option value="vocabulary">Vocabulário</option>
+        <option value="verbs">Lemas e verbos</option>
+        <option value="grammar">Gramática</option>
+        <option value="reading">Leitura de kanji</option>
+      </select>
+    </label>
+    <label
+      >Desafio
+      <select class="kb-select" [value]="challenge()" (change)="setChallenge($event)">
+        <option value="gentle">Mais familiar</option>
+        <option value="balanced">Equilibrado</option>
+        <option value="stretch">Mais desafiador</option>
+      </select>
+    </label>
+    <label
+      >Perfil de conhecimento
+      <select class="kb-select" [value]="selectedProfileId()" (change)="selectProfile($event)">
+        <option value="">Sem perfil</option>
+        @for (profile of profiles(); track profile.id) {
+          <option [value]="profile.id">{{ profile.name }}</option>
+        }
+      </select>
+    </label>
+    <label class="check-option">
+      <input type="checkbox" [checked]="hideWithoutData()" (change)="setHideWithoutData($event)" />
+      Mostrar recomendações somente para jogos analisados
+    </label>
+  </section>
+
+  @if (!state.games().length) {
+    <p class="empty-copy">
+      Sua biblioteca ainda não tem jogos. Adicione arquivos locais pela Biblioteca.
+    </p>
+  } @else {
+    <section class="game-list" aria-label="Jogos da biblioteca">
+      @for (game of state.games(); track game.sha256) {
+        <article class="kb-card game-row">
+          <div class="game-title">
+            <h2>{{ game.fileName }}</h2>
+            <span>{{ game.platform }} · SHA-256 {{ game.sha256.slice(0, 12) }}</span>
+          </div>
+          <button
+            type="button"
+            class="kb-btn"
+            [disabled]="busyGame() !== '' || !game.available"
+            (click)="analyze(game.sha256)"
+          >
+            {{
+              busyGame() === game.sha256
+                ? 'Analisando…'
+                : corpusFor(game.sha256)
+                  ? 'Atualizar análise'
+                  : 'Analisar diálogos'
+            }}
+          </button>
+          @if (corpusFor(game.sha256); as corpus) {
+            @if (metricsFor(game.sha256); as metrics) {
+              <div class="metrics">
+                <span
+                  >{{ corpus.sampledDialogCount }} diálogos na amostra de
+                  {{ corpus.totalDialogCount }} capturados</span
+                >
+                <span
+                  >{{ metrics.tokenCount }} tokens · {{ metrics.distinctLemmaCount }} pares
+                  lema-leitura</span
+                >
+                <span>{{ coverageLabel(metrics.knownTokenCoverage) }}</span>
+                <span
+                  >{{ metrics.grammarPatternCount }} pistas gramaticais ·
+                  {{ metrics.jlptUnknownTokenCount }} tokens JLPT desconhecido</span
+                >
+                <span
+                  >Período da amostra: {{ formatDate(corpus.periodStart) }} a
+                  {{ formatDate(corpus.periodEnd) }}</span
+                >
+                <span
+                  >{{ corpus.correctedDialogCount }} corrigidos · {{ corpus.rawDialogCount }} sem
+                  correção · {{ corpus.dictionaryVersion }} ·
+                  {{ corpus.grammarRulesetVersion }}</span
+                >
+                @if (corpus.sampleTruncated) {
+                  <span class="notice"
+                    >A amostra foi limitada a {{ corpus.sampleLimit }} diálogos e
+                    {{ corpus.textLimit }} caracteres.</span
+                  >
+                }
+                @if (metrics.unknownContentTokens.length) {
+                  <div class="unknown-list">
+                    <strong>Itens frequentes sem domínio confirmado</strong>
+                    <ul>
+                      @for (item of metrics.unknownContentTokens.slice(0, 8); track item.key) {
+                        <li>
+                          {{ item.surface }}{{ item.reading ? ' · ' + item.reading : '' }} —
+                          {{ item.count }} ocorrências
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                }
+              </div>
+            }
+          }
+        </article>
+      }
+    </section>
+  }
+
+  @if (recommendations().length) {
+    <section class="kb-card ranking">
+      <h2>Ordem sugerida · {{ objective() }} · {{ challenge() }}</h2>
+      <ol>
+        @for (recommendation of recommendations(); track recommendation.gameSha256) {
+          <li>
+            <strong>{{ displayName(recommendation.gameSha256) }}</strong>
+            @for (reason of recommendation.reasons; track reason) {
+              <p>{{ reason }}</p>
+            }
+          </li>
+        }
+      </ol>
+      <p class="caveat">
+        Amostras vêm de diálogos capturados e não representam o jogo inteiro nem comprovam
+        compreensão. JLPT e gênero de fala permanecem desconhecidos quando a fonte não os fornece.
+      </p>
+    </section>
+  } @else {
+    <p class="empty-copy">
+      Analise os diálogos de pelo menos um jogo para ver uma ordem sugerida. Não há classificação
+      inventada para jogos sem dados.
+    </p>
+  }
+  @if (unrankedGames().length) {
+    <section class="kb-card unranked">
+      <h2>Sem dados de corpus</h2>
+      <p>Estes jogos não entram no ranking até que haja diálogos capturados e análise local.</p>
+      <ul>
+        @for (game of unrankedGames(); track game.sha256) {
+          <li>{{ game.fileName }} — sem recomendação</li>
+        }
+      </ul>
+    </section>
+  }
+</div>

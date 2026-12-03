@@ -1,0 +1,133 @@
+.story-page {
+  display: grid;
+  gap: 1rem;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+.story-header h1 {
+  margin: 0.25rem 0;
+}
+.story-header p:last-child,
+.scope-note,
+.muted {
+  color: var(--kb-text-muted);
+}
+.eyebrow {
+  color: var(--kb-primary);
+  font: 600 0.72rem/1.4 var(--kb-font-mono);
+  letter-spacing: 0.08em;
+}
+.story-card {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px solid var(--kb-border-subtle);
+  border-radius: var(--kb-radius-lg);
+  background: var(--kb-bg-secondary);
+}
+.story-card h2,
+.assertion-list h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.scope-card {
+  grid-template-columns: minmax(220px, 0.65fr) 1.35fr;
+  align-items: end;
+}
+.scope-note {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.story-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.field {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--kb-text-secondary);
+  font-size: 0.85rem;
+}
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+}
+.field textarea {
+  min-height: 5rem;
+  resize: vertical;
+}
+.entity-list {
+  display: grid;
+  gap: 0.55rem;
+  max-height: 14rem;
+  overflow: auto;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.entity-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-top: 1px solid var(--kb-border-subtle);
+  padding-top: 0.5rem;
+}
+.entity-list span,
+.assertion-card header span {
+  color: var(--kb-text-muted);
+  font-size: 0.8rem;
+}
+.evidence {
+  margin: 0;
+  padding: 0.65rem;
+  border-left: 2px solid var(--kb-primary);
+  background: var(--kb-bg-input);
+  white-space: pre-wrap;
+}
+.retrieval-controls {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr) auto;
+  align-items: end;
+  gap: 0.75rem;
+}
+.context-output {
+  min-height: 5rem;
+  max-height: 16rem;
+  overflow: auto;
+  padding: 0.75rem;
+  border: 1px solid var(--kb-border-subtle);
+  border-radius: var(--kb-radius-sm);
+  background: var(--kb-bg-input);
+  white-space: pre-wrap;
+  font: 0.82rem/1.5 var(--kb-font-mono);
+}
+.assertion-list {
+  display: grid;
+  gap: 0.75rem;
+}
+.assertion-card header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.assertion-card p {
+  margin: 0;
+}
+.story-error {
+  padding: 0.75rem;
+  border: 1px solid var(--kb-danger);
+  border-radius: var(--kb-radius-md);
+  color: var(--kb-danger);
+}
+@media (max-width: 760px) {
+  .scope-card,
+  .story-columns,
+  .retrieval-controls {
+    grid-template-columns: 1fr;
+  }
+}

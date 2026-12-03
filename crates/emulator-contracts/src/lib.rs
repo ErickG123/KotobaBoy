@@ -28,6 +28,59 @@ pub enum SessionState {
     Error,
 }
 
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SpeedMode {
+    Half,
+    #[default]
+    Normal,
+    Double,
+    Quadruple,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RewindPolicy {
+    pub enabled: bool,
+    pub interval_frames: u16,
+    pub history_seconds: u16,
+    pub memory_limit_mib: u16,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveSlot {
+    pub id: String,
+    pub name: String,
+    pub rom_sha256: String,
+    pub saved_at: String,
+    pub width: u32,
+    pub height: u32,
+    pub thumbnail_png: Vec<u8>,
+}
+
+impl Default for RewindPolicy {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            interval_frames: 60,
+            history_seconds: 30,
+            memory_limit_mib: 64,
+        }
+    }
+}
+
+impl SpeedMode {
+    pub const fn factor(self) -> f32 {
+        match self {
+            Self::Half => 0.5,
+            Self::Normal => 1.0,
+            Self::Double => 2.0,
+            Self::Quadruple => 4.0,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Support {
@@ -72,6 +125,46 @@ pub struct EmulatorStatus {
     pub rom: Option<RomIdentity>,
     pub frame_sequence: u64,
     pub last_error: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EmulatorCheatFormat {
+    GameBoyAuto,
+    GameBoyGameShark,
+    GameBoyGameGenie,
+    GameBoyVba,
+    GameAdvanceAuto,
+    GameAdvanceCodeBreaker,
+    GameAdvanceGameShark,
+    GameAdvanceActionReplay,
+    GameAdvanceVba,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EmulatorCheatOrigin {
+    Manual,
+    ImportedFile,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EmulatorCheat {
+    pub id: String,
+    pub name: String,
+    pub code: String,
+    pub format: EmulatorCheatFormat,
+    pub origin: EmulatorCheatOrigin,
+    pub enabled: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EmulatorCheatPackage {
+    pub schema_version: u8,
+    pub platform: Platform,
+    pub cheats: Vec<EmulatorCheat>,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -125,5 +218,13 @@ mod tests {
             memory_domains: Support::Unavailable,
         };
         assert_eq!(value.audio_output, Support::Unavailable);
+    }
+
+    #[test]
+    fn speed_modes_are_explicit_and_bounded() {
+        assert_eq!(SpeedMode::Half.factor(), 0.5);
+        assert_eq!(SpeedMode::Normal.factor(), 1.0);
+        assert_eq!(SpeedMode::Double.factor(), 2.0);
+        assert_eq!(SpeedMode::Quadruple.factor(), 4.0);
     }
 }

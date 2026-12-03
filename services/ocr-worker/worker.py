@@ -60,6 +60,12 @@ def main() -> int:
             if recognizer is None:
                 os.environ["HF_HUB_OFFLINE"] = "1"
                 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
+                os.environ.setdefault("OMP_NUM_THREADS", "2")
+                os.environ.setdefault("MKL_NUM_THREADS", "2")
+                import torch
+
+                torch.set_num_threads(2)
+                torch.set_num_interop_threads(1)
                 from manga_ocr import MangaOcr
 
                 recognizer = MangaOcr(str(model_dir), force_cpu=True)

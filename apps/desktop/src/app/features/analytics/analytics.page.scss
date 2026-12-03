@@ -1,0 +1,141 @@
+.analytics-page {
+  display: grid;
+  gap: 1rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+header h1 {
+  margin: 0.25rem 0;
+}
+header p:last-child,
+.panel p,
+.method,
+.metric span,
+.metric small {
+  color: var(--kb-text-muted);
+}
+.eyebrow {
+  color: var(--kb-primary);
+  font: 600 0.72rem/1.4 var(--kb-font-mono);
+  letter-spacing: 0.08em;
+}
+.panel {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px solid var(--kb-border-subtle);
+  border-radius: var(--kb-radius-lg);
+  background: var(--kb-bg-secondary);
+}
+.panel h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.filters {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+}
+.filters label,
+.goal-row label {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--kb-text-secondary);
+  font-size: 0.85rem;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+.metric strong {
+  font-size: 1.6rem;
+}
+.metric small {
+  font-size: 0.75rem;
+}
+.section-heading,
+.exports,
+.goal-row,
+.create-row {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.section-heading p {
+  margin: 0.3rem 0 0;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+caption {
+  text-align: left;
+  color: var(--kb-text-muted);
+  padding-bottom: 0.4rem;
+}
+th,
+td {
+  padding: 0.55rem;
+  text-align: right;
+  border-bottom: 1px solid var(--kb-border-subtle);
+  white-space: nowrap;
+}
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+.empty,
+.method {
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.distribution {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.distribution li {
+  display: flex;
+  gap: 0.7rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--kb-border-subtle);
+  border-radius: var(--kb-radius-sm);
+}
+.goal-row {
+  justify-content: start;
+}
+.goal-row input {
+  width: 6rem;
+}
+.error {
+  color: var(--kb-danger);
+}
+@media (max-width: 760px) {
+  .filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .section-heading {
+    align-items: start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 480px) {
+  .analytics-page {
+    padding: 0.8rem;
+  }
+  .filters {
+    grid-template-columns: 1fr;
+  }
+  .exports {
+    flex-wrap: wrap;
+  }
+}

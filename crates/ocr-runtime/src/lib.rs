@@ -174,6 +174,7 @@ impl OcrRuntime {
                 "reserva OCR pertence a outra instância".into(),
             ));
         }
+        let generation = self.0.cancel_generation.load(Ordering::Acquire);
         let config = self
             .0
             .configuration
@@ -200,7 +201,6 @@ impl OcrRuntime {
         file.sync_all()?;
         drop(file);
 
-        let generation = self.0.cancel_generation.load(Ordering::Acquire);
         let result = self.send_request(config, id, &image_path, generation);
         let _ = fs::remove_file(&image_path);
         result

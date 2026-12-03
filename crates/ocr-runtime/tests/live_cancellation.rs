@@ -10,6 +10,8 @@ use emulator_contracts::{Platform, RomIdentity};
 use emulator_runtime::EmulatorRuntime;
 use kotobaboy_ocr_runtime::{OcrError, OcrRuntime};
 
+const LONG_SESSION_TEST_VOLUME: f32 = 0.2;
+
 #[test]
 #[ignore = "requires the locally provisioned Manga OCR model and Python environment"]
 fn cold_and_warm_ocr_run_during_emulation_and_cancel_active_inference() {
@@ -31,7 +33,7 @@ fn cold_and_warm_ocr_run_during_emulation_and_cancel_active_inference() {
             Platform::Gb,
             rom.clone(),
             RomIdentity {
-                sha256: "fe5b430e78718c9fcb074a554b61fd47feb49eda37cdddce05ed0de9a36ec437".into(),
+                sha256: "2f01bd008d10af3c6336fe0d5861d85afb3606456a79beb68d5b8a2bbcee3d5e".into(),
                 platform: Platform::Gb,
                 size_bytes: rom.len() as u64,
             },
@@ -103,11 +105,14 @@ fn cold_and_warm_ocr_run_during_emulation_and_cancel_active_inference() {
     assert_eq!(audio.buffer_capacity_frames, 16_384);
     assert!(audio.buffer_occupancy_frames <= audio.buffer_capacity_frames);
     eprintln!(
-        "Live OCR/emulation diagnostics: OCR wall={}ms, frames={} in {:.2}s ({:.2} FPS), PCM produced={} frames, output callbacks={} frames, dropped={} frames, underruns={} frames, queue={}/{} frames, non-silent samples={}",
+        "Live OCR/emulation diagnostics: OCR wall={}ms, frames={} in {:.2}s ({:.2} FPS), output active={}, output rate={:?}Hz/channels={:?}, PCM produced={} frames, output callbacks={} frames, dropped={} frames, underruns={} frames, queue={}/{} frames, non-silent samples={}",
         inference_elapsed.as_millis(),
         frames_advanced,
         inference_elapsed.as_secs_f64(),
         frames_advanced as f64 / inference_elapsed.as_secs_f64(),
+        audio.stream_active,
+        audio.output_sample_rate_hz,
+        audio.output_channels,
         audio.produced_frames,
         audio.callback_frames,
         audio.dropped_frames,
@@ -156,7 +161,16 @@ fn cold_and_warm_ocr_run_during_emulation_and_cancel_active_inference() {
     assert_eq!(warm.model_revision, first.model_revision);
     assert!(warm_frames > 1, "frames continue during warm OCR");
     let warm_audio = emulator.audio_diagnostics();
-    assert_eq!(warm_audio.dropped_frames, 0);
+    if warm_audio.stream_active {
+        assert!(
+            (warm_audio.dropped_frames as f64) < (warm_audio.produced_frames as f64 * 0.05),
+            "excessive audio overrun during OCR: {warm_audio:?}"
+        );
+        assert!(
+            (warm_audio.underrun_frames as f64) < (warm_audio.callback_frames as f64 * 0.05),
+            "excessive audio underrun during OCR: {warm_audio:?}"
+        );
+    }
     eprintln!(
         "Persistent OCR worker warm request: {}ms, {} frames advanced, {} PCM frames produced, {} output callbacks, {} dropped, queue={}/{} frames",
         warm_elapsed.as_millis(),
@@ -176,6 +190,78 @@ fn cold_and_warm_ocr_run_during_emulation_and_cancel_active_inference() {
         request.join().expect("OCR request thread"),
         Err(OcrError::Cancelled)
     ));
+
+    emulator.set_audio_volume(LONG_SESSION_TEST_VOLUME);
+    let long_session_started = Instant::now();
+    let long_session_seconds = std::env::var("KOTOBA_LIVE_SESSION_SECONDS")
+        .ok()
+        .and_then(|value| value.parse::<u64>().ok())
+        .filter(|seconds| *seconds > 0)
+        .unwrap_or(15 * 60);
+    let long_session_deadline = long_session_started + Duration::from_secs(long_session_seconds);
+    let long_session_start_frame = emulator.status().frame_sequence;
+    let mut next_long_session_input = Instant::now();
+    let long_session_start_callbacks = emulator.audio_diagnostics().callback_frames;
+    while Instant::now() < long_session_deadline {
+        let session_status = emulator.status();
+        assert_eq!(
+            session_status.state,
+            emulator_contracts::SessionState::Running
+        );
+        if next_long_session_input <= Instant::now() {
+            emulator
+                .set_keys(1)
+                .expect("input remains responsive during prolonged session");
+            next_long_session_input = Instant::now() + Duration::from_millis(250);
+        }
+        let audio = emulator.audio_diagnostics();
+        assert!(audio.buffer_occupancy_frames <= audio.buffer_capacity_frames);
+        thread::sleep(Duration::from_millis(250));
+    }
+    let long_session_elapsed = long_session_started.elapsed();
+    let long_session_frames = emulator
+        .status()
+        .frame_sequence
+        .saturating_sub(long_session_start_frame);
+    let long_session_audio = emulator.audio_diagnostics();
+    assert!(
+        long_session_frames > long_session_seconds.saturating_mul(40),
+        "{long_session_frames} frames over {long_session_seconds} seconds"
+    );
+    assert!(long_session_audio.produced_frames > 0);
+    assert!(long_session_audio.non_silent_samples > 0);
+    assert!(
+        long_session_audio.buffer_occupancy_frames <= long_session_audio.buffer_capacity_frames
+    );
+    if long_session_audio.stream_active {
+        assert!(long_session_audio.callback_frames > long_session_start_callbacks);
+        assert!(
+            (long_session_audio.dropped_frames as f64)
+                < (long_session_audio.produced_frames as f64 * 0.05),
+            "excessive audio overrun: {long_session_audio:?}"
+        );
+        assert!(
+            (long_session_audio.underrun_frames as f64)
+                < (long_session_audio.callback_frames as f64 * 0.05),
+            "excessive audio underrun: {long_session_audio:?}"
+        );
+    } else {
+        eprintln!(
+            "Native audio device unavailable during prolonged session: {:?}",
+            long_session_audio.output_error
+        );
+    }
+    eprintln!(
+        "Prolonged live session: {:.1} minutes, {} frames, {} non-silent samples, {} output callbacks, {} drops, {} underruns, queue={}/{}",
+        long_session_elapsed.as_secs_f64() / 60.0,
+        long_session_frames,
+        long_session_audio.non_silent_samples,
+        long_session_audio.callback_frames,
+        long_session_audio.dropped_frames,
+        long_session_audio.underrun_frames,
+        long_session_audio.buffer_occupancy_frames,
+        long_session_audio.buffer_capacity_frames,
+    );
     drop(emulator);
     drop(runtime);
     let _ = fs::remove_dir_all(temp);

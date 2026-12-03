@@ -1,0 +1,139 @@
+.glossary-page {
+  display: grid;
+  gap: 1rem;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+.glossary-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.header-actions,
+.preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.import-button {
+  position: relative;
+  overflow: hidden;
+}
+.import-button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.glossary-header h1 {
+  margin: 0.25rem 0;
+}
+.glossary-header p:last-child {
+  max-width: 650px;
+  color: var(--kb-text-muted);
+}
+.eyebrow {
+  color: var(--kb-primary);
+  font: 600 0.72rem/1.4 var(--kb-font-mono);
+  letter-spacing: 0.08em;
+}
+.glossary-card {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid var(--kb-border-subtle);
+  border-radius: var(--kb-radius-lg);
+  background: var(--kb-bg-secondary);
+}
+.glossary-card h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.field {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--kb-text-muted);
+  font-size: 0.85rem;
+}
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+}
+.field textarea {
+  min-height: 5rem;
+  resize: vertical;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+.note-field,
+.check-row {
+  grid-column: 1 / -1;
+}
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--kb-text-muted);
+  font-size: 0.85rem;
+}
+.scope-note,
+.entry-reading,
+.entry-card p {
+  margin: 0;
+  color: var(--kb-text-muted);
+}
+.entry-list {
+  display: grid;
+  gap: 0.75rem;
+}
+.entry-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+}
+.entry-title strong {
+  font-size: 1.15rem;
+}
+.entry-card footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.entry-card small {
+  color: var(--kb-text-muted);
+}
+.empty-state {
+  text-align: center;
+}
+.import-preview {
+  border-color: var(--kb-primary);
+}
+.glossary-error {
+  padding: 0.75rem;
+  border: 1px solid var(--kb-danger);
+  border-radius: var(--kb-radius-md);
+  color: var(--kb-danger);
+}
+@media (max-width: 680px) {
+  .glossary-header,
+  .entry-title {
+    flex-direction: column;
+  }
+  .header-actions {
+    flex-wrap: wrap;
+  }
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .note-field,
+  .check-row {
+    grid-column: auto;
+  }
+}

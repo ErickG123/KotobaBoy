@@ -1,0 +1,32 @@
+# KB-EXP-19 — Analytics avançado
+
+**Status: PARCIAL** — painel implementado com as evidências estruturadas disponíveis. Não foram criadas estimativas para sinais que o runtime não registra.
+
+## Implementação
+
+- Dashboard `/analytics`, filtrado por perfil, janela de 7/30/90/365 dias e SHA-256 opcional de jogo.
+- Migração SQLite schema 10 → 11 cria `study_goals`, com alvo diário de 1 a 500 revisões, chave por perfil e exclusão em cascata.
+- Agregação determinística por dia UTC das exposições, consultas, ajudas reveladas, respostas, corretas, autoavaliações e revisões SRS. Eventos com `event_id` repetido continuam idempotentes; filtros não cruzam perfis ou jogos.
+- Distribuição dos estados qualitativos existentes no projection engine. Exportação explícita local em CSV, JSON ou Markdown, com período, algoritmo, fuso do export e aviso de escopo.
+- Capturas de diálogo não vinculadas com segurança ao perfil não entram nos agregados; não se apresenta falta de consulta como compreensão.
+
+## Requisito → evidência
+
+| Requisito | Implementação | Evidência |
+|---|---|---|
+| Perfil, período e jogo | `analytics.page.ts` e `daily_learning_analytics` | teste `analytics_are_profile_scoped_deduplicated_and_goal_persists_per_profile` |
+| Agregados e metas | schema 11 e API de storage | teste acima; migração desde schema 3 validada |
+| Export local sob ação | botões CSV/JSON/Markdown na página | build Angular; ainda falta QA manual de arquivo baixado |
+| Distinguir fatos de estimativas | contadores de eventos e status de conhecimento separados | rótulos e avisos no painel; métricas indisponíveis declaradas |
+| Fuso e DST | cada evento é agrupado em dia UTC; export informa o fuso local do usuário | formato UTC no agregado; conversão diária local não implementada |
+| Tendências, tempo ativo, cobertura e autonomia | indisponíveis | não registrados pelas fontes atuais; omitidos sem inventar valores |
+
+## Validação executada
+
+- `cargo test -p kotobaboy-storage --locked analytics_are_profile_scoped_deduplicated_and_goal_persists_per_profile` — passou.
+- `npm run check` — passou após atualizar a expectativa de schema 10 para 11: arquitetura 119 arquivos, testes arquiteturais 9/9, Angular 55/55, Rust workspace passou (live OCR/Ollama opcionais ignorados), lint, format, Clippy e rustfmt.
+- `npm run build` — passou (Angular production + Tauri release locked). Aviso existente: `emulator.page.scss` excede o budget em 2,72 KiB.
+
+## Limites e recuperação
+
+Sem materialização; consulta SQLite direta é a fonte determinística, então recompute não exige limpeza de cache. Para rollback de aplicação, restaure uma cópia anterior do banco antes de abrir versão antiga: a versão anterior não aceita schema 11. Nenhuma remoção de histórico ou export automático foi adicionada. QA visual, export aberto em app externo e timezone/DST são pendentes para validação humana.

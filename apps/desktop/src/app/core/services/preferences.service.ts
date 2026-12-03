@@ -1,7 +1,14 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, effect, inject, signal } from '@angular/core';
 import type { OcrPreprocessing } from '../../shared/models/ocr-image.model';
-import type { AppTheme, EmulatorViewMode, UiDensity } from '../../shared/models/preferences.model';
+import type {
+  AssistanceLevel,
+  AppTheme,
+  EmulatorSpeedMode,
+  EmulatorVisualFilter,
+  EmulatorViewMode,
+  UiDensity,
+} from '../../shared/models/preferences.model';
 
 const STORAGE_KEYS = {
   sidebarCollapsed: 'kotobaboy.ui.sidebar-collapsed.v1',
@@ -19,6 +26,12 @@ const STORAGE_KEYS = {
   ocrPreprocessing: 'kotobaboy.ocr-preprocessing.v1',
   audioVolume: 'kotobaboy.audio.volume.v1',
   audioMuted: 'kotobaboy.audio.muted.v1',
+  emulatorSpeed: 'kotobaboy.emulator.speed.v1',
+  emulatorVisualFilter: 'kotobaboy.emulator.visual-filter.v1',
+  gamepadDeadzone: 'kotobaboy.emulator.gamepad-deadzone.v1',
+  emulatorRewindEnabled: 'kotobaboy.emulator.rewind-enabled.v1',
+  emulatorQuickResume: 'kotobaboy.emulator.quick-resume.v1',
+  assistanceLevel: 'kotobaboy.study.assistance-level.v1',
 } as const;
 
 function readString<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
@@ -47,6 +60,22 @@ function readNumber(key: string, min: number, max: number, fallback: number): nu
     return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : fallback;
   } catch {
     return fallback;
+  }
+}
+
+function readAssistanceLevel(key: string): AssistanceLevel {
+  const saved = readString(key, ['0', '1', '2', '3', '4'] as const, '0');
+  switch (saved) {
+    case '1':
+      return 1;
+    case '2':
+      return 2;
+    case '3':
+      return 3;
+    case '4':
+      return 4;
+    default:
+      return 0;
   }
 }
 
@@ -91,6 +120,22 @@ export class PreferencesService {
   );
   readonly audioVolume = signal(readNumber(STORAGE_KEYS.audioVolume, 0, 1, 0.8));
   readonly audioMuted = signal(readBoolean(STORAGE_KEYS.audioMuted, false));
+  readonly emulatorSpeed = signal<EmulatorSpeedMode>(
+    readString(STORAGE_KEYS.emulatorSpeed, ['half', 'normal', 'double', 'quadruple'], 'normal'),
+  );
+  readonly emulatorVisualFilter = signal<EmulatorVisualFilter>(
+    readString(
+      STORAGE_KEYS.emulatorVisualFilter,
+      ['original', 'smooth', 'lcd', 'crt', 'dmg'],
+      'original',
+    ),
+  );
+  readonly gamepadDeadzone = signal(readNumber(STORAGE_KEYS.gamepadDeadzone, 0.1, 0.9, 0.5));
+  readonly emulatorRewindEnabled = signal(readBoolean(STORAGE_KEYS.emulatorRewindEnabled, false));
+  readonly emulatorQuickResume = signal(readBoolean(STORAGE_KEYS.emulatorQuickResume, false));
+  readonly assistanceLevel = signal<AssistanceLevel>(
+    readAssistanceLevel(STORAGE_KEYS.assistanceLevel),
+  );
 
   constructor() {
     this.syncRootAttributes();
@@ -135,6 +180,12 @@ export class PreferencesService {
   setShowFurigana(enabled: boolean): void {
     this.showFurigana.set(enabled);
     writeStorage(STORAGE_KEYS.showFurigana, String(enabled));
+  }
+
+  setAssistanceLevel(level: AssistanceLevel): void {
+    if (![0, 1, 2, 3, 4].includes(level)) return;
+    this.assistanceLevel.set(level);
+    writeStorage(STORAGE_KEYS.assistanceLevel, String(level));
   }
 
   setPixelPerfect(enabled: boolean): void {
@@ -197,5 +248,31 @@ export class PreferencesService {
   setAudioMuted(muted: boolean): void {
     this.audioMuted.set(muted);
     writeStorage(STORAGE_KEYS.audioMuted, String(muted));
+  }
+
+  setEmulatorSpeed(speed: EmulatorSpeedMode): void {
+    this.emulatorSpeed.set(speed);
+    writeStorage(STORAGE_KEYS.emulatorSpeed, speed);
+  }
+
+  setEmulatorVisualFilter(filter: EmulatorVisualFilter): void {
+    this.emulatorVisualFilter.set(filter);
+    writeStorage(STORAGE_KEYS.emulatorVisualFilter, filter);
+  }
+
+  setGamepadDeadzone(deadzone: number): void {
+    const clamped = Math.max(0.1, Math.min(0.9, deadzone));
+    this.gamepadDeadzone.set(clamped);
+    writeStorage(STORAGE_KEYS.gamepadDeadzone, String(clamped));
+  }
+
+  setEmulatorRewindEnabled(enabled: boolean): void {
+    this.emulatorRewindEnabled.set(enabled);
+    writeStorage(STORAGE_KEYS.emulatorRewindEnabled, String(enabled));
+  }
+
+  setEmulatorQuickResume(enabled: boolean): void {
+    this.emulatorQuickResume.set(enabled);
+    writeStorage(STORAGE_KEYS.emulatorQuickResume, String(enabled));
   }
 }

@@ -2150,6 +2150,7 @@ version = "0.1.0"
 dependencies = [
  "emulator-contracts",
  "rusqlite",
+ "serde",
  "serde_json",
  "tempfile",
 ]

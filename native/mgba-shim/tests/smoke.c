@@ -87,7 +87,10 @@ static int run_fixture(const char* path, kb_mgba_platform platform, uint32_t exp
 }
 
 int main(int argc, char** argv) {
-    if (kb_mgba_abi_version() != KOTOBA_MGBA_ABI_VERSION) return 1;
+    if (kb_mgba_abi_version() != KOTOBA_MGBA_ABI_VERSION) {
+        fprintf(stderr, "ABI mismatch: shim=%u header=%u\n", kb_mgba_abi_version(), KOTOBA_MGBA_ABI_VERSION);
+        return 1;
+    }
     if (kb_mgba_core_create(KB_MGBA_PLATFORM_GBA, NULL) != KB_MGBA_INVALID_ARGUMENT) return 2;
     if (kb_mgba_core_run_frame(NULL) != KB_MGBA_INVALID_ARGUMENT) return 3;
     if (argc != 5) return 4;

@@ -1,0 +1,43 @@
+# KB-EXP-14 — Dificuldade linguística e recomendações de jogos
+
+**Status: PARCIAL** — recursos locais implementados e validados por testes automatizados; perfil linguístico completo, persistência reprodutível e QA manual permanecem pendentes.
+
+## Inventário e decisões
+
+- O app já tinha histórico local de diálogos corrigíveis, tokens Lindera/IPADIC, perfis pessoais de conhecimento e biblioteca identificada por SHA-256. Não havia análise de corpus por jogo nem recomendações.
+- A análise usa somente diálogos capturados para o hash escolhido. Seleciona no máximo 100 itens recentes, e no máximo 20.000 caracteres, sem transportar ROM, imagem ou textos do corpus pela UI além dos tokens agregados retornados.
+- Para cada diálogo, o texto corrigido é preferido ao OCR original. A captura é limitada no SQL a 20.001 caracteres para conter o consumo de memória mesmo que uma linha local seja inesperadamente grande. Os contadores distinguem diálogos efetivamente corrigidos dos que preservam o texto OCR.
+- Inferência morfológica roda em `spawn_blocking` após a leitura do SQLite terminar; o lock não acompanha a análise. Não há cache persistido: corrigir ou excluir diálogos exige atualizar a análise na tela, e o perfil selecionado recalcula a cobertura em memória.
+- IPADIC não fornece nível JLPT confiável nem senseKey desambiguado para esta integração. O app mostra nível desconhecido e evita somar sentidos homógrafos distintos; gêneros de fala e estatísticas do jogo inteiro também são indisponíveis.
+
+## Requisitos e evidências
+
+| Requisito | Implementação | Evidência |
+|---|---|---|
+| Escopo real, período e proveniência | Comando `analyze_game_corpus`, amostra recente limitada, contagem total/amostrada, correções, período e versões do dicionário/regras | `game_corpus_sample_is_bounded_and_uses_latest_corrected_dialogs`; `npm run check` |
+| Análise fora do runtime/emulador | Análise assíncrona em `spawn_blocking`, após liberação da consulta SQLite | `cargo clippy --workspace --all-targets --locked -- -D warnings`; `cargo test --workspace --locked` |
+| Perfil observável | UI `/recommendations` mostra tokens, superfícies, pares lema-leitura, kanji/kana, pistas gramaticais, desconhecido JLPT, tamanho/limite e período da amostra | bundle de produção em `npm run build`; QA visual final ainda pendente |
+| Cobertura individual cautelosa | Correspondência por lema+leitura e dimensão de significado; estados recognized/consolidated; ambiguidade entre sentidos é retirada do denominador; denominador zero fica indisponível | `game-recommendation.util.spec.ts` (homógrafos/leitura, sentidos ambíguos, zero denominator) |
+| Recomendação local | Objetivos vocabulário, verbos/lemas, gramática e leitura; faixas familiar/equilibrada/desafiadora; razões mostradas; não analisa ou pontua jogos sem corpus | `game-recommendation.util.spec.ts` (ranking estável); UI Angular compilada |
+| Correção OCR | Texto corrigido é usado, mantendo bruto na proveniência; atualização é explicitamente acionada na UI | teste storage verifica bruto/corrigido e amostra limitada |
+| Regressões e arquitetura | Novo modelo semântico, adapter local e rota lazy; nenhum import privado da feature de conhecimento | `npm run check` passou: arquitetura 101 arquivos, testes arquiteturais 9/9, Angular 52/52, lint/formato, Rust fmt/Clippy e testes |
+
+## Validação executada
+
+- `npm run check` — PASS. Doctor sem requisito obrigatório ausente; arquitetura 101 arquivos; arquitetura 9/9; formatação e lint; Angular 52/52; Rust fmt e Clippy; workspace Rust 79 passaram, 3 integrações live opcionais ignoradas.
+- `npm run build` — PASS. Bundle Angular production e `cargo build -p kotobaboy-desktop --release --locked` passaram. Aviso já existente: `emulator.page.scss` 10,72 KiB contra orçamento de 8 KiB.
+- Teste Rust específico `game_corpus_sample_is_bounded_and_uses_latest_corrected_dialogs` está incluído no workspace.
+- `grammar.rs` usa `found.span.start_utf16`/`end_utf16`; teste `offsets_remain_interoperable_after_supplementary_unicode` passa e cobre o diagnóstico de campo de `GrammarMatch` apontado no editor.
+- Uma primeira execução do workspace encontrou colisão rara entre diretórios temporários de testes WebM concorrentes. O helper usa agora um contador atômico junto ao timestamp/processo; a execução completa posterior passou.
+
+## Limitações e próxima validação
+
+- O número de pares lema-leitura não equivale a sentidos do dicionário. SenseKey e frequência exata por sentido não são fornecidos pelo tokenizador atual; nenhum sense count é inventado.
+- JLPT, gênero de fala, lista de nomes próprios/blacklist, intervalos de confiança e estatística de todo o jogo permanecem indisponíveis. A análise é apenas uma amostra dos diálogos capturados e contém possível viés de OCR/captura.
+- O ranking é uma ordenação heurística local, opcional e explicável, não uma medida validada de dificuldade pedagógica. A cobertura mede evidência registrada de reconhecimento/consolidação; não comprova compreensão.
+- Não há snapshot persistido/versionado de corpus e conhecimento, import de agregados licenciados, recompute automático por evento nem retenção de histórico de análises.
+- Usuário fará QA manual no fim: biblioteca real local, perfil vazio versus perfil existente, revisão OCR, atualização após correção/exclusão, objetvos/faixas, filtros de jogos sem dados, teclado/foco e comportamento da janela durante análise. Sem ROMs comerciais de teste, CI remoto ou verificação em outro hardware.
+
+## Rollback e segurança
+
+Não houve migração SQLite nem dependência externa nesta fase. Remover a rota `/recommendations`, o comando registrado e os módulos `features/recommendations` reverte a funcionalidade. O sampler é somente leitura; dados de ROM permanecem locais e não são abertos pelo comando.

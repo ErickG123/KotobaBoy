@@ -15,6 +15,7 @@ use tauri::{Manager, State};
 pub(crate) struct DialogSummary {
     id: i64,
     game_sha256: String,
+    session_id: String,
     raw_text: String,
     corrected_text: Option<String>,
     ocr_model: Option<String>,
@@ -92,10 +93,91 @@ pub(crate) struct TokenSummary {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub(crate) struct GameCorpusAnalysis {
+    game_sha256: String,
+    total_dialog_count: u64,
+    sampled_dialog_count: usize,
+    corrected_dialog_count: usize,
+    raw_dialog_count: usize,
+    text_character_count: usize,
+    period_start: Option<i64>,
+    period_end: Option<i64>,
+    sample_limit: usize,
+    text_limit: usize,
+    sample_truncated: bool,
+    dictionary_version: String,
+    grammar_ruleset_version: String,
+    tokens: Vec<TokenSummary>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct CompanionDialogSummary {
+    id: i64,
+    raw_text: String,
+    corrected_text: Option<String>,
+    captured_at: i64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct GrammarHintSummary {
     rule_id: String,
     description_pt_br: String,
     ruleset_version: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct GrammarAnalysisSummary {
+    ruleset_version: &'static str,
+    tokens: Vec<TokenSummary>,
+    matches: Vec<GrammarMatchSummary>,
+    patterns: Vec<GrammarPatternSummary>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct GrammarMatchSummary {
+    pattern_id: &'static str,
+    span: GrammarSpanSummary,
+    original: String,
+    expansion_proposal: Option<&'static str>,
+    alternatives_pt_br: &'static [&'static str],
+    certainty: &'static str,
+    ruleset_version: &'static str,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct GrammarSpanSummary {
+    start_byte: usize,
+    end_byte: usize,
+    start_utf16: usize,
+    end_utf16: usize,
+    token_start: usize,
+    token_end: usize,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct GrammarPatternSummary {
+    id: &'static str,
+    title: &'static str,
+    form: &'static str,
+    explanation_pt_br: &'static str,
+    conditions_pt_br: &'static str,
+    register: &'static str,
+    reference_url: &'static str,
+    jlpt_estimate: Option<&'static str>,
+    examples: Vec<GrammarExampleSummary>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct GrammarExampleSummary {
+    japanese: &'static str,
+    note_pt_br: &'static str,
 }
 
 #[tauri::command]
@@ -108,6 +190,302 @@ pub(crate) fn local_ollama_models() -> Result<Vec<String>, String> {
         TranslationStatus::Ready => provider.list_models(),
         TranslationStatus::Unavailable | TranslationStatus::Disabled => Ok(Vec::new()),
     }
+}
+
+#[tauri::command]
+pub(crate) fn list_glossary(
+    game_sha256: Option<String>,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::GlossaryEntry>, String> {
+    storage
+        .list_glossary(game_sha256.as_deref())
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn save_glossary_entry(
+    entry: kotobaboy_storage::GlossaryEntry,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<i64, String> {
+    storage
+        .upsert_glossary_entry(&entry)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn remove_glossary_entry(
+    id: i64,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<bool, String> {
+    storage
+        .remove_glossary_entry(id)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn import_glossary_entries(
+    entries: Vec<kotobaboy_storage::GlossaryEntry>,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<usize, String> {
+    storage
+        .import_glossary_entries(&entries)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn list_knowledge_entities(
+    game_sha256: String,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::KnowledgeEntity>, String> {
+    storage
+        .list_knowledge_entities(&game_sha256)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn list_knowledge_assertions(
+    game_sha256: String,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::KnowledgeAssertion>, String> {
+    storage
+        .list_knowledge_assertions(&game_sha256)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn save_knowledge_entity(
+    game_sha256: String,
+    entity_type: String,
+    canonical_name: String,
+    aliases: Vec<String>,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<i64, String> {
+    storage
+        .save_knowledge_entity(&game_sha256, &entity_type, &canonical_name, &aliases)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn save_knowledge_assertion(
+    entity_id: i64,
+    game_sha256: String,
+    dialog_id: i64,
+    statement: String,
+    origin: String,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+    session: State<'_, AppSession>,
+) -> Result<i64, String> {
+    storage
+        .save_knowledge_assertion(
+            entity_id,
+            &game_sha256,
+            &session.0,
+            dialog_id,
+            &statement,
+            &origin,
+        )
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn retrieve_story_context(
+    game_sha256: String,
+    cursor_dialog_id: i64,
+    query: String,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+    session: State<'_, AppSession>,
+) -> Result<kotobaboy_storage::ContextBundle, String> {
+    storage
+        .context_bundle(&game_sha256, &session.0, cursor_dialog_id, &query, 4_000)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn current_app_session(session: State<'_, AppSession>) -> String {
+    session.0.clone()
+}
+
+#[tauri::command]
+pub(crate) fn list_learner_profiles(
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::LearnerProfile>, String> {
+    storage
+        .list_learner_profiles()
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn create_learner_profile(
+    profile: kotobaboy_storage::LearnerProfile,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<(), String> {
+    storage
+        .create_learner_profile(&profile)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn delete_learner_profile(
+    profile_id: String,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<bool, String> {
+    storage
+        .delete_learner_profile(&profile_id)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn record_learning_evidence(
+    evidence: kotobaboy_storage::LearningEvidence,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<bool, String> {
+    storage
+        .record_learning_evidence(&evidence)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn learning_estimates(
+    profile_id: String,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::KnowledgeEstimate>, String> {
+    storage
+        .learning_estimates(&profile_id)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn daily_learning_analytics(
+    profile_id: String,
+    days: u16,
+    game_sha256: Option<String>,
+    now: i64,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::DailyLearningAggregate>, String> {
+    storage
+        .daily_learning_analytics(&profile_id, days, game_sha256.as_deref(), now)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn daily_review_goal(
+    profile_id: String,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Option<kotobaboy_storage::DailyReviewGoal>, String> {
+    storage
+        .daily_review_goal(&profile_id)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn set_daily_review_goal(
+    profile_id: String,
+    target: u32,
+    updated_at: i64,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<kotobaboy_storage::DailyReviewGoal, String> {
+    storage
+        .set_daily_review_goal(&profile_id, target, updated_at)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn save_study_card(
+    card: kotobaboy_storage::StudyCardInput,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<i64, String> {
+    storage
+        .save_study_card(&card)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn list_due_study_cards(
+    profile_id: String,
+    now: i64,
+    limit: usize,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::StudyCard>, String> {
+    storage
+        .list_due_study_cards(&profile_id, now, limit)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn review_study_card(
+    profile_id: String,
+    card_id: i64,
+    grade: u8,
+    reviewed_at: i64,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<kotobaboy_storage::StudySchedule, String> {
+    storage
+        .review_study_card(&profile_id, card_id, grade, reviewed_at)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn list_adventure_timeline(
+    game_sha256: Option<String>,
+    profile_id: Option<String>,
+    search: Option<String>,
+    before_at: Option<i64>,
+    before_id: Option<String>,
+    limit: usize,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::AdventureEvent>, String> {
+    storage
+        .list_adventure_timeline(
+            game_sha256.as_deref(),
+            profile_id.as_deref(),
+            search.as_deref(),
+            before_at,
+            before_id.as_deref(),
+            limit,
+        )
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn save_personal_note(
+    note: kotobaboy_storage::PersonalNoteInput,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<i64, String> {
+    storage
+        .save_personal_note(&note)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn remove_personal_note(
+    profile_id: String,
+    id: i64,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<bool, String> {
+    storage
+        .remove_personal_note(&profile_id, id)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn save_context_bookmark(
+    bookmark: kotobaboy_storage::ContextBookmarkInput,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<i64, String> {
+    storage
+        .save_context_bookmark(&bookmark)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn remove_context_bookmark(
+    profile_id: String,
+    id: i64,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<bool, String> {
+    storage
+        .remove_context_bookmark(&profile_id, id)
+        .map_err(|error| error.to_string())
 }
 
 #[derive(Default)]
@@ -143,6 +521,8 @@ pub(crate) fn translate_locally(
     model: String,
     request_id: String,
     include_context: bool,
+    include_glossary: Option<bool>,
+    include_story_context: Option<bool>,
     app: tauri::AppHandle,
 ) -> Result<kotobaboy_translation_runtime::Translation, String> {
     if !valid_translation_request_id(&request_id) {
@@ -169,7 +549,7 @@ pub(crate) fn translate_locally(
             .insert(request_id.clone(), Arc::clone(&cancellation));
     }
     let result = (|| {
-        let context = if include_context {
+        let mut context = if include_context {
             let game_sha256 = runtime
                 .status()
                 .rom
@@ -181,13 +561,72 @@ pub(crate) fn translate_locally(
         } else {
             String::new()
         };
+        if include_story_context.unwrap_or(false) {
+            let game_sha256 = runtime
+                .status()
+                .rom
+                .ok_or_else(|| "Load a game to use its story context.".to_owned())?
+                .sha256;
+            if let Some(cursor) = storage
+                .latest_session_dialog_id(&game_sha256, &session.0)
+                .map_err(|error| error.to_string())?
+            {
+                let bundle = storage
+                    .context_bundle(&game_sha256, &session.0, cursor, "", 500)
+                    .map_err(|error| error.to_string())?;
+                if !bundle.text.is_empty() {
+                    let separator = usize::from(!context.is_empty());
+                    let recent_budget =
+                        1_000usize.saturating_sub(bundle.text.chars().count() + separator);
+                    let recent: String = context
+                        .chars()
+                        .rev()
+                        .take(recent_budget)
+                        .collect::<Vec<_>>()
+                        .into_iter()
+                        .rev()
+                        .collect();
+                    context = if recent.is_empty() {
+                        bundle.text
+                    } else {
+                        format!("{recent}\n{}", bundle.text)
+                    };
+                }
+            }
+        }
+        let glossary_terms = if include_glossary.unwrap_or(false) {
+            let game_sha256 = runtime
+                .status()
+                .rom
+                .ok_or_else(|| "Load a game to use its glossary.".to_owned())?
+                .sha256;
+            storage
+                .matching_glossary(Some(&game_sha256), &text, 32)
+                .map_err(|error| error.to_string())?
+                .into_iter()
+                .map(|entry| kotobaboy_translation_runtime::GlossaryTerm {
+                    source_term: entry.source_term,
+                    preferred_translation: entry.preferred_translation,
+                })
+                .collect::<Vec<_>>()
+        } else {
+            Vec::new()
+        };
+        let cache_context =
+            kotobaboy_translation_runtime::translation_context_key(&context, &glossary_terms)?;
         if cancellation.load(Ordering::Acquire) {
             return Err("Tradução cancelada.".into());
         }
         let provider_name = "Ollama local (127.0.0.1)";
         let provider_version = kotobaboy_translation_runtime::OLLAMA_PROVIDER_VERSION;
         if let Some(cached_text) = storage
-            .cached_translation(&text, &context, provider_name, &model, provider_version)
+            .cached_translation(
+                &text,
+                &cache_context,
+                provider_name,
+                &model,
+                provider_version,
+            )
             .map_err(|error| error.to_string())?
         {
             return Ok(kotobaboy_translation_runtime::Translation {
@@ -196,14 +635,14 @@ pub(crate) fn translate_locally(
                 model: model.clone(),
                 provider: provider_name.into(),
                 provider_version: provider_version.into(),
-                context,
+                context: cache_context,
             });
         }
-        use kotobaboy_translation_runtime::TranslationProvider;
-        kotobaboy_translation_runtime::OllamaLocalProvider.translate(
+        kotobaboy_translation_runtime::translate_with_glossary(
             &text,
             &model,
             &context,
+            &glossary_terms,
             &cancellation,
         )
     })();
@@ -274,10 +713,203 @@ pub(crate) fn analyze_japanese(text: String) -> Result<Vec<TokenSummary>, String
 }
 
 #[tauri::command]
+pub(crate) async fn analyze_game_corpus(
+    game_sha256: String,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<GameCorpusAnalysis, String> {
+    if game_sha256.len() != 64 || !game_sha256.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err("Hash do jogo inválido.".into());
+    }
+    let source = storage
+        .game_corpus_sample(&game_sha256, 100)
+        .map_err(|error| error.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        const TEXT_LIMIT: usize = 20_000;
+        let mut corpus = String::new();
+        let mut sampled_dialog_count = 0;
+        let mut corrected_dialog_count = 0;
+        let mut raw_dialog_count = 0;
+        let mut text_character_count: usize = 0;
+        let mut period_start: Option<i64> = None;
+        let mut period_end: Option<i64> = None;
+        let mut sample_truncated = source.total_dialog_count > source.dialogs.len() as u64;
+        for dialog in source.dialogs {
+            let has_correction = dialog
+                .corrected_text
+                .as_deref()
+                .is_some_and(|corrected| corrected != dialog.raw_text);
+            let text = dialog
+                .corrected_text
+                .as_deref()
+                .unwrap_or(&dialog.raw_text)
+                .trim();
+            if text.is_empty() {
+                continue;
+            }
+            let separator_size = usize::from(!corpus.is_empty());
+            let available =
+                TEXT_LIMIT.saturating_sub(text_character_count.saturating_add(separator_size));
+            if available == 0 {
+                sample_truncated = true;
+                break;
+            }
+            let limited_text = text.chars().take(available).collect::<String>();
+            let included_characters = limited_text.chars().count();
+            if included_characters < text.chars().count() || dialog.text_truncated {
+                sample_truncated = true;
+            }
+            if !corpus.is_empty() {
+                corpus.push('\n');
+                text_character_count += 1;
+            }
+            corpus.push_str(&limited_text);
+            text_character_count += included_characters;
+            sampled_dialog_count += 1;
+            if has_correction {
+                corrected_dialog_count += 1;
+            } else {
+                raw_dialog_count += 1;
+            }
+            period_start = Some(
+                period_start.map_or(dialog.captured_at, |value| value.min(dialog.captured_at)),
+            );
+            period_end =
+                Some(period_end.map_or(dialog.captured_at, |value| value.max(dialog.captured_at)));
+        }
+        let tokens = kotobaboy_japanese_nlp::analyze(&corpus)
+            .map_err(|error| error.to_string())?
+            .into_iter()
+            .map(|token| TokenSummary {
+                surface: token.surface,
+                dictionary_version: token.dictionary_version.to_owned(),
+                start_byte: token.start_byte,
+                end_byte: token.end_byte,
+                start_utf16: token.start_utf16,
+                end_utf16: token.end_utf16,
+                lemma: token.lemma,
+                reading: token.reading,
+                part_of_speech: token.part_of_speech,
+                conjugation_type: token.conjugation_type,
+                conjugation_form: token.conjugation_form,
+                grammar_hints: token
+                    .grammar_hints
+                    .into_iter()
+                    .map(|hint| GrammarHintSummary {
+                        rule_id: hint.rule_id,
+                        description_pt_br: hint.description_pt_br,
+                        ruleset_version: hint.ruleset_version.to_owned(),
+                    })
+                    .collect(),
+                estimated_jlpt: token.estimated_jlpt,
+            })
+            .collect();
+        Ok(GameCorpusAnalysis {
+            game_sha256,
+            total_dialog_count: source.total_dialog_count,
+            sampled_dialog_count,
+            corrected_dialog_count,
+            raw_dialog_count,
+            text_character_count: corpus.chars().count(),
+            period_start,
+            period_end,
+            sample_limit: 100,
+            text_limit: TEXT_LIMIT,
+            sample_truncated,
+            dictionary_version: kotobaboy_japanese_nlp::dictionary_version().to_owned(),
+            grammar_ruleset_version: kotobaboy_japanese_nlp::grammar_ruleset_version().to_owned(),
+            tokens,
+        })
+    })
+    .await
+    .map_err(|error| format!("Análise do corpus não concluiu: {error}"))?
+}
+
+#[tauri::command]
+pub(crate) fn analyze_japanese_grammar(text: String) -> Result<GrammarAnalysisSummary, String> {
+    let (tokens, matches) = kotobaboy_japanese_nlp::grammar::analyze_grammar(&text)
+        .map_err(|error| error.to_string())?;
+    let patterns = kotobaboy_japanese_nlp::grammar::grammar_patterns()
+        .iter()
+        .map(|pattern| GrammarPatternSummary {
+            id: pattern.id,
+            title: pattern.title,
+            form: pattern.form,
+            explanation_pt_br: pattern.explanation_pt_br,
+            conditions_pt_br: pattern.conditions_pt_br,
+            register: pattern.register,
+            reference_url: pattern.reference_url,
+            jlpt_estimate: pattern.jlpt_estimate,
+            examples: pattern
+                .examples
+                .iter()
+                .map(|example| GrammarExampleSummary {
+                    japanese: example.japanese,
+                    note_pt_br: example.note_pt_br,
+                })
+                .collect(),
+        })
+        .collect();
+    Ok(GrammarAnalysisSummary {
+        ruleset_version: kotobaboy_japanese_nlp::grammar::GRAMMAR_RULESET_VERSION,
+        tokens: tokens
+            .into_iter()
+            .map(|token| TokenSummary {
+                surface: token.surface,
+                dictionary_version: token.dictionary_version.to_owned(),
+                start_byte: token.start_byte,
+                end_byte: token.end_byte,
+                start_utf16: token.start_utf16,
+                end_utf16: token.end_utf16,
+                lemma: token.lemma,
+                reading: token.reading,
+                part_of_speech: token.part_of_speech,
+                conjugation_type: token.conjugation_type,
+                conjugation_form: token.conjugation_form,
+                grammar_hints: token
+                    .grammar_hints
+                    .into_iter()
+                    .map(|hint| GrammarHintSummary {
+                        rule_id: hint.rule_id,
+                        description_pt_br: hint.description_pt_br,
+                        ruleset_version: hint.ruleset_version.to_owned(),
+                    })
+                    .collect(),
+                estimated_jlpt: token.estimated_jlpt,
+            })
+            .collect(),
+        matches: matches
+            .into_iter()
+            .map(|found| GrammarMatchSummary {
+                pattern_id: found.pattern_id,
+                span: GrammarSpanSummary {
+                    start_byte: found.span.start_byte,
+                    end_byte: found.span.end_byte,
+                    start_utf16: found.span.start_utf16,
+                    end_utf16: found.span.end_utf16,
+                    token_start: found.span.token_start,
+                    token_end: found.span.token_end,
+                },
+                original: found.original,
+                expansion_proposal: found.expansion_proposal,
+                alternatives_pt_br: found.alternatives_pt_br,
+                certainty: found.certainty,
+                ruleset_version: found.ruleset_version,
+            })
+            .collect(),
+        patterns,
+    })
+}
+
+#[tauri::command]
 pub(crate) fn language_data_release(
     language: State<'_, kotobaboy_storage::LanguageDatabase>,
 ) -> Result<Option<String>, String> {
     language.release().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn grammar_ruleset_version() -> String {
+    kotobaboy_japanese_nlp::grammar_ruleset_version().to_owned()
 }
 
 #[tauri::command]
@@ -352,6 +984,16 @@ pub(crate) fn lookup_kanji(
 ) -> Result<Option<serde_json::Value>, String> {
     language
         .lookup_kanji(&literal)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn lookup_kanji_strokes(
+    literal: String,
+    language: State<'_, kotobaboy_storage::LanguageDatabase>,
+) -> Result<Option<kotobaboy_storage::KanjiStrokeData>, String> {
+    language
+        .lookup_kanji_strokes(&literal)
         .map_err(|error| error.to_string())
 }
 
@@ -458,6 +1100,7 @@ pub(crate) fn list_dialogs(
             Ok(DialogSummary {
                 id: dialog.id,
                 game_sha256: dialog.game_sha256,
+                session_id: dialog.session_id,
                 raw_text: dialog.raw_text,
                 corrected_text: dialog.corrected_text,
                 ocr_model: dialog.ocr_model,
@@ -475,6 +1118,27 @@ pub(crate) fn list_dialogs(
             })
         })
         .collect()
+}
+
+#[tauri::command]
+pub(crate) fn list_companion_dialogs(
+    game_sha256: String,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<CompanionDialogSummary>, String> {
+    storage
+        .list_recent_dialogs(&game_sha256, 100)
+        .map(|dialogs| {
+            dialogs
+                .into_iter()
+                .map(|dialog| CompanionDialogSummary {
+                    id: dialog.id,
+                    raw_text: dialog.raw_text,
+                    corrected_text: dialog.corrected_text,
+                    captured_at: dialog.captured_at,
+                })
+                .collect()
+        })
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]

@@ -2,6 +2,9 @@
 
 #include <mgba/core/core.h>
 #include <mgba/core/blip_buf.h>
+#include <mgba/core/cheats.h>
+#include <mgba/internal/gb/cheats.h>
+#include <mgba/internal/gba/cheats.h>
 #include <mgba/internal/gb/input.h>
 #include <mgba/internal/gba/input.h>
 #include <mgba-util/vfs.h>
@@ -212,6 +215,87 @@ kb_mgba_status kb_mgba_core_set_keys(kb_mgba_core* handle, uint32_t keys) {
         ? ((1u << GBA_KEY_MAX) - 1u) : ((1u << GB_KEY_MAX) - 1u);
     if (keys & ~valid) return KB_MGBA_INVALID_ARGUMENT;
     handle->core->setKeys(handle->core, keys);
+    return KB_MGBA_OK;
+}
+
+static size_t kb_bounded_string_length(const char* value, size_t limit) {
+    if (!value) return limit + 1;
+    size_t length = 0;
+    while (length <= limit && value[length] != '\0') ++length;
+    return length;
+}
+
+static void kb_destroy_prepared_cheats(struct mCheatSet** sets, uint32_t count) {
+    if (!sets) return;
+    for (uint32_t i = 0; i < count; ++i) {
+        if (sets[i]) mCheatSetDeinit(sets[i]);
+    }
+    free(sets);
+}
+
+kb_mgba_status kb_mgba_core_replace_cheats(kb_mgba_core* handle, const kb_mgba_cheat_entry* entries, uint32_t count) {
+    if (!handle || !handle->core || (count > 0 && !entries) || count > 128u) {
+        return KB_MGBA_INVALID_ARGUMENT;
+    }
+    if (!handle->loaded) return KB_MGBA_NOT_LOADED;
+    struct mCheatDevice* device = handle->core->cheatDevice(handle->core);
+    if (!device || !device->createSet) return KB_MGBA_CORE_INIT_FAILED;
+    struct mCheatSet** prepared = calloc(count, sizeof(*prepared));
+    if (count > 0 && !prepared) return KB_MGBA_CORE_INIT_FAILED;
+
+    for (uint32_t i = 0; i < count; ++i) {
+        const kb_mgba_cheat_entry* entry = &entries[i];
+        if (kb_bounded_string_length(entry->name, 64u) == 0 ||
+            kb_bounded_string_length(entry->name, 64u) > 64u ||
+            kb_bounded_string_length(entry->code, 128u) == 0 ||
+            kb_bounded_string_length(entry->code, 128u) > 128u || entry->enabled > 1u) {
+            kb_destroy_prepared_cheats(prepared, count);
+            return KB_MGBA_INVALID_ARGUMENT;
+        }
+        int native_format;
+        if (handle->platform == KB_MGBA_PLATFORM_GBA) {
+            switch (entry->format) {
+            case KB_MGBA_CHEAT_GBA_AUTO: native_format = GBA_CHEAT_AUTODETECT; break;
+            case KB_MGBA_CHEAT_GBA_CODEBREAKER: native_format = GBA_CHEAT_CODEBREAKER; break;
+            case KB_MGBA_CHEAT_GBA_GAMESHARK: native_format = GBA_CHEAT_GAMESHARK; break;
+            case KB_MGBA_CHEAT_GBA_ACTION_REPLAY: native_format = GBA_CHEAT_PRO_ACTION_REPLAY; break;
+            case KB_MGBA_CHEAT_GBA_VBA: native_format = GBA_CHEAT_VBA; break;
+            default:
+                kb_destroy_prepared_cheats(prepared, count);
+                return KB_MGBA_INVALID_ARGUMENT;
+            }
+        } else {
+            switch (entry->format) {
+            case KB_MGBA_CHEAT_GB_AUTO: native_format = GB_CHEAT_AUTODETECT; break;
+            case KB_MGBA_CHEAT_GB_GAMESHARK: native_format = GB_CHEAT_GAMESHARK; break;
+            case KB_MGBA_CHEAT_GB_GAME_GENIE: native_format = GB_CHEAT_GAME_GENIE; break;
+            case KB_MGBA_CHEAT_GB_VBA: native_format = GB_CHEAT_VBA; break;
+            default:
+                kb_destroy_prepared_cheats(prepared, count);
+                return KB_MGBA_INVALID_ARGUMENT;
+            }
+        }
+        prepared[i] = device->createSet(device, entry->name);
+        if (!prepared[i]) {
+            kb_destroy_prepared_cheats(prepared, count);
+            return KB_MGBA_CORE_INIT_FAILED;
+        }
+        if (!mCheatAddLine(prepared[i], entry->code, native_format)) {
+            kb_destroy_prepared_cheats(prepared, count);
+            return KB_MGBA_INVALID_ARGUMENT;
+        }
+        prepared[i]->enabled = entry->enabled != 0;
+    }
+
+    while (mCheatSetsSize(&device->cheats) > 0) {
+        struct mCheatSet* old_set = *mCheatSetsGetPointer(&device->cheats, 0);
+        mCheatRemoveSet(device, old_set);
+        mCheatSetDeinit(old_set);
+    }
+    for (uint32_t i = 0; i < count; ++i) {
+        mCheatAddSet(device, prepared[i]);
+    }
+    free(prepared);
     return KB_MGBA_OK;
 }
 

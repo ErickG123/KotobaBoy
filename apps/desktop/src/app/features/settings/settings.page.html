@@ -198,7 +198,10 @@
           </div>
           <div class="diag-row">
             <span>Saída</span>
-            <span>{{ audio.outputSampleRateHz ?? '—' }} Hz · {{ audio.outputChannels ?? '—' }} canais</span>
+            <span
+              >{{ audio.outputSampleRateHz ?? '—' }} Hz ·
+              {{ audio.outputChannels ?? '—' }} canais</span
+            >
           </div>
           <div class="diag-row">
             <span>Fila PCM</span>
@@ -218,7 +221,8 @@
           <p class="privacy-note">
             Os callbacks confirmam que o backend entregou buffers ao dispositivo selecionado; a
             confirmação auditiva depende das caixas ou fones conectados.
-          </p>        } @else {
+          </p>
+        } @else {
           <div class="diag-row">
             <span>Diagnóstico PCM</span>
             <kb-badge tone="neutral">Indisponível nesta plataforma</kb-badge>

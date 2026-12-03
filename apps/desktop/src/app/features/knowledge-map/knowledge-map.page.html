@@ -1,0 +1,207 @@
+<main class="knowledge-page">
+  <header class="knowledge-header">
+    <div>
+      <p class="eyebrow">APRENDIZADO COM EVIDÊNCIAS</p>
+      <h1>Mapa de conhecimento</h1>
+      <p>
+        Registre respostas e autoavaliações por dimensão. Exposição passiva não aumenta o domínio.
+      </p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="knowledge-error" role="alert">{{ error() }}</p>
+  }
+
+  <section class="knowledge-card profile-card">
+    <label class="field"
+      ><span>Perfil de estudante</span>
+      <select class="kb-select" [value]="selectedProfileId()" (change)="setProfile($event)">
+        <option value="">Selecione um perfil</option>
+        @for (profile of profiles(); track profile.id) {
+          <option [value]="profile.id">{{ profile.name }}</option>
+        }
+      </select>
+    </label>
+    <label class="field"
+      ><span>Novo perfil</span
+      ><input
+        class="kb-input"
+        maxlength="80"
+        [value]="profileName()"
+        (input)="setProfileName($event)"
+    /></label>
+    <button
+      type="button"
+      class="kb-btn kb-btn-primary"
+      [disabled]="busy() || !profileName().trim()"
+      (click)="createProfile()"
+    >
+      Criar perfil
+    </button>
+    @if (selectedProfileId()) {
+      <button
+        type="button"
+        class="kb-btn kb-btn-danger"
+        [disabled]="busy()"
+        (click)="deleteProfile()"
+      >
+        Excluir perfil e evidências
+      </button>
+    }
+  </section>
+
+  @if (selectedProfileId()) {
+    <section class="knowledge-card">
+      <h2>Registrar evidência</h2>
+      <p class="muted-copy">
+        Itens usam lema, leitura e sentido para preservar homógrafos. O registro é local e
+        idempotente.
+      </p>
+      <div class="form-grid">
+        <label class="field"
+          ><span>Tipo de item</span
+          ><select class="kb-select" [value]="itemType()" (change)="setItemType($event)">
+            <option value="lexeme">Vocábulo</option>
+            <option value="kanji">Kanji</option>
+            <option value="grammar">Gramática</option>
+          </select></label
+        >
+        <label class="field"
+          ><span>Lema ou identificador</span
+          ><input class="kb-input" maxlength="100" [value]="lemma()" (input)="setLemma($event)"
+        /></label>
+        <label class="field"
+          ><span>Leitura</span
+          ><input class="kb-input" maxlength="100" [value]="reading()" (input)="setReading($event)"
+        /></label>
+        <label class="field"
+          ><span>Sentido ou ID de dicionário</span
+          ><input
+            class="kb-input"
+            maxlength="100"
+            [value]="senseKey()"
+            (input)="setSenseKey($event)"
+        /></label>
+        <label class="field"
+          ><span>Dimensão</span
+          ><select class="kb-select" [value]="dimension()" (change)="setDimension($event)">
+            <option value="recognition">Reconhecimento</option>
+            <option value="meaning">Significado</option>
+            <option value="reading">Leitura</option>
+            <option value="sentenceUse">Uso em frase</option>
+            <option value="retention">Retenção</option>
+          </select></label
+        >
+        <label class="field"
+          ><span>Tipo de evento</span
+          ><select class="kb-select" [value]="eventType()" (change)="setEventType($event)">
+            <option value="selfAssessment">Autoavaliação</option>
+            <option value="answer">Resposta de exercício</option>
+            <option value="review">Revisão</option>
+            <option value="exposure">Exposição passiva</option>
+            <option value="lookup">Consulta</option>
+            <option value="reveal">Ajuda revelada</option>
+          </select></label
+        >
+        <label class="field"
+          ><span>Jogo associado (opcional)</span
+          ><select class="kb-select" [value]="selectedGameSha256()" (change)="setGame($event)">
+            <option value="">Sem jogo específico</option>
+            @for (game of state.games(); track game.sha256) {
+              <option [value]="game.sha256">{{ game.fileName }}</option>
+            }
+          </select></label
+        >
+        @if (requiresResult()) {
+          <fieldset class="result-field">
+            <legend>Resultado desta evidência</legend>
+            <label
+              ><input
+                type="radio"
+                name="correct"
+                value="true"
+                [checked]="correct() === true"
+                (change)="setCorrect($event)"
+              />
+              Correto</label
+            ><label
+              ><input
+                type="radio"
+                name="correct"
+                value="false"
+                [checked]="correct() === false"
+                (change)="setCorrect($event)"
+              />
+              Incorreto</label
+            >
+          </fieldset>
+        }
+      </div>
+      <button
+        type="button"
+        class="kb-btn kb-btn-primary"
+        [disabled]="busy() || !lemma().trim()"
+        (click)="recordEvidence()"
+      >
+        Registrar localmente
+      </button>
+    </section>
+
+    <section class="knowledge-section">
+      <header class="section-heading">
+        <div>
+          <h2>Estimativas qualitativas</h2>
+          <p>
+            {{ uniqueEstimateCount() }} itens · política
+            {{ estimates()[0]?.policyVersion || 'qualitative-v1' }}
+          </p>
+        </div>
+      </header>
+      <p class="notice">
+        Status deriva somente de respostas, revisões ou autoavaliações explícitas. A exposição não
+        conta como domínio. As contagens não representam equivalência JLPT.
+      </p>
+      @for (
+        estimate of estimates();
+        track estimate.item.itemType +
+          estimate.item.lemma +
+          estimate.item.reading +
+          estimate.item.senseKey +
+          estimate.dimension
+      ) {
+        <article class="knowledge-card estimate-card">
+          <header>
+            <div>
+              <strong class="kb-jp">{{ estimate.item.lemma }}</strong>
+              @if (estimate.item.reading) {
+                <span class="kb-jp reading">{{ estimate.item.reading }}</span>
+              }
+              <span class="sense"
+                >{{ estimate.item.itemType
+                }}{{ estimate.item.senseKey ? ' · ' + estimate.item.senseKey : '' }}</span
+              >
+            </div>
+            <span class="status" [attr.data-state]="estimate.status">{{
+              statusLabel(estimate.status)
+            }}</span>
+          </header>
+          <footer>
+            <span>{{ dimensionLabel(estimate.dimension) }}</span><span
+              >{{ estimate.correctCount }} corretas em {{ estimate.evidenceCount }} evidências
+              explícitas</span
+            >
+          </footer>
+        </article>
+      } @empty {
+        <div class="knowledge-card empty">
+          <h3>Sem evidências ainda</h3>
+          <p>
+            Crie uma marcação pessoal ou registre respostas explícitas. Nenhuma exposição será
+            interpretada como domínio.
+          </p>
+        </div>
+      }
+    </section>
+  }
+</main>

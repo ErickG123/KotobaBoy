@@ -184,6 +184,7 @@ describe('JapaneseLearningPanelComponent', () => {
     const prefs = TestBed.inject(PreferencesService);
     prefs.setShowFurigana(true);
     prefs.setImmersionMode(false);
+    prefs.setAssistanceLevel(4);
 
     fixture.componentRef.setInput('ocrText', '猫を見る');
     fixture.componentRef.setInput('tokens', [
@@ -226,6 +227,7 @@ describe('JapaneseLearningPanelComponent', () => {
 
   it('selects a token to display its details and classifies POS / JLPT', () => {
     const fixture = TestBed.createComponent(JapaneseLearningPanelComponent);
+    TestBed.inject(PreferencesService).setAssistanceLevel(2);
     fixture.componentRef.setInput('ocrText', '走る');
     fixture.componentRef.setInput('tokens', [
       {
@@ -253,6 +255,43 @@ describe('JapaneseLearningPanelComponent', () => {
     expect(fixture.nativeElement.querySelector('.token-detail')?.textContent).toContain('JLPT ~N5');
     expect(classifyPartOfSpeech('名詞-一般')).toBe('noun');
     expect(jlptBadgeTone('N3')).toBe('n3');
+  });
+
+  it('keeps furigana, vocabulary help and translations out of level zero', () => {
+    const fixture = TestBed.createComponent(JapaneseLearningPanelComponent);
+    const prefs = TestBed.inject(PreferencesService);
+    prefs.setAssistanceLevel(0);
+    fixture.componentRef.setInput('ocrText', '猫を見る');
+    fixture.componentRef.setInput('tokens', [
+      {
+        surface: '猫',
+        dictionaryVersion: 'ipadic',
+        startByte: 0,
+        endByte: 3,
+        startUtf16: 0,
+        endUtf16: 1,
+        lemma: '猫',
+        reading: 'ねこ',
+        partOfSpeech: '名詞-一般',
+        conjugationType: null,
+        conjugationForm: null,
+        grammarHints: [],
+        estimatedJlpt: null,
+      },
+    ]);
+    fixture.componentRef.setInput('translation', {
+      text: 'gato',
+      model: 'local',
+      provider: 'Ollama',
+      providerVersion: 'v1',
+      context: '',
+      uncertain: false,
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ruby')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.token-detail')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('猫を見る');
+    expect(fixture.nativeElement.textContent).not.toContain('gato');
   });
 });
 

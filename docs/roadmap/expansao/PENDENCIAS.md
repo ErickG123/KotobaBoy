@@ -2,6 +2,22 @@
 
 Atualizado em 2026-12-02. Este arquivo registra o que ainda não foi concluído ou comprovado; requisitos marcados como não auditados não devem ser interpretados como capacidades ausentes.
 
+## Retomada atual — código avançado com QA adiado
+
+- EXP-00 segue PARCIAL. O usuário confirmou áudio audível nos testes. Restam verificação visual e dos controles no app, desconexão de dispositivo, sessão/benchmark pareado e CI remoto.
+- EXP-01 segue PARCIAL por QA físico/visual e renomeação de slots.
+- EXP-01A segue PARCIAL: WebM local sem áudio e cheats por API mGBA estão implementados; áudio A/V e validação de resultado/playback aguardam implementação/QA.
+- EXP-02 segue PARCIAL: heurística de estabilidade de região e OCR integrado, ainda sem corpus rotulado ou métricas.
+- EXP-03 segue PARCIAL: OCR Lab local com multi-região, ainda sem CER/holdout, providers alternativos ou aprendizado de glifos.
+- EXP-04 segue PARCIAL: perfis OCR declarativos locais por SHA e JSON validado; leitura de memória/tiles/hooks indisponível, sem fixture runner ou catálogo comunitário.
+- EXP-14 segue PARCIAL: análise local do corpus capturado (amostra máxima 100 diálogos/20.000 caracteres), priorizando correções; cobertura por perfil via lema+leitura e ranking explicável por objetivo/faixa. SenseKey/JLPT/gêneros confiáveis, snapshots versionados, métricas do jogo inteiro e QA manual continuam pendentes; ver `KB-EXP-14-game-difficulty.md`.
+- EXP-15 segue PARCIAL: `/companion` consulta deterministicamente dicionário, gramática, ocorrências e afirmações locais com links e sugestões de vocabulário explícitas. Sem provider conversacional, política de consentimento para modelo, streaming/cancelamento, histórico exportável/persistido por perfil, branch selection e QA manual; ver `KB-EXP-15-kotoba-companion.md`.
+- EXP-16 segue PARCIAL: `/developer-studio` amostra por opt-in status nativo de runtime, áudio e OCR (1 Hz, 60 itens), com export JSON redigido. Memory Explorer, tiles/sprites/paletas, hooks, frame inspector, CPU/RSS, IPC trace e CER seguem indisponíveis até APIs/corpus verificáveis; ver `KB-EXP-16-developer-studio.md`.
+- EXP-17 segue PARCIAL: `/component-manager` lista status e versões disponíveis, mede bancos/capturas/cache em caminhos fixos com scan raso limitado sem symlink-following. Sem catálogo confiável, transação de install/update/remove, pacote OCR autônomo, medição completa de recursos ou cleanup; ver `KB-EXP-17-component-manager.md`.
+- EXP-18 segue PARCIAL: `/extensions` lista e mede saúde dos providers internos/declarativos. Ollama fica em loopback e só é consultado por clique; execução de plugins de terceiros permanece bloqueada até sandbox Windows, limites e host mediation verificáveis; sem SDK/manifestos executáveis ou permissões revogáveis; ver `KB-EXP-18-extension-system.md`.
+- `npm run check` passou (arquitetura 55 arquivos/9 testes; Angular 34; Rust 64, 3 integrações opcionais ignoradas); `npm run build` passou com aviso de orçamento SCSS 9,64/8 KiB; mGBA CTest 1/1; Python 3/3.
+- A pedido do usuário, inspeção manual, visual e física fica para o fim da implementação. Esses gates continuam PARCIAIS e não são considerados aprovados.
+
 ## Gate atual: EXP-00 — runtime
 
 **Status: PARCIAL.** O código agora tem uma saída nativa CPAL, ring buffer SPSC limitado, conversão/resampling para a taxa padrão do dispositivo e comandos tipados de volume/mute. O build Rust do workspace passou após essa integração. Os testes finais, build desktop, execução com dispositivo de áudio e atualização da evidência ainda precisam ser concluídos antes de considerar a fase encerrada.
@@ -21,7 +37,7 @@ Atualizado em 2026-12-02. Este arquivo registra o que ainda não foi concluído 
 
 As métricas PCM do core, os testes de runtime e a existência de callbacks não provam por si só que o usuário ouve som. A confirmação auditiva ainda é necessária.
 
-## Fases ainda não iniciadas
+## Status histórico registrado antes da retomada atual
 
 O pacote completo, os critérios detalhados e as matrizes estão em [README.md](README.md), [MATRIZ-RASTREABILIDADE.md](MATRIZ-RASTREABILIDADE.md) e `prompts/`. EXP-01 e fases posteriores dependem da aprovação do gate EXP-00; não comece trabalho dependente antes de resolver o gate e avisar o usuário.
 
@@ -47,17 +63,32 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-16 | Ferramentas de desenvolvimento | Não iniciada; gate EXP-00 |
 | EXP-17 | Gerenciador de componentes | Não iniciada; gate EXP-00 |
 | EXP-18 | Sistema de extensões | Não iniciada; gate EXP-00 |
-| EXP-19 | Analytics e estatísticas | Não iniciada; gate EXP-00 |
-| EXP-20 | Backup e portabilidade | Não iniciada; gate EXP-00 |
-| EXP-20A | Second screen e companion mobile | Não iniciada; gate EXP-00 |
-| EXP-21 | Content Source API | Não iniciada; gate EXP-00 |
-| EXP-21A | Fontes de leitura | Não iniciada; gate EXP-00 |
-| EXP-21B | Adaptador SNES | Não iniciada; gate EXP-00 |
-| EXP-21C | Adaptador NDS | Não iniciada; gate EXP-00 |
-| EXP-22 | Garantia de qualidade | Não iniciada; gate EXP-00 |
-| EXP-23 | Release 2.0 | Não iniciada; gate EXP-00 |
+| EXP-19 | Analytics e estatísticas | Parcial: `/analytics`, meta e agregados UTC disponíveis; métricas temporais/lexicais não coletadas; QA visual/fuso/export pendente. Ver KB-EXP-19. |
+| EXP-20 | Backup e portabilidade | Parcial: snapshot SQLite seguro em `/backups`; restore, arquivos externos e Portable Mode indisponíveis. Ver KB-EXP-20. |
+| EXP-20A | Second screen e companion mobile | Bloqueada: sem contrato multiwindow e pacote seletivo com merge seguro; ver KB-EXP-20A. |
+| EXP-21 | Content Source API | Parcial: texto local por sessão, hash e análise linguística; falta proveniência persistente e integração de imagem/aprendizado. Ver KB-EXP-21. |
+| EXP-21A | Fontes de leitura | Parcial: TXT local; reader de página e formatos PDF/EPUB/CBZ ausentes. Ver KB-EXP-21A. |
+| EXP-21B | Adaptador SNES | Bloqueada: revisar licença/ABI e validar core; ver KB-EXP-21B. |
+| EXP-21C | Adaptador Nintendo DS | Bloqueada: licença/firmware/core sem validação; ver KB-EXP-21C. |
+| EXP-22 | Garantia de qualidade | Parcial: automação local passou; QA humano, CI remoto, soak e instalação limpa pendentes; ver KB-EXP-22. |
+| EXP-23 | Release 2.0 | Bloqueada: EXP-22 e gates de restore/licença pendentes; ver KB-EXP-23. |
 
 Para cada fase, audite primeiro o código existente. A matriz tem grupos de capacidades e precisa ser atualizada com evidência por requisito; não implemente uma capacidade apenas porque aparece no prompt.
+
+## Retomada contínua — EXP-00/EXP-01 — 2026-12-02
+
+Esta seção substitui os estados antigos acima para o trabalho atual; as listas anteriores permanecem como histórico.
+
+- O usuário confirmou que ouviu o áudio produzido nos testes. `scripts/measure-live-ocr.ps1` completou uma sessão de 15 minutos: 52.614 quadros (58,46 FPS), 171.003.514 amostras não silenciosas, 43.693.056 quadros consumidos pelos callbacks, 24.711 descartes, 1.140.469 underruns, fila final 2.588/16.384. Pico agregado amostrado cargo/teste/Python: 822,3 MiB; CPU acumulada agregada: 71,61 s. A execução incluiu Manga OCR frio (9,399 s), morno (524 ms) e cancelamento real. Esses resultados não substituem inspeção visual do desktop nem o teste manual de todos os controles.
+- `cargo test --workspace --locked`: PASS, 56 testes; 3 integrações opcionais ignoradas.
+- `cargo clippy --workspace --all-targets --locked -- -D warnings`: PASS.
+- `cargo fmt --all -- --check`: PASS após formatação.
+- `npm test -- --watch=false`: PASS, 24 testes; `npm run lint`, `npm run format:check`, `npm run check:architecture` (39 arquivos) e `npm run test:architecture` (9/9): PASS.
+- Testes Python: PASS, 3/3.
+- `npm run build`: PASS, bundle Angular e Tauri Release locked.
+- EXP-00 continua PARCIAL por controles/estado do dispositivo/desconexão, resposta visual durante OCR, inspeção visual e baseline pareado. A confirmação auditiva e a sessão de 15 minutos foram resolvidas.
+- EXP-01 está EM ANDAMENTO: velocidade 0,5×/1×/2×/4× com mute fora de 1×; avanço exato de um quadro pausado; atalhos Ctrl+Shift+P/S/L; perfis de gamepad por ROM/dispositivo/deadzone; filtros visuais que não alteram canvas bruto; galeria local IndexedDB por ROM e exportação PNG; gravação atômica com rotação de backups. Ainda faltam calibração avançada de eixos e QA manual no desktop/gamepad físico.
+- O usuário pediu que o QA manual fique para depois da implementação; portanto, avancei no trabalho independente sem declarar o gate EXP-00 aprovado. Não iniciar gravação/cheats (EXP-01A) antes de EXP-01 estar tecnicamente concluída.
 
 ## Evidência técnica já disponível para EXP-00
 
@@ -88,3 +119,46 @@ O usuário pediu para parar novos ajustes e publicar o estado atual, deixando a 
 
 O código CPAL e os testes unitários já executados foram incluídos no estado a publicar, mas EXP-00 permanece **PARCIAL** até os itens acima serem retomados e o gate manual ser confirmado. Nenhuma fase posterior foi iniciada.
 
+## Retomada e revalidação — 2026-12-02
+
+Esta seção substitui os resultados de validação listados na atualização de interrupção acima; aquela seção permanece como histórico do estado publicado antes da retomada.
+
+- `cargo clippy --workspace --all-targets --locked -- -D warnings`: PASS após trocar `chunks_exact` por `as_chunks` em `crates/audio-engine/src/lib.rs`.
+- `cargo fmt --all -- --check`: PASS.
+- `npm run format:check`: PASS após formatar `settings.page.html`.
+- `npm run lint`, `npm run check:architecture` (33 arquivos), `npm run test:architecture` (9/9): PASS.
+- `npm test -- --watch=false`: PASS, 21/21.
+- `cargo test --workspace --locked`: PASS, 45 testes; 3 integrações opcionais ignoradas. O novo teste de runtime confirma PCM não silencioso da fixture homebrew.
+- Testes Python do worker: PASS, 3/3.
+- `scripts/build-mgba.ps1 -Configuration Release`: PASS; CTest 1/1, incluindo a fixture de áudio sustentado.
+- `npm run build`: PASS; bundle Angular e Tauri Release locked.
+- `scripts/measure-live-ocr.ps1`: PASS com CPAL atual. OCR frio 6,162 s, morno 281 ms; 363 frames/6,16 s (58,90 FPS); 583.312 frames PCM produzidos; 296.736 frames consumidos pelo callback; 1.166.576 amostras não silenciosas; zero descartes; 5.119 frames de underrun; fila 2.128/16.384; pico amostrado de working set agregado cargo/teste/Python 823,2 MiB. O teste também confirmou 16 frames avançados durante a inferência morna e cancelamento real do terceiro pedido.
+- Causa encontrada na primeira tentativa live: a fixture usava envelope decrescente (`NR12=0xF3`) e ficava silenciosa durante OCR frio. `tools/fixtures/create_homebrew.py` agora usa volume sustentado (`NR12=0xF0`); a fixture regenerada tem SHA-256 `2f01bd008d10af3c6336fe0d5861d85afb3606456a79beb68d5b8a2bbcee3d5e`.
+- Causa encontrada na segunda tentativa live: a geração de cancelamento era lida depois da gravação da captura, permitindo que cancelamento durante essa preparação fosse perdido. `OcrRuntime` agora captura a geração no início de `recognize_png_reserved`; a tentativa live seguinte passou.
+
+**EXP-00 permanece PARCIAL e bloqueia fases dependentes.** O callback CPAL foi observado consumindo frames durante OCR, mas isso não prova som audível. Ainda faltam confirmação humana de áudio no desktop, validação visual da janela durante OCR, volume/mute/pause/resume/reset/load state/troca de ROM, ausência/desconexão de dispositivo, sessão de 15 minutos e inspeção visual. A ferramenta Computer Use falhou duas vezes ao conectar ao pipe nativo. As métricas atuais e históricas não formam um par baseline/final medido sob as mesmas condições. CI remoto também não foi executado.
+
+- Adendo EXP-01: rewind opt-in captura snapshots a cada 60 frames, com política padrão de 30 segundos/64 MiB, validação de limites, ramificação ao voltar, pausa, flush de áudio e invalidação da sessão OCR. O teste com mGBA real `rewind_restores_an_older_snapshot_and_branches_while_paused` passou. Permanecem quick resume, slots e os itens manuais acima.
+- Adendo EXP-01: também foram adicionados cinco slots por hash da ROM, miniaturas PNG locais, confirmação antes de sobrescrever/carregar, metadados com schema versionado e validação do caminho. Estados KBST2 carregam hash SHA-256 da ROM e tag fixada `mgba-0.10.5`; quick resume é opt-in, pergunta antes de carregar e ignora estado inválido/incompatível. O loader manual continua aceitando KBST1 legado. Export/import ainda não implementados.
+- Adendo EXP-01: a captura de botão do gamepad agora usa a borda de pressão do dispositivo conectado; conflito de binding troca a ação ocupante e Escape cancela a captura. A calibração avançada de eixos e os fluxos de desconexão ainda precisam de implementação/QA.
+- Adendo EXP-01: estados podem ser exportados/importados pelo diálogo do sistema no formato `.kbst` versionado, validando ROM/schema/core e limite de tamanho; importar pede confirmação e o usuário pode salvar depois em um slot. A galeria agora ordena por mais recente/mais antiga e permite excluir captura com confirmação.
+
+
+## Revalidacao EXP-01 - captura de eixo e fechamento automatizado - 2026-12-02
+
+- Captura de eixo implementada no perfil local por jogo/dispositivo, junto de captura de botao, deadzone e troca de conflitos. A captura requer movimento novo e Escape cancela.
+- Import/export `.kbst`, ordenacao/export/exclusao confirmada na galeria foram incluidos e validados.
+- `npm run check`: PASS (arquitetura 40 TS/9 testes, Angular 25/25, Rust 57 PASS e 3 opcionais ignorados, format, lint, rustfmt, Clippy). Worker Python: 3/3. `npm run build`: PASS Angular production e Tauri release.
+- QA manual continua para dispositivo de gamepad, filtros/galeria/slots, controles durante OCR e ciclo de vida/troca de ROM. O gate EXP-00 permanece PARCIAL. EXP-01 tambem nao implementa renomear slots. Nenhum CI remoto foi executado.
+
+### EXP-05 em execução (2026-12-02)
+
+Glossário local global/por ROM, import/export JSON, prévia, resolução de conflito por escopo e opt-in do glossário na tradução local foram implementados. Cache diferencia o conjunto de termos e prompt considera dados do jogo não confiáveis. A checagem completa passou antes da inclusão do teste transacional; executar check/build novamente para fechar esta revisão. QA visual e manual fica para a etapa final conforme pedido do usuário.
+
+### EXP-07 em execução — 2026-12-03
+
+A preferência de ajuda 0–4 foi ligada ao painel: conteúdo de níveis superiores não é renderizado antes do nível selecionado; teste Angular verifica texto original sem furigana/detalhes/tradução no nível 0. A fase está parcial; aguardam eventos de revelação, política por perfil/jogo, controles de fonte, seleção por frase, mais validações e QA visual no final.
+
+### EXP-08 em execução — 2026-12-03
+
+SQLite v8 e tela de Mapa de conhecimento implementados com múltiplos perfis, sentidos distintos e projeções qualitativas. Eventos idempotentes explicitam respostas e autoavaliação; exposição não aumenta domínio. Falta histórico de revisão/rollback de evidência, integração automática com SRS e eventos de revelação, export e validação completa desta fase.

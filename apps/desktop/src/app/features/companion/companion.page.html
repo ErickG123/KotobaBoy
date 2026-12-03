@@ -1,0 +1,132 @@
+<div class="page-container">
+  <kb-section-header
+    kicker="CONSULTA LOCAL"
+    title="Kotoba Companion"
+    subtitle="Explore um diálogo capturado com fontes locais. Nenhuma conversa é enviada a um serviço externo ou salva ao sair desta tela."
+  />
+
+  <div class="privacy-note" role="status">
+    <strong>Modo determinístico</strong>
+    <span
+      >Não há modelo de conversa configurado. O app consulta o dicionário, o catálogo gramatical e
+      as notas do jogo sem gerar afirmações de IA.</span
+    >
+  </div>
+
+  @if (error()) {
+    <div class="alert-banner error" role="alert">{{ error() }}</div>
+  }
+
+  <section class="kb-card context-controls" aria-label="Escopo da consulta">
+    <label
+      >Jogo da biblioteca
+      <select class="kb-select" [value]="selectedGameSha256()" (change)="selectGame($event)">
+        @for (game of state.games(); track game.sha256) {
+          <option [value]="game.sha256">{{ game.fileName }}</option>
+        }
+      </select>
+    </label>
+    <label
+      >Diálogo recente
+      <select
+        class="kb-select"
+        [value]="selectedDialogId()"
+        (change)="selectDialog($event)"
+        [disabled]="!dialogs().length"
+      >
+        @for (dialog of dialogs(); track dialog.id) {
+          <option [value]="dialog.id">
+            #{{ dialog.id }} · {{ (dialog.correctedText ?? dialog.rawText).slice(0, 48) }}
+          </option>
+        }
+      </select>
+    </label>
+    <button type="button" class="kb-btn" (click)="clearHistory()" [disabled]="!messages().length">
+      Limpar conversa
+    </button>
+  </section>
+
+  @if (selectedDialog(); as dialog) {
+    <section class="kb-card selected-source">
+      <div>
+        <span class="eyebrow">TEXTO DE REFERÊNCIA</span>
+        <p lang="ja">{{ sourceText() }}</p>
+      </div>
+      <a
+        class="kb-btn"
+        [routerLink]="['/analysis']"
+        [queryParams]="{ gameSha256: selectedGameSha256(), dialogId: dialog.id }"
+        >Abrir diálogo no histórico</a
+      >
+    </section>
+
+    <section class="kb-card conversation" aria-label="Conversa local">
+      @for (message of messages(); track message.id) {
+        <article
+          class="message"
+          [class.user-message]="message.role === 'user'"
+          [class.assistant-message]="message.role === 'assistant'"
+        >
+          <strong>{{ message.role === 'user' ? 'Você' : 'Consulta local' }}</strong>
+          <p>{{ message.text }}</p>
+          @if (message.citations.length) {
+            <div class="citations" aria-label="Fontes da resposta">
+              @for (citation of message.citations; track citation.label) {
+                <a [routerLink]="[citation.route]" [queryParams]="citation.queryParams">{{
+                  citation.label
+                }}</a>
+              }
+            </div>
+          }
+          @if (message.suggestions.length && message.role === 'assistant') {
+            <div class="suggestions">
+              <strong>Sugestões para seu vocabulário</strong>
+              @for (token of message.suggestions; track token.lemma ?? token.surface) {
+                <button
+                  type="button"
+                  class="suggestion"
+                  (click)="saveSuggestion(token)"
+                  [disabled]="suggestionSaved(token, dialog.id)"
+                >
+                  {{ suggestionSaved(token, dialog.id) ? 'Adicionado' : 'Adicionar' }} ·
+                  {{ token.surface }}{{ token.reading ? ' · ' + token.reading : '' }}
+                </button>
+              }
+            </div>
+          }
+        </article>
+      }
+      <form class="question-form" (submit)="$event.preventDefault(); ask()">
+        <label for="companion-question"
+          >Pergunte sobre significado, gramática, recorrência ou notas desta aventura</label
+        >
+        <textarea
+          id="companion-question"
+          class="kb-input"
+          rows="3"
+          maxlength="300"
+          [value]="question()"
+          (input)="setQuestion($event)"
+          placeholder="Ex.: que função tem までに nesta frase?"
+        ></textarea>
+        <div class="form-actions">
+          <span
+            >{{ question().length }}/300 caracteres · consulta apenas os últimos 100 diálogos deste
+            jogo</span
+          >
+          <button
+            type="submit"
+            class="kb-btn kb-btn-primary"
+            [disabled]="busy() || !question().trim()"
+          >
+            {{ busy() ? 'Consultando…' : 'Consultar fontes locais' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  } @else {
+    <div class="empty-source">
+      Importe um jogo e capture ao menos um diálogo para iniciar uma consulta contextual.
+    </div>
+  }
+</div>

@@ -1,0 +1,101 @@
+<main class="handwriting-page">
+  <section class="handwriting-intro">
+    <p class="eyebrow">Prática de escrita</p>
+    <h1>Treino de kanji</h1>
+    <p>
+      Trace cada traço com mouse, caneta ou toque. A comparação usa uma aproximação geométrica e
+      serve como apoio de prática, não como certificação de caligrafia.
+    </p>
+  </section>
+
+  @if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  }
+
+  <section class="writing-panel" aria-labelledby="kanji-reference-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="kanji-reference-title">Referência</h2>
+        <p>Base vetorial local KanjiVG · licença CC BY-SA 3.0.</p>
+      </div>
+    </div>
+    <div class="lookup-row">
+      <label for="kanji-character">Kanji</label>
+      <input
+        id="kanji-character"
+        maxlength="2"
+        [value]="character()"
+        (input)="setCharacter($event)"
+        lang="ja"
+        autocomplete="off"
+      />
+      <button class="primary-button" type="button" [disabled]="busy()" (click)="lookup()">
+        {{ busy() ? 'Consultando…' : 'Consultar' }}
+      </button>
+    </div>
+
+    @if (strokeData(); as data) {
+      <div class="kanji-summary">
+        <span class="large-kanji" lang="ja">{{ data.literal }}</span>
+        <div>
+          <p>{{ data.strokeCount }} traços · conjunto {{ data.datasetRelease }}</p>
+          @if (summary().readings.length) {
+            <p lang="ja">Leituras: {{ summary().readings.join('、') }}</p>
+          }
+          @if (summary().meaningsPt.length) {
+            <p>Significados PT: {{ summary().meaningsPt.join(', ') }}</p>
+          }
+          @if (!summary().meaningsPt.length) {
+            <p>Significado em português indisponível nesta entrada.</p>
+          }
+        </div>
+      </div>
+
+      <div class="writing-controls">
+        <label class="guide-toggle"
+          ><input type="checkbox" [checked]="guideVisible()" (change)="toggleGuide($event)" />
+          Mostrar guia</label
+        >
+        <button type="button" (click)="demonstrate()">Demonstrar ordem</button>
+        <button type="button" [disabled]="!strokes().length" (click)="undo()">
+          Desfazer traço
+        </button>
+        <button type="button" [disabled]="!strokes().length" (click)="clear()">
+          Limpar desenho
+        </button>
+        <button type="button" (click)="compare()">Comparar tentativa</button>
+      </div>
+      <p class="writing-hint">
+        Desenhe os traços na ordem indicada. Use “Mostrar guia” para traçar com referência ou
+        desative para escrever sem guia. A tentativa fica apenas na memória desta tela.
+      </p>
+      <div class="drawing-stage">
+        <canvas
+          #drawing
+          aria-label="Área de escrita de kanji. Use mouse, caneta ou toque para desenhar cada traço."
+          (pointerdown)="pointerDown($event)"
+          (pointermove)="pointerMove($event)"
+          (pointerup)="pointerUp($event)"
+          (pointercancel)="pointerCancel($event)"
+          (lostpointercapture)="pointerCancel($event)"
+        ></canvas>
+      </div>
+      @if (feedback(); as result) {
+        <p
+          class="feedback"
+          [class.feedback-positive]="result.status === 'approximate-match'"
+          role="status"
+        >
+          {{ result.message }}
+        </p>
+      }
+      <p class="license-note">
+        Dados vetoriais de KanjiVG © Ulrich Apel e contribuidores, CC BY-SA 3.0. Alterações de
+        formato para treino local; origem:
+        <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noreferrer"
+          >kanjivg.tagaini.net</a
+        >.
+      </p>
+    }
+  </section>
+</main>
