@@ -21,7 +21,8 @@ EXP-08 já fornecia perfis locais e eventos de conhecimento qualitativos, mas n�
 | Resposta antes da revelação | campo de tentativa temporário na tela; o texto digitado não é salvo | compilação Angular; QA de interação manual pendente |
 | Fonte de estudo sem OCR cru automático | criação manual e campo opcional “frase revisada” | revisão do caminho de UI e validação de tamanho no storage |
 | Portabilidade de cartões | Pacote JSON validado com importação transacional e deduplicação, CSV UTF-8 e TSV de três campos para import manual no Anki | testes utilitários e transacionais; sem mídia nem histórico de revisão no pacote |
-| Cloze, sentence builder, gerador de leitura, rubricas de paráfrase/semântica e tentativas reprocessáveis | Não implementados nesta entrega | pendente |
+| Cloze de partícula/conjugação | Fonte selecionável apenas após correção explicitamente salva; Lindera local fornece candidatos e offsets UTF-16 preservados | teste de offsets/validação do gerador e teste de storage de proveniência |
+| Cloze, sentence builder, gerador de leitura, rubricas de paráfrase/semântica e tentativas reprocessáveis | Cloze de partícula/conjugação agora é gerado a partir de fonte confirmada; demais geradores e tentativas persistidas ainda pendem | teste local do gerador e de proveniência; sem snapshots de tentativas |
 | Atualização idempotente de EXP-08 | Ainda não ligada ao scheduler; os dois históricos permanecem separados para não classificar incorretamente cartões de frase | pendente de contrato de identidade e transação conjunta |
 
 ## Validação executada
@@ -36,7 +37,7 @@ EXP-08 já fornecia perfis locais e eventos de conhecimento qualitativos, mas n�
 
 O texto de tentativa fica apenas na memória do componente. A tabela de histórico guarda avaliação e agenda, mas não snapshots completos de resposta/rubrica. O formulário cria cartões sem `gameSha256`/`dialogId`; vínculo direto à captura, áudio em mídia, baralhos explícitos, exclusão/edição de cartão, export de histórico e backups continuam pendentes. A exportação CSV/JSON/TSV inclui apenas conteúdo; o JSON importado não restaura agenda SRS, histórico, fontes de ROM/captura ou mídia. Due dates são epochs UTC, sem definição do “dia de estudo” do fuso local/DST. A função de evidência EXP-08 não é chamada nesta fase.
 
-Rollback: código novo pode ser removido preservando a migration v9 e suas tabelas; elas ficam vazias para instalações que não usem o recurso. Não rebaixar `user_version` nem apagar tabelas já utilizadas. O formulário não salva áudio nem transcrição.
+Rollback: não rebaixar `user_version` nem remover colunas/tabelas após migração. A migration v12 é aditiva; `correction_confirmed` começa em zero, sem reclassificar texto OCR antigo. O formulário não salva áudio nem transcrição.
 
 ## Decisão
 
@@ -51,5 +52,7 @@ Rollback: código novo pode ser removido preservando a migration v9 e suas tabel
 - `npm run check` passou: arquitetura 132 TS, regras de arquitetura 9/9, Angular 70/70, Rust 91 passaram e 3 integrações live opcionais ignoradas; format, lint, rustfmt e Clippy passaram.
 - `npm run build` passou com Angular production e Tauri Release locked. Aviso atual não bloqueante: `emulator.page.scss` 10,90 KiB para limite 8 KiB.
 - QA manual de navegação, revisão SRS no app e import pelo Anki fica para o usuário. O TSV não inclui mídia nem é importado automaticamente pelo aplicativo; no Anki, mapear os três campos durante a importação.
+- Schema SQLite v12 adiciona `dialogs.correction_confirmed` (default `0` para registros antigos). Somente a ação explícita de correção/confirmar no histórico marca o texto elegível para exercícios; OCR inicial segue excluído.
+- O gerador atual cria cloze de partícula ou forma conjugada, liga o exercício e cartão opcional a `dialogId`/SHA da ROM, não estima dificuldade e valida apenas forma exata (NFC/trim externo). Tentativas ficam em memória e não são gravadas como `Attempt` nem projetadas em EXP-08.
 
-**Decisão:** continua **PARCIAL**. Cloze/builder/leitura/contexto, rubricas semânticas, integração idempotente EXP-08, export de histórico, mídia e dia SRS por fuso/DST permanecem pendentes.
+**Decisão:** continua **PARCIAL**. Interpretação livre gerada, sentence builder, leitura/contexto/listening, rubricas semânticas, tentativas reprocessáveis, integração idempotente EXP-08, export de histórico, mídia e dia SRS por fuso/DST permanecem pendentes.

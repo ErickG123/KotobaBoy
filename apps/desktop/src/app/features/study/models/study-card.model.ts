@@ -56,3 +56,52 @@ export interface StudyCardImportItem {
   back: string;
   sourceText: string | null;
 }
+
+export interface StudyCorrectedSource {
+  dialogId: number;
+  gameSha256: string;
+  correctedText: string;
+  capturedAt: number;
+}
+
+export interface StudyExerciseToken {
+  surface: string;
+  startUtf16: number;
+  endUtf16: number;
+  lemma: string | null;
+  reading: string | null;
+  partOfSpeech: string | null;
+  conjugationForm: string | null;
+  dictionaryVersion: string;
+}
+
+export type StudyExerciseObjective = 'particle-cloze' | 'conjugation-cloze';
+export type StudyExerciseDifficulty = 'unknown';
+
+export interface StudyExerciseSource {
+  dialogId: number;
+  gameSha256: string;
+  correctedText: string;
+}
+
+export interface StudyAnswerRubric {
+  method: 'exact-nfc-trim';
+  acceptedAnswers: string[];
+  description: string;
+}
+
+export interface StudyExerciseTemplate {
+  objective: StudyExerciseObjective;
+  difficulty: StudyExerciseDifficulty;
+  rubric: StudyAnswerRubric;
+  explanation: string;
+  source: StudyExerciseSource;
+  dictionaryVersion: string;
+  version: 'kotobaboy-cloze-v1';
+}
+
+export interface StudyExerciseInstance {
+  prompt: string;
+  target: StudyExerciseToken;
+  template: StudyExerciseTemplate;
+}

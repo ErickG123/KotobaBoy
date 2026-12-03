@@ -83,6 +83,108 @@
     }
   </section>
 
+  <section class="study-panel" aria-labelledby="exercise-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="exercise-title">Exercício de lacuna</h2>
+        <p>Escolha um diálogo corrigido e transforme uma partícula ou forma conjugada em lacuna.</p>
+      </div>
+    </div>
+    @if (!correctedSources().length) {
+      <p class="empty-message">
+        Nenhum diálogo corrigido disponível. Revise um diálogo no histórico antes de gerar
+        exercícios.
+      </p>
+    } @else {
+      <label class="field-label" for="exercise-source">Frase corrigida</label>
+      <select
+        id="exercise-source"
+        [value]="selectedSourceId()"
+        (change)="selectCorrectedSource($event)"
+      >
+        <option value="">Escolha um diálogo revisado</option>
+        @for (source of correctedSources(); track source.dialogId) {
+          <option [value]="source.dialogId">
+            #{{ source.dialogId }} · {{ source.correctedText }}
+          </option>
+        }
+      </select>
+      @if (sourceLoading()) {
+        <p role="status">Analisando localmente a frase corrigida…</p>
+      } @else if (selectedSourceId()) {
+        <label class="field-label" for="exercise-target">Trecho que ficará oculto</label>
+        <select
+          id="exercise-target"
+          [value]="selectedTargetStart()"
+          (change)="setClozeTarget($event)"
+        >
+          <option value="">Escolha uma partícula ou forma conjugada</option>
+          @for (token of clozeTokens(); track token.startUtf16) {
+            <option [value]="token.startUtf16" lang="ja">
+              {{ token.surface }} · {{ token.partOfSpeech
+              }}{{ token.reading ? ' · ' + token.reading : '' }}
+            </option>
+          }
+        </select>
+        @if (!clozeTokens().length) {
+          <p class="empty-message">A frase não contém um trecho elegível para este exercício.</p>
+        }
+        <button
+          class="primary-button"
+          type="button"
+          [disabled]="!selectedTargetStart()"
+          (click)="generateCloze()"
+        >
+          Gerar exercício local
+        </button>
+      }
+    }
+
+    @if (currentExercise(); as exercise) {
+      <article class="exercise-preview" aria-live="polite">
+        <p class="card-kind">{{ exercise.template.objective }} · dificuldade não estimada</p>
+        <p class="card-text" lang="ja">{{ exercise.prompt }}</p>
+        <p class="source-text">{{ exercise.template.rubric.description }}</p>
+        <label class="field-label" for="exercise-answer"
+          >Sua resposta (fica apenas nesta tela)</label
+        >
+        <textarea
+          id="exercise-answer"
+          rows="2"
+          maxlength="2000"
+          [value]="exerciseAnswer()"
+          (input)="setExerciseAnswer($event)"
+          lang="ja"
+        ></textarea>
+        <div class="rating-actions">
+          <button type="button" (click)="checkExerciseAnswer()">Verificar resposta exata</button>
+          <button type="button" (click)="revealExerciseAnswer()">Revelar forma original</button>
+        </div>
+        @if (exerciseFeedback() === 'empty') {
+          <p class="error-message" role="status">Digite uma resposta antes de verificar.</p>
+        } @else if (exerciseFeedback() === 'correct') {
+          <p class="success-message" role="status">
+            A forma digitada coincide com a resposta aceita.
+          </p>
+        } @else if (exerciseFeedback() === 'incorrect') {
+          <p class="error-message" role="status">
+            A resposta não coincide exatamente; confira a forma original.
+          </p>
+        }
+        @if (exerciseRevealed()) {
+          <div class="answer-panel">
+            <h3>Forma original</h3>
+            <p lang="ja">{{ exercise.target.surface }}</p>
+            <p>{{ exercise.template.explanation }}</p>
+          </div>
+        }
+        <button type="button" (click)="useExerciseAsCard()">
+          Preparar cartão vinculado à captura
+        </button>
+      </article>
+    }
+  </section>
+
   <section class="study-panel" aria-labelledby="new-card-title">
     <div class="section-heading">
       <div>

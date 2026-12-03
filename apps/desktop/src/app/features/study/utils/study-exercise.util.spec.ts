@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import type { StudyExerciseSource, StudyExerciseToken } from '../models/study-card.model';
+import {
+  createClozeExercise,
+  evaluateExactClozeAnswer,
+  isClozeCandidate,
+} from './study-exercise.util';
+
+const source: StudyExerciseSource = {
+  dialogId: 9,
+  gameSha256: 'a'.repeat(64),
+  correctedText: '明日までに準備しとく。',
+};
+
+const token: StudyExerciseToken = {
+  surface: 'に',
+  startUtf16: 4,
+  endUtf16: 5,
+  lemma: 'に',
+  reading: 'ニ',
+  partOfSpeech: '助詞-格助詞',
+  conjugationForm: null,
+  dictionaryVersion: 'embedded-ipadic',
+};
+
+describe('study exercise generation', () => {
+  it('generates a source-linked cloze from a corrected sentence and preserves difficulty as unknown', () => {
+    const exercise = createClozeExercise(source.correctedText, token, source);
+    expect(exercise.prompt).toBe('明日まで＿＿＿準備しとく。');
+    expect(exercise.template.objective).toBe('particle-cloze');
+    expect(exercise.template.difficulty).toBe('unknown');
+    expect(exercise.template.rubric.acceptedAnswers).toEqual(['に']);
+    expect(exercise.template.source).toEqual(source);
+  });
+
+  it('rejects raw/mismatched text, invalid offsets, and non-particle/non-inflected tokens', () => {
+    expect(() => createClozeExercise('OCR cru', token, source)).toThrow('validar');
+    expect(() =>
+      createClozeExercise(source.correctedText, { ...token, startUtf16: 0 }, source),
+    ).toThrow('validar');
+    expect(
+      isClozeCandidate({ ...token, partOfSpeech: '名詞-普通名詞', conjugationForm: null }),
+    ).toBe(false);
+  });
+
+  it('uses exact answers after NFC and outside trim without semantic rewrites', () => {
+    expect(evaluateExactClozeAnswer(' に ', ['に'])).toBe('correct');
+    expect(evaluateExactClozeAnswer('が', ['に'])).toBe('incorrect');
+    expect(evaluateExactClozeAnswer('行かない', ['行く'])).toBe('incorrect');
+    expect(evaluateExactClozeAnswer('   ', ['に'])).toBe('empty');
+    expect(evaluateExactClozeAnswer('か\u3099', ['が'])).toBe('correct');
+  });
+});

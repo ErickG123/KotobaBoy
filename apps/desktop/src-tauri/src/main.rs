@@ -145,6 +145,7 @@ fn main() {
             commands::study::import_study_cards,
             commands::study::list_due_study_cards,
             commands::study::list_study_cards,
+            commands::study::list_corrected_study_sources,
             commands::study::review_study_card,
             commands::study::list_adventure_timeline,
             commands::study::save_personal_note,

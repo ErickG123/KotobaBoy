@@ -4,6 +4,8 @@ import type { StudyProfile } from '../models/study-profile.model';
 import type {
   StudyCard,
   StudyCardInput,
+  StudyCorrectedSource,
+  StudyExerciseToken,
   StudyGrade,
   StudySchedule,
 } from '../models/study-card.model';
@@ -34,6 +36,14 @@ export class StudyService {
 
   allCards(profileId: string): Promise<StudyCard[]> {
     return this.tauri.invoke('list_study_cards', { profileId, limit: 5_000 });
+  }
+
+  correctedSources(): Promise<StudyCorrectedSource[]> {
+    return this.tauri.invoke('list_corrected_study_sources', { limit: 100 });
+  }
+
+  analyzeJapanese(text: string): Promise<StudyExerciseToken[]> {
+    return this.tauri.invoke('analyze_japanese', { text });
   }
 
   review(

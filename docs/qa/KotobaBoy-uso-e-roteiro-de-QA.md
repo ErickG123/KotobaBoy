@@ -32,6 +32,8 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 1. Selecione um perfil. Crie um cartão com frente, verso e, opcionalmente, frase de origem revisada; faça uma revisão quando aparecer como vencido e escolha sua autoavaliação.
 2. Exporte até 5.000 cartões como JSON KotobaBoy, CSV UTF-8 ou TSV de três campos (frente/verso/tags) para importar manualmente no Anki. Os arquivos não incluem histórico SRS, agenda, mídia nem identificadores da ROM/captura.
 3. Para importar, escolha um JSON KotobaBoy v1 com até 10 MiB e 5.000 cartões. A operação é atômica, fica no perfil selecionado e deduplica cartões repetidos.
+4. Para exercícios, confirme uma correção no Histórico (salve explicitamente o texto corrigido, mesmo se decidiu manter o texto OCR). Em `/study`, selecione essa fonte confirmada e uma partícula ou forma conjugada; responda antes de revelar e confira que apenas a forma original, com NFC e trim externo, é aceita.
+5. Use **Preparar cartão vinculado à captura** e salve o cartão. Confira origem, SHA da ROM e isolamento do perfil no Histórico/backup; as respostas do exercício não são salvas.
 
 ### Backup (`/backups`)
 
@@ -139,6 +141,9 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 - [ ] Se usar Narrator, confira rótulos de botões/estados e tabelas.
 - [ ] Em `/study`, tente uma revisão antes de revelar; confirme que a tentativa não é salva. Revise cartão vencido e confira que a agenda se move apenas para o perfil selecionado.
 - [ ] Exporte JSON, CSV e TSV; confira campos japoneses, vírgulas, aspas e quebras de linha. Importe JSON válido, duplicado, corrompido, acima do limite e com tipo/schema não suportado; arquivos inválidos não devem alterar os cartões.
+- [ ] Confirme que diálogo OCR não corrigido não aparece como fonte de exercício; depois salve correção no Histórico e confirme que passa a aparecer.
+- [ ] Gere cloze de partícula e forma conjugada. Teste resposta vazia, correta, forma alternativa/partícula trocada, negação alterada e caracteres japoneses compostos; nenhuma normalização deve aceitar mudança de sentido.
+- [ ] Prepare cartão do exercício; confira vínculo ao diálogo e jogo corretos e que não foi criada tentativa SRS sem ação explícita.
 
 ## 4. Resultado da automação
 
@@ -150,7 +155,7 @@ npm run build
 cargo test -p kotobaboy-storage --locked
 ```
 
-O check local atualizado de 2026-12-03 passou com 67 testes Angular, 9 testes de arquitetura e 89 testes Rust; três integrações live de OCR/Ollama foram ignoradas por dependerem de recursos locais. npm run build passou para Angular production e Tauri Release. O teste live de OCR e o soak de 30 minutos passaram, com 2,30% de underruns (limite <5%). Aviso atual: emulator.page.scss tem 10,90 KiB contra budget de 8 KiB. O build e o soak não substituem as verificações manuais acima nem aprovação de release.
+O check local atualizado de 2026-12-03 passou com 73 testes Angular, 9 testes de arquitetura e 92 testes Rust; três integrações live de OCR/Ollama foram ignoradas por dependerem de recursos locais. npm run build passou para Angular production e Tauri Release. O teste live de OCR e o soak de 30 minutos passaram, com 2,30% de underruns (limite <5%). Aviso atual: emulator.page.scss tem 10,90 KiB contra budget de 8 KiB. O build e o soak não substituem as verificações manuais acima nem aprovação de release.
 
 ## 5. Registro do QA
 

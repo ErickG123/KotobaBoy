@@ -87,6 +87,15 @@ pub struct GameCorpusDialog {
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct StudyCorrectedSource {
+    pub dialog_id: i64,
+    pub game_sha256: String,
+    pub corrected_text: String,
+    pub captured_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct GameCorpusSource {
     pub total_dialog_count: u64,
     pub dialogs: Vec<GameCorpusDialog>,
@@ -989,7 +998,7 @@ impl AppStorage {
             return Ok(false);
         };
         transaction.execute(
-            "UPDATE dialogs SET corrected_text=?1 WHERE id=?2",
+            "UPDATE dialogs SET corrected_text=?1, correction_confirmed=1 WHERE id=?2",
             params![corrected_text, id],
         )?;
         if previous_text != corrected_text {
@@ -2007,6 +2016,26 @@ impl AppStorage {
         rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
     }
 
+    pub fn list_corrected_study_sources(
+        &self,
+        limit: usize,
+    ) -> Result<Vec<StudyCorrectedSource>, StorageError> {
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare(
+            "SELECT id, game_sha256, corrected_text, captured_at FROM dialogs WHERE correction_confirmed=1 AND corrected_text IS NOT NULL AND trim(corrected_text)!='' AND length(corrected_text)<=20000 ORDER BY captured_at DESC, id DESC LIMIT ?1",
+        )?;
+        let rows =
+            statement.query_map([i64::try_from(limit.clamp(1, 100)).unwrap_or(100)], |row| {
+                Ok(StudyCorrectedSource {
+                    dialog_id: row.get(0)?,
+                    game_sha256: row.get(1)?,
+                    corrected_text: row.get(2)?,
+                    captured_at: row.get(3)?,
+                })
+            })?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
     pub fn review_study_card(
         &self,
         profile_id: &str,
@@ -2163,7 +2192,7 @@ fn validate_glossary_entry(entry: &GlossaryEntry) -> Result<(), StorageError> {
 
 fn migrate(connection: &Connection) -> Result<(), StorageError> {
     let mut version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 11 {
+    if version > 12 {
         return Err(StorageError::UnsupportedSchema(version));
     }
     if version == 0 {
@@ -2437,6 +2466,16 @@ fn migrate(connection: &Connection) -> Result<(), StorageError> {
         )?;
         transaction.commit()?;
     }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version == 11 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "ALTER TABLE dialogs ADD COLUMN correction_confirmed INTEGER NOT NULL DEFAULT 0 CHECK(correction_confirmed IN (0,1));
+             CREATE INDEX dialogs_corrected_study_idx ON dialogs(correction_confirmed, captured_at DESC, id DESC);
+             PRAGMA user_version=12;",
+        )?;
+        transaction.commit()?;
+    }
     Ok(())
 }
 
@@ -2704,6 +2743,45 @@ mod tests {
     }
 
     #[test]
+    fn study_sources_include_only_explicitly_corrected_dialog_text() {
+        let storage = AppStorage::in_memory().unwrap();
+        let game = identity();
+        storage
+            .register_game(&game, Path::new("homebrew.gb"))
+            .unwrap();
+        let uncorrected = storage
+            .save_dialog(&game.sha256, "OCR raw", "OCR raw", "test-model")
+            .unwrap();
+        let corrected = storage
+            .save_dialog(&game.sha256, "準備しとく", "準備しとく", "test-model")
+            .unwrap();
+        let manually_confirmed = storage
+            .save_dialog(&game.sha256, "同じ文章", "同じ文章", "test-model")
+            .unwrap();
+        storage
+            .update_dialog_correction(corrected, "明日までに準備しておく。")
+            .unwrap();
+        storage
+            .update_dialog_correction(manually_confirmed, "同じ文章")
+            .unwrap();
+
+        let sources = storage.list_corrected_study_sources(100).unwrap();
+        assert_eq!(sources.len(), 2);
+        let corrected_source = sources
+            .iter()
+            .find(|source| source.dialog_id == corrected)
+            .unwrap();
+        assert_eq!(corrected_source.game_sha256, game.sha256);
+        assert_eq!(corrected_source.corrected_text, "明日までに準備しておく。");
+        assert!(
+            sources
+                .iter()
+                .any(|source| source.dialog_id == manually_confirmed)
+        );
+        assert!(!sources.iter().any(|source| source.dialog_id == uncorrected));
+    }
+
+    #[test]
     fn game_corpus_sample_is_bounded_and_uses_latest_corrected_dialogs() {
         let storage = AppStorage::in_memory().unwrap();
         storage
@@ -2917,7 +2995,7 @@ mod tests {
     #[test]
     fn migration_from_schema_three_adds_capture_and_translation_provenance() {
         let connection = Connection::open_in_memory().unwrap();
-        connection.execute_batch("CREATE TABLE dialogs (id INTEGER PRIMARY KEY, crop_sha256 TEXT, raw_text TEXT NOT NULL, corrected_text TEXT); CREATE TABLE translations (id INTEGER PRIMARY KEY, dialog_id INTEGER NOT NULL, provider TEXT NOT NULL, model TEXT NOT NULL, translated_text TEXT NOT NULL, created_at INTEGER NOT NULL, UNIQUE(dialog_id, provider, model)); PRAGMA user_version=3;").unwrap();
+        connection.execute_batch("CREATE TABLE dialogs (id INTEGER PRIMARY KEY, crop_sha256 TEXT, raw_text TEXT NOT NULL, corrected_text TEXT, captured_at INTEGER NOT NULL DEFAULT 0); CREATE TABLE translations (id INTEGER PRIMARY KEY, dialog_id INTEGER NOT NULL, provider TEXT NOT NULL, model TEXT NOT NULL, translated_text TEXT NOT NULL, created_at INTEGER NOT NULL, UNIQUE(dialog_id, provider, model)); PRAGMA user_version=3;").unwrap();
         migrate(&connection).unwrap();
         let version: i64 = connection
             .query_row("PRAGMA user_version", [], |row| row.get(0))
@@ -2929,8 +3007,16 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 11);
+        assert_eq!(version, 12);
         assert!(has_roi);
+        let has_correction_confirmation: bool = connection
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM pragma_table_info('dialogs') WHERE name='correction_confirmed')",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(has_correction_confirmation);
         let has_cache_key: bool = connection
             .query_row(
                 "SELECT EXISTS(SELECT 1 FROM pragma_table_info('translations') WHERE name='provider_version')",
@@ -3352,13 +3438,13 @@ mod tests {
             )
             .unwrap();
         assert_eq!(integrity, "ok");
-        assert_eq!(schema, 11);
+        assert_eq!(schema, 12);
         assert_eq!(created_at, 1_704_240_000);
         assert_eq!(format, 1);
 
-        let preview = AppStorage::inspect_database_backup(&backup_path, 11).unwrap();
-        assert_eq!(preview.schema_version, 11);
-        assert_eq!(preview.supported_schema_version, 11);
+        let preview = AppStorage::inspect_database_backup(&backup_path, 12).unwrap();
+        assert_eq!(preview.schema_version, 12);
+        assert_eq!(preview.supported_schema_version, 12);
         assert_eq!(preview.format_version, 1);
         assert_eq!(preview.created_at, 1_704_240_000);
         assert!(!preview.requires_migration);
@@ -3369,31 +3455,31 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let corrupt_path = directory.path().join("corrupt.kbbackup");
         std::fs::write(&corrupt_path, b"not a sqlite database").unwrap();
-        assert!(AppStorage::inspect_database_backup(&corrupt_path, 11).is_err());
+        assert!(AppStorage::inspect_database_backup(&corrupt_path, 12).is_err());
 
         let newer_path = directory.path().join("newer.kbbackup");
         let newer = Connection::open(&newer_path).unwrap();
         newer.execute_batch(
             "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
-             INSERT INTO kotobaboy_backup_manifest VALUES (12, 1, 1);
-             PRAGMA user_version=12;",
+             INSERT INTO kotobaboy_backup_manifest VALUES (13, 1, 1);
+             PRAGMA user_version=13;",
         ).unwrap();
         drop(newer);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&newer_path, 11),
-            Err(StorageError::UnsupportedSchema(12))
+            AppStorage::inspect_database_backup(&newer_path, 12),
+            Err(StorageError::UnsupportedSchema(13))
         ));
 
         let incomplete_path = directory.path().join("incomplete.kbbackup");
         let incomplete = Connection::open(&incomplete_path).unwrap();
         incomplete.execute_batch(
             "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
-             INSERT INTO kotobaboy_backup_manifest VALUES (11, 1, 1);
-             PRAGMA user_version=11;",
+             INSERT INTO kotobaboy_backup_manifest VALUES (12, 1, 1);
+             PRAGMA user_version=12;",
         ).unwrap();
         drop(incomplete);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&incomplete_path, 11),
+            AppStorage::inspect_database_backup(&incomplete_path, 12),
             Err(StorageError::InvalidInput(_))
         ));
     }

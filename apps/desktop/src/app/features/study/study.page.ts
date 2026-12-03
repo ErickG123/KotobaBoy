@@ -6,7 +6,14 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import type { StudyCard, StudyCardType, StudyGrade } from './models/study-card.model';
+import type {
+  StudyCard,
+  StudyCardType,
+  StudyCorrectedSource,
+  StudyExerciseInstance,
+  StudyExerciseToken,
+  StudyGrade,
+} from './models/study-card.model';
 import type { StudyProfile } from './models/study-profile.model';
 import { StudyService } from './services/study.service';
 import {
@@ -15,6 +22,11 @@ import {
   studyCardsAnkiTsv,
   studyCardsCsv,
 } from './utils/study-export.util';
+import {
+  createClozeExercise,
+  evaluateExactClozeAnswer,
+  isClozeCandidate,
+} from './utils/study-exercise.util';
 
 @Component({
   selector: 'app-study-page',
@@ -28,6 +40,19 @@ export class StudyPage implements OnInit {
   protected readonly selectedProfileId = signal('');
   protected readonly cards = signal<StudyCard[]>([]);
   protected readonly allCards = signal<StudyCard[]>([]);
+  protected readonly correctedSources = signal<StudyCorrectedSource[]>([]);
+  protected readonly selectedSourceId = signal('');
+  protected readonly clozeTokens = signal<StudyExerciseToken[]>([]);
+  protected readonly selectedTargetStart = signal('');
+  protected readonly currentExercise = signal<StudyExerciseInstance | null>(null);
+  protected readonly exerciseAnswer = signal('');
+  protected readonly exerciseRevealed = signal(false);
+  protected readonly exerciseFeedback = signal<'not-checked' | 'empty' | 'correct' | 'incorrect'>(
+    'not-checked',
+  );
+  protected readonly sourceLoading = signal(false);
+  protected readonly sourceGameSha256 = signal<string | null>(null);
+  protected readonly sourceDialogId = signal<number | null>(null);
   protected readonly currentIndex = signal(0);
   protected readonly revealed = signal(false);
   protected readonly draftAnswer = signal('');
@@ -44,7 +69,7 @@ export class StudyPage implements OnInit {
   );
 
   async ngOnInit(): Promise<void> {
-    await this.loadProfiles();
+    await Promise.all([this.loadProfiles(), this.loadCorrectedSources()]);
   }
 
   protected setProfile(event: Event): void {
@@ -59,7 +84,9 @@ export class StudyPage implements OnInit {
     this.back.set((event.target as HTMLInputElement).value);
   }
   protected setSource(event: Event): void {
-    this.sourceText.set((event.target as HTMLTextAreaElement).value);
+    const value = (event.target as HTMLTextAreaElement).value;
+    this.sourceText.set(value);
+    if (this.currentExercise()?.template.source.correctedText !== value) this.clearSourceLink();
   }
   protected setDraftAnswer(event: Event): void {
     this.draftAnswer.set((event.target as HTMLTextAreaElement).value);
@@ -97,13 +124,14 @@ export class StudyPage implements OnInit {
         front: this.front().trim(),
         back: this.back().trim(),
         sourceText: this.sourceText().trim() || null,
-        gameSha256: null,
-        dialogId: null,
+        gameSha256: this.sourceGameSha256(),
+        dialogId: this.sourceDialogId(),
         createdAt: Math.floor(Date.now() / 1000),
       });
       this.front.set('');
       this.back.set('');
       this.sourceText.set('');
+      this.clearSourceLink();
       this.savedMessage.set('Cartão salvo. Ele aparece na revisão quando vencer.');
       await this.refresh();
     } catch (error) {
@@ -191,6 +219,90 @@ export class StudyPage implements OnInit {
     }
   }
 
+  protected async selectCorrectedSource(event: Event): Promise<void> {
+    const sourceId = (event.target as HTMLSelectElement).value;
+    this.selectedSourceId.set(sourceId);
+    this.clozeTokens.set([]);
+    this.selectedTargetStart.set('');
+    this.currentExercise.set(null);
+    this.exerciseRevealed.set(false);
+    this.exerciseFeedback.set('not-checked');
+    const source = this.correctedSources().find((item) => String(item.dialogId) === sourceId);
+    if (!source) return;
+    this.sourceLoading.set(true);
+    try {
+      const tokens = await this.study.analyzeJapanese(source.correctedText);
+      if (this.selectedSourceId() === sourceId) {
+        this.clozeTokens.set(tokens.filter(isClozeCandidate));
+      }
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.sourceLoading.set(false);
+    }
+  }
+
+  protected setClozeTarget(event: Event): void {
+    this.selectedTargetStart.set((event.target as HTMLSelectElement).value);
+  }
+
+  protected generateCloze(): void {
+    const source = this.selectedCorrectedSource();
+    const target = this.clozeTokens().find(
+      (token) => String(token.startUtf16) === this.selectedTargetStart(),
+    );
+    if (!source || !target) return;
+    try {
+      this.currentExercise.set(
+        createClozeExercise(source.correctedText, target, {
+          dialogId: source.dialogId,
+          gameSha256: source.gameSha256,
+          correctedText: source.correctedText,
+        }),
+      );
+      this.exerciseAnswer.set('');
+      this.exerciseRevealed.set(false);
+      this.exerciseFeedback.set('not-checked');
+      this.error.set('');
+    } catch (error) {
+      this.setError(error);
+    }
+  }
+
+  protected setExerciseAnswer(event: Event): void {
+    this.exerciseAnswer.set((event.target as HTMLTextAreaElement).value);
+    this.exerciseFeedback.set('not-checked');
+  }
+
+  protected checkExerciseAnswer(): void {
+    const exercise = this.currentExercise();
+    if (!exercise) return;
+    const result = evaluateExactClozeAnswer(
+      this.exerciseAnswer(),
+      exercise.template.rubric.acceptedAnswers,
+    );
+    this.exerciseFeedback.set(result);
+    if (result !== 'empty') this.exerciseRevealed.set(true);
+  }
+
+  protected revealExerciseAnswer(): void {
+    this.exerciseRevealed.set(true);
+  }
+
+  protected useExerciseAsCard(): void {
+    const exercise = this.currentExercise();
+    if (!exercise) return;
+    this.cardType.set('phrase');
+    this.front.set(exercise.prompt);
+    this.back.set(exercise.template.rubric.acceptedAnswers[0] ?? '');
+    this.sourceText.set(exercise.template.source.correctedText);
+    this.sourceGameSha256.set(exercise.template.source.gameSha256);
+    this.sourceDialogId.set(exercise.template.source.dialogId);
+    this.savedMessage.set(
+      'Exercício vinculado ao diálogo revisado; salve o cartão abaixo quando estiver pronto.',
+    );
+  }
+
   private async loadProfiles(preferredId = ''): Promise<void> {
     try {
       this.profiles.set(await this.study.profiles());
@@ -204,6 +316,27 @@ export class StudyPage implements OnInit {
     } catch (error) {
       this.setError(error);
     }
+  }
+
+  private async loadCorrectedSources(): Promise<void> {
+    try {
+      this.correctedSources.set(await this.study.correctedSources());
+    } catch (error) {
+      this.setError(error);
+    }
+  }
+
+  private selectedCorrectedSource(): StudyCorrectedSource | null {
+    return (
+      this.correctedSources().find(
+        (source) => String(source.dialogId) === this.selectedSourceId(),
+      ) ?? null
+    );
+  }
+
+  private clearSourceLink(): void {
+    this.sourceGameSha256.set(null);
+    this.sourceDialogId.set(null);
   }
 
   private async refresh(resetIndex = true): Promise<void> {

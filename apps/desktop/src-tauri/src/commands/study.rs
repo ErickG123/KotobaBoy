@@ -443,6 +443,16 @@ pub(crate) fn list_study_cards(
 }
 
 #[tauri::command]
+pub(crate) fn list_corrected_study_sources(
+    limit: usize,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::StudyCorrectedSource>, String> {
+    storage
+        .list_corrected_study_sources(limit)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub(crate) fn review_study_card(
     profile_id: String,
     card_id: i64,
