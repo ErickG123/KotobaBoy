@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   boundedRepeatCount,
+  boundedRepeatDelayMs,
   gameVolumeForSpeech,
   isKanaReading,
   localJapaneseVoices,
@@ -29,6 +30,13 @@ describe('Japanese speech helpers', () => {
     expect(boundedRepeatCount(9)).toBe(3);
     expect(boundedRepeatCount(0)).toBe(1);
     expect(boundedRepeatCount(1.5)).toBe(1);
+  });
+
+  it('bounds replay delay to finite values no longer than two seconds', () => {
+    expect(boundedRepeatDelayMs(250.4)).toBe(250);
+    expect(boundedRepeatDelayMs(5_000)).toBe(2_000);
+    expect(boundedRepeatDelayMs(-10)).toBe(0);
+    expect(boundedRepeatDelayMs(Number.NaN)).toBe(0);
   });
 
   it('ducks only the runtime output and preserves the saved game volume', () => {

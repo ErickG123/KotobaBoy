@@ -25,6 +25,11 @@ export function boundedRepeatCount(count: number): number {
   return Number.isInteger(count) ? Math.max(1, Math.min(count, 3)) : 1;
 }
 
+export function boundedRepeatDelayMs(delayMs: number): number {
+  if (!Number.isFinite(delayMs)) return 0;
+  return Math.max(0, Math.min(Math.round(delayMs), 2_000));
+}
+
 export function gameVolumeForSpeech(
   savedVolume: number,
   preferences: MixerPreferences,

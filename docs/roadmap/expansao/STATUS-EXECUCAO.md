@@ -114,7 +114,11 @@ Legenda DOM opcional renderiza por cima do stage sem compor no canvas. Resultado
 
 ### Validacao EXP-11 — 2026-12-03
 
-`npm run check` passou (arquitetura 83 arquivos TS, testes arquiteturais 9/9, Angular 46/46, Rust workspace 74 passaram/3 integrações opcionais ignoradas, lint/formato/rustfmt/Clippy). `npm run build` passou com Angular production e Tauri Release locked. TTS usa somente vozes japonesas que o WebView reporta como locais; disponibilidade, audibilidade e microfone aguardam QA do usuário. Listening challenge, shadowing consentido e ducking gradual estão integrados; export/cache de waveform não estão implementados. O aviso SCSS continua em 10,72 KiB/8 KiB. Ver `KB-EXP-11-japanese-audio.md`.
+`npm run check` passou (arquitetura 83 arquivos TS, testes arquiteturais 9/9, Angular 46/46, Rust workspace 74 passaram/3 integrações opcionais ignoradas, lint/formato/rustfmt/Clippy). `npm run build` passou com Angular production e Tauri Release locked. TTS usa somente vozes japonesas que o WebView reporta como locais; disponibilidade, audibilidade e microfone aguardam QA do usuário. Listening challenge, shadowing consentido e ducking gradual estão integrados; export/cache de waveform não estão implementados. O aviso SCSS continuou em 10,72 KiB/8 KiB.
+
+#### Revalidação EXP-11 — 2026-12-03
+
+Corrigida corrida de callbacks tardios de utterances canceladas; limites de repetição/atraso e leitura segura das preferências foram cobertos por testes. Testes focados passaram 8/8. `npm run check` passou (130 arquivos TS, arquitetura 9/9, Angular 67/67, Rust 89/3 integrações opcionais ignoradas, lint/format/rustfmt/Clippy). `npm run build` passou Angular production e Tauri Release locked. Aviso atual do emulador: 10,90 KiB/8 KiB. QA de voz audível, microfone e ducking real continua pendente; PC pode permanecer mutado para testes automatizados. CI remoto não foi verificado nesta revalidação. Ver KB-EXP-11.
 
 
 ## Revalidação EXP-09 — 2026-12-03

@@ -40,3 +40,15 @@ Rollback: remover `japanese-tts.service.ts`, modelo/utilitários de áudio, cont
 ## Decisão
 
 **PARCIAL.** TTS local filtrado, controles de repetição/velocidade/volume, listening challenge, shadowing opcional e ducking foram integrados. Export/cache e validação com voz/dispositivo real permanecem pendentes.
+
+## Revalidação — 2026-12-03
+
+- Protegido o estado do provider contra callbacks `onend`/`onerror` atrasados após cancelamento ou início de fala nova, com identidade de geração por utterance. O cancelamento invalida a geração antes de chamar a API do sistema, inclusive para callback síncrono.
+- Limite explícito de repetição continua em 3; atraso agora normaliza valores não finitos e fica limitado a 0–2.000 ms. Preferências JSON são aceitas apenas como objeto simples.
+- Novos testes do provider cobrem fala local japonesa, taxa/volume, callback antigo, repetição máxima; utilitário cobre limites de atraso. Testes direcionados passaram 8/8.
+- `npm run check` passou: doctor, arquitetura (130 arquivos TypeScript), arquitetura 9/9, Prettier, ESLint, Angular 67/67, rustfmt, Clippy e workspace Rust 89 passaram; três integrações live opcionais foram ignoradas por dependerem de Manga OCR/Python e servidor/modelo Ollama locais.
+- `npm run build` passou para Angular production e Tauri Release locked. Aviso não bloqueante atual: `emulator.page.scss` 10,90 KiB para orçamento de 8 KiB.
+- Áudio mutado não altera os resultados automatizados. Permanecem para QA do usuário: voz japonesa instalada e audível, volume/repetição na UI, desafio de escuta, concessão/negação do microfone, replay do shadowing, ducking e restauração do volume do jogo. Não houve teste físico nesta revalidação.
+- Sem evidência de CI remoto nesta revisão. Não há export/cache de waveform: `SpeechSynthesis` não expõe o PCM produzido por fala para esse fluxo.
+
+**Decisão:** permanece **PARCIAL** até QA físico de voz/dispositivo/microfone e requisitos não implementados explicitamente acima.

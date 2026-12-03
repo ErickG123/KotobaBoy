@@ -60,6 +60,16 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 - [ ] Fechar a ROM encerra a saída; reabrir volta ao estado esperado.
 - [ ] Com dispositivo de saída desconectado, a UI apresenta estado compreensível e o app continua utilizável.
 
+#### Fala japonesa e shadowing (EXP-11)
+
+- [ ] No painel de estudo, confira se as opções listadas são vozes japonesas locais. Se nenhuma estiver instalada, confirme que o app informa a indisponibilidade sem travar o estudo.
+- [ ] Reproduza uma palavra e uma frase; teste leitura em kana para uma palavra ambígua, velocidade normal/0,7x, volume e até três repetições.
+- [ ] Cancele uma fala e inicie outra imediatamente; confirme que a fala anterior não altera o estado nem interrompe a nova.
+- [ ] Use o desafio de escuta: reproduza, tente recordar e revele a resposta.
+- [ ] Teste shadowing somente após consentir com o microfone; confira gravação temporária, replay e encerramento ao sair. Repita negando a permissão e confirme que TTS continua disponível.
+- [ ] Se ducking estiver ativado, fale enquanto o jogo toca; confirme redução gradual do jogo e restauração do volume previamente salvo após término, cancelamento, pausa ou troca de ROM.
+- [ ] Faça as verificações de audibilidade com o PC e a saída desmutados. O mute pode permanecer ligado durante testes automatizados.
+
 ### B. OCR junto do emulador
 
 - [ ] Inicie OCR real enquanto o jogo roda; janela, vídeo e input continuam responsivos.
@@ -132,7 +142,7 @@ npm run build
 cargo test -p kotobaboy-storage --locked
 ```
 
-O check local atualizado de 2026-12-03 passou com 63 testes Angular, 9 testes de arquitetura e 89 testes Rust; três integrações live de OCR/Ollama foram ignoradas por dependerem de recursos locais. npm run build passou para Angular production e Tauri Release. O teste live de OCR e o soak de 30 minutos passaram, com 2,30% de underruns (limite <5%). Aviso atual: emulator.page.scss tem 10,90 KiB contra budget de 8 KiB. O build e o soak não substituem as verificações manuais acima nem aprovação de release.
+O check local atualizado de 2026-12-03 passou com 67 testes Angular, 9 testes de arquitetura e 89 testes Rust; três integrações live de OCR/Ollama foram ignoradas por dependerem de recursos locais. npm run build passou para Angular production e Tauri Release. O teste live de OCR e o soak de 30 minutos passaram, com 2,30% de underruns (limite <5%). Aviso atual: emulator.page.scss tem 10,90 KiB contra budget de 8 KiB. O build e o soak não substituem as verificações manuais acima nem aprovação de release.
 
 ## 5. Registro do QA
 

@@ -6,10 +6,18 @@ import type {
   TtsRequest,
   TtsVoice,
 } from '../models/japanese-audio.model';
-import { boundedRepeatCount, localJapaneseVoices } from '../utils/japanese-audio.util';
+import {
+  boundedRepeatCount,
+  boundedRepeatDelayMs,
+  localJapaneseVoices,
+} from '../utils/japanese-audio.util';
 
 const MIXER_KEY = 'kotobaboy.japanese-audio.mixer.v1';
 const DEFAULT_MIXER: MixerPreferences = { ttsVolume: 0.75, duckGame: false, duckRatio: 0.4 };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 @Injectable({ providedIn: 'root' })
 export class JapaneseTtsService implements TtsProvider {
@@ -27,6 +35,7 @@ export class JapaneseTtsService implements TtsProvider {
   private delayResolve: (() => void) | null = null;
   private utterance: SpeechSynthesisUtterance | null = null;
   private requestGeneration = 0;
+  private utteranceGeneration = 0;
   constructor() {
     if (typeof globalThis.speechSynthesis !== 'undefined') {
       globalThis.speechSynthesis.addEventListener('voiceschanged', () => this.refreshVoices());
@@ -100,7 +109,7 @@ export class JapaneseTtsService implements TtsProvider {
         if (token !== this.requestGeneration) return;
         await this.speakOnce(request, voice);
         if (index + 1 < repeatCount) {
-          await this.wait(Math.max(0, Math.min(request.repeatDelayMs, 2_000)));
+          await this.wait(boundedRepeatDelayMs(request.repeatDelayMs));
         }
       }
       if (token === this.requestGeneration) {
@@ -127,14 +136,17 @@ export class JapaneseTtsService implements TtsProvider {
   cancel(): void {
     this.requestGeneration += 1;
     const wasSpeaking = this.playback().status === 'speaking';
-    if (typeof globalThis.speechSynthesis !== 'undefined') globalThis.speechSynthesis.cancel();
+    this.utteranceGeneration += 1;
     this.utterance = null;
-    this.activeResolve?.();
+    const resolveActive = this.activeResolve;
     this.activeResolve = null;
     if (this.delayTimer) clearTimeout(this.delayTimer);
     this.delayTimer = null;
-    this.delayResolve?.();
+    const resolveDelay = this.delayResolve;
     this.delayResolve = null;
+    if (typeof globalThis.speechSynthesis !== 'undefined') globalThis.speechSynthesis.cancel();
+    resolveActive?.();
+    resolveDelay?.();
     this.playback.update((state) => ({
       ...state,
       status: this.voices().length ? 'idle' : 'unavailable',
@@ -149,6 +161,7 @@ export class JapaneseTtsService implements TtsProvider {
     if (!nativeVoice)
       return Promise.reject(new Error('A voz selecionada deixou de estar disponível.'));
     return new Promise<void>((resolve, reject) => {
+      const utteranceGeneration = ++this.utteranceGeneration;
       const utterance = new SpeechSynthesisUtterance(request.text);
       utterance.voice = nativeVoice;
       utterance.lang = nativeVoice.lang;
@@ -156,11 +169,17 @@ export class JapaneseTtsService implements TtsProvider {
       utterance.volume = this.clamp(request.volume, 0, 1, DEFAULT_MIXER.ttsVolume);
       this.utterance = utterance;
       this.activeResolve = resolve;
-      utterance.onend = () => this.finishUtterance(resolve);
+      utterance.onend = () => this.finishUtterance(utteranceGeneration, resolve);
       utterance.onerror = (event) => {
-        this.finishUtterance(() => reject(new Error(`Falha de síntese: ${event.error}`)));
+        this.finishUtterance(utteranceGeneration, () =>
+          reject(new Error(`Falha de síntese: ${event.error}`)),
+        );
       };
-      globalThis.speechSynthesis.speak(utterance);
+      try {
+        globalThis.speechSynthesis.speak(utterance);
+      } catch (error) {
+        this.finishUtterance(utteranceGeneration, () => reject(error));
+      }
     });
   }
 
@@ -175,7 +194,8 @@ export class JapaneseTtsService implements TtsProvider {
     });
   }
 
-  private finishUtterance(complete: () => void): void {
+  private finishUtterance(generation: number, complete: () => void): void {
+    if (generation !== this.utteranceGeneration) return;
     this.utterance = null;
     this.activeResolve = null;
     complete();
@@ -184,8 +204,8 @@ export class JapaneseTtsService implements TtsProvider {
   private readMixerPreferences(): MixerPreferences {
     try {
       const parsed: unknown = JSON.parse(globalThis.localStorage.getItem(MIXER_KEY) ?? 'null');
-      if (typeof parsed !== 'object' || parsed === null) return { ...DEFAULT_MIXER };
-      const value = parsed as Record<string, unknown>;
+      if (!isRecord(parsed)) return { ...DEFAULT_MIXER };
+      const value = parsed;
       return {
         ttsVolume: this.clamp(value['ttsVolume'], 0, 1, DEFAULT_MIXER.ttsVolume),
         duckGame: value['duckGame'] === true,
