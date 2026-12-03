@@ -25,7 +25,7 @@ As únicas exceções do verificador para interfaces são arquivos `.d.ts`, dire
 | `core/` | `shared` genérico e infraestrutura | `features/` |
 | `shared/` | bibliotecas externas e módulos locais genéricos | `core/`, `features/` |
 
-Integrações entre features passam pelo ponto de composição do app ou por contrato público documentado. Imports entre features podem apontar para `public-api.ts` ou para um diretório `public/`; imports diretos de implementação continuam proibidos. Evite ciclos e barrels que escondam dependências. O verificador percorre imports estáticos, reexports e `import()` relativos dentro da árvore Angular.
+Integrações entre features passam pelo ponto de composição do app ou por contrato público documentado. Imports entre features podem apontar para `public-api.ts` ou para um diretório `public/`; imports diretos de implementação continuam proibidos. O Study reutiliza o `JapaneseTtsService` por `features/emulator/public-api.ts` para manter uma única seleção de vozes japonesas locais e preferência de volume. Evite ciclos e barrels que escondam dependências. O verificador percorre imports estáticos, reexports e `import()` relativos dentro da árvore Angular.
 
 ## Tauri e Rust
 

@@ -165,3 +165,11 @@ Validação EXP-12 atualizada em 2026-12-03: `cargo test -p kotobaboy-storage --
 | Data / build | Windows / hardware | PC desmutado? | Item | Resultado | Observações |
 | ------------ | ------------------ | ------------- | ---- | --------- | ----------- |
 |              |                    |               |      |           |             |
+
+### Desafio de escuta e cartoes de audio
+
+1. Confirme e salve a correcao de um dialogo no Historico. Em `/study`, selecione a fonte confirmada, escolha **Desafio de escuta** e uma palavra com kanji que tenha leitura local.
+2. Antes de revelar, confirme que a palavra e a frase de origem nao aparecem. Clique **Ouvir palavra**, tente escrever a leitura e confira a avaliacao exata; katakana e hiragana equivalente devem ser aceitos.
+3. Teste repetir e cancelar durante a reproducao. Sem voz japonesa local, a interface deve informar indisponibilidade e os demais exercicios devem continuar funcionando.
+4. Prepare e salve um cartao de audio. Na revisao, a frente nao deve mostrar a palavra; **Ouvir palavra** deve reproduzi-la e **Mostrar resposta** deve revelar o verso.
+5. PC mutado e adequado para testes automatizados. Para QA auditivo, desmute Windows/saida e confirme som audivel. Marque voz ausente como indisponivel, sem bloquear o restante do estudo.

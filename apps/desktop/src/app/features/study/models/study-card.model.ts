@@ -75,7 +75,8 @@ export interface StudyExerciseToken {
   dictionaryVersion: string;
 }
 
-export type StudyExerciseObjective = 'particle-cloze' | 'conjugation-cloze' | 'kanji-reading';
+export type StudyExerciseObjective =
+  'particle-cloze' | 'conjugation-cloze' | 'kanji-reading' | 'audio-listening';
 export type StudyExerciseDifficulty = 'unknown';
 
 export interface StudyExerciseSource {

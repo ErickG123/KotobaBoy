@@ -109,6 +109,28 @@ export function createKanjiReadingExercise(
   };
 }
 
+export function createListeningExercise(
+  correctedText: string,
+  token: StudyExerciseToken,
+  source: StudyExerciseSource,
+): StudyExerciseInstance {
+  const readingExercise = createKanjiReadingExercise(correctedText, token, source);
+  return {
+    ...readingExercise,
+    prompt: 'Ouça a palavra em japonês e escreva a leitura em kana.',
+    template: {
+      ...readingExercise.template,
+      objective: 'audio-listening',
+      rubric: {
+        ...readingExercise.template.rubric,
+        description:
+          'Aceita a leitura local do dicionário em katakana ou sua forma hiragana equivalente.',
+      },
+      explanation: `Leitura fornecida pelo dicionário local (${token.dictionaryVersion}).`,
+    },
+  };
+}
+
 export function evaluateExactClozeAnswer(
   answer: string,
   acceptedAnswers: string[],

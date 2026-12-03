@@ -66,3 +66,13 @@ Rollback: não rebaixar `user_version` nem remover colunas/tabelas após migraç
 - `npm run check` passou: 134 arquivos TS no controle de arquitetura, 9 testes de arquitetura, Angular 74/74, formatação, lint, rustfmt, Clippy e testes do workspace Rust; as três integrações live opcionais foram ignoradas por dependerem de servidores locais.
 - `npm run build` passou: Angular production e Tauri Release locked. Aviso preexistente: `emulator.page.scss` 10,90 KiB para budget de 8 KiB.
 - Tradução livre ainda não é pontuada automaticamente: rubricas semânticas e paráfrases permanecem pendentes, evitando tratar coincidência lexical como equivalência de sentido.
+
+### EXP-12 - Desafio de escuta local (2026-12-03)
+
+`/study` agora gera `audio-listening` a partir de uma palavra com kanji e leitura Lindera em dialogo explicitamente confirmado. Reutiliza o TTS local japones documentado pela API publica da feature emulator; o texto-fonte e o alvo ficam ocultos ate a revelacao. A resposta exata aceita katakana ou hiragana equivalente, e a tentativa imutavel projeta evidencias na dimensao `reading` do EXP-08. A migracao SQLite v13->v14 amplia o constraint de objective sem alterar tentativas anteriores. Cartoes preparados deste desafio usam tipo `audio`, com frente sem texto e acao para ouvir na revisao; indisponibilidade de voz nao bloqueia outros estudos.
+
+- Validacao: `cargo test -p kotobaboy-storage --locked` passou 31/31, incluindo persistencia/projecao listening e schema v14; `npm run check` passou, arquitetura 135 TS/9 regras, Angular 75/75, Rust workspace completo, rustfmt, Clippy, lint e format. Tres integracoes live opcionais foram ignoradas por requererem servicos/modelo local.
+- `npm run build` passou com Angular production e Tauri Release locked. Aviso existente: emulator.page.scss 10,90 KiB para budget de 8 KiB.
+- QA manual de voz audivel/repeticao/cancelamento e fluxo visual permanece para o usuario; PC pode ficar mutado em testes automatizados.
+
+**Decisao:** EXP-12 continua **PARCIAL**. Interpretacao livre com rubrica semantica, sentence builder, compreensao contextual, historico/midia em exportacao e dia SRS local com DST permanecem pendentes.

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  OnDestroy,
   OnInit,
   computed,
   inject,
@@ -17,6 +18,7 @@ import type {
 } from './models/study-card.model';
 import type { StudyProfile } from './models/study-profile.model';
 import { StudyService } from './services/study.service';
+import { JapaneseTtsService } from '../emulator/public-api';
 import {
   createStudyCardExport,
   parseStudyCardImport,
@@ -25,6 +27,7 @@ import {
 } from './utils/study-export.util';
 import {
   createClozeExercise,
+  createListeningExercise,
   createKanjiReadingExercise,
   evaluateExactClozeAnswer,
   isClozeCandidate,
@@ -37,8 +40,11 @@ import {
   styleUrl: './study.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class StudyPage implements OnInit {
+export class StudyPage implements OnInit, OnDestroy {
   private readonly study = inject(StudyService);
+  private readonly tts = inject(JapaneseTtsService);
+  protected readonly ttsVoices = this.tts.voices;
+  protected readonly ttsPlayback = this.tts.playback;
   protected readonly profiles = signal<StudyProfile[]>([]);
   protected readonly selectedProfileId = signal('');
   protected readonly cards = signal<StudyCard[]>([]);
@@ -47,7 +53,7 @@ export class StudyPage implements OnInit {
   protected readonly exerciseAttempts = signal<StudyAttempt[]>([]);
   protected readonly selectedSourceId = signal('');
   protected readonly analyzedTokens = signal<StudyExerciseToken[]>([]);
-  protected readonly exerciseType = signal<'cloze' | 'reading'>('cloze');
+  protected readonly exerciseType = signal<'cloze' | 'reading' | 'listening'>('cloze');
   protected readonly selectedTargetStart = signal('');
   protected readonly currentExercise = signal<StudyExerciseInstance | null>(null);
   protected readonly exerciseAnswer = signal('');
@@ -75,13 +81,17 @@ export class StudyPage implements OnInit {
     Math.max(0, this.cards().length - this.currentIndex()),
   );
   protected readonly candidateTokens = computed(() =>
-    this.exerciseType() === 'reading'
+    this.exerciseType() === 'reading' || this.exerciseType() === 'listening'
       ? this.analyzedTokens().filter(isKanjiReadingCandidate)
       : this.analyzedTokens().filter(isClozeCandidate),
   );
 
   async ngOnInit(): Promise<void> {
     await Promise.all([this.loadProfiles(), this.loadCorrectedSources()]);
+  }
+
+  ngOnDestroy(): void {
+    this.tts.cancel();
   }
 
   protected setProfile(event: Event): void {
@@ -241,6 +251,7 @@ export class StudyPage implements OnInit {
     this.exerciseFeedback.set('not-checked');
     this.exerciseAttemptSaved.set(false);
     this.exerciseAttemptId = null;
+    this.tts.cancel();
     const source = this.correctedSources().find((item) => String(item.dialogId) === sourceId);
     if (!source) return;
     this.sourceLoading.set(true);
@@ -262,11 +273,12 @@ export class StudyPage implements OnInit {
 
   protected setExerciseType(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
-    this.exerciseType.set(value === 'reading' ? 'reading' : 'cloze');
+    this.exerciseType.set(value === 'reading' || value === 'listening' ? value : 'cloze');
     this.selectedTargetStart.set('');
     this.currentExercise.set(null);
     this.exerciseRevealed.set(false);
     this.exerciseFeedback.set('not-checked');
+    this.tts.cancel();
   }
 
   protected generateExercise(): void {
@@ -282,9 +294,11 @@ export class StudyPage implements OnInit {
         correctedText: source.correctedText,
       };
       this.currentExercise.set(
-        this.exerciseType() === 'reading'
-          ? createKanjiReadingExercise(source.correctedText, target, exerciseSource)
-          : createClozeExercise(source.correctedText, target, exerciseSource),
+        this.exerciseType() === 'cloze'
+          ? createClozeExercise(source.correctedText, target, exerciseSource)
+          : this.exerciseType() === 'reading'
+            ? createKanjiReadingExercise(source.correctedText, target, exerciseSource)
+            : createListeningExercise(source.correctedText, target, exerciseSource),
       );
       this.exerciseAnswer.set('');
       this.exerciseRevealed.set(false);
@@ -363,6 +377,42 @@ export class StudyPage implements OnInit {
     this.exerciseRevealed.set(true);
   }
 
+  protected async toggleListeningPlayback(): Promise<void> {
+    if (this.ttsPlayback().status === 'speaking') {
+      this.tts.cancel();
+      return;
+    }
+    const exercise = this.currentExercise();
+    if (exercise?.template.objective !== 'audio-listening') return;
+    await this.speakJapaneseText(exercise.target.surface);
+  }
+
+  protected async playAudioCard(card: StudyCard): Promise<void> {
+    if (card.cardType === 'audio') await this.speakJapaneseText(card.front);
+  }
+
+  private async speakJapaneseText(text: string): Promise<void> {
+    this.tts.refreshVoices();
+    const voice = this.ttsVoices()[0];
+    if (!voice) {
+      this.error.set(this.ttsPlayback().message);
+      return;
+    }
+    try {
+      await this.tts.speak({
+        text,
+        voiceId: voice.id,
+        rate: 1,
+        volume: this.tts.mixerPreferences().ttsVolume,
+        repeatCount: 1,
+        repeatDelayMs: 0,
+      });
+      this.error.set('');
+    } catch (error) {
+      this.setError(error);
+    }
+  }
+
   protected exerciseObjectiveLabel(
     objective: StudyExerciseInstance['template']['objective'],
   ): string {
@@ -373,6 +423,8 @@ export class StudyPage implements OnInit {
         return 'Lacuna de conjugação';
       case 'kanji-reading':
         return 'Leitura de kanji';
+      case 'audio-listening':
+        return 'Desafio de escuta';
     }
   }
 
@@ -390,9 +442,11 @@ export class StudyPage implements OnInit {
   protected useExerciseAsCard(): void {
     const exercise = this.currentExercise();
     if (!exercise) return;
-    const isReading = exercise.template.objective === 'kanji-reading';
-    this.cardType.set(isReading ? 'kanji' : 'phrase');
-    this.front.set(isReading ? exercise.target.surface : exercise.prompt);
+    const objective = exercise.template.objective;
+    const isReading = objective === 'kanji-reading';
+    const isListening = objective === 'audio-listening';
+    this.cardType.set(isListening ? 'audio' : isReading ? 'kanji' : 'phrase');
+    this.front.set(isReading || isListening ? exercise.target.surface : exercise.prompt);
     this.back.set(exercise.template.rubric.acceptedAnswers[0] ?? '');
     this.sourceText.set(exercise.template.source.correctedText);
     this.sourceGameSha256.set(exercise.template.source.gameSha256);

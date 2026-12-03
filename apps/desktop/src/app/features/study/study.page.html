@@ -41,8 +41,16 @@
     } @else if (currentCard(); as card) {
       <article class="review-card" aria-live="polite">
         <p class="card-kind">{{ card.cardType }} · frente</p>
-        <p class="card-text" lang="ja">{{ card.front }}</p>
-        @if (card.sourceText) {
+        @if (card.cardType === 'audio') {
+          <p class="card-text">Ouça a palavra em japonês e tente lembrar a leitura.</p>
+        } @else {
+          <p class="card-text" lang="ja">{{ card.front }}</p>
+        }
+        @if (card.cardType === 'audio') {
+          <button type="button" (click)="playAudioCard(card)">Ouvir palavra</button>
+          <p role="status">{{ ttsPlayback().message }}</p>
+        }
+        @if (card.sourceText && (card.cardType !== 'audio' || revealed())) {
           <p class="source-text">
             Frase de origem: <span lang="ja">{{ card.sourceText }}</span>
           </p>
@@ -86,8 +94,8 @@
   <section class="study-panel" aria-labelledby="exercise-title">
     <div class="section-heading">
       <div>
-        <h2 id="exercise-title">Exercício de lacuna</h2>
-        <p>Escolha um diálogo corrigido para gerar uma lacuna ou praticar a leitura de kanji.</p>
+        <h2 id="exercise-title">Exercícios</h2>
+        <p>Use um diálogo corrigido para praticar lacunas, leitura de kanji ou escuta.</p>
       </div>
     </div>
     @if (!correctedSources().length) {
@@ -95,7 +103,7 @@
         Nenhum diálogo corrigido disponível. Revise um diálogo no histórico antes de gerar
         exercícios.
       </p>
-    } @else {
+    } @else if (!currentExercise()) {
       <label class="field-label" for="exercise-source">Frase corrigida</label>
       <select
         id="exercise-source"
@@ -117,9 +125,10 @@
         <select id="exercise-type" [value]="exerciseType()" (change)="setExerciseType($event)">
           <option value="cloze">Lacuna de partícula/conjugação</option>
           <option value="reading">Leitura de kanji</option>
+          <option value="listening">Desafio de escuta</option>
         </select>
         <label class="field-label" for="exercise-target">
-          {{ exerciseType() === 'reading' ? 'Palavra com kanji' : 'Trecho que ficará oculto' }}
+          {{ exerciseType() === 'cloze' ? 'Trecho que ficará oculto' : 'Palavra com kanji' }}
         </label>
         <select
           id="exercise-target"
@@ -128,7 +137,7 @@
         >
           <option value="">
             {{
-              exerciseType() === 'reading'
+              exerciseType() !== 'cloze'
                 ? 'Escolha uma palavra com leitura conhecida'
                 : 'Escolha uma partícula ou forma conjugada'
             }}
@@ -143,7 +152,7 @@
         @if (!candidateTokens().length) {
           <p class="empty-message">
             {{
-              exerciseType() === 'reading'
+              exerciseType() !== 'cloze'
                 ? 'A frase não contém palavra com kanji e leitura local conhecida.'
                 : 'A frase não contém partícula ou forma conjugada elegível.'
             }}
@@ -166,6 +175,12 @@
           {{ exerciseObjectiveLabel(exercise.template.objective) }} · dificuldade não estimada
         </p>
         <p class="card-text" lang="ja">{{ exercise.prompt }}</p>
+        @if (exercise.template.objective === 'audio-listening') {
+          <button type="button" (click)="toggleListeningPlayback()">
+            {{ ttsPlayback().status === 'speaking' ? 'Cancelar reprodução' : 'Ouvir palavra' }}
+          </button>
+          <p role="status">{{ ttsPlayback().message }}</p>
+        }
         <p class="source-text">{{ exercise.template.rubric.description }}</p>
         @if (!selectedProfileId()) {
           <p class="empty-message" role="status">
@@ -205,11 +220,12 @@
         @if (exerciseRevealed()) {
           <div class="answer-panel">
             <h3>
-              {{ exercise.template.objective === 'kanji-reading' ? 'Leitura' : 'Forma original' }}
+              {{ exercise.template.objective === 'kanji-reading' ? 'Leitura' : 'Resposta' }}
             </h3>
             <p lang="ja">
               {{
-                exercise.template.objective === 'kanji-reading'
+                exercise.template.objective === 'kanji-reading' ||
+                exercise.template.objective === 'audio-listening'
                   ? exercise.template.rubric.acceptedAnswers[0]
                   : exercise.target.surface
               }}
