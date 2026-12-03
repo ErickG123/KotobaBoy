@@ -21,6 +21,15 @@
   display: flex;
   align-items: center;
   gap: var(--kb-space-3);
+  flex-wrap: wrap;
+}
+
+.mobile-export-option {
+  display: flex;
+  align-items: center;
+  gap: var(--kb-space-2);
+  color: var(--kb-text-secondary);
+  font-size: var(--kb-text-sm);
 }
 
 .search-wrap {

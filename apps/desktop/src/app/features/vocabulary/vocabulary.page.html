@@ -15,6 +15,9 @@
       <span>{{ error() }}</span>
     </div>
   }
+  @if (message()) {
+    <p role="status">{{ message() }}</p>
+  }
 
   @if (state.vocabularyItems().length) {
     <div class="toolbar">
@@ -29,7 +32,14 @@
           aria-label="Pesquisar no vocabulário"
         />
       </div>
+      <button type="button" class="kb-btn kb-btn-ghost" (click)="exportForMobile()">
+        Exportar para companion mobile
+      </button>
     </div>
+    <label class="mobile-export-option">
+      <input type="checkbox" (change)="setIncludeSourceText($event)" />
+      Incluir frases de origem dos resultados filtrados (opcional)
+    </label>
   }
 
   @if (!state.vocabularyItems().length) {

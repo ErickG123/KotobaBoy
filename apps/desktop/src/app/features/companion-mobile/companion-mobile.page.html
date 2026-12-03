@@ -12,7 +12,7 @@
     <div class="section-heading">
       <div>
         <h2 id="transfer-title">Transferência manual</h2>
-        <p>Exporte cartões em JSON no desktop e abra o arquivo neste companion.</p>
+        <p>Transfira arquivos JSON manualmente entre o desktop e seus dispositivos.</p>
       </div>
       <span class="card-count">{{ cards().length }} cartões</span>
     </div>
@@ -25,7 +25,7 @@
         [disabled]="importBusy()"
         (change)="importPackage($event)"
       />
-      Importar pacote JSON
+      Importar cartões, revisões ou vocabulário
     </label>
     <div class="transfer-actions">
       <label class="source-option">
@@ -38,14 +38,51 @@
         [disabled]="!cards().length"
         (click)="exportPackage()"
       >
-        Exportar cartões
+        Exportar cartões para desktop
+      </button>
+      <button
+        class="secondary-button"
+        type="button"
+        [disabled]="!cards().length && !vocabulary().length"
+        (click)="exportReviewPackage()"
+      >
+        Exportar backup de revisão
       </button>
     </div>
     <p class="privacy-note">
-      Nenhum jogo, save, perfil, histórico de revisão ou dado é enviado pela rede. A revisão deste
-      companion fica apenas neste navegador e não é sincronizada com o desktop.
+      Nenhum dado é enviado pela rede. O backup inclui cartões e histórico causal de revisão; frases
+      de origem só entram com autorização. Guarde o arquivo em local privado. O backup de revisão
+      pode ser importado em outro companion mobile, mas ainda não atualiza a agenda no desktop.
+      Importações que encontrem revisões concorrentes são recusadas sem alterar os dados.
     </p>
   </section>
+
+  @if (vocabulary().length) {
+    <section class="vocabulary-panel" aria-labelledby="vocabulary-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="vocabulary-title">Vocabulário offline</h2>
+          <p>{{ vocabulary().length }} item(ns) neste dispositivo</p>
+        </div>
+      </div>
+      <ul class="vocabulary-list">
+        @for (item of vocabulary(); track item.id) {
+          <li>
+            <strong lang="ja">{{ item.surface }}</strong>
+            @if (item.reading) {
+              <span lang="ja">{{ item.reading }}</span>
+            }
+            @if (item.lemma && item.lemma !== item.surface) {
+              <span>({{ item.lemma }})</span>
+            }
+            @if (item.sourcePhrase) {
+              <blockquote lang="ja">{{ item.sourcePhrase }}</blockquote>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
 
   @if (error()) {
     <p class="feedback error" role="alert">{{ error() }}</p>

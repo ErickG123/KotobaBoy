@@ -1,11 +1,13 @@
 import { Injectable } from '@angular/core';
 import type { StudyGrade } from '../../study/public-api';
-import type { MobileStudyState } from '../models/mobile-study.model';
+import type { MobileStudyState, MobileVocabularyItem } from '../models/mobile-study.model';
 import {
   MOBILE_DEVICE_STORAGE_KEY,
   MOBILE_STUDY_STORAGE_KEY,
   createEmptyMobileStudyState,
   mergeMobileCards,
+  mergeMobileStudyStates,
+  importMobileVocabulary,
   parseMobileStudyState,
   reviewMobileCard,
   serializeMobileStudyState,
@@ -28,6 +30,14 @@ export class MobileStudyStorageService {
     incoming: Parameters<typeof mergeMobileCards>[1],
   ): MobileStudyState {
     return this.save(mergeMobileCards(state, incoming));
+  }
+
+  importStudyState(state: MobileStudyState, incoming: MobileStudyState): MobileStudyState {
+    return this.save(mergeMobileStudyStates(state, incoming));
+  }
+
+  importVocabulary(state: MobileStudyState, incoming: MobileVocabularyItem[]): MobileStudyState {
+    return this.save(importMobileVocabulary(state, incoming));
   }
 
   review(

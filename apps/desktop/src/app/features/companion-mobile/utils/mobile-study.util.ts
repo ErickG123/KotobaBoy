@@ -4,12 +4,15 @@ import type {
   MobileStudyCard,
   MobileStudySchedule,
   MobileStudyState,
+  MobileVocabularyItem,
 } from '../models/mobile-study.model';
 
 const MAX_PACKAGE_BYTES = 2 * 1024 * 1024;
 const MAX_CARDS = 1_000;
 const MAX_EVENTS = 20_000;
+const MAX_VOCABULARY = 2_000;
 const MAX_STORED_BYTES = 4 * 1024 * 1024;
+const MAX_SYNC_PACKAGE_BYTES = 2 * 1024 * 1024;
 const STATE_KEY = 'kotobaboy.mobile-study.v1';
 const DEVICE_KEY = 'kotobaboy.mobile-device.v1';
 const CARD_TYPES: readonly StudyCardType[] = ['word', 'phrase', 'kanji', 'grammar', 'audio'];
@@ -24,6 +27,10 @@ function isGrade(value: unknown): value is StudyGrade {
 
 function isStudyCardType(value: unknown): value is StudyCardType {
   return typeof value === 'string' && CARD_TYPES.some((type) => type === value);
+}
+
+function isNullableText(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
 }
 
 function readState(value: unknown): MobileStudyState {
@@ -51,9 +58,17 @@ function readState(value: unknown): MobileStudyState {
       typeof entry['back'] !== 'string' ||
       (entry['sourceText'] !== null && typeof entry['sourceText'] !== 'string') ||
       typeof entry['dueAt'] !== 'number' ||
+      !Number.isSafeInteger(entry['dueAt']) ||
       typeof entry['intervalDays'] !== 'number' ||
+      !Number.isSafeInteger(entry['intervalDays']) ||
+      entry['intervalDays'] < 0 ||
       typeof entry['repetitions'] !== 'number' ||
+      !Number.isSafeInteger(entry['repetitions']) ||
+      entry['repetitions'] < 0 ||
       typeof entry['easeMilli'] !== 'number' ||
+      !Number.isSafeInteger(entry['easeMilli']) ||
+      entry['easeMilli'] < 1_300 ||
+      entry['easeMilli'] > 2_800 ||
       (entry['lastEventId'] !== null && typeof entry['lastEventId'] !== 'string')
     ) {
       throw new Error('Um cartão salvo no companion está inválido.');
@@ -84,10 +99,13 @@ function readState(value: unknown): MobileStudyState {
       typeof entry['cardId'] !== 'string' ||
       !cardIds.has(entry['cardId']) ||
       typeof entry['deviceId'] !== 'string' ||
-      entry['deviceId'] !== value['deviceId'] ||
+      entry['deviceId'].length === 0 ||
+      entry['deviceId'].length > 128 ||
       (entry['parentEventId'] !== null && typeof entry['parentEventId'] !== 'string') ||
       !isGrade(entry['grade']) ||
-      typeof entry['reviewedAt'] !== 'number'
+      typeof entry['reviewedAt'] !== 'number' ||
+      !Number.isSafeInteger(entry['reviewedAt']) ||
+      entry['reviewedAt'] < 0
     ) {
       throw new Error('Um evento de revisão salvo no companion está inválido.');
     }
@@ -100,30 +118,181 @@ function readState(value: unknown): MobileStudyState {
       reviewedAt: entry['reviewedAt'],
     };
   });
+  const rawVocabulary = value['vocabulary'] === undefined ? [] : value['vocabulary'];
+  if (!Array.isArray(rawVocabulary) || rawVocabulary.length > MAX_VOCABULARY) {
+    throw new Error('O vocabulário local está inválido ou excede o limite.');
+  }
+  const vocabulary = rawVocabulary.map((entry): MobileVocabularyItem => {
+    if (
+      !isRecord(entry) ||
+      typeof entry['id'] !== 'string' ||
+      entry['id'].length === 0 ||
+      entry['id'].length > 160 ||
+      typeof entry['surface'] !== 'string' ||
+      entry['surface'].length === 0 ||
+      entry['surface'].length > 300 ||
+      !isNullableText(entry['lemma']) ||
+      !isNullableText(entry['reading']) ||
+      !isNullableText(entry['sourcePhrase']) ||
+      (typeof entry['lemma'] === 'string' && entry['lemma'].length > 300) ||
+      (typeof entry['reading'] === 'string' && entry['reading'].length > 300) ||
+      (typeof entry['sourcePhrase'] === 'string' && entry['sourcePhrase'].length > 4_000)
+    ) {
+      throw new Error('Um item de vocabulário salvo no companion está inválido.');
+    }
+    return {
+      id: entry['id'],
+      surface: entry['surface'],
+      lemma: entry['lemma'],
+      reading: entry['reading'],
+      sourcePhrase: entry['sourcePhrase'],
+    };
+  });
+  if (new Set(vocabulary.map((item) => item.id)).size !== vocabulary.length) {
+    throw new Error('O vocabulário local contém IDs duplicados.');
+  }
   const eventById = new Map<string, MobileReviewEvent>();
+  const childrenByParent = new Map<string, MobileReviewEvent[]>();
+  const eventsByCard = new Map<string, MobileReviewEvent[]>();
   for (const event of reviewEvents) {
     if (eventById.has(event.id))
       throw new Error('O histórico local contém IDs de evento duplicados.');
+    eventById.set(event.id, event);
+    const cardEvents = eventsByCard.get(event.cardId) ?? [];
+    cardEvents.push(event);
+    eventsByCard.set(event.cardId, cardEvents);
+    if (event.parentEventId) {
+      const children = childrenByParent.get(event.parentEventId) ?? [];
+      children.push(event);
+      childrenByParent.set(event.parentEventId, children);
+    }
+  }
+  const orderedEventsByCard = new Map<string, MobileReviewEvent[]>();
+  for (const event of reviewEvents) {
     if (event.parentEventId) {
       const parent = eventById.get(event.parentEventId);
-      if (!parent || parent.cardId !== event.cardId || parent.deviceId !== event.deviceId) {
+      if (!parent || parent.cardId !== event.cardId) {
         throw new Error('A causalidade do histórico local está inválida.');
       }
     }
-    eventById.set(event.id, event);
   }
-  const latestEventByCard = new Map<string, string>();
-  for (const event of reviewEvents) latestEventByCard.set(event.cardId, event.id);
   for (const card of cards) {
-    if ((latestEventByCard.get(card.id) ?? null) !== card.lastEventId) {
-      throw new Error('O estado de revisão do cartão diverge do histórico local.');
+    const cardEvents = eventsByCard.get(card.id) ?? [];
+    if (cardEvents.length === 0) {
+      if (
+        card.lastEventId !== null ||
+        card.dueAt !== 0 ||
+        card.intervalDays !== 0 ||
+        card.repetitions !== 0 ||
+        card.easeMilli !== 2_500
+      ) {
+        throw new Error('O estado de revisão do cartão diverge do histórico local.');
+      }
+      continue;
     }
+    const roots = cardEvents.filter((event) => event.parentEventId === null);
+    if (roots.length !== 1) {
+      throw new Error('A causalidade do histórico local contém revisões concorrentes.');
+    }
+    const ordered: MobileReviewEvent[] = [];
+    let cursor: MobileReviewEvent | undefined = roots[0];
+    while (cursor) {
+      ordered.push(cursor);
+      const children: MobileReviewEvent[] = childrenByParent.get(cursor.id) ?? [];
+      if (children.length > 1) {
+        throw new Error('A causalidade do histórico local contém revisões concorrentes.');
+      }
+      cursor = children[0];
+    }
+    if (ordered.length !== cardEvents.length || ordered.at(-1)?.id !== card.lastEventId) {
+      throw new Error('A causalidade do histórico local está inválida.');
+    }
+    let schedule: MobileStudySchedule = {
+      dueAt: 0,
+      intervalDays: 0,
+      repetitions: 0,
+      easeMilli: 2_500,
+    };
+    for (const event of ordered) {
+      schedule = nextMobileSchedule(
+        schedule.intervalDays,
+        schedule.repetitions,
+        schedule.easeMilli,
+        event.grade,
+        event.reviewedAt,
+      );
+    }
+    if (
+      schedule.dueAt !== card.dueAt ||
+      schedule.intervalDays !== card.intervalDays ||
+      schedule.repetitions !== card.repetitions ||
+      schedule.easeMilli !== card.easeMilli
+    ) {
+      throw new Error('A agenda do cartão diverge do histórico de revisões.');
+    }
+    orderedEventsByCard.set(card.id, ordered);
   }
-  return { schemaVersion: 1, deviceId: value['deviceId'], cards, reviewEvents };
+  return {
+    schemaVersion: 1,
+    deviceId: value['deviceId'],
+    cards,
+    reviewEvents: cards.flatMap((card) => orderedEventsByCard.get(card.id) ?? []),
+    vocabulary,
+  };
 }
 
 export function createEmptyMobileStudyState(deviceId: string): MobileStudyState {
-  return { schemaVersion: 1, deviceId, cards: [], reviewEvents: [] };
+  return { schemaVersion: 1, deviceId, cards: [], reviewEvents: [], vocabulary: [] };
+}
+
+export function parseMobileVocabularyPackage(json: string): MobileVocabularyItem[] {
+  if (new TextEncoder().encode(json).byteLength > MAX_PACKAGE_BYTES) {
+    throw new Error('O pacote de vocabulário excede 2 MiB para transferência móvel.');
+  }
+  const value: unknown = JSON.parse(json);
+  if (
+    !isRecord(value) ||
+    value['schemaVersion'] !== 1 ||
+    value['format'] !== 'kotobaboy-mobile-vocabulary' ||
+    typeof value['exportedAt'] !== 'string' ||
+    !Number.isFinite(Date.parse(value['exportedAt'])) ||
+    !isRecord(value['manifest']) ||
+    value['manifest']['schemaVersion'] !== 1 ||
+    value['manifest']['exportedAt'] !== value['exportedAt'] ||
+    !Array.isArray(value['manifest']['sections']) ||
+    value['manifest']['sections'].length !== 1 ||
+    value['manifest']['sections'][0] !== 'vocabulary' ||
+    typeof value['manifest']['includesSourceText'] !== 'boolean' ||
+    !Array.isArray(value['entries']) ||
+    value['entries'].length > 1_000
+  ) {
+    throw new Error('O pacote de vocabulário mobile tem formato inválido.');
+  }
+  const includeSourceText = value['manifest']['includesSourceText'];
+  return value['entries'].map((entry, index): MobileVocabularyItem => {
+    if (
+      !isRecord(entry) ||
+      typeof entry['surface'] !== 'string' ||
+      entry['surface'].length === 0 ||
+      entry['surface'].length > 300 ||
+      !isNullableText(entry['lemma']) ||
+      !isNullableText(entry['reading']) ||
+      !isNullableText(entry['sourcePhrase']) ||
+      (typeof entry['lemma'] === 'string' && entry['lemma'].length > 300) ||
+      (typeof entry['reading'] === 'string' && entry['reading'].length > 300) ||
+      (typeof entry['sourcePhrase'] === 'string' && entry['sourcePhrase'].length > 4_000) ||
+      (!includeSourceText && entry['sourcePhrase'] !== null)
+    ) {
+      throw new Error('O pacote contém um item de vocabulário inválido.');
+    }
+    return {
+      id: `${value['exportedAt']}:${index}`,
+      surface: entry['surface'],
+      lemma: entry['lemma'],
+      reading: entry['reading'],
+      sourcePhrase: entry['sourcePhrase'],
+    };
+  });
 }
 
 export function createMobileStudyCards(
@@ -178,6 +347,171 @@ export function mergeMobileCards(
   }
   if (cards.size > MAX_CARDS) throw new Error('O companion aceita até 1.000 cartões locais.');
   return { ...state, cards: [...cards.values()] };
+}
+
+export function mergeMobileStudyStates(
+  localState: MobileStudyState,
+  incomingState: MobileStudyState,
+): MobileStudyState {
+  const local = readState(localState);
+  const incoming = readState(incomingState);
+  const cards = new Map(local.cards.map((card) => [card.id, card]));
+  for (const card of incoming.cards) {
+    const existing = cards.get(card.id);
+    if (
+      existing &&
+      (existing.cardType !== card.cardType ||
+        existing.front !== card.front ||
+        existing.back !== card.back)
+    ) {
+      throw new Error(
+        'O pacote repete um cartão com conteúdo divergente; nenhum dado foi alterado.',
+      );
+    }
+    if (!existing) {
+      cards.set(card.id, card);
+    } else if (existing.sourceText && card.sourceText && existing.sourceText !== card.sourceText) {
+      throw new Error('O pacote repete um cartão com texto de origem divergente.');
+    } else if (!existing.sourceText && card.sourceText) {
+      cards.set(card.id, { ...existing, sourceText: card.sourceText });
+    }
+  }
+  if (cards.size > MAX_CARDS) throw new Error('O companion aceita até 1.000 cartões locais.');
+
+  const vocabulary = mergeVocabulary(local.vocabulary, incoming.vocabulary);
+
+  const events = new Map(local.reviewEvents.map((event) => [event.id, event]));
+  for (const event of incoming.reviewEvents) {
+    const existing = events.get(event.id);
+    if (existing && JSON.stringify(existing) !== JSON.stringify(event)) {
+      throw new Error('O ID da revisão já existe com outro conteúdo.');
+    }
+    if (!existing) events.set(event.id, event);
+  }
+  if (events.size > MAX_EVENTS) throw new Error('O histórico local atingiu o limite.');
+
+  const mergedEvents = [...events.values()];
+  const eventById = new Map(mergedEvents.map((event) => [event.id, event]));
+  const childrenByParent = new Map<string, MobileReviewEvent[]>();
+  for (const event of mergedEvents) {
+    if (event.parentEventId) {
+      const parent = eventById.get(event.parentEventId);
+      if (!parent || parent.cardId !== event.cardId) {
+        throw new Error('O pacote contém uma revisão sem seu evento causal anterior.');
+      }
+      const children = childrenByParent.get(event.parentEventId) ?? [];
+      children.push(event);
+      childrenByParent.set(event.parentEventId, children);
+    }
+  }
+
+  const mergedCards = [...cards.values()];
+  const orderedMergedEvents: MobileReviewEvent[] = [];
+  for (const card of mergedCards) {
+    const cardEvents = mergedEvents.filter((event) => event.cardId === card.id);
+    if (!cardEvents.length) continue;
+    const roots = cardEvents.filter((event) => event.parentEventId === null);
+    if (roots.length !== 1) {
+      throw new Error(
+        'Há revisões concorrentes. Nenhum dado foi salvo; preserve os dois backups e continue em um único dispositivo.',
+      );
+    }
+    const ordered: MobileReviewEvent[] = [];
+    let cursor: MobileReviewEvent | undefined = roots[0];
+    while (cursor) {
+      ordered.push(cursor);
+      const children: MobileReviewEvent[] = childrenByParent.get(cursor.id) ?? [];
+      if (children.length > 1) {
+        throw new Error(
+          'Há revisões concorrentes. Nenhum dado foi salvo; preserve os dois backups e continue em um único dispositivo.',
+        );
+      }
+      cursor = children[0];
+    }
+    if (ordered.length !== cardEvents.length) {
+      throw new Error('O pacote contém uma cadeia causal incompleta ou cíclica.');
+    }
+    orderedMergedEvents.push(...ordered);
+    let schedule: MobileStudySchedule = {
+      dueAt: 0,
+      intervalDays: 0,
+      repetitions: 0,
+      easeMilli: 2_500,
+    };
+    for (const event of ordered) {
+      schedule = nextMobileSchedule(
+        schedule.intervalDays,
+        schedule.repetitions,
+        schedule.easeMilli,
+        event.grade,
+        event.reviewedAt,
+      );
+    }
+    cards.set(card.id, { ...card, ...schedule, lastEventId: ordered.at(-1)?.id ?? null });
+  }
+  return readState({
+    schemaVersion: 1,
+    deviceId: local.deviceId,
+    cards: [...cards.values()],
+    reviewEvents: orderedMergedEvents,
+    vocabulary,
+  });
+}
+
+export function importMobileVocabulary(
+  state: MobileStudyState,
+  incoming: MobileVocabularyItem[],
+): MobileStudyState {
+  return readState({ ...state, vocabulary: mergeVocabulary(state.vocabulary, incoming) });
+}
+
+function mergeVocabulary(
+  existingItems: MobileVocabularyItem[],
+  incomingItems: MobileVocabularyItem[],
+): MobileVocabularyItem[] {
+  const items = new Map(existingItems.map((item) => [item.id, item]));
+  const content = new Set(
+    existingItems.map((item) =>
+      JSON.stringify([item.surface, item.lemma, item.reading, item.sourcePhrase]),
+    ),
+  );
+  for (const item of incomingItems) {
+    const existing = items.get(item.id);
+    if (
+      existing &&
+      (existing.surface !== item.surface ||
+        existing.lemma !== item.lemma ||
+        existing.reading !== item.reading ||
+        (existing.sourcePhrase && item.sourcePhrase && existing.sourcePhrase !== item.sourcePhrase))
+    ) {
+      throw new Error('O ID de vocabulário já existe com outro conteúdo.');
+    }
+    const richerItem =
+      existing && !existing.sourcePhrase && item.sourcePhrase
+        ? { ...existing, sourcePhrase: item.sourcePhrase }
+        : existing;
+    if (richerItem) {
+      items.set(item.id, richerItem);
+      content.add(
+        JSON.stringify([
+          richerItem.surface,
+          richerItem.lemma,
+          richerItem.reading,
+          richerItem.sourcePhrase,
+        ]),
+      );
+      continue;
+    }
+    const contentId = JSON.stringify([item.surface, item.lemma, item.reading, item.sourcePhrase]);
+    if (!content.has(contentId)) {
+      items.set(item.id, item);
+      content.add(contentId);
+    }
+  }
+  if (items.size > MAX_VOCABULARY) {
+    throw new Error('O companion aceita até 2.000 itens de vocabulário locais.');
+  }
+  return [...items.values()];
 }
 
 export function nextMobileSchedule(
@@ -315,6 +649,83 @@ export function createMobileStudyPackage(
     throw new Error('O pacote exportado excede 2 MiB para transferência móvel.');
   }
   return json;
+}
+
+export function createMobileStudySyncPackage(
+  state: MobileStudyState,
+  exportedAt: Date,
+  includeSourceText: boolean,
+): string {
+  const validated = readState(state);
+  const exportedAtIso = exportedAt.toISOString();
+  const packageContent = {
+    schemaVersion: 1,
+    format: 'kotobaboy-mobile-study-sync',
+    exportedAt: exportedAtIso,
+    includesSourceText: includeSourceText,
+    manifest: {
+      schemaVersion: 1,
+      exportedAt: exportedAtIso,
+      sections: ['cards', 'reviews', 'vocabulary'],
+      includesSourceText: includeSourceText,
+    },
+    state: {
+      ...validated,
+      cards: validated.cards.map((card) => ({
+        ...card,
+        sourceText: includeSourceText ? card.sourceText : null,
+      })),
+      vocabulary: validated.vocabulary.map((item) => ({
+        ...item,
+        sourcePhrase: includeSourceText ? item.sourcePhrase : null,
+      })),
+    },
+  };
+  const json = JSON.stringify(packageContent, null, 2);
+  if (new TextEncoder().encode(json).byteLength > MAX_SYNC_PACKAGE_BYTES) {
+    throw new Error('O pacote de revisão excede 2 MiB para transferência móvel.');
+  }
+  return json;
+}
+
+export function parseMobileStudySyncPackage(json: string): MobileStudyState {
+  if (new TextEncoder().encode(json).byteLength > MAX_SYNC_PACKAGE_BYTES) {
+    throw new Error('O pacote de revisão excede 2 MiB para transferência móvel.');
+  }
+  const value: unknown = JSON.parse(json);
+  if (
+    !isRecord(value) ||
+    value['schemaVersion'] !== 1 ||
+    value['format'] !== 'kotobaboy-mobile-study-sync' ||
+    typeof value['exportedAt'] !== 'string' ||
+    !Number.isFinite(Date.parse(value['exportedAt'])) ||
+    typeof value['includesSourceText'] !== 'boolean'
+  ) {
+    throw new Error('O pacote de revisão mobile tem formato inválido.');
+  }
+  if (
+    value['manifest'] !== undefined &&
+    (!isRecord(value['manifest']) ||
+      value['manifest']['schemaVersion'] !== 1 ||
+      value['manifest']['exportedAt'] !== value['exportedAt'] ||
+      !Array.isArray(value['manifest']['sections']) ||
+      value['manifest']['sections'].length !== 3 ||
+      value['manifest']['sections'][0] !== 'cards' ||
+      value['manifest']['sections'][1] !== 'reviews' ||
+      value['manifest']['sections'][2] !== 'vocabulary' ||
+      value['manifest']['includesSourceText'] !== value['includesSourceText'])
+  ) {
+    throw new Error('O manifesto do pacote de revisão mobile é inválido.');
+  }
+  const state = readState(value['state']);
+  if (
+    !value['includesSourceText'] &&
+    (state.cards.some((card) => card.sourceText !== null) ||
+      state.vocabulary.some((item) => item.sourcePhrase !== null))
+  ) {
+    throw new Error('O pacote contém frases de origem sem autorização explícita.');
+  }
+  return state;
 }
 
 export const MOBILE_STUDY_STORAGE_KEY = STATE_KEY;

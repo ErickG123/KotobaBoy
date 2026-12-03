@@ -4,8 +4,13 @@ import {
   createEmptyMobileStudyState,
   createMobileStudyCards,
   createMobileStudyPackage,
+  createMobileStudySyncPackage,
+  importMobileVocabulary,
+  mergeMobileStudyStates,
   mergeMobileCards,
   nextMobileSchedule,
+  parseMobileStudySyncPackage,
+  parseMobileVocabularyPackage,
   parseMobileStudyState,
   reviewMobileCard,
   serializeMobileStudyState,
@@ -96,5 +101,114 @@ describe('mobile companion study', () => {
       ],
     };
     expect(() => parseMobileStudyState(JSON.stringify(invalid))).toThrow('causalidade');
+  });
+
+  it('exports and merges a causal review backup across devices idempotently', () => {
+    const source = {
+      ...createEmptyMobileStudyState('device-a'),
+      cards: [card],
+      vocabulary: [
+        {
+          id: 'vocabulary-1',
+          surface: '猫',
+          lemma: '猫',
+          reading: 'ねこ',
+          sourcePhrase: '猫がいます。',
+        },
+      ],
+    };
+    const reviewed = reviewMobileCard(source, card.id, 2, 1_796_313_600, 'event-a');
+    const backup = createMobileStudySyncPackage(
+      { ...reviewed, cards: reviewed.cards.map((item) => ({ ...item, sourceText: '原文' })) },
+      new Date('2026-12-03T00:00:00.000Z'),
+      false,
+    );
+    expect(backup).not.toContain('原文');
+    expect(backup).not.toContain('猫がいます。');
+    const imported = parseMobileStudySyncPackage(backup);
+    const target = { ...createEmptyMobileStudyState('device-b'), cards: [card] };
+    const merged = mergeMobileStudyStates(target, imported);
+    expect(merged.deviceId).toBe('device-b');
+    expect(merged.reviewEvents).toEqual(reviewed.reviewEvents);
+    expect(merged.vocabulary[0]?.sourcePhrase).toBeNull();
+    expect(merged.cards[0]?.lastEventId).toBe('event-a');
+    expect(mergeMobileStudyStates(merged, imported)).toEqual(merged);
+
+    const continued = reviewMobileCard(merged, card.id, 3, 1_796_313_700, 'event-b');
+    const roundTrip = mergeMobileStudyStates(
+      reviewed,
+      parseMobileStudySyncPackage(
+        createMobileStudySyncPackage(continued, new Date('2026-12-03T00:02:00.000Z'), false),
+      ),
+    );
+    expect(roundTrip.reviewEvents.map((event) => event.id)).toEqual(['event-a', 'event-b']);
+    expect(roundTrip.cards[0]?.lastEventId).toBe('event-b');
+  });
+
+  it('rejects concurrent branches before changing either input state', () => {
+    const base = { ...createEmptyMobileStudyState('device-a'), cards: [card] };
+    const localBranch = reviewMobileCard(base, card.id, 1, 100, 'local-event');
+    const remoteBranch = reviewMobileCard(
+      { ...base, deviceId: 'device-b' },
+      card.id,
+      3,
+      200,
+      'remote-event',
+    );
+    expect(() => mergeMobileStudyStates(localBranch, remoteBranch)).toThrow(
+      'preserve os dois backups',
+    );
+    expect(localBranch.reviewEvents.map((event) => event.id)).toEqual(['local-event']);
+    expect(remoteBranch.reviewEvents.map((event) => event.id)).toEqual(['remote-event']);
+  });
+
+  it('preserves causal order when a device clock moves backwards', () => {
+    const initial = { ...createEmptyMobileStudyState('device-a'), cards: [card] };
+    const first = reviewMobileCard(initial, card.id, 2, 20_000, 'event-later-clock');
+    const second = reviewMobileCard(first, card.id, 3, 10_000, 'event-earlier-clock');
+    const roundTrip = parseMobileStudySyncPackage(
+      createMobileStudySyncPackage(second, new Date('2026-12-03T00:00:00.000Z'), false),
+    );
+    expect(roundTrip.reviewEvents.map((event) => event.id)).toEqual([
+      'event-later-clock',
+      'event-earlier-clock',
+    ]);
+    expect(roundTrip.cards[0]?.dueAt).toBe(10_000 + 4 * 86_400);
+  });
+
+  it('imports only a versioned vocabulary section and deduplicates it locally', () => {
+    const transfer = {
+      schemaVersion: 1,
+      format: 'kotobaboy-mobile-vocabulary',
+      exportedAt: '2026-12-03T00:00:00.000Z',
+      manifest: {
+        schemaVersion: 1,
+        exportedAt: '2026-12-03T00:00:00.000Z',
+        sections: ['vocabulary'],
+        includesSourceText: false,
+      },
+      entries: [{ surface: '猫', lemma: '猫', reading: 'ねこ', sourcePhrase: null }],
+    };
+    const incoming = parseMobileVocabularyPackage(JSON.stringify(transfer));
+    const state = createEmptyMobileStudyState('device-a');
+    const merged = importMobileVocabulary(state, incoming);
+    expect(merged.vocabulary).toEqual([
+      {
+        id: '2026-12-03T00:00:00.000Z:0',
+        surface: '猫',
+        lemma: '猫',
+        reading: 'ねこ',
+        sourcePhrase: null,
+      },
+    ]);
+    expect(importMobileVocabulary(merged, incoming).vocabulary).toEqual(merged.vocabulary);
+    expect(() =>
+      parseMobileVocabularyPackage(
+        JSON.stringify({
+          ...transfer,
+          entries: [{ ...transfer.entries[0], sourcePhrase: '猫がいます。' }],
+        }),
+      ),
+    ).toThrow('item de vocabulário inválido');
   });
 });

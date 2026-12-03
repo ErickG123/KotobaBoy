@@ -9,10 +9,20 @@ import {
 import type { StudyGrade } from '../study/public-api';
 import type { MobileStudyCard, MobileStudyState } from './models/mobile-study.model';
 import { MobileStudyStorageService } from './services/mobile-study-storage.service';
-import { createMobileStudyCards, createMobileStudyPackage } from './utils/mobile-study.util';
+import {
+  createMobileStudyCards,
+  createMobileStudyPackage,
+  createMobileStudySyncPackage,
+  parseMobileVocabularyPackage,
+  parseMobileStudySyncPackage,
+} from './utils/mobile-study.util';
 import { parseStudyCardImport } from '../study/public-api';
 
 const MAX_PACKAGE_BYTES = 2 * 1024 * 1024;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 @Component({
   selector: 'app-companion-mobile-page',
@@ -30,6 +40,7 @@ export class CompanionMobilePage implements OnInit {
   protected readonly error = signal('');
   protected readonly message = signal('');
   protected readonly cards = computed(() => this.state()?.cards ?? []);
+  protected readonly vocabulary = computed(() => this.state()?.vocabulary ?? []);
   protected readonly dueCards = computed(() =>
     this.cards()
       .filter((card) => card.dueAt <= this.now())
@@ -56,7 +67,7 @@ export class CompanionMobilePage implements OnInit {
     const state = this.state();
     if (!file || !state) return;
     if (file.size > MAX_PACKAGE_BYTES) {
-      this.error.set('O pacote de cartões excede 2 MiB para armazenamento móvel.');
+      this.error.set('O arquivo JSON excede o limite de 2 MiB para transferência móvel.');
       return;
     }
     this.importBusy.set(true);
@@ -64,6 +75,32 @@ export class CompanionMobilePage implements OnInit {
     this.message.set('');
     try {
       const json = await file.text();
+      const value: unknown = JSON.parse(json);
+      if (isRecord(value) && value['format'] === 'kotobaboy-mobile-vocabulary') {
+        const incoming = parseMobileVocabularyPackage(json);
+        const next = this.storage.importVocabulary(state, incoming);
+        const added = next.vocabulary.length - state.vocabulary.length;
+        this.state.set(next);
+        this.message.set(
+          added > 0
+            ? `${added} item(ns) de vocabulário importado(s) para consulta offline.`
+            : 'O vocabulário deste pacote já está neste dispositivo.',
+        );
+        return;
+      }
+      if (isRecord(value) && value['format'] === 'kotobaboy-mobile-study-sync') {
+        const incoming = parseMobileStudySyncPackage(json);
+        const next = this.storage.importStudyState(state, incoming);
+        const addedEvents = next.reviewEvents.length - state.reviewEvents.length;
+        this.state.set(next);
+        this.revealed.set(false);
+        this.message.set(
+          addedEvents > 0
+            ? `${addedEvents} revisão(ões) causalmente encadeada(s) importada(s).`
+            : 'Este pacote de revisão já está atualizado neste dispositivo.',
+        );
+        return;
+      }
       const cards = parseStudyCardImport(json);
       const packageId = this.readPackageId(json);
       const incoming = createMobileStudyCards(cards, packageId);
@@ -127,6 +164,30 @@ export class CompanionMobilePage implements OnInit {
     } catch (error) {
       this.error.set(
         error instanceof Error ? error.message : 'Não foi possível exportar o pacote.',
+      );
+    }
+  }
+
+  protected exportReviewPackage(): void {
+    const state = this.state();
+    if (!state || (!state.cards.length && !state.vocabulary.length)) return;
+    try {
+      const content = createMobileStudySyncPackage(state, new Date(), this.includeSourceText());
+      const url = URL.createObjectURL(
+        new Blob([content], { type: 'application/json;charset=utf-8' }),
+      );
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'kotobaboy-revisoes-mobile.json';
+      link.click();
+      globalThis.setTimeout(() => URL.revokeObjectURL(url), 0);
+      this.message.set(
+        'Backup causal exportado. Transfira o arquivo manualmente e mantenha-o privado.',
+      );
+      this.error.set('');
+    } catch (error) {
+      this.error.set(
+        error instanceof Error ? error.message : 'Não foi possível exportar as revisões.',
       );
     }
   }

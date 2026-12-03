@@ -27,6 +27,15 @@ export interface MobileStudyState {
   deviceId: string;
   cards: MobileStudyCard[];
   reviewEvents: MobileReviewEvent[];
+  vocabulary: MobileVocabularyItem[];
+}
+
+export interface MobileVocabularyItem {
+  id: string;
+  surface: string;
+  lemma: string | null;
+  reading: string | null;
+  sourcePhrase: string | null;
 }
 
 export interface MobileStudySchedule {

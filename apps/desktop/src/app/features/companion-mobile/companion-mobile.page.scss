@@ -66,6 +66,7 @@
 
 .transfer-panel,
 .review-panel,
+.vocabulary-panel,
 .flashcard {
   padding: clamp(16px, 4vw, 24px);
   border: 1px solid var(--kb-border-subtle);
@@ -151,6 +152,33 @@
 .flashcard {
   margin-top: 16px;
   background: var(--kb-bg-primary);
+}
+
+.vocabulary-list {
+  display: grid;
+  gap: var(--kb-space-3);
+  padding: 0;
+  margin: var(--kb-space-4) 0 0;
+  list-style: none;
+}
+
+.vocabulary-list li {
+  display: grid;
+  gap: var(--kb-space-1);
+  padding: var(--kb-space-3);
+  border: 1px solid var(--kb-border-subtle);
+  border-radius: var(--kb-radius-md);
+}
+
+.vocabulary-list strong {
+  color: var(--kb-primary);
+  font-size: var(--kb-text-lg);
+}
+
+.vocabulary-list blockquote {
+  margin: var(--kb-space-2) 0 0;
+  color: var(--kb-text-secondary);
+  white-space: pre-wrap;
 }
 
 .flashcard h3 {

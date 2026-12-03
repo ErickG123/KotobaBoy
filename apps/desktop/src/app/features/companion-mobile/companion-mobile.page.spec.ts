@@ -1,7 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { CompanionMobilePage } from './companion-mobile.page';
-import { MOBILE_STUDY_STORAGE_KEY } from './utils/mobile-study.util';
+import {
+  MOBILE_STUDY_STORAGE_KEY,
+  createEmptyMobileStudyState,
+  createMobileStudyCards,
+  createMobileStudySyncPackage,
+  reviewMobileCard,
+} from './utils/mobile-study.util';
 
 describe('CompanionMobilePage', () => {
   beforeEach(() => localStorage.clear());
@@ -64,5 +70,74 @@ describe('CompanionMobilePage', () => {
       ],
       reviewEvents: [{ grade: 2, parentEventId: null }],
     });
+  });
+
+  it('imports a causal mobile review package through the manual file flow', async () => {
+    const cards = createMobileStudyCards(
+      [{ cardType: 'word', front: '猫', back: 'gato', sourceText: null }],
+      'desktop-package',
+    );
+    const reviewed = reviewMobileCard(
+      { ...createEmptyMobileStudyState('device-export'), cards },
+      cards[0]!.id,
+      2,
+      1_796_313_600,
+      'review-exported',
+    );
+    const packageContent = createMobileStudySyncPackage(
+      reviewed,
+      new Date('2026-12-03T00:00:00.000Z'),
+      false,
+    );
+
+    await TestBed.configureTestingModule({ imports: [CompanionMobilePage] }).compileComponents();
+    const fixture = TestBed.createComponent(CompanionMobilePage);
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('#mobile-study-package') as HTMLInputElement;
+    const file = new File([packageContent], 'reviews.json', { type: 'application/json' });
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain(
+        '1 revisão(ões) causalmente encadeada(s)',
+      );
+    });
+    expect(JSON.parse(localStorage.getItem(MOBILE_STUDY_STORAGE_KEY) ?? '{}')).toMatchObject({
+      deviceId: expect.any(String),
+      cards: [{ front: '猫', lastEventId: 'review-exported', repetitions: 1 }],
+      reviewEvents: [{ deviceId: 'device-export', parentEventId: null }],
+    });
+  });
+
+  it('imports and displays a vocabulary-only transfer package offline', async () => {
+    await TestBed.configureTestingModule({ imports: [CompanionMobilePage] }).compileComponents();
+    const fixture = TestBed.createComponent(CompanionMobilePage);
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('#mobile-study-package') as HTMLInputElement;
+    const transfer = {
+      schemaVersion: 1,
+      format: 'kotobaboy-mobile-vocabulary',
+      exportedAt: '2026-12-03T00:00:00.000Z',
+      manifest: {
+        schemaVersion: 1,
+        exportedAt: '2026-12-03T00:00:00.000Z',
+        sections: ['vocabulary'],
+        includesSourceText: true,
+      },
+      entries: [{ surface: '猫', lemma: '猫', reading: 'ねこ', sourcePhrase: '猫がいます。' }],
+    };
+    const file = new File([JSON.stringify(transfer)], 'vocabulary.json', {
+      type: 'application/json',
+    });
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('vocabulário importado');
+    });
+    expect(fixture.nativeElement.textContent).toContain('猫がいます。');
   });
 });
