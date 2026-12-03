@@ -34,6 +34,7 @@ describe('DialogueDetectionService', () => {
     expect(service.observe(frame, 32, 24, 2)).toBeNull();
     expect(service.observe(frame, 32, 24, 2)).toBeNull();
     expect(service.observe(frame, 32, 24, 2)?.sessionId).toBe(2);
+    expect(service.metrics().candidateCount).toBe(1);
     service.stop();
     expect(service.state()).toBe('manual');
     localStorage.removeItem(`kotobaboy.dialogue-detection.v1.${romSha256}`);
@@ -46,5 +47,28 @@ describe('DialogueDetectionService', () => {
       false,
     );
     expect(service.state()).toBe('manual');
+  });
+
+  it('measures stable-candidate latency and counts ignored and deferred samples', () => {
+    const service = new DialogueDetectionService();
+    const romSha256 = 'd'.repeat(64);
+    const frame = highContrastFrame();
+    expect(service.start(romSha256, 4, { left: 0, top: 0, width: 1, height: 1 }, 3)).toBe(true);
+
+    service.observe(frame, 32, 24, 4, 100);
+    service.observe(frame, 32, 24, 4, 350);
+    const candidate = service.observe(frame, 32, 24, 4, 600);
+
+    expect(candidate?.latencyMs).toBe(500);
+    service.ignoreCandidate();
+    service.recordDeferredSample();
+    expect(service.metrics()).toEqual({
+      candidateCount: 1,
+      ignoredCandidateCount: 1,
+      deferredSampleCount: 1,
+      lastDetectionLatencyMs: 500,
+    });
+    service.stop();
+    localStorage.removeItem(`kotobaboy.dialogue-detection.v1.${romSha256}`);
   });
 });

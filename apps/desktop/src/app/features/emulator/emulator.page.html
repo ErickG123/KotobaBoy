@@ -348,6 +348,12 @@
           dialogueDetection.state() === 'candidate' ? 'diálogo estável' : 'aguardando estabilidade'
         }}
       </span>
+      <small aria-live="off">
+        Candidatos: {{ dialogueDetection.metrics().candidateCount }} · Ignorados:
+        {{ dialogueDetection.metrics().ignoredCandidateCount }} · Amostras adiadas:
+        {{ dialogueDetection.metrics().deferredSampleCount }} · Latência:
+        {{ dialogueDetection.metrics().lastDetectionLatencyMs ?? '—' }} ms
+      </small>
       @if (dialogueDetection.candidate(); as candidate) {
         <span
           >Região {{ (candidate.region.left * 100).toFixed(0) }}%,

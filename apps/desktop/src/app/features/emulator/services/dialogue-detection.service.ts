@@ -2,6 +2,7 @@ import { Injectable, signal } from '@angular/core';
 import type {
   DialogueCandidate,
   DialogueDetectionProfile,
+  DialogueDetectionMetrics,
   DialogueDetectionRegion,
   DialogueDetectionState,
   DialogueFrameSample,
@@ -19,17 +20,25 @@ const DEFAULT_PROFILE: DialogueDetectionProfile = {
   region: null,
   stabilitySamples: 4,
 };
+const EMPTY_METRICS: DialogueDetectionMetrics = {
+  candidateCount: 0,
+  ignoredCandidateCount: 0,
+  deferredSampleCount: 0,
+  lastDetectionLatencyMs: null,
+};
 
 @Injectable({ providedIn: 'root' })
 export class DialogueDetectionService {
   readonly profile = signal<DialogueDetectionProfile>({ ...DEFAULT_PROFILE });
   readonly state = signal<DialogueDetectionState>('manual');
   readonly candidate = signal<DialogueCandidate | null>(null);
+  readonly metrics = signal<DialogueDetectionMetrics>({ ...EMPTY_METRICS });
 
   private romSha256: string | null = null;
   private sessionId = 0;
   private previousSample: DialogueFrameSample | null = null;
   private stableSamples = 0;
+  private stableStartedAt: number | null = null;
   private lastCandidateHash = '';
 
   load(romSha256: string): DialogueDetectionProfile {
@@ -67,6 +76,7 @@ export class DialogueDetectionService {
     this.romSha256 = romSha256.toLowerCase();
     this.profile.set(profile);
     this.resetSession(sessionId);
+    this.metrics.set({ ...EMPTY_METRICS });
     this.state.set('watching');
     return true;
   }
@@ -77,8 +87,10 @@ export class DialogueDetectionService {
     this.romSha256 = null;
     this.previousSample = null;
     this.stableSamples = 0;
+    this.stableStartedAt = null;
     this.lastCandidateHash = '';
     this.candidate.set(null);
+    this.metrics.set({ ...EMPTY_METRICS });
     this.state.set('manual');
   }
 
@@ -86,7 +98,21 @@ export class DialogueDetectionService {
     const candidate = this.candidate();
     if (candidate) this.lastCandidateHash = candidate.frameHash;
     this.candidate.set(null);
+    if (candidate) {
+      this.metrics.update((metrics) => ({
+        ...metrics,
+        ignoredCandidateCount: metrics.ignoredCandidateCount + 1,
+      }));
+    }
     if (this.profile().enabled) this.state.set('watching');
+  }
+
+  recordDeferredSample(): void {
+    if (!this.profile().enabled) return;
+    this.metrics.update((metrics) => ({
+      ...metrics,
+      deferredSampleCount: metrics.deferredSampleCount + 1,
+    }));
   }
 
   observe(
@@ -94,6 +120,7 @@ export class DialogueDetectionService {
     width: number,
     height: number,
     sessionId: number,
+    now = performance.now(),
   ): DialogueCandidate | null {
     const profile = this.profile();
     const region = profile.region;
@@ -108,12 +135,14 @@ export class DialogueDetectionService {
     if (!sample || !hasDialogueContrast(sample.variance)) {
       this.previousSample = sample;
       this.stableSamples = 0;
+      this.stableStartedAt = null;
       this.state.set('watching');
       return null;
     }
 
     if (!this.previousSample) {
       this.stableSamples = 1;
+      this.stableStartedAt = now;
       this.state.set('changing');
     } else {
       const difference = dialogueFrameDifference(this.previousSample.luma, sample.luma);
@@ -122,6 +151,7 @@ export class DialogueDetectionService {
         this.state.set(this.stableSamples >= profile.stabilitySamples ? 'candidate' : 'changing');
       } else {
         this.stableSamples = 1;
+        this.stableStartedAt = now;
         this.state.set('changing');
       }
     }
@@ -141,8 +171,14 @@ export class DialogueDetectionService {
       detectedAt: new Date().toISOString(),
       region,
       frameHash: sample.fingerprint,
+      latencyMs: Math.max(0, Math.round(now - (this.stableStartedAt ?? now))),
     };
     this.candidate.set(candidate);
+    this.metrics.update((metrics) => ({
+      ...metrics,
+      candidateCount: metrics.candidateCount + 1,
+      lastDetectionLatencyMs: candidate.latencyMs,
+    }));
     return candidate;
   }
 
@@ -150,8 +186,10 @@ export class DialogueDetectionService {
     this.sessionId = sessionId;
     this.previousSample = null;
     this.stableSamples = 0;
+    this.stableStartedAt = null;
     this.lastCandidateHash = '';
     this.candidate.set(null);
+    this.metrics.set({ ...EMPTY_METRICS });
   }
 }
 

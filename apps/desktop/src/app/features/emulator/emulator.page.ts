@@ -904,7 +904,11 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   private sampleDialogueDetection(): void {
     const canvas = this.screen?.nativeElement;
     const rom = this.state.activeRom();
-    if (!canvas || !rom || this.ocrBusy() || this.dialogSaving()) return;
+    if (!canvas || !rom) return;
+    if (this.ocrBusy() || this.dialogSaving()) {
+      this.dialogueDetection.recordDeferredSample();
+      return;
+    }
     const pixels = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height);
     if (!pixels) return;
     const candidate = this.dialogueDetection.observe(

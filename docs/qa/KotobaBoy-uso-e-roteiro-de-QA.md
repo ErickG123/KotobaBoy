@@ -101,6 +101,13 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A,
 - [ ] Feche ou troque de ROM durante uma inferência; resposta antiga não substitui captura da nova sessão.
 - [ ] Cancele OCR e confirme que a tela volta ao estado normal.
 
+### Detecção automática de diálogo (EXP-02)
+
+- [ ] Use uma ROM/homebrew autorizado com texto estático, digitação gradual, cursor piscante, rolagem, menu, transição e região sem texto. Selecione a região, ative **Detectar diálogo** e confira que a amostragem indicada é 4 Hz.
+- [ ] Confira candidatos, ignorados, amostras adiadas durante OCR e última latência. Ignore um falso candidato; confirme que o mesmo frame não volta a ser emitido na mesma sessão.
+- [ ] Enquanto OCR estiver ocupado, observe o contador de amostras adiadas. Troque/reset/rebobine a sessão e confirme que o estado e os contadores reiniciam sem resultado obsoleto.
+- [ ] Repita com detecção desligada e captura manual. Registre jogo/hash local, região e resultados sem salvar ou distribuir ROM comercial. Os contadores não são precisão/recall; não trate esta rodada manual como corpus representativo.
+
 ### C. Analytics e perfil
 
 - [ ] Dois perfis mostram eventos isolados.

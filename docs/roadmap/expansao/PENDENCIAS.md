@@ -7,7 +7,7 @@ Atualizado em 2026-12-03. Este arquivo registra o que ainda nao foi concluido ou
 - EXP-00 segue PARCIAL. O usuário confirmou áudio audível nos testes. Restam verificação visual e dos controles no app, desconexão de dispositivo, sessão/benchmark pareado e CI remoto.
 - EXP-01 segue PARCIAL por QA físico/visual; renomeação de slots e calibração avançada de eixos foram implementadas localmente nesta retomada.
 - EXP-01A segue PARCIAL: WebM local sem áudio e cheats por API mGBA estão implementados; áudio A/V e validação de resultado/playback aguardam implementação/QA.
-- EXP-02 segue PARCIAL: heurística de estabilidade de região e OCR integrado, ainda sem corpus rotulado ou métricas.
+- EXP-02 segue PARCIAL: heurística de estabilidade de região e OCR integrado, agora com contadores de candidatos/ignorados/amostras adiadas e latência; sem corpus rotulado ou precisão/recall.
 - EXP-03 segue PARCIAL: OCR Lab local com multi-região, ainda sem CER/holdout, providers alternativos ou aprendizado de glifos.
 - EXP-04 segue PARCIAL: perfis OCR declarativos locais por SHA e JSON validado; leitura de memória/tiles/hooks indisponível, sem fixture runner ou catálogo comunitário.
 - EXP-11 segue PARCIAL: a revalidação corrigiu callbacks de fala tardios e testou limites de repetição/atraso; falta QA manual de voz audível, fluxo de microfone, ducking real e requisitos de export/cache não suportados pela API Web Speech.
@@ -200,3 +200,7 @@ Calibração por ROM e dispositivo concluída localmente: até 120 amostras neut
 ### EXP-01A — auditoria do caminho A/V — 2026-12-03
 
 Confirmação por inspeção: `MediaRecorder` recebe somente `canvas.captureStream`; `audioCapture` permanece `false`; Tauri recebe somente chunks WebM codificados. O PCM do mGBA é consumido pelo worker de runtime e entregue ao CPAL (`AudioEngine::push_i16`), sem tap, fila de gravação ou timestamps compartilhados. Não encaminhar PCM para captura no callback CPAL nem capturar microfone/desktop. Desbloqueio exige projeto de tap PCM limitado no worker, sincronização por timestamp/sessão e encoder/muxer permitido com teste marcador. Sem fixture comprovando efeito de cheat e sem QA WebView/playback, EXP-01A continua PARCIAL. Detalhes em `KB-EXP-01A-recording-cheats.md`.
+
+### EXP-02 — observabilidade da heurística — 2026-12-03
+
+Instrumentação volátil por sessão adicionada para candidatos, rejeições do usuário, amostras adiadas durante OCR e latência desde o começo da estabilidade. O teste sintético valida 500 ms a 4 Hz e reset ao trocar sessão; não constitui corpus nem mede precisão/recall ou perda de diálogos. `npm run check` passou (172 TS, arquitetura 9/9, Angular 147/147, Clippy/Rust 114 ativos; 3 integrações live ignoradas). `npm run build` passou Angular production e Tauri Release locked. EXP-02 permanece PARCIAL por corpus independente, máscaras/calibração e QA visual.

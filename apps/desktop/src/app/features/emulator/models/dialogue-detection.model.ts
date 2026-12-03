@@ -20,6 +20,14 @@ export interface DialogueCandidate {
   detectedAt: string;
   region: DialogueDetectionRegion;
   frameHash: string;
+  latencyMs: number;
+}
+
+export interface DialogueDetectionMetrics {
+  candidateCount: number;
+  ignoredCandidateCount: number;
+  deferredSampleCount: number;
+  lastDetectionLatencyMs: number | null;
 }
 
 export interface DialogueFrameSample {
