@@ -11,6 +11,17 @@
         {{ busy() ? 'Abrindo…' : 'Abrir ROM' }}
       </button>
 
+      @if (state.activeRom()) {
+        <button
+          type="button"
+          class="kb-btn kb-btn-sm"
+          (click)="openCompanionWindow()"
+          [disabled]="!tauri.isDesktop"
+        >
+          Segunda tela de estudo
+        </button>
+      }
+
       @if (state.activeRom(); as rom) {
         <kb-badge [tone]="$any(rom.platform.toLowerCase())">{{
           rom.platform.toUpperCase()

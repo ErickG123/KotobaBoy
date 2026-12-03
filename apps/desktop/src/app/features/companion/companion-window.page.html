@@ -1,0 +1,56 @@
+<section class="companion-window page-container" aria-labelledby="companion-window-heading">
+  <header class="window-heading">
+    <span class="eyebrow">PAINEL AO VIVO · PROCESSAMENTO LOCAL</span>
+    <h1 id="companion-window-heading">Kotoba Companion</h1>
+    <p>Texto e análise da captura atual, sincronizados com a janela principal.</p>
+  </header>
+
+  @if (error()) {
+    <div class="alert-banner error" role="alert">{{ error() }}</div>
+  }
+
+  @if (current(); as snapshot) {
+    @if (snapshot.text) {
+      <section class="kb-card source-card" aria-live="polite">
+        <span class="eyebrow">CAPTURA ATUAL</span>
+        <p class="source-text" lang="ja">{{ snapshot.text }}</p>
+      </section>
+
+      <section class="kb-card token-card" aria-label="Análise japonesa local">
+        <h2>Análise local</h2>
+        @if (tokens().length) {
+          <ul>
+            @for (token of tokens(); track $index) {
+              <li>
+                <strong lang="ja">{{ token.surface }}</strong>
+                @if (token.reading) {
+                  <span lang="ja">{{ token.reading }}</span>
+                }
+                @if (token.lemma && token.lemma !== token.surface) {
+                  <span>{{ token.lemma }}</span>
+                }
+                @if (token.partOfSpeech) {
+                  <small>{{ token.partOfSpeech }}</small>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty-state">Aguardando análise do texto capturado.</p>
+        }
+      </section>
+    } @else {
+      <section class="kb-card empty-state" role="status">
+        Abra ou capture um diálogo na janela principal para acompanhar aqui.
+      </section>
+    }
+    <p class="privacy-note">
+      Esta janela recebe apenas texto selecionado para OCR. A captura não é persistida por esta
+      tela.
+    </p>
+  } @else {
+    <section class="kb-card empty-state" role="status">
+      Aguardando a sessão do emulador na janela principal.
+    </section>
+  }
+</section>

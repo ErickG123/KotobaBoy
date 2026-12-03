@@ -60,3 +60,5 @@ Depois, percorra os prompts de expansão e pendências restantes em ordem de dep
 - Auditoria EXP-21B/21C manteve os adapters SNES/DS bloqueados por licenciamento, firmware/ABI e ausência de fixtures/build/testes; nenhum suporte foi anunciado ou core baixado.
 - Revalidação EXP-22: `npm run check` e `npm run build` passaram; OCR worker 4/4 via venv e fixture sintética do benchmark 1/1. QA manual/áudio/acessibilidade, benchmark pareado, instalação limpa/upgrade e CI remoto seguem pendentes. EXP-23 permanece bloqueada e nada foi publicado.
 - A branch local contém commits não enviados; o remoto não foi novamente tentado após o erro 403. Preserve esses commits até que credenciais de escrita válidas estejam disponíveis.
+
+- EXP-20A avançou novamente: janela Tauri companion de leitura com estado OCR limitado e análise local implementada; check/build passaram. Mobile/PWA, pacote ampliado e merge causal de revisões continuam pendentes. QA físico da janela fica para a rodada manual final do usuário.

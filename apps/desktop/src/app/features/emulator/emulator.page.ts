@@ -8,6 +8,7 @@ import {
   OnInit,
   ViewChild,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -46,6 +47,7 @@ import { EmulatorCheatProfileService } from './services/emulator-cheat-profile.s
 import { AppStateService } from '../../core/services/app-state.service';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { TauriBridgeService } from '../../core/services/tauri-bridge.service';
+import type { SecondaryWindowState } from '../companion/public-api';
 import {
   DEFAULT_GAMEPAD_BUTTON_BINDINGS,
   DEFAULT_GAMEPAD_AXIS_BINDINGS,
@@ -138,6 +140,29 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   protected readonly state = inject(AppStateService);
   protected readonly prefs = inject(PreferencesService);
   protected readonly tauri = inject(TauriBridgeService);
+  protected readonly companionWindowEnabled = signal(false);
+  private readonly companionSessionId = crypto.randomUUID();
+  private readonly companionCaptureId = signal(crypto.randomUUID());
+  private readonly companionTextSession = signal(-1);
+  private companionRevision = Date.now() * 1_000;
+  private readonly companionStateEffect = effect(() => {
+    if (!this.companionWindowEnabled() || !this.tauri.isDesktop) return;
+    const rom = this.state.activeRom();
+    const rawText =
+      this.companionTextSession() === this.state.activeRomSession() ? this.ocrText() : null;
+    const payload: SecondaryWindowState = {
+      schemaVersion: 1,
+      sessionId: `${this.companionSessionId}:${this.state.activeRomSession()}`,
+      captureId: this.companionCaptureId(),
+      revision: ++this.companionRevision,
+      romSha256: rom?.sha256 ?? null,
+      text: rawText === null ? null : [...rawText].slice(0, 20_000).join(''),
+      updatedAt: Date.now(),
+    };
+    void this.tauri.invoke('publish_companion_state', { payload }).catch(() => {
+      this.error.set('Não foi possível atualizar a segunda tela.');
+    });
+  });
   private readonly audio = inject(EmulatorAudioService);
   private readonly inputProfiles = inject(EmulatorInputProfileService);
   private readonly screenshotGallery = inject(ScreenshotGalleryService);
@@ -471,6 +496,8 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     this.translationGlossaryOptIn.set(false);
     this.translationStoryContextOptIn.set(false);
     this.ocrText.set(text);
+    this.companionCaptureId.set(crypto.randomUUID());
+    this.companionTextSession.set(this.state.activeRomSession());
     this.translation.set(null);
     this.tokens.set([]);
     this.dictionaryResults.set([]);
@@ -503,6 +530,16 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     try {
       const result = await this.tauri.invoke<JapaneseTokenSummary[]>('analyze_japanese', { text });
       if (this.ocrText() === text) this.tokens.set(result);
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  protected async openCompanionWindow(): Promise<void> {
+    try {
+      await this.tauri.invoke('open_companion_window');
+      this.companionWindowEnabled.set(true);
+      this.error.set('');
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : String(error));
     }
@@ -752,6 +789,8 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
       )
         return;
       this.ocrText.set(result.text);
+      this.companionCaptureId.set(crypto.randomUUID());
+      this.companionTextSession.set(sourceSession);
       this.ocrRawText.set(result.text);
       this.ocrRevision.set(result.modelRevision);
       this.sourceCapturePng.set(originalBlob);
@@ -935,6 +974,8 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     this.invalidateOverlayForNewSource();
     this.currentDialogId.set(null);
     this.ocrText.set(null);
+    this.companionCaptureId.set(crypto.randomUUID());
+    this.companionTextSession.set(-1);
     this.ocrRawText.set('');
     this.ocrRevision.set('');
     this.ocrCapture.set(null);

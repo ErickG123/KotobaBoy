@@ -21,6 +21,10 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+.app-shell.companion-window-mode {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .sidebar {
   display: flex;
   flex-direction: column;

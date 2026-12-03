@@ -2,8 +2,9 @@
   class="app-shell"
   [class.sidebar-collapsed]="prefs.sidebarCollapsed()"
   [class.focus-mode]="isFocusMode()"
+  [class.companion-window-mode]="currentUrl().startsWith('/companion-window')"
 >
-  @if (!isFocusMode()) {
+  @if (!isFocusMode() && !currentUrl().startsWith('/companion-window')) {
     <aside class="sidebar" aria-label="Menu principal">
       <div class="sidebar-top">
         <a
@@ -148,7 +149,7 @@
   }
 
   <div class="workspace">
-    @if (!isFocusMode()) {
+    @if (!isFocusMode() && !currentUrl().startsWith('/companion-window')) {
       <header class="app-header">
         <div class="header-context">
           <span class="context-root">KotobaBoy</span>
@@ -187,7 +188,7 @@
       </header>
     }
 
-    @if (state.backend() === 'browser') {
+    @if (state.backend() === 'browser' && !currentUrl().startsWith('/companion-window')) {
       <div class="preview-banner" role="status">
         <kb-badge tone="warning">PRÉVIA WEB</kb-badge>
         <span>
@@ -201,7 +202,7 @@
       <router-outlet />
     </main>
 
-    @if (!isFocusMode()) {
+    @if (!isFocusMode() && !currentUrl().startsWith('/companion-window')) {
       <footer class="status-bar" aria-label="Barra de status">
         <div class="status-left">
           <span class="status-item">

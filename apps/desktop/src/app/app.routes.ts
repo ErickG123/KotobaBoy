@@ -98,6 +98,12 @@ export const routes: Routes = [
     title: 'Kotoba Companion · KotobaBoy',
   },
   {
+    path: 'companion-window',
+    loadComponent: () =>
+      import('./features/companion/companion-window.page').then((m) => m.CompanionWindowPage),
+    title: 'Kotoba Companion · Segunda tela',
+  },
+  {
     path: 'developer-studio',
     loadComponent: () =>
       import('./features/developer-studio/developer-studio.page').then(

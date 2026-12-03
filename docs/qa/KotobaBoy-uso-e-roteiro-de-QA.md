@@ -1,6 +1,6 @@
 # KotobaBoy — Guia de uso e roteiro de QA
 
-Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A. Registre **Passou / Falhou / Não testado**, versão, máquina e observações. Não use ROM comercial ou BIOS proprietária nos testes; prefira a fixture homebrew do repositório ou conteúdo local autorizado.
+Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A, incluindo a janela companion da EXP-20A. Registre **Passou / Falhou / Não testado**, versão, máquina e observações. Não use ROM comercial ou BIOS proprietária nos testes; prefira a fixture homebrew do repositório ou conteúdo local autorizado.
 
 ## 1. Preparação
 
@@ -35,6 +35,14 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 4. Para exercícios, confirme uma correção no Histórico (salve explicitamente o texto corrigido, mesmo se decidiu manter o texto OCR). Em `/study`, selecione essa fonte confirmada e uma partícula ou forma conjugada; responda antes de revelar e confira que apenas a forma original, com NFC e trim externo, é aceita.
 5. Use **Preparar cartão vinculado à captura** e salve o cartão. Confira origem, SHA da ROM e isolamento do perfil no Histórico/backup; as respostas do exercício não são salvas.
 
+### Segunda tela de estudo (`/emulator`)
+
+1. Carregue ROM homebrew autorizada e clique em **Segunda tela de estudo**. Confirme que abre uma janela separada e o jogo segue na janela principal.
+2. Faça captura OCR; confirme que texto e análise japonesa local aparecem na janela secundária. Edite manualmente o texto e confira que o painel segue a captura mais recente.
+3. Inicie outra captura e troque de ROM durante OCR. Confirme que texto/resposta atrasados da sessão anterior não substituem a sessão nova.
+4. Feche e reabra a segunda janela; o jogo, áudio e runtime devem continuar ativos. A tela mostra apenas dados em memória enquanto o app está aberto.
+5. Teste segundo monitor, DPI diferente, mover/restaurar a janela, desconectar o monitor e retornar à janela principal. Registre comportamento de foco e posição.
+6. Se a tela congelar, feche somente a janela secundária; não encerre o jogo. Não teste envio de dados pela rede: pareamento/mobile ainda não estão implementados.
 ### Backup (`/backups`)
 
 1. Selecione **Escolher destino e criar backup** e escolha um nome novo com extensão `.kbbackup`.

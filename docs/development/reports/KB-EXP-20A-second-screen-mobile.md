@@ -1,10 +1,10 @@
 # KB-EXP-20A — Segunda tela e companion mobile
 
-**Status: PARCIAL / MOBILE E SYNC BLOQUEADOS.** Foi acrescentada uma primeira base de pacote portátil manual para cartões, mas não foi implementada uma janela Tauri secundária, PWA/mobile nem sincronização de revisões.
+**Status: PARCIAL / COMPANION DESKTOP IMPLEMENTADO; MOBILE E SYNC BLOQUEADOS.** O pacote manual v2 cobre cartões e a janela secundária agora espelha somente texto OCR/análise local por eventos; não há PWA/mobile nem sincronização de revisões.
 
 ## Evidência de bloqueio
 
-- O app atualmente registra uma janela Tauri principal e não possui segundo runtime de janela nem contrato tipado de estado/capture event entre janelas.
+- A janela secundária Tauri `companion` agora é criada sob demanda pela janela `main`, reutiliza o mesmo runtime e não cria outro core. A tela é somente leitura, fecha sem encerrar o jogo e recebe estado limitado em memória; falta QA de múltiplos monitores/DPI/fechamento na WebView instalada.
 - Não há PWA nem target Android/iOS. O pacote manual v2 cobre apenas cartões e sua seleção explícita de texto de origem; vocabulário, capturas/histórico, revisão SRS e relações causais ainda não podem ser transferidos.
 - Sincronização por rede/pareamento exigiria autenticação, revogação, proteção de canal, identidade causal de revisões e teste real. Nada disso está implementado; expor a aplicação na LAN seria inseguro.
 
@@ -27,3 +27,18 @@ Não houve QA em múltiplos monitores, DPI ou dispositivo móvel; nenhum serviç
 - `npm run build`: passou com Angular production e Cargo/Tauri Release locked; aviso SCSS existente no emulator (10,90 KiB/8 KiB).
 - `git diff --check`: sem erros de whitespace nas alterações desta fase.
 - QA manual de import/export em desktop/mobile ainda não foi feito.
+
+## Retomada — janela secundária Tauri — 2026-12-03
+
+A janela `companion` é aberta pelo comando Tauri a partir do emulador e reaproveita o runtime único. O painel lê apenas pela janela secundária e recebe pelo evento `companion-state` uma cópia limitada de `SecondaryWindowState`: schema, sessão, captura, revisão monotônica, SHA da ROM, texto OCR e instante. O conteúdo é somente de memória; imagem, áudio, comandos do emulador e persistência não atravessam essa interface. Eventos antigos são descartados; o listener é liberado quando a tela é destruída. Fechar a janela secundária não executa flush nem encerra o runtime principal.
+
+O painel faz análise japonesa local e apresenta leitura/lema/POS dos tokens. A API Tauri permanece centralizada no `TauriBridgeService`; Rust valida origem por label, tamanho, hash e versão e mantém o lock apenas ao copiar snapshot. A capacidade continua parcial: painel somente leitura, sem escrita/controle do jogo, layout por monitor salvo, mobile/PWA, pacote ampliado de vocabulário/histórico ou merge causal de revisões.
+
+Validação observada:
+
+- `cargo test -p kotobaboy-desktop --locked companion -- --nocapture`: passou 3/3 testes de estado, limites, hash e rejeição de revisão stale/duplicada.
+- `npm run check`: passou (arquitetura 151 arquivos TypeScript, 9/9 regras, Angular 115/115, format/lint, rustfmt, Clippy e workspace Rust; 3 integrações live opcionais ignoradas).
+- `npm run build`: passou Angular production e Tauri Release locked. Aviso SCSS existente `emulator.page.scss` 10,90 KiB/8 KiB.
+- `git diff --check`: passou.
+
+QA manual ainda necessário: abrir a segunda janela com ROM homebrew autorizada; observar captura/OCR novo e alteração manual; trocar ROM enquanto OCR termina; fechar/reabrir a janela e confirmar jogo/áudio continuam; testar dois monitores, DPI, desencaixe do monitor e comportamento de foco. Não foi feita validação visual em WebView nesta implementação.

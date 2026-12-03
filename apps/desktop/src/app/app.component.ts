@@ -11,6 +11,7 @@ import { filter } from 'rxjs';
 import type { NavItem } from './app.model';
 import { AppStateService } from './core/services/app-state.service';
 import { PreferencesService } from './core/services/preferences.service';
+import { TauriBridgeService } from './core/services/tauri-bridge.service';
 import { KbBadgeComponent } from './shared/ui/badge/kb-badge.component';
 import { KbIconComponent } from './shared/ui/icon/kb-icon.component';
 import {
@@ -35,6 +36,7 @@ import {
 export class App implements OnInit {
   protected readonly state = inject(AppStateService);
   protected readonly prefs = inject(PreferencesService);
+  private readonly tauri = inject(TauriBridgeService);
   private readonly router = inject(Router);
 
   protected readonly currentUrl = signal(this.router.url || '/library');
@@ -134,5 +136,8 @@ export class App implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.state.initialize();
+    if (this.tauri.isDesktop && this.tauri.currentWindowLabel() === 'companion') {
+      await this.router.navigateByUrl('/companion-window');
+    }
   }
 }

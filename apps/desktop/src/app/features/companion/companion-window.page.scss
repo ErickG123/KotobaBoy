@@ -1,0 +1,55 @@
+.companion-window {
+  display: grid;
+  gap: var(--kb-space-4);
+  max-width: 760px;
+  padding: var(--kb-space-5);
+}
+
+.window-heading h1 {
+  margin: 4px 0;
+  font-size: 1.5rem;
+}
+
+.window-heading p,
+.privacy-note,
+.empty-state {
+  color: var(--kb-text-muted);
+}
+
+.source-text {
+  margin: var(--kb-space-3) 0 0;
+  font-size: 1.25rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.token-card h2 {
+  margin: 0 0 var(--kb-space-3);
+  font-size: 1rem;
+}
+
+.token-card ul {
+  display: grid;
+  gap: var(--kb-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.token-card li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--kb-space-2);
+  padding-bottom: var(--kb-space-2);
+  border-bottom: 1px solid var(--kb-border-subtle);
+}
+
+.token-card small {
+  color: var(--kb-text-muted);
+}
+
+.empty-state {
+  padding: var(--kb-space-4);
+}

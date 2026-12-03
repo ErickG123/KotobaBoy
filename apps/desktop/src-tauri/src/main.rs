@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use tauri::State;
+use tauri::{State, WebviewWindow};
 
 mod commands;
 use emulator_contracts::{EmulatorCapabilities, EmulatorStatus, Support};
@@ -62,6 +62,11 @@ struct RuntimeStatus {
 }
 
 #[tauri::command]
+fn current_window_label(window: WebviewWindow) -> String {
+    window.label().to_owned()
+}
+
+#[tauri::command]
 fn emulator_status(runtime: State<'_, emulator_runtime::EmulatorRuntime>) -> RuntimeStatus {
     RuntimeStatus {
         status: runtime.status(),
@@ -81,15 +86,21 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(emulator_runtime::EmulatorRuntime::start())
+        .manage(commands::companion::CompanionSharedState::default())
         .manage(commands::emulator::RecordingStorage::default())
         .manage(commands::study::TranslationJobs::default())
         .on_window_event(|window, event| {
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+            if window.label() == "main"
+                && let tauri::WindowEvent::CloseRequested { api, .. } = event
+            {
                 api.prevent_close();
                 let runtime = window
                     .app_handle()
                     .state::<emulator_runtime::EmulatorRuntime>();
                 let _ = commands::emulator::flush_sram_to_disk(window.app_handle(), &runtime);
+                if let Some(companion) = window.app_handle().get_webview_window("companion") {
+                    let _ = companion.destroy();
+                }
                 let _ = window.destroy();
             }
         })
@@ -117,6 +128,10 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             health,
             emulator_status,
+            commands::companion::open_companion_window,
+            commands::companion::publish_companion_state,
+            commands::companion::get_companion_state,
+            current_window_label,
             commands::library::select_and_load_rom,
             commands::library::library_games,
             commands::library::remove_library_game,

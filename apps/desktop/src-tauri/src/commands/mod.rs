@@ -1,4 +1,5 @@
 pub(crate) mod backup;
+pub(crate) mod companion;
 pub(crate) mod components;
 pub(crate) mod emulator;
 pub(crate) mod library;
