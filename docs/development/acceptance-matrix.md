@@ -28,9 +28,10 @@ This matrix records the current evidence. `NOT RUN` means the feature has not be
 | EXP-12 generated study exercises | PARTIAL | Local cloze/kanji reading/TTS listening/sentence builder and glossary-backed exact meaning with EXP-08 projection are implemented; full `npm run check` and Angular/Tauri Release build pass; storage 33/33. Manual visual, keyboard, audio and vocabulary workflow QA remains. |
 
 | EXP-12A kanji handwriting export | PARTIAL | Local sanitized SVG and transparent PNG exports contain user strokes only; export utility tests and full checks/build pass. Per-profile attempts and delete are implemented; EXP-08 writing evidence, manual visual save/delete/export QA remain. |
-| EXP-20 backup and restore | PARTIAL | SQLite snapshot, read-only preview, staged migration/restore and automatic pre-restore snapshot are implemented; desktop interruption and manual recovery QA remain. |
+| EXP-20 backup and restore | PARTIAL | SQLite snapshot, read-only preview, validated staged migration/restore and pre-restore rollback file are implemented and covered by storage tests; interruption/power-loss recovery and desktop QA remain. |
 | EXP-21 local reading sources | PARTIAL | TXT/PNG local analysis, bounded paged PNG with OCR, and explicit per-profile text snapshot history (schema 18) are implemented; original images remain volatile; PDF/EPUB/CBZ, region selection, card/translation integration and desktop QA remain. |
 | EXP-21A paged image sources | PARTIAL | Bounded local PNG page sets, natural filename order, RTL/LTR keyboard/button navigation, zoom/fit and per-page OCR are implemented; PDF/EPUB/CBZ, region selection, persistent page position and desktop QA remain. |
+| EXP-22 quality gate | PARTIAL | Current automated checks pass: Angular 81/81, architecture 139 files/9 rules, Rust 103 active tests, OCR Python 4/4, benchmark data 1/1, mGBA CTest 1/1 and release build; current-build audible/desktop QA and remote CI state remain unverified. |
 
 ## Measurements still required
 

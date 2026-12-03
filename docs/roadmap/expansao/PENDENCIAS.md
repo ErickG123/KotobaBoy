@@ -72,7 +72,7 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-21A | Fontes de leitura | Parcial: TXT e conjunto de ate 50 PNG locais (64 MiB total), visualizacao paginada, navegacao RTL/LTR por botoes/teclado, zoom/fit e OCR local por pagina; PDF/EPUB/CBZ, regiao OCR e posicao persistida pendentes. QA desktop no guia. Ver KB-EXP-21A. |
 | EXP-21B | Adaptador SNES | Bloqueada: revisar licença/ABI e validar core; ver KB-EXP-21B. |
 | EXP-21C | Adaptador Nintendo DS | Bloqueada: licença/firmware/core sem validação; ver KB-EXP-21C. |
-| EXP-22 | Garantia de qualidade | Parcial: automação local passou; QA humano, CI remoto, soak e instalação limpa pendentes; ver KB-EXP-22. |
+| EXP-22 | Garantia de qualidade | Parcial: checks locais, testes OCR/benchmark Python e smoke nativo passaram; QA humano, confirmação remota dos pushes atuais, soak pareado com build atual e instalação limpa pendentes; ver KB-EXP-22. |
 | EXP-23 | Release 2.0 | Bloqueada: EXP-22, QA manual de recovery, licenca, assinatura e maquina limpa pendentes; ver KB-EXP-23. |
 
 Para cada fase, audite primeiro o código existente. A matriz tem grupos de capacidades e precisa ser atualizada com evidência por requisito; não implemente uma capacidade apenas porque aparece no prompt.

@@ -28,3 +28,32 @@ O roteiro executável manual está em `docs/qa/KotobaBoy-uso-e-roteiro-de-QA.md`
 - Repetição no código atual: `$env:KOTOBA_LIVE_SESSION_SECONDS='1800'; ./scripts/measure-live-ocr.ps1` passou em 1.810,62 s, com 30,0 min de sessão, 101.280 frames (~56,3 FPS), stream ativo, 1.988.603 underruns/86.408.640 callbacks (2,30%), 45.055 descartes e fila final 2.168/16.384. As taxas ficaram abaixo do limite de 5%; evidencia a árvore de trabalho baseada em `852149d` com a correção de áudio local ainda não publicada. Isso não confirma audibilidade na build atual.
 - Workflow Windows alterado para separar build Angular e release Rust. Run `47034402097` (`852149d`) e run `47039522123` (`623f71b`) passaram até o build Angular e falharam especificamente em `Rust desktop release build`; o check público reporta apenas exit code 1. A API de logs respondeu 403 sem autenticação para ambos. O `npm run build` local, incluindo Cargo Release, passou. A causa remota permanece indeterminada; CI não está verde.
 - O passo Rust Release agora captura o diagnóstico e anexa as últimas 20 linhas redigidas/truncadas como anotação GitHub apenas em caso de falha. YAML e sintaxe PowerShell foram validados localmente; a anotação só poderá ser verificada no próximo run.
+
+## Revisão de qualidade após novas fases
+
+O relatório é cumulativo; os números históricos acima pertencem aos commits indicados por cada follow-up. No estado em 2026-12-03, foram repetidos:
+
+- `npm run check`: exit 0; doctor, arquitetura com 139 arquivos TypeScript, 9/9 regras, Prettier, ESLint, Angular 81/81, rustfmt, Clippy e Rust workspace (103 testes ativos; três integrações opcionais ignoradas por ausência de serviços/modelos locais).
+- `npm run build`: exit 0; Angular production e Tauri Release locked. O alerta existente do `emulator.page.scss` permanece em 10,90 KiB para budget de 8 KiB.
+- `python -m unittest discover -s services/ocr-worker/tests -v`: 4/4; `python -m unittest discover -s tools/ocr-benchmark -v`: 1/1.
+- `./scripts/build-mgba.ps1 -Configuration Release`: build nativo e CTest `mgba-shim-smoke` 1/1.
+- A feature EXP-21 persiste snapshots textuais apenas por ação explícita e perfil (schema 18). O threat model foi atualizado para descrever restore disponível e o fato de que PNG original não integra o histórico.
+
+O executável `gh` não está instalado no ambiente, portanto o estado remoto dos pushes atuais não foi consultado. Não marcar CI como aprovado sem essa evidência. Permanecem como gates de QA: áudio audível no build atual, UI/OCR concorrentes no desktop, dispositivo ausente, instalação/upgrade, backup/restore incluindo recuperação, DPI/tela múltipla, teclado e leitor de tela. O usuário planeja executar os testes manuais amanhã. EXP-22 permanece **PARCIAL**, e EXP-23 permanece bloqueada para publicação.
+
+## Plano de verificação desta revisão
+
+| ID | Requisito | Fixture / ambiente | Comando | Resultado |
+|---|---|---|---|---|
+| QA-22-01 | Arquitetura, lint, UI e regressões Rust | Windows x64 local; fixtures homebrew do repositório | `npm run check` | Passou; Angular 81/81, arquitetura 139 arquivos e 9/9 regras, Rust 103 testes ativos; três testes live opcionais ignorados. |
+| QA-22-02 | Build de produção | Windows x64, toolchain MSVC/CMake/Ninja detectada pelo doctor | `npm run build` | Passou Angular production e Tauri Release locked; SCSS `emulator.page.scss` 10,90/8 KiB continua como alerta. |
+| QA-22-03 | Protocolo e redação de erros OCR | Testes unitários do worker Python | `python -m unittest discover -s services/ocr-worker/tests -v` | Passou 4/4. |
+| QA-22-04 | Dados de ground truth Unicode | Fixtures sintéticas versionadas do benchmark | `python -m unittest discover -s tools/ocr-benchmark -v` | Passou 1/1; não é uma avaliação de CER do OCR. |
+| QA-22-05 | Smoke do shim nativo | Fonte mGBA fixada, builds Release locais | `./scripts/build-mgba.ps1 -Configuration Release` | Passou build e CTest `mgba-shim-smoke` 1/1. |
+| QA-22-06 | Persistência e migração de backup | SQLite temporário com dados sintéticos | Coberto por `npm run check` / testes storage; `cargo test -p kotobaboy-storage --locked` | Passou 39/39, incluindo restore/schema antigo e leitura perfilada. Não simula queda de energia. |
+| QA-22-07 | Áudio, OCR concorrente, acessibilidade e pacote instalado | Desktop físico/instalador; depende de ação manual | Roteiro `docs/qa/KotobaBoy-uso-e-roteiro-de-QA.md` | Pendente do QA manual. PC mutado serve para todos os testes funcionais; confirmação de audibilidade exige saída desmutada. |
+| QA-22-08 | CI GitHub do commit corrente | GitHub Actions | CLI `gh` ausente; REST público recebeu rate limit | Não verificado; sem alegação de aprovação remota. Runs anteriores seguem documentados como falhos no build Rust Release. |
+
+## Limites e reversão
+
+Esta revisão EXP-22 atualiza somente evidências e controles documentais; reversão é feita revertendo o commit desta fase, sem tocar dados de usuário. A restauração EXP-20 cria um `.kbbackup` prévio e retorna seu caminho; preserve-o até validar o banco restaurado. EXP-22 não está concluída porque há gates humanos/CI e benchmark pareado por build. Não criar release/tag enquanto esses gates e os requisitos de licença/instalação limpa em EXP-23 estiverem pendentes.

@@ -34,7 +34,7 @@ Atualizado em 2026-12-03. O escopo completo e os prompts ficam neste diretorio; 
 | EXP-21A | PARCIAL | TXT e PNG multipagina local (ate 50 paginas/64 MiB), navegacao RTL/LTR por botoes/teclado, zoom/fit e OCR por pagina; PDF/EPUB/CBZ, recorte de regiao, posicao persistida e QA desktop pendentes; testes/build registrados em KB-EXP-21A. |
 | EXP-21B | BLOQUEADA | Snes9x restringe uso comercial e bsnes é GPLv3; nenhum core/ABI foi validado. Ver KB-EXP-21B. |
 | EXP-21C | BLOQUEADA | melonDS GPLv3; firmware/telas/touch/core ainda sem validação. Ver KB-EXP-21C. |
-| EXP-22 | PARCIAL | Checks/builds locais passaram; integração visual, soak, CI remoto e instalação limpa pendentes. Ver KB-EXP-22. |
+| EXP-22 | PARCIAL | Checks/builds locais, Python 5/5 e CTest nativo 1/1 passaram; gates restantes: QA manual/áudio na build atual, soak pareado, instalação limpa e confirmação de CI remoto. Ver KB-EXP-22. |
 | EXP-23 | BLOQUEADA | Sem gates QA/recovery/licença completos; sem release ou publicação. Ver KB-EXP-23. |
 
 ## Validacoes recentes
