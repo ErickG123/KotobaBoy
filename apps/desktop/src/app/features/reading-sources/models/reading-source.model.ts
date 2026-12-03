@@ -32,6 +32,20 @@ export interface ReadingImagePage {
   objectUrl: string;
 }
 
+export interface ReadingImageSelection {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface ReadingImageCropBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface ReaderToken {
   surface: string;
   lemma: string | null;

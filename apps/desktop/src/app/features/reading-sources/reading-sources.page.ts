@@ -10,6 +10,7 @@ import type {
   ReaderAnalysis,
   ReadingCapture,
   ReadingImagePage,
+  ReadingImageSelection,
   ReadingProfile,
   ReadingSource,
 } from './models/reading-source.model';
@@ -18,7 +19,10 @@ import {
   MAX_READING_TEXT_CHARS,
   identifyLocalPng,
   identifyLocalText,
+  moveImageSelection,
   normalizeReadingText,
+  resizeImageSelection,
+  selectionFromDrag,
 } from './utils/reading-source.util';
 
 @Component({
@@ -30,11 +34,13 @@ import {
 export class ReadingSourcesPage implements OnInit, OnDestroy {
   private generation = 0;
   private captureHistoryRequest = 0;
+  private selectionPointerStart: [number, number] | null = null;
   private readonly reader = inject(ReadingSourceService);
   protected readonly text = signal('');
   protected readonly source = signal<ReadingSource | null>(null);
   protected readonly imagePages = signal<ReadingImagePage[]>([]);
   protected readonly imagePageIndex = signal(0);
+  protected readonly imageSelection = signal<ReadingImageSelection | null>(null);
   protected readonly readingDirection = signal<'ltr' | 'rtl'>('rtl');
   protected readonly pageZoom = signal(1);
   protected readonly naturalPageWidth = signal(0);
@@ -181,6 +187,99 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
     this.changeImagePage(event.key === nextKey ? 1 : -1);
   }
 
+  protected beginRegionSelection(event: PointerEvent): void {
+    if (event.button !== 0 || this.busy()) return;
+    const stage = event.currentTarget as HTMLDivElement;
+    const position = this.pointerPosition(event, stage);
+    this.selectionPointerStart = position;
+    this.imageSelection.set(selectionFromDrag(...position, ...position));
+    stage.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  }
+
+  protected updateRegionSelection(event: PointerEvent): void {
+    if (!this.selectionPointerStart) return;
+    const stage = event.currentTarget as HTMLDivElement;
+    const [endX, endY] = this.pointerPosition(event, stage);
+    this.imageSelection.set(selectionFromDrag(...this.selectionPointerStart, endX, endY));
+  }
+
+  protected finishRegionSelection(event: PointerEvent): void {
+    if (!this.selectionPointerStart) return;
+    this.updateRegionSelection(event);
+    this.selectionPointerStart = null;
+    const selection = this.imageSelection();
+    if (!selection || selection.width < 0.005 || selection.height < 0.005) {
+      this.imageSelection.set(null);
+      this.error.set('Arraste para selecionar uma região maior da página.');
+      return;
+    }
+    this.error.set('');
+  }
+
+  protected handleSelectionKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.imageSelection()) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.clearImageSelection();
+      return;
+    }
+    if (event.key === 'Enter' && !this.imageSelection()) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.imageSelection.set({ left: 0.25, top: 0.25, width: 0.5, height: 0.5 });
+      this.error.set('');
+      return;
+    }
+    const selection = this.imageSelection();
+    if (!selection || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key))
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    const step = event.shiftKey ? 0.05 : 0.01;
+    const horizontal = event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0;
+    const vertical = event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0;
+    this.imageSelection.set(
+      event.shiftKey
+        ? resizeImageSelection(selection, horizontal, vertical)
+        : moveImageSelection(selection, horizontal, vertical),
+    );
+  }
+
+  protected clearImageSelection(): void {
+    this.selectionPointerStart = null;
+    this.imageSelection.set(null);
+  }
+
+  protected async recognizeSelectedRegion(): Promise<void> {
+    const page = this.currentImagePage();
+    const selection = this.imageSelection();
+    if (!page || !selection || this.busy() || !this.canRunLocalOcr) return;
+    const generation = this.generation;
+    this.busy.set(true);
+    this.ocrRunning.set(true);
+    this.error.set('');
+    try {
+      const crop = await this.reader.cropPng(page.bytes, selection);
+      if (generation !== this.generation) return;
+      const result = await this.reader.recognizePng(crop);
+      if (generation !== this.generation) return;
+      const recognized = normalizeReadingText(result.text);
+      this.text.set(recognized);
+      this.ocrElapsedMs.set(result.elapsedMs);
+      this.analysis.set(null);
+      if (!recognized) this.error.set('O OCR não reconheceu texto nesta região.');
+    } catch (error) {
+      if (generation === this.generation)
+        this.error.set(error instanceof Error ? error.message : String(error));
+    } finally {
+      if (generation === this.generation) {
+        this.ocrRunning.set(false);
+        this.busy.set(false);
+      }
+    }
+  }
+
   protected changeImagePage(offset: -1 | 1): void {
     const pages = this.imagePages();
     const nextIndex = this.imagePageIndex() + offset;
@@ -190,6 +289,7 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
     this.ocrRunning.set(false);
     this.busy.set(false);
     this.imagePageIndex.set(nextIndex);
+    this.clearImageSelection();
     this.source.set(pages[nextIndex].source);
     this.text.set('');
     this.analysis.set(null);
@@ -365,8 +465,18 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
     this.ocrRunning.set(false);
     this.busy.set(false);
     this.releaseImagePages();
+    this.clearImageSelection();
     this.source.set(null);
     return this.generation;
+  }
+
+  private pointerPosition(event: PointerEvent, stage: HTMLDivElement): [number, number] {
+    const bounds = stage.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return [0, 0];
+    return [
+      Math.min(1, Math.max(0, (event.clientX - bounds.left) / bounds.width)),
+      Math.min(1, Math.max(0, (event.clientY - bounds.top) / bounds.height)),
+    ];
   }
 
   private releaseImagePages(): void {

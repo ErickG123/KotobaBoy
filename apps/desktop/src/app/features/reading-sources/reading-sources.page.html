@@ -92,13 +92,56 @@
         aria-label="Leitor de páginas PNG"
         (keydown)="handlePageKeydown($event)"
       >
-        <img
-          [src]="page.objectUrl"
-          [style.width.px]="pageImageWidth()"
-          [style.max-width.%]="pageZoom() === 1 ? 100 : null"
-          [alt]="'Página ' + (imagePageIndex() + 1) + ': ' + page.source.displayName"
-          (load)="onPageImageLoad($event)"
-        />
+        <div
+          class="image-stage"
+          tabindex="0"
+          role="group"
+          aria-label="Imagem. Arraste para selecionar uma região. Com teclado, pressione Enter para criar uma região central, use setas para mover, Shift mais setas para redimensionar e Escape para limpar."
+          (pointerdown)="beginRegionSelection($event)"
+          (pointermove)="updateRegionSelection($event)"
+          (pointerup)="finishRegionSelection($event)"
+          (pointercancel)="clearImageSelection()"
+          (keydown)="handleSelectionKeydown($event)"
+        >
+          <img
+            [src]="page.objectUrl"
+            [style.width.px]="pageImageWidth()"
+            [style.max-width.%]="pageZoom() === 1 ? 100 : null"
+            [alt]="'Página ' + (imagePageIndex() + 1) + ': ' + page.source.displayName"
+            draggable="false"
+            (load)="onPageImageLoad($event)"
+          />
+          @if (imageSelection(); as selection) {
+            <div
+              class="region-selection"
+              [style.left.%]="selection.left * 100"
+              [style.top.%]="selection.top * 100"
+              [style.width.%]="selection.width * 100"
+              [style.height.%]="selection.height * 100"
+              aria-hidden="true"
+            ></div>
+          }
+        </div>
+        @if (imageSelection()) {
+          <div class="region-actions" aria-label="Ações da região selecionada">
+            <button
+              class="kb-btn"
+              type="button"
+              [disabled]="busy() || !canRunLocalOcr"
+              (click)="recognizeSelectedRegion()"
+            >
+              Reconhecer região selecionada
+            </button>
+            <button
+              class="kb-btn"
+              type="button"
+              [disabled]="busy()"
+              (click)="clearImageSelection()"
+            >
+              Limpar seleção
+            </button>
+          </div>
+        }
         <div class="page-navigation" aria-label="Navegação entre páginas">
           <button
             class="kb-btn"

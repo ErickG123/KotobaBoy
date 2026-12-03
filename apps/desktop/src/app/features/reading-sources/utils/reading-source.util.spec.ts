@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   identifyLocalPng,
   identifyLocalText,
+  imageSelectionToPixels,
+  moveImageSelection,
   normalizeReadingText,
+  resizeImageSelection,
+  selectionFromDrag,
   splitReadingText,
 } from './reading-source.util';
 
@@ -45,5 +49,44 @@ describe('reading source identity', () => {
     dimensions.setUint32(16, 5000, false);
     dimensions.setUint32(20, 4000, false);
     await expect(identifyLocalPng('large.png', pngHeader)).rejects.toThrow('16 megapixels');
+  });
+});
+
+describe('reading image region selection', () => {
+  it('normalizes pointer drags in either direction and maps them to source pixels', () => {
+    const selection = selectionFromDrag(0.8, 0.75, 0.2, 0.25);
+    expect(selection.left).toBeCloseTo(0.2);
+    expect(selection.top).toBeCloseTo(0.25);
+    expect(selection.width).toBeCloseTo(0.6);
+    expect(selection.height).toBeCloseTo(0.5);
+    expect(imageSelectionToPixels(selection, 1000, 800)).toEqual({
+      x: 200,
+      y: 200,
+      width: 600,
+      height: 400,
+    });
+  });
+
+  it('keeps keyboard movement and resizing inside the image bounds', () => {
+    const selection = { left: 0.25, top: 0.2, width: 0.5, height: 0.4 };
+    expect(moveImageSelection(selection, 2, -2)).toEqual({
+      ...selection,
+      left: 0.5,
+      top: 0,
+    });
+    expect(resizeImageSelection(selection, 2, 2)).toEqual({
+      ...selection,
+      width: 0.75,
+      height: 0.8,
+    });
+  });
+
+  it('rejects crops that are too small or exceed the decoded pixel limit', () => {
+    expect(() =>
+      imageSelectionToPixels({ left: 0.2, top: 0.2, width: 0, height: 0.1 }, 100, 100),
+    ).toThrow('Selecione uma região maior');
+    expect(() =>
+      imageSelectionToPixels({ left: 0, top: 0, width: 1, height: 1 }, 5000, 4000),
+    ).toThrow('recorte seguro');
   });
 });

@@ -46,7 +46,7 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 ### Fontes de leitura locais (`/reading-sources`)
 
 1. Selecione varias paginas PNG autorizadas, com nomes como page1.png/page2.png. Confira ordenacao natural, botoes e setas do teclado em RTL/LTR, zoom e ajuste a largura.
-2. Execute OCR em paginas distintas e confira que o texto pode ser corrigido e analisado localmente.
+2. Execute OCR em paginas distintas. Arraste uma região de balão e reconheça apenas essa área; repita com teclado: Enter cria região central, setas movem, Shift+setas redimensionam e Escape limpa. Confira que o texto pode ser corrigido e analisado localmente e que somente o recorte vai para o worker OCR.
 3. Teste 51 arquivos, total acima de 64 MiB, imagem acima de 8 MiB/16 MP e formato PNG invalido; confirme erro sem travar a tela.
 4. Navegue para outra rota durante import/OCR; confirme cancelamento, responsividade e revogacao das URLs temporarias.
 
@@ -130,6 +130,7 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 - [ ] Corrija o texto reconhecido, analise-o e confirme tokens/gramática.
 - [ ] Tente PNG inválido, acima do limite e dimensões excessivas; a UI deve reportar erro recuperável.
 - [ ] Cancele OCR ou troque de fonte durante a inferência; resultado obsoleto não pode reaparecer.
+- [ ] Selecione regiões por mouse e teclado e reconheça apenas o recorte; confira erro recuperável para seleção minúscula e que o arquivo PNG original não é enviado ao comando de OCR por região.
 - [ ] Confirme que a imagem não é persistida e que não ocorre tráfego externo.
 - [ ] Salve explicitamente o texto OCR em um perfil; confira nome, tipo, hash e texto no historico apos reabrir a pagina.
 - [ ] Troque para outro perfil e confira isolamento; reabra um snapshot e confirme que nenhuma imagem original reaparece ou e recuperada.

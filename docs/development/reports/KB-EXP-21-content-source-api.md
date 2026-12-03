@@ -18,7 +18,7 @@
 
 ## Limitations
 
-The capture history does not yet create `ContentSource`/`ContentCapture` domain entities, migrate game-dialog evidence, save reader position, project profile-linked learning evidence, create vocabulary/cards, or integrate translation. It stores no image asset, so image cleanup is outside this history's lifecycle. The bounded PNG/OCR flow remains local and volatile; long text and recognized text are analyzed in bounded chunks. Reading formats are covered in KB-EXP-21A.
+The capture history does not yet create `ContentSource`/`ContentCapture` domain entities, migrate game-dialog evidence, save reader position, project profile-linked learning evidence, create vocabulary/cards, or integrate translation. It stores no image asset, so image cleanup is outside this history's lifecycle. The bounded PNG/OCR flow remains local and volatile, with optional region crops; long text and recognized text are analyzed in bounded chunks. Reading formats are covered in KB-EXP-21A.
 
 ## Follow-up de qualidade
 

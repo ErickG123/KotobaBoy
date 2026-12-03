@@ -1,9 +1,127 @@
-import type { ReadingSource } from '../models/reading-source.model';
+import type {
+  ReadingImageCropBounds,
+  ReadingImageSelection,
+  ReadingSource,
+} from '../models/reading-source.model';
 
 export const MAX_READING_TEXT_CHARS = 200_000;
 export const MAX_ANALYSIS_CHUNK_CHARS = 20_000;
 export const MAX_READING_IMAGE_BYTES = 8 * 1024 * 1024;
 export const MAX_READING_IMAGE_PIXELS = 16_000_000;
+const MIN_READING_CROP_PIXELS = 2;
+
+export function selectionFromDrag(
+  startX: number,
+  startY: number,
+  endX: number,
+  endY: number,
+): ReadingImageSelection {
+  const x1 = clampUnit(startX);
+  const y1 = clampUnit(startY);
+  const x2 = clampUnit(endX);
+  const y2 = clampUnit(endY);
+  return {
+    left: Math.min(x1, x2),
+    top: Math.min(y1, y2),
+    width: Math.abs(x2 - x1),
+    height: Math.abs(y2 - y1),
+  };
+}
+
+export function moveImageSelection(
+  selection: ReadingImageSelection,
+  horizontal: number,
+  vertical: number,
+): ReadingImageSelection {
+  const left = clamp(selection.left + horizontal, 0, 1 - selection.width);
+  const top = clamp(selection.top + vertical, 0, 1 - selection.height);
+  return { ...selection, left, top };
+}
+
+export function resizeImageSelection(
+  selection: ReadingImageSelection,
+  horizontal: number,
+  vertical: number,
+): ReadingImageSelection {
+  const minWidth = Math.min(0.02, 1 - selection.left);
+  const minHeight = Math.min(0.02, 1 - selection.top);
+  const width = clamp(selection.width + horizontal, minWidth, 1 - selection.left);
+  const height = clamp(selection.height + vertical, minHeight, 1 - selection.top);
+  return { ...selection, width, height };
+}
+
+export function imageSelectionToPixels(
+  selection: ReadingImageSelection,
+  naturalWidth: number,
+  naturalHeight: number,
+): ReadingImageCropBounds {
+  if (
+    !Number.isInteger(naturalWidth) ||
+    !Number.isInteger(naturalHeight) ||
+    naturalWidth < 1 ||
+    naturalHeight < 1 ||
+    naturalWidth * naturalHeight > MAX_READING_IMAGE_PIXELS
+  ) {
+    throw new Error('As dimensões da imagem não permitem recorte seguro.');
+  }
+  const left = clampUnit(selection.left);
+  const top = clampUnit(selection.top);
+  const right = clamp(left + clampUnit(selection.width), left, 1);
+  const bottom = clamp(top + clampUnit(selection.height), top, 1);
+  const x = Math.floor(left * naturalWidth);
+  const y = Math.floor(top * naturalHeight);
+  const width = Math.min(naturalWidth - x, Math.ceil(right * naturalWidth) - x);
+  const height = Math.min(naturalHeight - y, Math.ceil(bottom * naturalHeight) - y);
+  if (width < MIN_READING_CROP_PIXELS || height < MIN_READING_CROP_PIXELS) {
+    throw new Error('Selecione uma região maior para executar o OCR.');
+  }
+  return { x, y, width, height };
+}
+
+export async function cropLocalPng(
+  bytes: Uint8Array,
+  selection: ReadingImageSelection,
+): Promise<Uint8Array> {
+  if (bytes.byteLength > MAX_READING_IMAGE_BYTES) {
+    throw new Error('A imagem excede o limite de 8 MiB.');
+  }
+  const stableBytes = new Uint8Array(bytes.byteLength);
+  stableBytes.set(bytes);
+  const bitmap = await createImageBitmap(new Blob([stableBytes], { type: 'image/png' }));
+  const canvas = document.createElement('canvas');
+  try {
+    const bounds = imageSelectionToPixels(selection, bitmap.width, bitmap.height);
+    canvas.width = bounds.width;
+    canvas.height = bounds.height;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Não foi possível preparar o recorte local.');
+    context.drawImage(
+      bitmap,
+      bounds.x,
+      bounds.y,
+      bounds.width,
+      bounds.height,
+      0,
+      0,
+      bounds.width,
+      bounds.height,
+    );
+    const crop = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((result) => {
+        if (result) resolve(result);
+        else reject(new Error('Não foi possível codificar o recorte PNG.'));
+      }, 'image/png');
+    });
+    if (crop.size > MAX_READING_IMAGE_BYTES) {
+      throw new Error('O recorte PNG excede o limite de 8 MiB.');
+    }
+    return new Uint8Array(await crop.arrayBuffer());
+  } finally {
+    bitmap.close();
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
 
 export function normalizeReadingText(text: string): string {
   return text.replace(/\r\n?/g, '\n').normalize('NFC').trim();
@@ -94,4 +212,12 @@ async function sha256(bytes: Uint8Array): Promise<string> {
   return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join(
     '',
   );
+}
+
+function clampUnit(value: number): number {
+  return clamp(value, 0, 1);
+}
+
+function clamp(value: number, minimum: number, maximum: number): number {
+  return Math.min(maximum, Math.max(minimum, Number.isFinite(value) ? value : minimum));
 }

@@ -29,9 +29,9 @@ This matrix records the current evidence. `NOT RUN` means the feature has not be
 
 | EXP-12A kanji handwriting export | PARTIAL | Local sanitized SVG and transparent PNG exports contain user strokes only; export utility tests and full checks/build pass. Per-profile attempts and delete are implemented; EXP-08 writing evidence, manual visual save/delete/export QA remain. |
 | EXP-20 backup and restore | PARTIAL | SQLite snapshot, read-only preview, validated staged migration/restore and pre-restore rollback file are implemented and covered by storage tests; interruption/power-loss recovery and desktop QA remain. |
-| EXP-21 local reading sources | PARTIAL | TXT/PNG local analysis, bounded paged PNG with OCR, and explicit per-profile text snapshot history (schema 18) are implemented; original images remain volatile; PDF/EPUB/CBZ, region selection, card/translation integration and desktop QA remain. |
-| EXP-21A paged image sources | PARTIAL | Bounded local PNG page sets, natural filename order, RTL/LTR keyboard/button navigation, zoom/fit and per-page OCR are implemented; PDF/EPUB/CBZ, region selection, persistent page position and desktop QA remain. |
-| EXP-22 quality gate | PARTIAL | Current automated checks pass: Angular 81/81, architecture 139 files/9 rules, Rust 103 active tests, OCR Python 4/4, benchmark data 1/1, mGBA CTest 1/1 and release build; current-build audible/desktop QA and remote CI state remain unverified. |
+| EXP-21 local reading sources | PARTIAL | TXT/PNG local analysis, bounded paged PNG with OCR, accessible region crop/OCR, and explicit per-profile text snapshot history (schema 18) are implemented; original images remain volatile; PDF/EPUB/CBZ, card/translation integration and desktop QA remain. |
+| EXP-21A paged image sources | PARTIAL | Bounded local PNG page sets, natural filename order, RTL/LTR keyboard/button navigation, zoom/fit, per-page OCR and accessible local region crop/OCR are implemented; PDF/EPUB/CBZ, persistent page position and desktop QA remain. |
+| EXP-22 quality gate | PARTIAL | Current automated checks pass: Angular 85/85, architecture 139 files/9 rules, Rust 103 active tests, OCR Python 4/4, benchmark data 1/1, mGBA CTest 1/1 and release build; current-build audible/desktop QA and remote CI state remain unverified. |
 | EXP-23 release preparation | BLOCKED | Local build works and package smoke now checks current schema 18; CI install smoke, clean machine/upgrade, signed artifacts, legal review and EXP-22 gates remain incomplete. No release/tag published. |
 
 ## Measurements still required

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { TauriBridgeService } from '../../core/services/tauri-bridge.service';
 import { ReadingSourcesPage } from './reading-sources.page';
+import { ReadingSourceService } from './services/reading-source.service';
 
 describe('ReadingSourcesPage', () => {
   it('keeps a bounded set of local PNG pages navigable and OCRs the selected page on request', async () => {
@@ -128,5 +129,92 @@ describe('ReadingSourcesPage', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(commands).not.toContain('recognize_crop');
+  });
+
+  it('recognizes a user-selected image region and supports pointer selection', async () => {
+    const commands: string[] = [];
+    const crop = vi
+      .spyOn(ReadingSourceService.prototype, 'cropPng')
+      .mockResolvedValue(new Uint8Array([1, 2, 3]));
+    await TestBed.configureTestingModule({
+      imports: [ReadingSourcesPage],
+      providers: [
+        {
+          provide: TauriBridgeService,
+          useValue: {
+            isDesktop: true,
+            invoke: async (command: string) => {
+              commands.push(command);
+              return command === 'recognize_crop' ? { text: 'balloon text', elapsedMs: 8 } : [];
+            },
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(ReadingSourcesPage);
+    fixture.detectChanges();
+    const bytes = new Uint8Array(24);
+    bytes.set([137, 80, 78, 71, 13, 10, 26, 10]);
+    new DataView(bytes.buffer).setUint32(16, 100, false);
+    new DataView(bytes.buffer).setUint32(20, 100, false);
+    const file = new File([bytes], 'page.png', { type: 'image/png' });
+    const input = fixture.nativeElement.querySelector('#source-image') as HTMLInputElement;
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+    input.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const stage = fixture.nativeElement.querySelector('.image-stage') as HTMLDivElement;
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 100,
+      bottom: 100,
+      width: 100,
+      height: 100,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+    Object.defineProperty(stage, 'setPointerCapture', { value: vi.fn() });
+    const pointer = (type: string, x: number, y: number): Event => {
+      const event = new Event(type, { bubbles: true });
+      Object.assign(event, { button: 0, pointerId: 1, clientX: x, clientY: y });
+      return event;
+    };
+    stage.dispatchEvent(pointer('pointerdown', 10, 20));
+    stage.dispatchEvent(pointer('pointermove', 80, 90));
+    stage.dispatchEvent(pointer('pointerup', 80, 90));
+    fixture.detectChanges();
+    const selection = fixture.nativeElement.querySelector('.region-selection') as HTMLElement;
+    expect(selection.style.left).toBe('10%');
+    expect(selection.style.top).toBe('20%');
+
+    const buttons = fixture.nativeElement.querySelectorAll(
+      'button',
+    ) as NodeListOf<HTMLButtonElement>;
+    const recognize = Array.from(buttons).find((button) =>
+      button.textContent?.includes('Reconhecer região selecionada'),
+    );
+    expect(recognize).toBeDefined();
+    if (!recognize) throw new Error('Region OCR action was not rendered.');
+    recognize.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(crop).toHaveBeenCalledTimes(1);
+    const cropCall = crop.mock.calls[0];
+    expect(cropCall?.[0]).toBeInstanceOf(Uint8Array);
+    expect(cropCall?.[1].left).toBeCloseTo(0.1);
+    expect(cropCall?.[1].top).toBeCloseTo(0.2);
+    expect(cropCall?.[1].width).toBeCloseTo(0.7);
+    expect(cropCall?.[1].height).toBeCloseTo(0.7);
+    expect(commands.filter((command) => command === 'recognize_crop')).toHaveLength(2);
+    expect((fixture.nativeElement.querySelector('#source-text') as HTMLTextAreaElement).value).toBe(
+      'balloon text',
+    );
+    crop.mockRestore();
+    fixture.destroy();
   });
 });

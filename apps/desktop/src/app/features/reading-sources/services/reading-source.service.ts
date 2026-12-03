@@ -4,9 +4,10 @@ import type {
   ReaderAnalysis,
   ReadingCapture,
   ReadingCaptureInput,
+  ReadingImageSelection,
   ReadingProfile,
 } from '../models/reading-source.model';
-import { splitReadingText } from '../utils/reading-source.util';
+import { cropLocalPng, splitReadingText } from '../utils/reading-source.util';
 
 @Injectable({ providedIn: 'root' })
 export class ReadingSourceService {
@@ -27,6 +28,10 @@ export class ReadingSourceService {
 
   deleteCapture(profileId: string, captureId: number): Promise<boolean> {
     return this.tauri.invoke('delete_reading_capture', { profileId, captureId });
+  }
+
+  cropPng(bytes: Uint8Array, selection: ReadingImageSelection): Promise<Uint8Array> {
+    return cropLocalPng(bytes, selection);
   }
 
   async analyze(text: string): Promise<ReaderAnalysis> {

@@ -78,6 +78,29 @@ textarea {
   border: 1px solid var(--kb-border-subtle);
   background: var(--kb-bg-primary);
 }
+.image-stage {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.image-stage:focus-visible {
+  outline: 2px solid var(--kb-focus-ring);
+  outline-offset: 3px;
+}
+.region-selection {
+  position: absolute;
+  border: 2px solid var(--kb-primary);
+  background: rgb(59 130 246 / 18%);
+  pointer-events: none;
+}
+.region-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
 .page-navigation {
   display: flex;
   flex-wrap: wrap;
