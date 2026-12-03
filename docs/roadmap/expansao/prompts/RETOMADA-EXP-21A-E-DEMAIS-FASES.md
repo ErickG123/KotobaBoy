@@ -1,0 +1,44 @@
+# Retomada — EXP-21A e fases restantes
+
+Este documento registra o estado interrompido em 2026-12-03 e contém um prompt pronto para iniciar a próxima sessão.
+
+## Estado publicado
+
+Na branch `main`, o último commit publicado antes desta interrupção é `321dff8 feat(reader): support bounded local CBZ archives`. PDF local está no commit anterior `85321d2 feat(reader): add bounded local PDF reading`. Ambos já foram enviados ao remoto.
+
+## Estado local ainda não validado
+
+Há alterações locais para concluir a importação de EPUB como texto. Elas incluem a interface de importação, leitor de ZIP em streaming compartilhado, extração da ordem de leitura EPUB, limites de recursos, cancelamento e novos testes de unidade. A refatoração também move o leitor CBZ para o helper compartilhado. Essas alterações estão sendo publicadas junto deste documento a pedido do usuário, mas **não foram validadas nem compiladas**.
+
+A última execução da suíte Angular ocorreu antes de finalizar os ajustes das expectativas: 101 de 103 testes passaram. Os dois casos apontaram divergências nas expectativas do teste (normalização de parágrafos para uma quebra de linha e mensagem do limite CBZ). As expectativas foram ajustadas depois, mas a suíte não foi executada novamente. Não há evidência atual de que o estado local compile ou passe nos testes.
+
+## Pendências
+
+### EXP-21A — leitor local
+
+- Retomar o leitor EPUB local e rever segurança/resiliência do parser, ordem dos capítulos, arquivos ZIP malformados, caminhos duplicados/escapados, limites de descompactação e cancelamento.
+- Validar novamente o leitor CBZ após a refatoração para o helper ZIP compartilhado. Os testes atuais não comprovam decodificação e conversão JPEG reais nem workers na WebView Tauri.
+- Completar testes EPUB para metadados inválidos, limites de quantidade/tamanho, ordem do spine, caminhos externos/escapados e cancelamento durante leitura, conforme os contratos escolhidos.
+- Verificar a integração da entrada EPUB e mensagens na tela `/reading-sources`.
+- Executar, quando a implementação estiver pronta, as validações aplicáveis do repositório: `npm run check`, `npm run build` e `npm run package`. Registrar somente resultados realmente observados.
+- Atualizar o relatório `docs/development/reports/KB-EXP-21A-reading-sources.md`, `docs/development/status.md`, `docs/development/acceptance-matrix.md`, `docs/qa/KotobaBoy-uso-e-roteiro-de-QA.md`, `docs/roadmap/expansao/PENDENCIAS.md` e o estado/prompt da EXP-21A para refletir EPUB sem apagar o histórico dos checkpoints anteriores.
+- Gerar novamente pacote/inventário/hash somente se a validação e o package forem concluídos. O preview anterior de 29,47 MiB e hash `A776F2899A3B5857F57B95B1998A00C589C12BB3696D6870ED8F17F72F53F773` corresponde a PDF+CBZ, não ao estado EPUB atual.
+- Manter QA manual desktop para o usuário: importar TXT, PNG, PDF, CBZ e EPUB; verificar OCR, japonês/ruby extraído, ordenação/navegação/posição, cancelamento, limites e erros recuperáveis; confirmar janela responsiva e CSP/worker no Tauri.
+- O usuário fará QA manual depois. Pode manter o PC mutado nos testes funcionais; desmutar somente para confirmar som audível.
+
+### Fases de expansão restantes
+
+- Ler `docs/roadmap/expansao/PENDENCIAS.md`, `docs/development/status.md` e todos os prompts relevantes em `docs/roadmap/expansao/prompts/` antes de escolher a fase seguinte.
+- Depois de estabilizar EXP-21A, continuar as fases incompletas na ordem e respeitando dependências expressas nos prompts. Não assumir que um prompt está concluído sem evidência local/CI correspondente.
+- Em cada fase: implementar o escopo aprovado, adicionar/ajustar testes, atualizar relatório/status/matriz/QA, executar as validações aplicáveis e registrar resultados. O usuário autorizou commits e pushes por fase depois dessas validações.
+- Preservar alterações existentes e não publicar releases ou instaladores. Pacotes de prévia continuam unsigned e não instalados/publicados até haver instrução específica.
+
+## Prompt de retomada
+
+```text
+Retome o trabalho em D:\KotobaBoy a partir do commit/estado registrado em docs/roadmap/expansao/prompts/RETOMADA-EXP-21A-E-DEMAIS-FASES.md. Leia AGENTS.md e as instruções aplicáveis, inspecione git status, o diff e a documentação atual antes de editar. Preserve tudo que já existe.
+
+Conclua primeiro EXP-21A: revise e valide a implementação EPUB que está no workspace, incluindo o helper ZIP compartilhado e a regressão do CBZ; corrija falhas reais, complete os testes necessários, atualize relatório, status, acceptance matrix, PENDENCIAS e o guia de uso/QA. Execute as validações necessárias, build e package para gerar evidência atualizada; não declare sucesso sem resultado observado. O usuário fará o QA manual final depois, então deixe no guia passos reproduzíveis para TXT, PNG, PDF, CBZ, EPUB, OCR, limites, erros, cancelamento, áudio e responsividade. O PC pode ficar mutado durante QA funcional; som audível requer desmutar.
+
+Depois, percorra os prompts de expansão e pendências restantes em ordem de dependência, sem interromper para pedir confirmações de implementação já autorizada. Preserve decisões, alterações locais, limites de segurança e dados offline definidos no repositório. Trabalhe incrementalmente; em cada fase conclua implementação, testes/validações aplicáveis e documentação antes de criar commit e fazer push para origin/main. Não faça reset/clean destrutivo, não comite ROMs comerciais/BIOS/dados privados e não publique release. Ao final, entregue resumo conciso, commits, evidências, limitações e o roteiro de QA manual pendente.
+```

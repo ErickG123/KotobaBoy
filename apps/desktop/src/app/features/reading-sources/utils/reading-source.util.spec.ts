@@ -9,7 +9,7 @@ import {
   MAX_READING_PDF_PAGES_BYTES,
   MAX_READING_PDF_SIDE,
   boundedPdfScale,
-  normalizeCbzEntryName,
+  normalizeSafeArchivePath,
   identifyLocalPng,
   identifyLocalText,
   imageSelectionToPixels,
@@ -72,12 +72,12 @@ describe('bounded PDF rendering dimensions', () => {
     expect(() => validateCbzEntryCount(MAX_READING_CBZ_ENTRIES + 1)).toThrow('500 entradas');
     expect(() => validateCbzPageCount(MAX_READING_PDF_PAGES + 1)).toThrow('50 páginas PNG');
     expect(() => validateCbzPageBytes(MAX_READING_IMAGE_BYTES + 1, 0)).toThrow('excede 8 MiB');
-    expect(normalizeCbzEntryName(String.raw`pages\volume1\page2.png`)).toBe(
+    expect(normalizeSafeArchivePath(String.raw`pages\volume1\page2.png`)).toBe(
       'pages/volume1/page2.png',
     );
-    expect(() => normalizeCbzEntryName('../page.png')).toThrow('nome de arquivo inseguro');
-    expect(() => normalizeCbzEntryName('C:/page.png')).toThrow('nome de arquivo inseguro');
-    expect(() => normalizeCbzEntryName('/page.png')).toThrow('nome de arquivo inseguro');
+    expect(() => normalizeSafeArchivePath('../page.png')).toThrow('caminho inseguro');
+    expect(() => normalizeSafeArchivePath('C:/page.png')).toThrow('caminho inseguro');
+    expect(() => normalizeSafeArchivePath('/page.png')).toThrow('caminho inseguro');
   });
 });
 

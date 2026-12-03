@@ -19,6 +19,7 @@ import type {
 } from './models/reading-source.model';
 import { ReadingSourceService } from './services/reading-source.service';
 import { renderCbzAsPngPages } from './utils/cbz-reading-source.util';
+import { readLocalEpubText } from './utils/epub-reading-source.util';
 import { renderPdfAsPngPages } from './utils/pdf-reading-source.util';
 import {
   MAX_READING_TEXT_CHARS,
@@ -42,7 +43,7 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
   private captureHistoryRequest = 0;
   private nextRegionId = 1;
   private positionSaveTimer: ReturnType<typeof setTimeout> | null = null;
-  private pagedRenderAbortController: AbortController | null = null;
+  private sourceImportAbortController: AbortController | null = null;
   private pendingPositionSave: ReadingPositionInput | null = null;
   private selectionPointerStart: [number, number] | null = null;
   private activeRegionBeforeDrag: number | null = null;
@@ -75,8 +76,8 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.generation += 1;
-    this.pagedRenderAbortController?.abort();
-    this.pagedRenderAbortController = null;
+    this.sourceImportAbortController?.abort();
+    this.sourceImportAbortController = null;
     if (this.ocrRunning()) this.reader.cancelOcr();
     this.flushReadingPositionSave();
     this.releaseImagePages();
@@ -193,6 +194,36 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
     return this.importPagedDocument(event, renderCbzAsPngPages, 'CBZ');
   }
 
+  protected async importEpub(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    const generation = this.beginNewSource();
+    const abortController = new AbortController();
+    this.sourceImportAbortController = abortController;
+    this.error.set('');
+    this.analysis.set(null);
+    this.text.set('');
+    this.ocrElapsedMs.set(null);
+    this.busy.set(true);
+    try {
+      const extractedText = await readLocalEpubText(file, abortController.signal);
+      if (generation !== this.generation) return;
+      const source = await identifyLocalText(file.name, extractedText);
+      if (generation !== this.generation) return;
+      this.text.set(extractedText);
+      this.source.set(source);
+    } catch (error) {
+      if (generation === this.generation)
+        this.error.set(error instanceof Error ? error.message : String(error));
+    } finally {
+      if (generation === this.generation) this.busy.set(false);
+      if (this.sourceImportAbortController === abortController)
+        this.sourceImportAbortController = null;
+      input.value = '';
+    }
+  }
+
   private async importPagedDocument(
     event: Event,
     renderPages: typeof renderPdfAsPngPages,
@@ -210,7 +241,7 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
     let pages: ReadingImagePage[] = [];
     let pagesAdopted = false;
     const abortController = new AbortController();
-    this.pagedRenderAbortController = abortController;
+    this.sourceImportAbortController = abortController;
     try {
       if (!this.canRunLocalOcr)
         throw new Error(`A leitura de ${documentType} requer o aplicativo desktop.`);
@@ -247,8 +278,8 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
         this.ocrRunning.set(false);
         this.busy.set(false);
       }
-      if (this.pagedRenderAbortController === abortController)
-        this.pagedRenderAbortController = null;
+      if (this.sourceImportAbortController === abortController)
+        this.sourceImportAbortController = null;
       input.value = '';
     }
   }
@@ -655,8 +686,8 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
 
   private beginNewSource(): number {
     this.generation += 1;
-    this.pagedRenderAbortController?.abort();
-    this.pagedRenderAbortController = null;
+    this.sourceImportAbortController?.abort();
+    this.sourceImportAbortController = null;
     if (this.ocrRunning()) this.reader.cancelOcr();
     this.ocrRunning.set(false);
     this.busy.set(false);

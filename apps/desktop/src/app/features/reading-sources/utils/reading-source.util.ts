@@ -34,7 +34,7 @@ export function validateCbzPageCount(pageCount: number): void {
   }
 }
 
-export function normalizeCbzEntryName(name: string): string {
+export function normalizeSafeArchivePath(name: string): string {
   const normalized = name.replaceAll('\\', '/');
   const path = normalized.endsWith('/') ? normalized.slice(0, -1) : normalized;
   const segments = path.split('/');
@@ -45,7 +45,7 @@ export function normalizeCbzEntryName(name: string): string {
     path.includes('\0') ||
     segments.some((segment) => !segment || segment === '.' || segment === '..')
   ) {
-    throw new Error('O CBZ contém um nome de arquivo inseguro.');
+    throw new Error('O arquivo compactado contém um nome de caminho inseguro.');
   }
   return normalized;
 }

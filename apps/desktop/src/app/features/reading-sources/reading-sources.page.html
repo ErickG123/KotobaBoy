@@ -3,8 +3,8 @@
     <p class="eyebrow">WORKSPACE DE LEITURA</p>
     <h1>Textos locais</h1>
     <p>
-      Importe texto, imagens PNG, PDFs ou arquivos CBZ locais. A análise, a renderização e o OCR
-      usam serviços locais sem iniciar um jogo ou enviar o conteúdo a serviços externos.
+      Importe texto, EPUB, imagens PNG, PDFs ou arquivos CBZ locais. A análise, a renderização e o
+      OCR usam serviços locais sem iniciar um jogo ou enviar o conteúdo a serviços externos.
     </p>
   </header>
   @if (error()) {
@@ -71,6 +71,14 @@
       accept=".txt,text/plain"
       [disabled]="busy()"
       (change)="importText($event)"
+    />
+    <label for="source-epub">Importar texto de EPUB local</label>
+    <input
+      id="source-epub"
+      type="file"
+      accept=".epub,application/epub+zip"
+      [disabled]="busy()"
+      (change)="importEpub($event)"
     />
     <label for="source-pdf">Importar PDF local e reconhecer texto</label>
     <input
@@ -367,7 +375,8 @@
   }
   <p class="notice">
     Os arquivos de leitura e as páginas renderizadas permanecem somente na memória. Salvar no perfil
-    registra explicitamente apenas texto reconhecido e metadados, sem copiar as imagens. EPUB,
-    tradução e contexto antisspoiler ainda não estão disponíveis. O OCR depende do worker local.
+    registra explicitamente apenas texto reconhecido e metadados, sem copiar as imagens. O EPUB
+    importa somente o texto dos capítulos; imagens e demais recursos incorporados não são exibidos.
+    Tradução e contexto antisspoiler ainda não estão disponíveis. O OCR depende do worker local.
   </p>
 </main>

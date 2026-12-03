@@ -1,42 +1,37 @@
-import { AsyncUnzipInflate, Unzip } from 'fflate';
-import type { UnzipFile } from 'fflate';
 import type { ReadingImagePage } from '../models/reading-source.model';
 import {
   MAX_READING_IMAGE_BYTES,
   MAX_READING_IMAGE_PIXELS,
   MAX_READING_PDF_SIDE,
   identifyLocalPng,
-  normalizeCbzEntryName,
   validateCbzArchiveSize,
-  validateCbzEntryCount,
   validateCbzPageBytes,
   validateCbzPageCount,
 } from './reading-source.util';
+import {
+  openStreamingLocalZip,
+  readZipEntryBytes,
+  type SafeZipEntry,
+} from './streaming-zip-reader.util';
 
 export async function renderCbzAsPngPages(
   file: File,
   signal?: AbortSignal,
 ): Promise<ReadingImagePage[]> {
   validateCbzArchiveSize(file.size);
-  throwIfAborted(signal);
-  const archiveBytes = new Uint8Array(await file.arrayBuffer());
-  const pageEntries: Array<{ stream: UnzipFile; name: string }> = [];
+  const archive = await openStreamingLocalZip(
+    file,
+    { maxBytes: file.size, maxEntries: 500 },
+    signal,
+  );
+  const pageEntries: SafeZipEntry[] = [];
   const pageNames = new Set<string>();
-  const unzip = new Unzip();
-  unzip.register(AlwaysWorkerUnzipInflate);
-  let entryCount = 0;
   let expectedOutputBytes = 0;
-  let archiveError: Error | null = null;
-  unzip.onfile = (entry) => {
-    if (archiveError) {
-      entry.terminate();
-      return;
-    }
-    try {
-      entryCount += 1;
-      validateCbzEntryCount(entryCount);
-      const name = normalizeCbzEntryName(entry.name);
-      if (name.endsWith('/')) return;
+  const pages: ReadingImagePage[] = [];
+  try {
+    for (const entry of archive.entries) {
+      const name = entry.path;
+      if (name.endsWith('/')) continue;
       const lowerName = name.toLowerCase();
       if (
         /\.(?:jpe?g|png|webp|gif|bmp)$/u.test(lowerName) &&
@@ -44,44 +39,26 @@ export async function renderCbzAsPngPages(
       ) {
         throw new Error('O CBZ contém imagem que não é PNG ou JPEG.');
       }
-      if (!/\.(?:jpe?g|png)$/u.test(lowerName)) return;
+      if (!/\.(?:jpe?g|png)$/u.test(lowerName)) continue;
       validateCbzPageCount(pageEntries.length + 1);
-      const key = name.toLocaleLowerCase('en-US');
-      if (pageNames.has(key)) throw new Error('O CBZ contém páginas PNG duplicadas.');
-      pageNames.add(key);
-      if (entry.originalSize !== undefined) {
-        if (entry.originalSize > MAX_READING_IMAGE_BYTES) {
-          throw new Error(`A página ${name} excede 8 MiB descompactada.`);
-        }
-        expectedOutputBytes = validateCbzPageBytes(entry.originalSize, expectedOutputBytes);
+      if (pageNames.has(lowerName)) throw new Error('O CBZ contém páginas PNG duplicadas.');
+      pageNames.add(lowerName);
+      if (entry.originalBytes !== null) {
+        expectedOutputBytes = validateCbzPageBytes(entry.originalBytes, expectedOutputBytes);
       }
-      pageEntries.push({ stream: entry, name });
-    } catch (error) {
-      archiveError = error instanceof Error ? error : new Error(String(error));
-      entry.terminate();
+      pageEntries.push(entry);
     }
-  };
-
-  const pages: ReadingImagePage[] = [];
-  try {
-    for (let offset = 0; offset < archiveBytes.length; offset += 1024 * 1024) {
-      throwIfAborted(signal);
-      const end = Math.min(offset + 1024 * 1024, archiveBytes.length);
-      unzip.push(archiveBytes.subarray(offset, end), end === archiveBytes.length);
-      await yieldToEventLoop();
-    }
-    if (archiveError) throw archiveError;
     if (!pageEntries.length) throw new Error('O CBZ não contém páginas PNG.');
 
     let totalOutputBytes = 0;
     for (const entry of pageEntries) {
       throwIfAborted(signal);
-      const archivedBytes = await readArchiveEntry(entry.stream, entry.name, signal);
-      const bytes = /\.jpe?g$/iu.test(entry.name)
+      const archivedBytes = await readZipEntryBytes(entry, MAX_READING_IMAGE_BYTES, signal);
+      const bytes = /\.jpe?g$/iu.test(entry.path)
         ? await jpegPageToPng(archivedBytes)
         : archivedBytes;
       totalOutputBytes = validateCbzPageBytes(bytes.byteLength, totalOutputBytes);
-      const source = await identifyLocalPng(`${file.name} · ${entry.name}`, bytes);
+      const source = await identifyLocalPng(`${file.name} · ${entry.path}`, bytes);
       const blobBuffer = new ArrayBuffer(bytes.byteLength);
       new Uint8Array(blobBuffer).set(bytes);
       const blob = new Blob([blobBuffer], { type: 'image/png' });
@@ -102,72 +79,8 @@ export async function renderCbzAsPngPages(
     }
     throw new Error('O arquivo não é um CBZ válido ou usa uma compactação não suportada.');
   } finally {
-    for (const entry of pageEntries) entry.stream.terminate();
+    archive.dispose();
   }
-}
-
-async function readArchiveEntry(
-  entry: UnzipFile,
-  name: string,
-  signal?: AbortSignal,
-): Promise<Uint8Array> {
-  throwIfAborted(signal);
-  return new Promise((resolve, reject) => {
-    const chunks: Uint8Array[] = [];
-    let byteLength = 0;
-    let settled = false;
-    const finish = (error: Error | null, bytes?: Uint8Array): void => {
-      if (settled) return;
-      settled = true;
-      signal?.removeEventListener('abort', cancel);
-      if (error) reject(error);
-      else if (bytes) resolve(bytes);
-      else reject(new Error(`Não foi possível ler a página ${name}.`));
-    };
-    const cancel = (): void => {
-      entry.terminate();
-      finish(new DOMException('A leitura do CBZ foi cancelada.', 'AbortError'));
-    };
-    signal?.addEventListener('abort', cancel, { once: true });
-    entry.ondata = (error, data, final) => {
-      if (error) {
-        entry.terminate();
-        finish(new Error(`Não foi possível descompactar a página ${name}.`));
-        return;
-      }
-      if (data?.byteLength) {
-        byteLength += data.byteLength;
-        if (byteLength > MAX_READING_IMAGE_BYTES) {
-          entry.terminate();
-          finish(new Error(`A página ${name} excede 8 MiB descompactada.`));
-          return;
-        }
-        chunks.push(data.slice());
-      }
-      if (!final) return;
-      const output = new Uint8Array(byteLength);
-      let offset = 0;
-      for (const chunk of chunks) {
-        output.set(chunk, offset);
-        offset += chunk.byteLength;
-      }
-      finish(null, output);
-    };
-    try {
-      entry.start();
-    } catch {
-      entry.terminate();
-      finish(new Error(`A página ${name} usa uma compactação não suportada.`));
-    }
-  });
-}
-
-function throwIfAborted(signal?: AbortSignal): void {
-  if (signal?.aborted) throw new DOMException('A leitura do CBZ foi cancelada.', 'AbortError');
-}
-
-function yieldToEventLoop(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 export function readJpegDimensions(bytes: Uint8Array): { width: number; height: number } {
@@ -262,12 +175,6 @@ function isJpegStartOfFrame(marker: number): boolean {
   );
 }
 
-class AlwaysWorkerUnzipInflate extends AsyncUnzipInflate {
-  static override readonly compression = AsyncUnzipInflate.compression;
-
-  constructor(filename: string, compressedSize?: number, originalSize?: number) {
-    void compressedSize;
-    void originalSize;
-    super(filename, 320_000);
-  }
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new DOMException('A leitura do CBZ foi cancelada.', 'AbortError');
 }

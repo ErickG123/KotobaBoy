@@ -40,14 +40,14 @@ describe('local CBZ page reader', () => {
 
   it('rejects path traversal in archive entry names', async () => {
     await expect(renderCbzAsPngPages(makeCbz({ '../escape.png': onePixelPng }))).rejects.toThrow(
-      'nome de arquivo inseguro',
+      'caminho inseguro',
     );
   });
 
   it('rejects a PNG whose declared decompressed size exceeds the page limit', async () => {
     const oversizedPng = new Uint8Array(8 * 1024 * 1024 + 1);
     await expect(renderCbzAsPngPages(makeCbz({ 'huge.png': oversizedPng }))).rejects.toThrow(
-      'excede 8 MiB descompactada',
+      'excede 8 MiB',
     );
   });
 
