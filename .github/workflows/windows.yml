@@ -77,7 +77,34 @@ jobs:
       - name: Angular production build
         run: npm --prefix apps/desktop run build
       - name: Rust desktop release build
-        run: cargo build -p kotobaboy-desktop --release --locked
+        shell: pwsh
+        run: |
+          $logPath = Join-Path $env:RUNNER_TEMP 'kotobaboy-rust-release.log'
+          & cargo build -p kotobaboy-desktop --release --locked *> $logPath
+          $buildExitCode = $LASTEXITCODE
+          Get-Content -LiteralPath $logPath
+          if ($buildExitCode -eq 0) {
+            exit 0
+          }
+
+          $diagnosticLines = @(Get-Content -LiteralPath $logPath -Tail 20)
+          $diagnostics = $diagnosticLines -join "`n"
+          foreach ($privatePath in @($env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, $env:USERPROFILE)) {
+            if ($privatePath) {
+              $diagnostics = $diagnostics -replace [regex]::Escape($privatePath), '<local-path>'
+            }
+          }
+          $diagnostics = $diagnostics -replace '[A-Za-z]:\\Users\\[^\\\s]+', '<user>'
+          if ($diagnostics.Length -gt 6000) {
+            $diagnostics = $diagnostics.Substring(0, 6000)
+          }
+          $diagnostics = $diagnostics -replace '%', '%25'
+          $diagnostics = $diagnostics -replace "`r", '%0D'
+          $diagnostics = $diagnostics -replace "`n", '%0A'
+          $diagnostics = $diagnostics -replace ':', '%3A'
+          $diagnostics = $diagnostics -replace ',', '%2C'
+          Write-Output "::error title=Sanitized Rust release diagnostics::$diagnostics"
+          exit $buildExitCode
       - name: Rust formatting and lint
         run: |
           cargo fmt --all -- --check
