@@ -43,19 +43,17 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A.
 4. Use **Selecionar backup para verificar** e confira schema, manifesto, integridade e hash. A pré-visualização não altera o banco.
 5. ROMs, BIOS, saves de cartucho, save states, capturas PNG, caches e arquivos externos ficam fora do pacote. A restauracao substitui o banco SQLite local e cria automaticamente um arquivo de rollback no diretorio do banco.
 
-### Textos locais (`/reading-sources`)
+### Fontes de leitura locais (`/reading-sources`)
 
-1. Cole texto japonês autorizado ou importe um `.txt` local.
-2. Confira o limite de 200.000 caracteres, nome da fonte e hash de conteúdo.
-3. Clique em **Analisar localmente** para tokenização e padrões gramaticais candidatos.
-4. Saia da tela para descartar a fonte: texto e análise ficam apenas na memória desta página; este fluxo de texto não usa OCR, replay ou frames.
+1. Selecione varias paginas PNG autorizadas, com nomes como page1.png/page2.png. Confira a ordenacao natural, anterior/proxima e mudanca RTL/LTR.
+2. Execute OCR em paginas distintas e confira que o texto pode ser corrigido e analisado localmente.
+3. Teste 51 arquivos, total acima de 64 MiB, imagem acima de 8 MiB/16 MP e formato PNG invalido; confirme erro sem travar a tela.
+4. Navegue para outra rota durante import/OCR; confirme cancelamento, responsividade e revogacao das URLs temporarias.
 
-### Imagem local (`/reading-sources`)
-
-1. Selecione um PNG autorizado de até 8 MiB e 16 megapixels; a tela também aceita texto digitado ou importado sem carregar uma ROM.
-2. Execute OCR local, confira e corrija o texto reconhecido e então analise a fonte.
-3. Cancele o OCR ou navegue para outra página durante a operação; resultado antigo não deve substituir uma fonte nova.
-4. Confira que PNG e texto permanecem voláteis e desaparecem ao sair da tela.
+5. Cole texto japones autorizado ou importe um `.txt` local.
+6. Confira o limite de 200.000 caracteres, nome da fonte e hash de conteudo.
+7. Clique em **Analisar localmente** para tokenizacao e padroes gramaticais candidatos.
+8. Saia da tela para descartar a fonte; texto, paginas e analise ficam apenas na memoria desta pagina.
 
 ## 3. Checklist de QA manual
 

@@ -7,6 +7,12 @@ export interface ReadingSource {
   capabilities: { textAnalysis: true; frames: false; replay: false; ocr: boolean };
 }
 
+export interface ReadingImagePage {
+  source: ReadingSource;
+  bytes: Uint8Array;
+  objectUrl: string;
+}
+
 export interface ReaderToken {
   surface: string;
   lemma: string | null;

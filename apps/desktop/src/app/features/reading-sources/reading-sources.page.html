@@ -19,16 +19,61 @@
       [disabled]="busy()"
       (change)="importText($event)"
     />
-    <label for="source-image">Importar imagem PNG e reconhecer texto</label>
+    <label for="source-image">Importar páginas PNG locais e reconhecer texto</label>
     <input
       id="source-image"
       type="file"
       accept=".png,image/png"
+      multiple
       [disabled]="busy() || !canRunLocalOcr"
-      (change)="importImage($event)"
+      (change)="importImages($event)"
     />
     @if (!canRunLocalOcr) {
       <p>OCR de imagem requer o aplicativo desktop.</p>
+    }
+    @if (currentImagePage(); as page) {
+      <section class="page-reader" [class.rtl]="readingDirection() === 'rtl'">
+        <img
+          [src]="page.objectUrl"
+          [alt]="'Página ' + (imagePageIndex() + 1) + ': ' + page.source.displayName"
+        />
+        <div class="page-navigation" aria-label="Navegação entre páginas">
+          <button
+            class="kb-btn"
+            type="button"
+            [disabled]="busy() || imagePageIndex() === 0"
+            (click)="changeImagePage(-1)"
+          >
+            Página anterior
+          </button>
+          <span aria-live="polite">{{ imagePageIndex() + 1 }} / {{ imagePages().length }}</span>
+          <button
+            class="kb-btn"
+            type="button"
+            [disabled]="busy() || imagePageIndex() + 1 >= imagePages().length"
+            (click)="changeImagePage(1)"
+          >
+            Próxima página
+          </button>
+          <label for="reading-direction">Direção</label>
+          <select
+            id="reading-direction"
+            [value]="readingDirection()"
+            (change)="setReadingDirection($event)"
+          >
+            <option value="rtl">Direita para esquerda</option>
+            <option value="ltr">Esquerda para direita</option>
+          </select>
+          <button
+            class="kb-btn"
+            type="button"
+            [disabled]="busy() || !canRunLocalOcr"
+            (click)="recognizeCurrentPage()"
+          >
+            Reconhecer página atual
+          </button>
+        </div>
+      </section>
     }
     <label for="source-text">Texto japonês</label>
     <textarea
@@ -111,8 +156,8 @@
     </section>
   }
   <p class="notice">
-    Limite desta etapa: fonte e posição não são persistidas; não há leitor de PDF/EPUB/CBZ, tradução
-    ou contexto antisspoiler nesta tela. O OCR recebe PNGs de até 8 MiB/16 MP e depende do worker
-    local configurado.
+    Páginas PNG permanecem somente na memória desta sessão (até 50 páginas/64 MiB; 8 MiB/16 MP por
+    página). Arquivos PDF/EPUB/CBZ, posição persistida, seleção de regiões, tradução e contexto
+    antisspoiler ainda não estão disponíveis. O OCR depende do worker local configurado.
   </p>
 </main>

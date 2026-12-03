@@ -29,6 +29,7 @@ This matrix records the current evidence. `NOT RUN` means the feature has not be
 
 | EXP-12A kanji handwriting export | PARTIAL | Local sanitized SVG and transparent PNG exports contain user strokes only; export utility tests and full checks/build pass. Per-profile attempts and delete are implemented; EXP-08 writing evidence, manual visual save/delete/export QA remain. |
 | EXP-20 backup and restore | PARTIAL | SQLite snapshot, read-only preview, staged migration/restore and automatic pre-restore snapshot are implemented; desktop interruption and manual recovery QA remain. |
+| EXP-21A paged image sources | PARTIAL | Bounded local PNG page sets, natural filename order, RTL/LTR page navigation and per-page OCR are implemented; PDF/EPUB/CBZ, region selection, persistent position and desktop QA remain. |
 
 ## Measurements still required
 

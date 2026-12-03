@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, inject, signal } from '@angular/core';
-import type { ReaderAnalysis, ReadingSource } from './models/reading-source.model';
+import type {
+  ReaderAnalysis,
+  ReadingImagePage,
+  ReadingSource,
+} from './models/reading-source.model';
 import { ReadingSourceService } from './services/reading-source.service';
 import {
   MAX_READING_TEXT_CHARS,
@@ -19,6 +23,9 @@ export class ReadingSourcesPage implements OnDestroy {
   private readonly reader = inject(ReadingSourceService);
   protected readonly text = signal('');
   protected readonly source = signal<ReadingSource | null>(null);
+  protected readonly imagePages = signal<ReadingImagePage[]>([]);
+  protected readonly imagePageIndex = signal(0);
+  protected readonly readingDirection = signal<'ltr' | 'rtl'>('rtl');
   protected readonly analysis = signal<ReaderAnalysis | null>(null);
   protected readonly busy = signal(false);
   protected readonly ocrRunning = signal(false);
@@ -29,6 +36,7 @@ export class ReadingSourcesPage implements OnDestroy {
   ngOnDestroy(): void {
     this.generation += 1;
     if (this.ocrRunning()) this.reader.cancelOcr();
+    this.releaseImagePages();
   }
   protected readonly limit = MAX_READING_TEXT_CHARS;
 
@@ -72,27 +80,104 @@ export class ReadingSourcesPage implements OnDestroy {
     }
   }
 
-  protected async importImage(event: Event): Promise<void> {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (!file) return;
+  protected async importImages(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []).sort((left, right) =>
+      left.name.localeCompare(right.name, undefined, { numeric: true, sensitivity: 'base' }),
+    );
+    if (!files.length) return;
     const generation = this.beginNewSource();
     this.error.set('');
     this.analysis.set(null);
     this.text.set('');
     this.ocrElapsedMs.set(null);
     this.busy.set(true);
+    const pages: ReadingImagePage[] = [];
+    let pagesAdopted = false;
     try {
       if (!this.canRunLocalOcr) throw new Error('OCR de imagem só está disponível no desktop.');
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      if (generation !== this.generation) return;
-      const source = await identifyLocalPng(file.name, bytes);
-      if (generation !== this.generation) return;
-      this.source.set(source);
+      if (files.length > 50) throw new Error('Selecione no máximo 50 páginas PNG.');
+      const totalBytes = files.reduce((total, file) => total + file.size, 0);
+      if (totalBytes > 64 * 1024 * 1024)
+        throw new Error('O conjunto de páginas PNG excede 64 MiB.');
+      for (const file of files) {
+        if (file.size > 8 * 1024 * 1024) throw new Error(`${file.name}: limite de 8 MiB excedido.`);
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        if (generation !== this.generation) return;
+        const pageSource = await identifyLocalPng(file.name, bytes);
+        if (generation !== this.generation) return;
+        pages.push({ source: pageSource, bytes, objectUrl: URL.createObjectURL(file) });
+      }
+      this.imagePages.set(pages);
+      pagesAdopted = true;
+      this.imagePageIndex.set(0);
+      this.source.set(pages[0].source);
       this.ocrRunning.set(true);
-      const result = await this.reader.recognizePng(bytes);
+      const result = await this.reader.recognizePng(pages[0].bytes);
       if (generation !== this.generation) return;
       this.text.set(normalizeReadingText(result.text));
       this.ocrElapsedMs.set(result.elapsedMs);
+      if (!this.text()) this.error.set('O OCR não reconheceu texto nesta imagem.');
+    } catch (error) {
+      if (generation === this.generation)
+        this.error.set(error instanceof Error ? error.message : String(error));
+    } finally {
+      if (!pagesAdopted) {
+        for (const page of pages) URL.revokeObjectURL(page.objectUrl);
+      }
+      if (generation === this.generation) {
+        this.ocrRunning.set(false);
+        this.busy.set(false);
+      }
+      input.value = '';
+    }
+  }
+
+  protected currentImagePage(): ReadingImagePage | null {
+    return this.imagePages()[this.imagePageIndex()] ?? null;
+  }
+
+  protected changeImagePage(offset: -1 | 1): void {
+    const pages = this.imagePages();
+    const nextIndex = this.imagePageIndex() + offset;
+    if (nextIndex < 0 || nextIndex >= pages.length) return;
+    if (this.ocrRunning()) this.reader.cancelOcr();
+    this.generation += 1;
+    this.ocrRunning.set(false);
+    this.busy.set(false);
+    this.imagePageIndex.set(nextIndex);
+    this.source.set(pages[nextIndex].source);
+    this.text.set('');
+    this.analysis.set(null);
+    this.error.set('');
+    this.ocrElapsedMs.set(null);
+  }
+
+  protected setReadingDirection(event: Event): void {
+    this.readingDirection.set((event.target as HTMLSelectElement).value === 'ltr' ? 'ltr' : 'rtl');
+  }
+
+  protected cancelOcr(): void {
+    if (!this.ocrRunning()) return;
+    this.generation += 1;
+    this.ocrRunning.set(false);
+    this.busy.set(false);
+    this.reader.cancelOcr();
+  }
+
+  protected async recognizeCurrentPage(): Promise<void> {
+    const page = this.currentImagePage();
+    if (!page || this.busy() || !this.canRunLocalOcr) return;
+    const generation = this.generation;
+    this.busy.set(true);
+    this.ocrRunning.set(true);
+    this.error.set('');
+    try {
+      const result = await this.reader.recognizePng(page.bytes);
+      if (generation !== this.generation) return;
+      this.text.set(normalizeReadingText(result.text));
+      this.ocrElapsedMs.set(result.elapsedMs);
+      this.analysis.set(null);
       if (!this.text()) this.error.set('O OCR não reconheceu texto nesta imagem.');
     } catch (error) {
       if (generation === this.generation)
@@ -102,16 +187,7 @@ export class ReadingSourcesPage implements OnDestroy {
         this.ocrRunning.set(false);
         this.busy.set(false);
       }
-      (event.target as HTMLInputElement).value = '';
     }
-  }
-
-  protected cancelOcr(): void {
-    if (!this.ocrRunning()) return;
-    this.generation += 1;
-    this.ocrRunning.set(false);
-    this.busy.set(false);
-    this.reader.cancelOcr();
   }
 
   protected async analyze(): Promise<void> {
@@ -147,7 +223,14 @@ export class ReadingSourcesPage implements OnDestroy {
     this.generation += 1;
     if (this.ocrRunning()) this.reader.cancelOcr();
     this.ocrRunning.set(false);
+    this.releaseImagePages();
     this.source.set(null);
     return this.generation;
+  }
+
+  private releaseImagePages(): void {
+    for (const page of this.imagePages()) URL.revokeObjectURL(page.objectUrl);
+    this.imagePages.set([]);
+    this.imagePageIndex.set(0);
   }
 }

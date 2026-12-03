@@ -1,6 +1,6 @@
 # KB-EXP-21A — Fontes de leitura
 
-**Status: PARCIAL.** The workspace currently reads plain text supplied by the user. No protected content is downloaded or extracted.
+**Status: PARCIAL.** Local TXT/PNG reading is available. The new image-page flow accepts bounded PNG sets, navigates pages and runs local OCR on the selected page; document archives and persistent positions remain unsupported.
 
 ## Evidence
 
@@ -8,10 +8,13 @@ The `/reading-sources` page implements local TXT/pasted text with a 200,000 char
 
 ## Unsupported formats and capabilities
 
-CBZ, PDF, EPUB, visual novel adapters, page positions, RTL manga reading, page-region selection, translation/TTS/card linking and antisspoiler document context remain unavailable. A single local PNG is supported through the existing OCR pipeline, without pagination or page-region selection. No document library was added because each format needs separate parser safety limits, license review and realistic fixtures. HTML/script and archive path-traversal input is therefore not parsed at all.
+CBZ, PDF, EPUB, visual novel adapters, persistent page positions, OCR region selection, translation/TTS/card linking and antisspoiler document context remain unavailable. Up to 50 user-selected local PNG pages (64 MiB total, 8 MiB/16 MP per page) are supported in volatile session memory; pages are ordered by natural filename and OCR runs locally for the first/current page. No archive parser was added, so HTML/script and archive path traversal are not accepted.
 
 Manual QA is pending for actual TXT imports in the desktop WebView, Unicode/large files and focus/keyboard accessibility. Future document support requires authorized fixtures and explicit provenance/rights metadata.
 
-## Complemento PNG
+## Complemento PNG multipagina ? 2026-12-03
 
-O workspace agora aceita PNG local com limites de 8 MiB/16 MP e OCR pelo worker local, permitindo corrigir o texto e reutilizar a análise japonesa. A UI não implementa paginação nem seleção de regiões. A evidência automatizada cobre validação de cabeçalho/limites; OCR real continua no QA manual.
+The reader now accepts multiple user-provided PNG pages, orders them naturally by filename, previews one page at a time, supports RTL/LTR navigation layout and reuses the local OCR worker for the selected page. Files stay in memory, with bounded count and aggregate bytes; object URLs are revoked when pages are replaced or the view closes. No PDF/EPUB/CBZ parser, page-region selection or persistent reading position is claimed.
+
+- `npm run check`: passou com arquitetura 138 TS, testes de arquitetura 9/9, Angular 80/80, Rust workspace 101 ativos/3 integracoes live opcionais ignoradas, format, lint, rustfmt e Clippy.
+- `npm run build`: Angular production e Tauri Release locked passaram. Aviso preexistente do emulador: SCSS 10,90 KiB/8 KiB.
