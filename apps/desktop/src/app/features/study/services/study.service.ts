@@ -8,6 +8,7 @@ import type {
   StudyAttempt,
   StudyAttemptInput,
   StudyExerciseToken,
+  StudyGlossaryEntry,
   StudyGrade,
   StudySchedule,
 } from '../models/study-card.model';
@@ -46,6 +47,10 @@ export class StudyService {
 
   analyzeJapanese(text: string): Promise<StudyExerciseToken[]> {
     return this.tauri.invoke('analyze_japanese', { text });
+  }
+
+  glossary(gameSha256: string): Promise<StudyGlossaryEntry[]> {
+    return this.tauri.invoke('list_glossary', { gameSha256 });
   }
 
   review(

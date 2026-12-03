@@ -76,7 +76,12 @@ export interface StudyExerciseToken {
 }
 
 export type StudyExerciseObjective =
-  'particle-cloze' | 'conjugation-cloze' | 'kanji-reading' | 'audio-listening' | 'sentence-builder';
+  | 'particle-cloze'
+  | 'conjugation-cloze'
+  | 'kanji-reading'
+  | 'audio-listening'
+  | 'vocabulary-meaning'
+  | 'sentence-builder';
 export type StudyExerciseDifficulty = 'unknown';
 
 export interface StudyExerciseSource {
@@ -106,11 +111,27 @@ export interface StudySentenceBuilderPiece {
   text: string;
 }
 
+export interface StudyVocabularyGlossarySnapshot {
+  id: number;
+  gameSha256: string | null;
+  sourceTerm: string;
+  preferredTranslation: string;
+  aliases: string[];
+  excludeFromReview: boolean;
+}
+
+export interface StudyGlossaryEntry extends StudyVocabularyGlossarySnapshot {
+  reading: string | null;
+  note: string | null;
+  updatedAt: number;
+}
+
 export interface StudyExerciseInstance {
   prompt: string;
   target: StudyExerciseToken;
   template: StudyExerciseTemplate;
   builderPieces?: StudySentenceBuilderPiece[];
+  vocabularyGlossary?: StudyVocabularyGlossarySnapshot;
 }
 
 export interface StudyAttemptInput {

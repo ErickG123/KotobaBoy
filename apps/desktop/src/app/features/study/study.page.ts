@@ -14,6 +14,7 @@ import type {
   StudyAttempt,
   StudyExerciseInstance,
   StudyExerciseToken,
+  StudyGlossaryEntry,
   StudyGrade,
 } from './models/study-card.model';
 import type { StudyProfile } from './models/study-profile.model';
@@ -30,9 +31,11 @@ import {
   createListeningExercise,
   createKanjiReadingExercise,
   createSentenceBuilderExercise,
+  createVocabularyMeaningExercise,
   evaluateExactClozeAnswer,
   isClozeCandidate,
   isKanjiReadingCandidate,
+  vocabularyGlossaryEntry,
 } from './utils/study-exercise.util';
 
 @Component({
@@ -54,9 +57,10 @@ export class StudyPage implements OnInit, OnDestroy {
   protected readonly exerciseAttempts = signal<StudyAttempt[]>([]);
   protected readonly selectedSourceId = signal('');
   protected readonly analyzedTokens = signal<StudyExerciseToken[]>([]);
-  protected readonly exerciseType = signal<'cloze' | 'reading' | 'listening' | 'sentence-builder'>(
-    'cloze',
-  );
+  protected readonly glossaryEntries = signal<StudyGlossaryEntry[]>([]);
+  protected readonly exerciseType = signal<
+    'cloze' | 'reading' | 'listening' | 'vocabulary' | 'sentence-builder'
+  >('cloze');
   protected readonly selectedTargetStart = signal('');
   protected readonly currentExercise = signal<StudyExerciseInstance | null>(null);
   protected readonly builderOrder = signal<string[]>([]);
@@ -92,11 +96,22 @@ export class StudyPage implements OnInit, OnDestroy {
   protected readonly remaining = computed(() =>
     Math.max(0, this.cards().length - this.currentIndex()),
   );
-  protected readonly candidateTokens = computed(() =>
-    this.exerciseType() === 'reading' || this.exerciseType() === 'listening'
-      ? this.analyzedTokens().filter(isKanjiReadingCandidate)
-      : this.analyzedTokens().filter(isClozeCandidate),
-  );
+  protected readonly candidateTokens = computed(() => {
+    const type = this.exerciseType();
+    if (type === 'reading' || type === 'listening') {
+      return this.analyzedTokens().filter(isKanjiReadingCandidate);
+    }
+    if (type === 'vocabulary') {
+      const source = this.selectedCorrectedSource();
+      return source
+        ? this.analyzedTokens().filter(
+            (token) =>
+              vocabularyGlossaryEntry(token, this.glossaryEntries(), source.gameSha256) !== null,
+          )
+        : [];
+    }
+    return this.analyzedTokens().filter(isClozeCandidate);
+  });
 
   async ngOnInit(): Promise<void> {
     await Promise.all([this.loadProfiles(), this.loadCorrectedSources()]);
@@ -257,6 +272,7 @@ export class StudyPage implements OnInit, OnDestroy {
     const sourceId = (event.target as HTMLSelectElement).value;
     this.selectedSourceId.set(sourceId);
     this.analyzedTokens.set([]);
+    this.glossaryEntries.set([]);
     this.selectedTargetStart.set('');
     this.currentExercise.set(null);
     this.builderOrder.set([]);
@@ -269,9 +285,15 @@ export class StudyPage implements OnInit, OnDestroy {
     if (!source) return;
     this.sourceLoading.set(true);
     try {
-      const tokens = await this.study.analyzeJapanese(source.correctedText);
+      const [tokensResult, glossaryResult] = await Promise.allSettled([
+        this.study.analyzeJapanese(source.correctedText),
+        this.study.glossary(source.gameSha256),
+      ]);
       if (this.selectedSourceId() === sourceId) {
-        this.analyzedTokens.set(tokens);
+        if (tokensResult.status === 'fulfilled') this.analyzedTokens.set(tokensResult.value);
+        else this.setError(tokensResult.reason);
+        if (glossaryResult.status === 'fulfilled') this.glossaryEntries.set(glossaryResult.value);
+        else this.setError(glossaryResult.reason);
       }
     } catch (error) {
       this.setError(error);
@@ -287,7 +309,10 @@ export class StudyPage implements OnInit, OnDestroy {
   protected setExerciseType(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
     this.exerciseType.set(
-      value === 'reading' || value === 'listening' || value === 'sentence-builder'
+      value === 'reading' ||
+        value === 'listening' ||
+        value === 'vocabulary' ||
+        value === 'sentence-builder'
         ? value
         : 'cloze',
     );
@@ -305,25 +330,41 @@ export class StudyPage implements OnInit, OnDestroy {
       (token) => String(token.startUtf16) === this.selectedTargetStart(),
     );
     if (!source || !target) return;
+    const exerciseType = this.exerciseType();
+    const glossaryEntry =
+      exerciseType === 'vocabulary'
+        ? vocabularyGlossaryEntry(target, this.glossaryEntries(), source.gameSha256)
+        : null;
+    if (exerciseType === 'vocabulary' && !glossaryEntry) return;
     try {
       const exerciseSource = {
         dialogId: source.dialogId,
         gameSha256: source.gameSha256,
         correctedText: source.correctedText,
       };
-      const exercise =
-        this.exerciseType() === 'cloze'
-          ? createClozeExercise(source.correctedText, target, exerciseSource)
-          : this.exerciseType() === 'reading'
-            ? createKanjiReadingExercise(source.correctedText, target, exerciseSource)
-            : this.exerciseType() === 'listening'
-              ? createListeningExercise(source.correctedText, target, exerciseSource)
-              : createSentenceBuilderExercise(
-                  source.correctedText,
-                  this.analyzedTokens(),
-                  target,
-                  exerciseSource,
-                );
+      let exercise: StudyExerciseInstance;
+      if (exerciseType === 'vocabulary') {
+        if (!glossaryEntry) return;
+        exercise = createVocabularyMeaningExercise(
+          source.correctedText,
+          target,
+          exerciseSource,
+          glossaryEntry,
+        );
+      } else if (exerciseType === 'cloze') {
+        exercise = createClozeExercise(source.correctedText, target, exerciseSource);
+      } else if (exerciseType === 'reading') {
+        exercise = createKanjiReadingExercise(source.correctedText, target, exerciseSource);
+      } else if (exerciseType === 'listening') {
+        exercise = createListeningExercise(source.correctedText, target, exerciseSource);
+      } else {
+        exercise = createSentenceBuilderExercise(
+          source.correctedText,
+          this.analyzedTokens(),
+          target,
+          exerciseSource,
+        );
+      }
       this.currentExercise.set(exercise);
       this.builderOrder.set(exercise.builderPieces?.map((piece) => piece.id) ?? []);
       this.exerciseAnswer.set('');
@@ -468,6 +509,8 @@ export class StudyPage implements OnInit, OnDestroy {
         return 'Leitura de kanji';
       case 'audio-listening':
         return 'Desafio de escuta';
+      case 'vocabulary-meaning':
+        return 'Significado do gloss\u00e1rio';
       case 'sentence-builder':
         return 'Montagem de frase';
     }
@@ -490,8 +533,13 @@ export class StudyPage implements OnInit, OnDestroy {
     const objective = exercise.template.objective;
     const isReading = objective === 'kanji-reading';
     const isListening = objective === 'audio-listening';
-    this.cardType.set(isListening ? 'audio' : isReading ? 'kanji' : 'phrase');
-    this.front.set(isReading || isListening ? exercise.target.surface : exercise.prompt);
+    const isVocabulary = objective === 'vocabulary-meaning';
+    this.cardType.set(
+      isListening ? 'audio' : isReading ? 'kanji' : isVocabulary ? 'word' : 'phrase',
+    );
+    this.front.set(
+      isReading || isListening || isVocabulary ? exercise.target.surface : exercise.prompt,
+    );
     this.back.set(exercise.template.rubric.acceptedAnswers[0] ?? '');
     this.sourceText.set(exercise.template.source.correctedText);
     this.sourceGameSha256.set(exercise.template.source.gameSha256);

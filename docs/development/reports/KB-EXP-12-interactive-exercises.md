@@ -88,5 +88,17 @@ Rollback: não rebaixar `user_version` nem remover colunas/tabelas após migraç
 - QA manual do teclado, ordem de blocos, frase correta/incorreta e screen reader fica no guia local.
 
 **Decisao:** EXP-12 permanece **PARCIAL**. Interpretacao livre com rubrica semantica, compreensao contextual, reprocessamento de tentativas/rubricas, export de midia/historico e dia SRS por fuso/DST seguem pendentes.
-- O gerador dedicado de vocabulario ainda nao existe; revisao manual de palavras/kanji nao e contada como exercicio gerado.
-- Rollback: nao reduza user_version nem tente reverter migration. A migration v14->v15 recria study_attempts dentro de transacao SQLite e copia todas as colunas/eventos; mantenha o backup local antes de downgrade de binario.
+- Naquele checkpoint ainda nao havia gerador dedicado de vocabulario; ver a secao seguinte para a implementacao atual.
+- Rollback: nao reduza user_version nem tente reverter migration. As migrations v14->v15 e v15->v16 recriam study_attempts dentro de transacao SQLite e copiam todas as colunas/eventos; mantenha o backup local antes de downgrade de binario.
+
+
+### EXP-12 - Significado baseado no glossario local (2026-12-03)
+
+`/study` ganhou o objetivo `vocabulary-meaning`. O gerador so oferece tokens presentes em uma entrada elegivel do glossario local, respeitando escopo da ROM e `excludeFromReview`; entrada especifica da ROM tem prioridade sobre entrada global. A rubrica aceita a traducao preferida e aliases, com comparacao exata apos NFC e trim externo. O snapshot registra a origem; ao gravar, Rust revalida em transacao se a entrada continua presente e igual. A evidência segue para a dimensao `Meaning` do EXP-08. Nao ha avaliacao semantica de sinonimos ou respostas livres.
+
+- Migracao SQLite v15->v16 amplia o constraint de objetivo sem alterar tentativas existentes.
+- Testes focados: `cargo test -p kotobaboy-storage --locked` passou 33/33; `npm test -- --watch=false` passou 77/77.
+- `npm run check` passou: arquitetura 135 TS/9 regras, Angular 77/77, Rust workspace 97 passaram e 3 integracoes live opcionais ignoradas. `npm run build` passou Angular production e Tauri Release locked. Aviso preexistente: `emulator.page.scss` 10,90 KiB/8 KiB.
+- QA manual: criar entrada de glossario para termo de dialogo confirmado, testar traducao preferida, alias e resposta livre diferente; confirmar historico, evidencia Meaning e rejeicao de snapshot se a entrada for alterada antes de salvar.
+
+**Decisao:** EXP-12 permanece **PARCIAL**. Rubricas semanticas, compreensao contextual, exportacao de tentativas/midia e calendario local com fuso/DST seguem pendentes.

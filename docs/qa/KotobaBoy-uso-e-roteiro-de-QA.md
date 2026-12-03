@@ -166,6 +166,14 @@ Validação EXP-12 atualizada em 2026-12-03: `cargo test -p kotobaboy-storage --
 | ------------ | ------------------ | ------------- | ---- | --------- | ----------- |
 |              |                    |               |      |           |             |
 
+
+### Exercicios de significado pelo glossario (EXP-12)
+
+1. Confirme/corrija um dialogo e salve uma entrada de glossario para uma palavra que apareca nele; inclua traducao preferida e, se aplicavel, um alias.
+2. Em `/study`, selecione o dialogo, escolha **Vocabulario do glossario** e gere o exercicio para o termo. Entradas especificas da ROM devem prevalecer sobre entradas globais; entradas excluidas da revisao nao devem aparecer.
+3. Responda com a traducao preferida e repita com um alias: ambos devem ser aceitos. Uma resposta livre diferente deve ser marcada para revisao, pois nao ha avaliacao semantica automatica.
+4. Confirme que a tentativa aparece no historico e alimenta `Meaning` no perfil EXP-08. Se editar/remover a entrada depois de gerar o exercicio e antes de salvar, a persistencia deve rejeitar o snapshot desatualizado.
+
 ### Desafio de escuta e cartoes de audio
 
 1. Confirme e salve a correcao de um dialogo no Historico. Em `/study`, selecione a fonte confirmada, escolha **Desafio de escuta** e uma palavra com kanji que tenha leitura local.
@@ -181,3 +189,5 @@ Validação EXP-12 atualizada em 2026-12-03: `cargo test -p kotobaboy-storage --
 2. Escolha **Montagem de frase**, gere o exercicio e confirme que a ordem inicial esta embaralhada e o texto-fonte nao aparece antes da verificacao/revelacao.
 3. Use os botoes acessiveis **Mover para cima/baixo** para montar a frase original. A ordem exata deve ser aceita; outra ordem deve ser marcada para revisao.
 4. Confirme que a tentativa salva a frase montada no historico e que a evidencias de conhecimento contam como uso de frase do token em foco. A frase deve continuar limitada a conteudo local confirmado.
+
+Validacao do objetivo vocabulary-meaning (2026-12-03): integrado no roteiro acima. Teste completo incluiu persistencia e migracao; QA manual permanece pendente.

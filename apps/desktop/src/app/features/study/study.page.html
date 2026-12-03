@@ -126,15 +126,18 @@
           <option value="cloze">Lacuna de partícula/conjugação</option>
           <option value="reading">Leitura de kanji</option>
           <option value="listening">Desafio de escuta</option>
+          <option value="vocabulary">Vocabulário do glossário</option>
           <option value="sentence-builder">Montagem de frase</option>
         </select>
         <label class="field-label" for="exercise-target">
           {{
             exerciseType() === 'reading' || exerciseType() === 'listening'
               ? 'Palavra com kanji'
-              : exerciseType() === 'sentence-builder'
-                ? 'Partícula ou conjugação em foco'
-                : 'Trecho que ficará oculto'
+              : exerciseType() === 'vocabulary'
+                ? 'Palavra com tradução salva'
+                : exerciseType() === 'sentence-builder'
+                  ? 'Partícula ou conjugação em foco'
+                  : 'Trecho que ficará oculto'
           }}
         </label>
         <select
@@ -260,7 +263,8 @@
               {{
                 exercise.template.objective === 'kanji-reading' ||
                 exercise.template.objective === 'audio-listening' ||
-                exercise.template.objective === 'sentence-builder'
+                exercise.template.objective === 'sentence-builder' ||
+                exercise.template.objective === 'vocabulary-meaning'
                   ? exercise.template.rubric.acceptedAnswers[0]
                   : exercise.target.surface
               }}

@@ -2,7 +2,9 @@ import type {
   StudyExerciseInstance,
   StudyExerciseToken,
   StudyExerciseSource,
+  StudyGlossaryEntry,
   StudySentenceBuilderPiece,
+  StudyVocabularyGlossarySnapshot,
 } from '../models/study-card.model';
 
 const BLANK = '＿＿＿';
@@ -13,6 +15,86 @@ export function isClozeCandidate(token: StudyExerciseToken): boolean {
 
 export function isKanjiReadingCandidate(token: StudyExerciseToken): boolean {
   return /\p{Script=Han}/u.test(token.surface) && Boolean(token.reading?.trim());
+}
+
+export function vocabularyGlossaryEntry(
+  token: StudyExerciseToken,
+  entries: StudyGlossaryEntry[],
+  gameSha256: string,
+): StudyGlossaryEntry | null {
+  return (
+    entries
+      .filter(
+        (entry) =>
+          !entry.excludeFromReview &&
+          (entry.gameSha256 === null || entry.gameSha256 === gameSha256) &&
+          (entry.sourceTerm === token.lemma || entry.sourceTerm === token.surface) &&
+          entry.preferredTranslation.trim().length > 0,
+      )
+      .sort((left, right) => {
+        const leftScope = left.gameSha256 === gameSha256 ? 0 : 1;
+        const rightScope = right.gameSha256 === gameSha256 ? 0 : 1;
+        if (leftScope !== rightScope) return leftScope - rightScope;
+        const leftTerm = left.sourceTerm === token.lemma ? 0 : 1;
+        const rightTerm = right.sourceTerm === token.lemma ? 0 : 1;
+        return leftTerm - rightTerm;
+      })[0] ?? null
+  );
+}
+
+export function createVocabularyMeaningExercise(
+  correctedText: string,
+  token: StudyExerciseToken,
+  source: StudyExerciseSource,
+  glossary: StudyGlossaryEntry,
+): StudyExerciseInstance {
+  if (
+    !correctedText.trim() ||
+    correctedText !== source.correctedText ||
+    !Number.isInteger(token.startUtf16) ||
+    !Number.isInteger(token.endUtf16) ||
+    token.startUtf16 < 0 ||
+    token.endUtf16 <= token.startUtf16 ||
+    token.endUtf16 > correctedText.length ||
+    correctedText.slice(token.startUtf16, token.endUtf16) !== token.surface ||
+    vocabularyGlossaryEntry(token, [glossary], source.gameSha256)?.id !== glossary.id
+  ) {
+    throw new Error('Não foi possível validar a palavra e o glossário para o exercício');
+  }
+  const glossarySnapshot: StudyVocabularyGlossarySnapshot = {
+    id: glossary.id,
+    gameSha256: glossary.gameSha256,
+    sourceTerm: glossary.sourceTerm,
+    preferredTranslation: glossary.preferredTranslation.trim(),
+    aliases: [...new Set(glossary.aliases.map((alias) => alias.trim()).filter(Boolean))],
+    excludeFromReview: glossary.excludeFromReview,
+  };
+  const acceptedAnswers = [
+    glossarySnapshot.preferredTranslation,
+    ...glossarySnapshot.aliases,
+  ].filter((answer, index, answers) => answer.length > 0 && answers.indexOf(answer) === index);
+  if (!acceptedAnswers.length) {
+    throw new Error('Adicione uma tradução ou alias ao glossário antes de revisar esta palavra.');
+  }
+  return {
+    prompt: `Escreva o significado salvo no glossário para: ${token.surface}`,
+    target: token,
+    vocabularyGlossary: glossarySnapshot,
+    template: {
+      objective: 'vocabulary-meaning',
+      difficulty: 'unknown',
+      rubric: {
+        method: 'exact-nfc-trim',
+        acceptedAnswers,
+        description:
+          'Aceita somente a tradução preferida ou um alias escrito pelo usuário no glossário local.',
+      },
+      explanation: 'Significado curado pelo usuário; não é uma avaliação semântica automática.',
+      source,
+      dictionaryVersion: token.dictionaryVersion,
+      version: 'kotobaboy-study-exercise-v1',
+    },
+  };
 }
 
 function katakanaToHiragana(value: string): string {

@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import type { StudyExerciseSource, StudyExerciseToken } from '../models/study-card.model';
+import type {
+  StudyExerciseSource,
+  StudyExerciseToken,
+  StudyGlossaryEntry,
+} from '../models/study-card.model';
 import {
   createClozeExercise,
   createListeningExercise,
   createKanjiReadingExercise,
   createSentenceBuilderExercise,
+  createVocabularyMeaningExercise,
   evaluateExactClozeAnswer,
   isClozeCandidate,
   isKanjiReadingCandidate,
+  vocabularyGlossaryEntry,
 } from './study-exercise.util';
 
 const source: StudyExerciseSource = {
@@ -97,6 +103,46 @@ describe('study exercise generation', () => {
     expect(exercise.prompt).not.toContain(listeningToken.surface);
     expect(exercise.template.rubric.acceptedAnswers).toEqual(['ジュンビ', 'じゅんび']);
     expect(() => createListeningExercise('OCR cru', listeningToken, source)).toThrow('validar');
+  });
+
+  it('creates exact meaning exercises from the matching user glossary entry', () => {
+    const word: StudyExerciseToken = {
+      ...token,
+      surface: '\u6E96\u5099',
+      startUtf16: 5,
+      endUtf16: 7,
+      lemma: '\u6E96\u5099',
+      reading: '\u30B8\u30E5\u30F3\u30D3',
+      partOfSpeech: '\u540D\u8A5E',
+    };
+    const glossary: StudyGlossaryEntry = {
+      id: 42,
+      gameSha256: source.gameSha256,
+      sourceTerm: word.lemma ?? word.surface,
+      preferredTranslation: 'prepara\u00e7\u00e3o',
+      aliases: ['preparo', 'prepara\u00e7\u00e3o'],
+      excludeFromReview: false,
+      reading: null,
+      note: null,
+      updatedAt: 1,
+    };
+    expect(vocabularyGlossaryEntry(word, [glossary], source.gameSha256)).toEqual(glossary);
+    const exercise = createVocabularyMeaningExercise(source.correctedText, word, source, glossary);
+    expect(exercise.template.objective).toBe('vocabulary-meaning');
+    expect(exercise.template.rubric.acceptedAnswers).toEqual(['prepara\u00e7\u00e3o', 'preparo']);
+    expect(exercise.vocabularyGlossary?.id).toBe(42);
+    expect(evaluateExactClozeAnswer(' preparo ', exercise.template.rubric.acceptedAnswers)).toBe(
+      'correct',
+    );
+    expect(evaluateExactClozeAnswer('preparar', exercise.template.rubric.acceptedAnswers)).toBe(
+      'incorrect',
+    );
+    expect(
+      vocabularyGlossaryEntry(word, [{ ...glossary, excludeFromReview: true }], source.gameSha256),
+    ).toBeNull();
+    expect(() => createVocabularyMeaningExercise('OCR cru', word, source, glossary)).toThrow(
+      'gloss',
+    );
   });
 
   it('creates a deterministic sentence builder from validated Lindera spans', () => {
