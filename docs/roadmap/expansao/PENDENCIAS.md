@@ -54,17 +54,17 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-06 | Contexto e conhecimento por jogo | Não iniciada; gate EXP-00 |
 | EXP-07 | Assistência progressiva | Não iniciada; gate EXP-00 |
 | EXP-08 | Mecanismo de conhecimento e progresso | Não iniciada; gate EXP-00 |
-| EXP-09 | Gramática avançada | Não iniciada; gate EXP-00 |
-| EXP-10 | Overlay de tradução | Não iniciada; gate EXP-00 |
-| EXP-11 | Áudio japonês e listening | Não iniciada; gate EXP-00 |
+| EXP-09 | Gramática avançada | Parcial: Grammar Lab e caderno local/export; faltam cobertura ampliada e QA manual. Ver KB-EXP-09. |
+| EXP-10 | Overlay de tradução | Parcial: legenda DOM bilíngue opt-in; tooltip/furigana/arraste e QA visual pendentes. Ver KB-EXP-10. |
+| EXP-11 | Áudio japonês e listening | Parcial: TTS local, listening, shadowing consentido e ducking; QA com voz/dispositivo real e export/cache pendentes. Ver KB-EXP-11. |
 | EXP-12 | Exercícios interativos e flashcards | Parcial; detalhes e pendências atualizados acima |
 | EXP-12A | Escrita manual de kanji | Parcial: desenho/guia/feedback aproximado, export local SVG/PNG e tentativas locais explicitas por perfil com exclusao. Evidencia EXP-08, flashcards, revisao humana e QA pendentes. |
-| EXP-13 | Timeline de aventura | Não iniciada; gate EXP-00 |
-| EXP-14 | Dificuldade e recomendações | Não iniciada; gate EXP-00 |
-| EXP-15 | Kotoba Companion | Não iniciada; gate EXP-00 |
-| EXP-16 | Ferramentas de desenvolvimento | Não iniciada; gate EXP-00 |
-| EXP-17 | Gerenciador de componentes | Não iniciada; gate EXP-00 |
-| EXP-18 | Sistema de extensões | Não iniciada; gate EXP-00 |
+| EXP-13 | Timeline de aventura | Parcial: timeline, notas/bookmarks por perfil e export; eventos de runtime/save/rewind e replay pendentes. Ver KB-EXP-13. |
+| EXP-14 | Dificuldade e recomendações | Parcial: ranking explicável pelo corpus local corrigido; snapshots, senses/JLPT e QA pendentes. Ver KB-EXP-14. |
+| EXP-15 | Kotoba Companion | Parcial: consulta local determinística; modelo conversacional, streaming e histórico persistido pendentes. Ver KB-EXP-15. |
+| EXP-16 | Ferramentas de desenvolvimento | Parcial: status/runtime/audio/OCR e export redigido; memória/tiles/IPC/profilers indisponíveis no adapter atual. Ver KB-EXP-16. |
+| EXP-17 | Gerenciador de componentes | Parcial: estado real de componentes e recursos locais; instalar/atualizar/remover sem catálogo verificado pendentes. Ver KB-EXP-17. |
+| EXP-18 | Sistema de extensões | Parcial: providers internos/declarativos; plugins externos bloqueados sem sandbox. Ver KB-EXP-18. |
 | EXP-19 | Analytics e estatísticas | Parcial: `/analytics`, meta e agregados UTC disponíveis; métricas temporais/lexicais não coletadas; QA visual/fuso/export pendente. Ver KB-EXP-19. |
 | EXP-20 | Backup e portabilidade | Parcial: snapshot, preview read-only e restore do banco SQLite com migracao em staging e backup automatico pre-restore; arquivos externos, Portable Mode, retencao e Offline Mode global pendentes. Ver KB-EXP-20. |
 | EXP-20A | Second screen e companion mobile | Bloqueada: sem contrato multiwindow e pacote seletivo com merge seguro; ver KB-EXP-20A. |
