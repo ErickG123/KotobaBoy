@@ -18,6 +18,7 @@ import type {
   ReadingSource,
 } from './models/reading-source.model';
 import { ReadingSourceService } from './services/reading-source.service';
+import { renderPdfAsPngPages } from './utils/pdf-reading-source.util';
 import {
   MAX_READING_TEXT_CHARS,
   identifyLocalPng,
@@ -40,6 +41,7 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
   private captureHistoryRequest = 0;
   private nextRegionId = 1;
   private positionSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  private pdfRenderAbortController: AbortController | null = null;
   private pendingPositionSave: ReadingPositionInput | null = null;
   private selectionPointerStart: [number, number] | null = null;
   private activeRegionBeforeDrag: number | null = null;
@@ -72,6 +74,8 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.generation += 1;
+    this.pdfRenderAbortController?.abort();
+    this.pdfRenderAbortController = null;
     if (this.ocrRunning()) this.reader.cancelOcr();
     this.flushReadingPositionSave();
     this.releaseImagePages();
@@ -176,6 +180,59 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
         this.ocrRunning.set(false);
         this.busy.set(false);
       }
+      input.value = '';
+    }
+  }
+
+  protected async importPdf(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    const generation = this.beginNewSource();
+    this.error.set('');
+    this.analysis.set(null);
+    this.text.set('');
+    this.ocrElapsedMs.set(null);
+    this.busy.set(true);
+    let pages: ReadingImagePage[] = [];
+    let pagesAdopted = false;
+    const abortController = new AbortController();
+    this.pdfRenderAbortController = abortController;
+    try {
+      if (!this.canRunLocalOcr) throw new Error('A leitura de PDF requer o aplicativo desktop.');
+      pages = await renderPdfAsPngPages(file, abortController.signal);
+      if (generation !== this.generation) return;
+      const editionHash = await readingEditionHash(pages.map((page) => page.source.contentHash));
+      if (generation !== this.generation) return;
+      const savedPosition = await this.loadReadingPosition(this.selectedProfileId(), editionHash);
+      if (generation !== this.generation) return;
+      const restoredIndex =
+        savedPosition && savedPosition.pageIndex < pages.length ? savedPosition.pageIndex : 0;
+      this.editionHash.set(editionHash);
+      this.imagePages.set(pages);
+      pagesAdopted = true;
+      this.imagePageIndex.set(restoredIndex);
+      this.readingDirection.set(savedPosition?.direction ?? 'rtl');
+      this.pageZoom.set((savedPosition?.zoomPercent ?? 100) / 100);
+      this.source.set(pages[restoredIndex].source);
+      this.ocrRunning.set(true);
+      const result = await this.reader.recognizePng(pages[restoredIndex].bytes);
+      if (generation !== this.generation) return;
+      this.text.set(normalizeReadingText(result.text));
+      this.ocrElapsedMs.set(result.elapsedMs);
+      if (!this.text()) this.error.set('O OCR nÃ£o reconheceu texto nesta pÃ¡gina do PDF.');
+    } catch (error) {
+      if (generation === this.generation)
+        this.error.set(error instanceof Error ? error.message : String(error));
+    } finally {
+      if (!pagesAdopted) {
+        for (const page of pages) URL.revokeObjectURL(page.objectUrl);
+      }
+      if (generation === this.generation) {
+        this.ocrRunning.set(false);
+        this.busy.set(false);
+      }
+      if (this.pdfRenderAbortController === abortController) this.pdfRenderAbortController = null;
       input.value = '';
     }
   }
@@ -582,6 +639,8 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
 
   private beginNewSource(): number {
     this.generation += 1;
+    this.pdfRenderAbortController?.abort();
+    this.pdfRenderAbortController = null;
     if (this.ocrRunning()) this.reader.cancelOcr();
     this.ocrRunning.set(false);
     this.busy.set(false);

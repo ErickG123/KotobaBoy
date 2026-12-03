@@ -1,6 +1,6 @@
 # KB-EXP-21A — Fontes de leitura
 
-**Status: PARCIAL.** Local TXT/PNG reading is available. The image-page flow accepts bounded PNG sets, navigates pages, persists page/direction/zoom per profile and runs local OCR; PDF/EPUB/CBZ and visual novel adapters remain unsupported.
+**Status: PARCIAL.** Local TXT/PNG/PDF reading is available. PNG sets and PDF documents render into bounded in-memory pages, with local OCR, region ordering, navigation and profile-scoped reading position. EPUB/CBZ, visual novel adapters, card/translation linking, antisspoiler context and desktop QA remain open.
 
 ## Evidence
 
@@ -8,9 +8,17 @@ The `/reading-sources` page implements local TXT/pasted text with a 200,000 char
 
 ## Unsupported formats and capabilities
 
-CBZ, PDF, EPUB, visual novel adapters, translation/TTS/card linking and antisspoiler document context remain unavailable. OCR by selected region is supported for PNG pages, and position is persisted by profile/content edition hash. Up to 50 user-selected local PNG pages (64 MiB total, 8 MiB/16 MP per page) are supported in volatile session memory; pages are ordered by natural filename and OCR runs locally for the first/current page. No archive parser was added, so HTML/script and archive path traversal are not accepted.
+EPUB/CBZ, visual novel adapters, translation/TTS/card linking and antisspoiler document context remain unavailable. OCR by selected region is supported for PNG and rendered PDF pages, and position is persisted by profile/content edition hash. Up to 50 user-selected local PNG pages (64 MiB total, 8 MiB/16 MP per page) are supported in volatile session memory; pages are ordered by natural filename. No archive parser was added, so HTML/script and archive path traversal are not accepted.
 
-Manual QA is pending for actual TXT imports in the desktop WebView, Unicode/large files and focus/keyboard accessibility. Future document support requires authorized fixtures and explicit provenance/rights metadata.
+Manual QA is pending for actual TXT/PDF imports in the desktop WebView, Unicode/large files and focus/keyboard accessibility. Future document support requires authorized fixtures and explicit provenance/rights metadata.
+
+## Complemento: PDF local — 2026-12-03
+
+O leitor usa `pdfjs-dist` 6.5.438 (Apache-2.0), com versão fixada no `package-lock.json`. O PDF é lido do arquivo escolhido pelo usuário, limitado a 64 MiB e 50 páginas, e rasterizado sequencialmente em páginas PNG voláteis. Cada página fica limitada a 16 megapixels/8192 pixels por lado e 8 MiB codificados; o conjunto renderizado é limitado a 64 MiB. PDF.js recebe os bytes locais, desativa annotations/XFA e usa worker e dados de fontes/CMaps/WASM empacotados localmente. Não há URL remota, execução de scripts do documento ou persistência do arquivo original.
+
+A página PDF reutiliza navegação, zoom, direção, posição por perfil/hash, seleção/reordenação de regiões e OCR local. A identidade da edição deriva dos hashes PNG renderizados; salvar uma captura continua registrando somente texto reconhecido e metadados. PDFs com senha são recusados e arquivos inválidos/fora dos limites exibem erro recuperável. O cancelamento da rota/tela cancela tarefa de renderização e libera o worker e URLs temporárias.
+
+Validação automática deste complemento: `npm test -- --watch=false` passou com 26 arquivos/93 testes; `npm run check` passou (141 arquivos TypeScript, arquitetura 9/9, lint, Angular 93/93 e Rust Clippy/testes); `npm run build` passou Angular production e Tauri Release locked e publicou `pdf.worker.min.mjs`, CMaps, fontes padrão e WASM na saída local. CSP Tauri permite worker e busca de recursos somente da mesma origem local do app, sem acrescentar origem externa. `npm run package` passou e gerou preview NSIS x64 de 29,39 MiB, SHA-256 `13C1BAC1B5CB0922B8A60195111BB5A48AD24988F43CA65EC3478B91D1321DA3`, Authenticode `NotSigned`; não instalado nem publicado. O inventário tem 1.139 registros, incluindo `pdfjs-dist` Apache-2.0. O aviso anterior do orçamento SCSS do emulador (10,90 KiB/8 KiB) continua. Os testes automatizados verificam limites e cancelamento; não comprovam renderização/OCR de PDF real na WebView. QA manual de PDF, PDFs japoneses, falha de senha e instalação do pacote permanece no guia.
 
 ## Complemento PNG multipagina ? 2026-12-03
 

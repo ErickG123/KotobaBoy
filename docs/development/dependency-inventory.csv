@@ -659,6 +659,18 @@ npm,@msgpackr-extract/msgpackr-extract-linux-arm,3.0.7,MIT,https://registry.npmj
 npm,@msgpackr-extract/msgpackr-extract-linux-arm64,3.0.7,MIT,https://registry.npmjs.org/@msgpackr-extract/msgpackr-extract-linux-arm64/-/msgpackr-extract-linux-arm64-3.0.7.tgz
 npm,@msgpackr-extract/msgpackr-extract-linux-x64,3.0.7,MIT,https://registry.npmjs.org/@msgpackr-extract/msgpackr-extract-linux-x64/-/msgpackr-extract-linux-x64-3.0.7.tgz
 npm,@msgpackr-extract/msgpackr-extract-win32-x64,3.0.7,MIT,https://registry.npmjs.org/@msgpackr-extract/msgpackr-extract-win32-x64/-/msgpackr-extract-win32-x64-3.0.7.tgz
+npm,@napi-rs/canvas,1.2.1,MIT,https://registry.npmjs.org/@napi-rs/canvas/-/canvas-1.2.1.tgz
+npm,@napi-rs/canvas-android-arm64,1.2.1,MIT,https://registry.npmjs.org/@napi-rs/canvas-android-arm64/-/canvas-android-arm64-1.2.1.tgz
+npm,@napi-rs/canvas-darwin-arm64,1.2.1,MIT,https://registry.npmjs.org/@napi-rs/canvas-darwin-arm64/-/canvas-darwin-arm64-1.2.1.tgz
+npm,@napi-rs/canvas-darwin-x64,1.2.1,MIT,https://registry.npmjs.org/@napi-rs/canvas-darwin-x64/-/canvas-darwin-x64-1.2.1.tgz
+npm,@napi-rs/canvas-linux-arm-gnueabihf,1.2.1,MIT,https://registry.npmjs.org/@napi-rs/canvas-linux-arm-gnueabihf/-/canvas-linux-arm-gnueabihf-1.2.1.tgz
+npm,@napi-rs/canvas-linux-arm64-gnu,1.2.1,MIT,https://registry.npmjs.org/@napi-rs/canvas-linux-arm64-gnu/-/canvas-linux-arm64-gnu-1.2.1.tgz
+npm,@napi-rs/canvas-linux-arm64-musl,1.2.1,MIT,https://registry.npmjs.org/@napi-rs/canvas-linux-arm64-musl/-/canvas-linux-arm64-musl-1.2.1.tgz
+npm,@napi-rs/canvas-linux-riscv64-gnu,1.2.1,MIT,https://registry.npmjs.org/@napi-rs/canvas-linux-riscv64-gnu/-/canvas-linux-riscv64-gnu-1.2.1.tgz
+npm,@napi-rs/canvas-linux-x64-gnu,1.2.1,MIT,https://registry.npmjs.org/@napi-rs/canvas-linux-x64-gnu/-/canvas-linux-x64-gnu-1.2.1.tgz
+npm,@napi-rs/canvas-linux-x64-musl,1.2.1,MIT,https://registry.npmjs.org/@napi-rs/canvas-linux-x64-musl/-/canvas-linux-x64-musl-1.2.1.tgz
+npm,@napi-rs/canvas-win32-arm64-msvc,1.2.1,MIT,https://registry.npmjs.org/@napi-rs/canvas-win32-arm64-msvc/-/canvas-win32-arm64-msvc-1.2.1.tgz
+npm,@napi-rs/canvas-win32-x64-msvc,1.2.1,MIT,https://registry.npmjs.org/@napi-rs/canvas-win32-x64-msvc/-/canvas-win32-x64-msvc-1.2.1.tgz
 npm,@napi-rs/nice,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice/-/nice-1.1.1.tgz
 npm,@napi-rs/nice-android-arm-eabi,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-android-arm-eabi/-/nice-android-arm-eabi-1.1.1.tgz
 npm,@napi-rs/nice-android-arm64,1.1.1,MIT,https://registry.npmjs.org/@napi-rs/nice-android-arm64/-/nice-android-arm64-1.1.1.tgz
@@ -954,6 +966,7 @@ npm,parse5-sax-parser,8.0.1,MIT,https://registry.npmjs.org/parse5-sax-parser/-/p
 npm,parse5/node_modules/entities,9.0.0,BSD-2-Clause,https://registry.npmjs.org/entities/-/entities-9.0.0.tgz
 npm,path-exists,4.0.0,MIT,https://registry.npmjs.org/path-exists/-/path-exists-4.0.0.tgz
 npm,path-key,3.1.1,MIT,https://registry.npmjs.org/path-key/-/path-key-3.1.1.tgz
+npm,pdfjs-dist,6.5.438,Apache-2.0,https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz
 npm,picocolors,1.1.1,ISC,https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz
 npm,picomatch,4.0.7,MIT,https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz
 npm,piscina,5.3.2,MIT,https://registry.npmjs.org/piscina/-/piscina-5.3.2.tgz

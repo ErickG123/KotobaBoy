@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_READING_IMAGE_PIXELS,
+  MAX_READING_IMAGE_BYTES,
+  MAX_READING_PDF_BYTES,
+  MAX_READING_PDF_PAGES_BYTES,
+  MAX_READING_PDF_SIDE,
+  boundedPdfScale,
   identifyLocalPng,
   identifyLocalText,
   imageSelectionToPixels,
@@ -9,7 +15,47 @@ import {
   readingEditionHash,
   selectionFromDrag,
   splitReadingText,
+  validatePdfInputSize,
+  validatePdfPageCount,
+  validatePdfRasterDimensions,
+  validatePdfRasterOutput,
 } from './reading-source.util';
+
+describe('bounded PDF rendering dimensions', () => {
+  it('keeps the raster page within OCR pixel and side limits', () => {
+    const scale = boundedPdfScale(20_000, 10_000);
+    expect(20_000 * scale).toBeLessThanOrEqual(MAX_READING_PDF_SIDE);
+    expect(10_000 * scale).toBeLessThanOrEqual(MAX_READING_PDF_SIDE);
+    expect(20_000 * 10_000 * scale * scale).toBeLessThanOrEqual(MAX_READING_IMAGE_PIXELS);
+  });
+
+  it('rejects invalid page dimensions', () => {
+    expect(() => boundedPdfScale(0, 100)).toThrow('dimensões inválidas');
+    expect(() => boundedPdfScale(Number.POSITIVE_INFINITY, 100)).toThrow('dimensões inválidas');
+  });
+
+  it('enforces input size, page count, and raster output budgets', () => {
+    expect(() => validatePdfInputSize(7)).toThrow('entre 8 bytes e 64 MiB');
+    expect(() => validatePdfInputSize(MAX_READING_PDF_BYTES + 1)).toThrow('entre 8 bytes e 64 MiB');
+    expect(() => validatePdfPageCount(51)).toThrow('entre 1 e 50 páginas');
+    expect(() => validatePdfPageCount(1.5)).toThrow('entre 1 e 50 páginas');
+    expect(() => validatePdfRasterDimensions(8193, 1)).toThrow('limites de renderização');
+    expect(() => validatePdfRasterOutput(1, 1, MAX_READING_IMAGE_BYTES + 1, 0)).toThrow(
+      'excede 8 MiB',
+    );
+    expect(
+      validatePdfRasterOutput(
+        1,
+        1,
+        MAX_READING_IMAGE_BYTES,
+        MAX_READING_PDF_PAGES_BYTES - MAX_READING_IMAGE_BYTES,
+      ),
+    ).toBe(MAX_READING_PDF_PAGES_BYTES);
+    expect(() => validatePdfRasterOutput(1, 1, 1, MAX_READING_PDF_PAGES_BYTES)).toThrow(
+      'excedem 64 MiB',
+    );
+  });
+});
 
 describe('reading source identity', () => {
   it('normalizes newlines and creates a stable content identity', async () => {

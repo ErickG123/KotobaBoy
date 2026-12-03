@@ -8,7 +8,66 @@ export const MAX_READING_TEXT_CHARS = 200_000;
 export const MAX_ANALYSIS_CHUNK_CHARS = 20_000;
 export const MAX_READING_IMAGE_BYTES = 8 * 1024 * 1024;
 export const MAX_READING_IMAGE_PIXELS = 16_000_000;
+export const MAX_READING_PDF_PAGES = 50;
+export const MAX_READING_PDF_BYTES = 64 * 1024 * 1024;
+export const MAX_READING_PDF_PAGES_BYTES = 64 * 1024 * 1024;
+export const MAX_READING_PDF_SIDE = 8192;
 const MIN_READING_CROP_PIXELS = 2;
+
+export function validatePdfInputSize(byteLength: number): void {
+  if (!Number.isInteger(byteLength) || byteLength < 8 || byteLength > MAX_READING_PDF_BYTES) {
+    throw new Error('O PDF precisa ter entre 8 bytes e 64 MiB.');
+  }
+}
+
+export function validatePdfPageCount(pageCount: number): void {
+  if (!Number.isInteger(pageCount) || pageCount < 1 || pageCount > MAX_READING_PDF_PAGES) {
+    throw new Error('O PDF precisa ter entre 1 e 50 páginas.');
+  }
+}
+
+export function validatePdfRasterOutput(
+  width: number,
+  height: number,
+  pageBytes: number,
+  totalBytes: number,
+): number {
+  validatePdfRasterDimensions(width, height);
+  if (!Number.isInteger(pageBytes) || pageBytes < 1 || pageBytes > MAX_READING_IMAGE_BYTES) {
+    throw new Error('A página renderizada do PDF excede 8 MiB.');
+  }
+  const nextTotal = totalBytes + pageBytes;
+  if (!Number.isInteger(totalBytes) || totalBytes < 0 || nextTotal > MAX_READING_PDF_PAGES_BYTES) {
+    throw new Error('As páginas renderizadas excedem 64 MiB no total.');
+  }
+  return nextTotal;
+}
+
+export function validatePdfRasterDimensions(width: number, height: number): void {
+  if (
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width < 1 ||
+    height < 1 ||
+    width > MAX_READING_PDF_SIDE ||
+    height > MAX_READING_PDF_SIDE ||
+    width * height > MAX_READING_IMAGE_PIXELS
+  ) {
+    throw new Error('A página do PDF excede os limites de renderização.');
+  }
+}
+
+export function boundedPdfScale(width: number, height: number): number {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    throw new Error('O PDF contém uma página com dimensões inválidas.');
+  }
+  return Math.min(
+    1,
+    Math.sqrt(MAX_READING_IMAGE_PIXELS / (width * height)),
+    MAX_READING_PDF_SIDE / width,
+    MAX_READING_PDF_SIDE / height,
+  );
+}
 
 export function selectionFromDrag(
   startX: number,

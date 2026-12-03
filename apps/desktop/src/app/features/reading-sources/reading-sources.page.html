@@ -3,8 +3,8 @@
     <p class="eyebrow">WORKSPACE DE LEITURA</p>
     <h1>Textos locais</h1>
     <p>
-      Importe texto ou uma imagem PNG fornecida por você. A análise e o OCR usam serviços locais sem
-      iniciar um jogo ou enviar o conteúdo a serviços externos.
+      Importe texto, imagens PNG ou um PDF local. A análise, a renderização e o OCR usam serviços
+      locais sem iniciar um jogo ou enviar o conteúdo a serviços externos.
     </p>
   </header>
   @if (error()) {
@@ -72,6 +72,14 @@
       [disabled]="busy()"
       (change)="importText($event)"
     />
+    <label for="source-pdf">Importar PDF local e reconhecer texto</label>
+    <input
+      id="source-pdf"
+      type="file"
+      accept=".pdf,application/pdf"
+      [disabled]="busy() || !canRunLocalOcr"
+      (change)="importPdf($event)"
+    />
     <label for="source-image">Importar páginas PNG locais e reconhecer texto</label>
     <input
       id="source-image"
@@ -89,7 +97,7 @@
         class="page-reader"
         [class.rtl]="readingDirection() === 'rtl'"
         tabindex="0"
-        aria-label="Leitor de páginas PNG"
+        aria-label="Leitor de páginas locais"
         (keydown)="handlePageKeydown($event)"
       >
         <div
@@ -292,7 +300,15 @@
       <h2>Fonte da sessão</h2>
       <dl>
         <dt>Tipo</dt>
-        <dd>{{ current.kind === 'local-image' ? 'Imagem PNG local' : 'Texto local' }}</dd>
+        <dd>
+          {{
+            current.kind === 'local-image'
+              ? current.displayName.toLowerCase().includes('.pdf · ')
+                ? 'PDF local'
+                : 'Imagem PNG local'
+              : 'Texto local'
+          }}
+        </dd>
         <dt>Nome</dt>
         <dd>{{ current.displayName }}</dd>
         <dt>Identidade SHA-256</dt>
@@ -340,8 +356,8 @@
     </section>
   }
   <p class="notice">
-    As páginas PNG originais permanecem somente na memória. Salvar no perfil registra explicitamente
-    apenas texto reconhecido e metadados, sem copiar a imagem. PDF/EPUB/CBZ, seleção de regiões,
+    Os arquivos de leitura e as páginas renderizadas permanecem somente na memória. Salvar no perfil
+    registra explicitamente apenas texto reconhecido e metadados, sem copiar as imagens. EPUB/CBZ,
     tradução e contexto antisspoiler ainda não estão disponíveis. O OCR depende do worker local.
   </p>
 </main>
