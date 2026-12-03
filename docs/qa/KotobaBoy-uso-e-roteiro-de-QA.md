@@ -311,3 +311,12 @@ Validação automatizada da calibração (2026-12-03): cálculo de mediana/limit
 5. Esta integração cobre perfis OCR declarativos. Não valide nem anuncie leitura de memória, hooks ou tiles: o runtime atual não fornece esses domínios.
 
 Validação automatizada da integração Game Profile → OCR Lab (2026-12-03): testes unitários cobrem coordenadas escaladas, metadados por região e recusa de hash, console ou proporção incompatível; `npm run check` e `npm run build` observados nesta retomada estão registrados em `KB-EXP-04-advanced-game-profiles.md`. QA de ROM/imagem real e interface instalada continua pendente.
+
+### Importação e exportação do glossário CSV (EXP-05)
+
+1. Escolha o escopo global ou uma ROM e exporte JSON e CSV. O CSV tem cabeçalho fixo; aliases são uma lista JSON dentro da célula `aliasesJson`. Confirme que não exporta IDs internos nem timestamps.
+2. Edite uma cópia CSV com japonês, vírgulas, aspas e quebra de linha em células; importe e confira a prévia. Confirme que duplicatas do mesmo termo/escopo são deduplicadas e que conflitos só são atualizados após confirmação.
+3. Reimporte o CSV exportado e confira que leitura, tradução, aliases, nota, escopo e opção de exclusão continuam iguais. Valores que começam com `=`, `+`, `-` ou `@` devem permanecer texto e não virar fórmula em planilha.
+4. Tente cabeçalho ou aspas malformadas, aliases JSON inválidos, SHA malformado, mais de 1.000 entradas e arquivo acima de 1 MiB. A importação deve mostrar erro e não persistir parcialmente.
+
+Validação automatizada CSV (2026-12-03): ver resultados em `KB-EXP-05-translation-memory.md`; QA visual de planilha e janela instalada continua pendente.

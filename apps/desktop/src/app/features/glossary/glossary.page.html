@@ -10,11 +10,18 @@
     </div>
     <div class="header-actions">
       <label class="kb-btn import-button">
-        <kb-icon name="load" [size]="14" /> Importar JSON
-        <input type="file" accept="application/json,.json" (change)="previewImport($event)" />
+        <kb-icon name="load" [size]="14" /> Importar JSON/CSV
+        <input
+          type="file"
+          accept="application/json,.json,text/csv,.csv"
+          (change)="previewImport($event)"
+        />
       </label>
       <button type="button" class="kb-btn" [disabled]="!entries().length" (click)="exportJson()">
         <kb-icon name="save" [size]="14" /> Exportar JSON
+      </button>
+      <button type="button" class="kb-btn" [disabled]="!entries().length" (click)="exportCsv()">
+        <kb-icon name="save" [size]="14" /> Exportar CSV
       </button>
     </div>
   </header>

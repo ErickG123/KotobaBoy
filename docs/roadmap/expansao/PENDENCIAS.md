@@ -10,6 +10,7 @@ Atualizado em 2026-12-03. Este arquivo registra o que ainda nao foi concluido ou
 - EXP-02 segue PARCIAL: heurística de estabilidade de região e OCR integrado, agora com contadores de candidatos/ignorados/amostras adiadas e latência; sem corpus rotulado ou precisão/recall.
 - EXP-03 segue PARCIAL: OCR Lab com CER por referência manual e export JSON sem imagem; sem corpus holdout autorizado, providers alternativos, benchmark real ou aprendizado de glifos.
 - EXP-04 segue PARCIAL: perfis OCR declarativos locais por SHA podem ser aplicados manualmente ao OCR Lab, com escala de coordenadas nativas e pré-processamento por região. Leitura de memória/tiles/hooks indisponível; sem fixture runner ou catálogo comunitário.
+- EXP-05 segue PARCIAL: glossário local com escopos global/ROM importa/exporta JSON e CSV com prévia/transação; injeção no Ollama é opt-in e cache é exato por contexto/modelo/versão. Sem variantes/revisão humana com rollback, busca aproximada sugestiva ou exclusão do pipeline de revisão/métricas.
 - EXP-11 segue PARCIAL: a revalidação corrigiu callbacks de fala tardios e testou limites de repetição/atraso; falta QA manual de voz audível, fluxo de microfone, ducking real e requisitos de export/cache não suportados pela API Web Speech.
 - EXP-12 segue PARCIAL: exporta cartoes JSON/CSV/TSV Anki, importa JSON validado por transacao e gera cloze, leitura de kanji, listening local, sentence builder e significado baseado em glossario local em dialogos confirmados; tentativas imutaveis alimentam EXP-08. Ainda faltam interpretacao livre com rubrica semantica, compreensao contextual, reprocessamento de rubrica, export de historico/midia e calendario de estudo por fuso/DST.
 - EXP-14 segue PARCIAL: análise local do corpus capturado (amostra máxima 100 diálogos/20.000 caracteres), priorizando correções; cobertura por perfil via lema+leitura e ranking explicável por objetivo/faixa. SenseKey/JLPT/gêneros confiáveis, snapshots versionados, métricas do jogo inteiro e QA manual continuam pendentes; ver `KB-EXP-14-game-difficulty.md`.
@@ -50,7 +51,7 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-02 | Detecção de diálogo | Não iniciada; gate EXP-00 |
 | EXP-03 | OCR Lab, providers, qualidade e perfis de texto | Não iniciada; gate EXP-00 |
 | EXP-04 | Perfis avançados de jogos | Parcial; aplicação manual de perfis OCR no OCR Lab implementada, memória/tiles e fixture runner pendentes |
-| EXP-05 | Memória de tradução e glossários | Não iniciada; gate EXP-00 |
+| EXP-05 | Memória de tradução e glossários | Parcial; JSON/CSV com prévia e integração local Ollama opt-in; variantes, rollback, sugestões e integração da blacklist pendentes |
 | EXP-06 | Contexto e conhecimento por jogo | Não iniciada; gate EXP-00 |
 | EXP-07 | Assistência progressiva | Não iniciada; gate EXP-00 |
 | EXP-08 | Mecanismo de conhecimento e progresso | Não iniciada; gate EXP-00 |
@@ -153,9 +154,9 @@ Esta seção substitui os resultados de validação listados na atualização de
 - `npm run check`: PASS (arquitetura 40 TS/9 testes, Angular 25/25, Rust 57 PASS e 3 opcionais ignorados, format, lint, rustfmt, Clippy). Worker Python: 3/3. `npm run build`: PASS Angular production e Tauri release.
 - QA manual continua para dispositivo de gamepad, filtros/galeria/slots, controles durante OCR e ciclo de vida/troca de ROM. O gate EXP-00 permanece PARCIAL. EXP-01 tambem nao implementa renomear slots. Nenhum CI remoto foi executado.
 
-### EXP-05 em execução (2026-12-02)
+### EXP-05 — intercâmbio CSV validado (2026-12-03)
 
-Glossário local global/por ROM, import/export JSON, prévia, resolução de conflito por escopo e opt-in do glossário na tradução local foram implementados. Cache diferencia o conjunto de termos e prompt considera dados do jogo não confiáveis. A checagem completa passou antes da inclusão do teste transacional; executar check/build novamente para fechar esta revisão. QA visual e manual fica para a etapa final conforme pedido do usuário.
+Import/export CSV adicionado ao glossário existente, com prévia e importação transacional, limite de 1 MiB/1.000 termos, deduplicação por escopo/termo e neutralização de fórmulas para planilhas. Testes cobrem round-trip japonês/aspas/quebras de linha, formatos inválidos e limites. `npm run check` passou (arquitetura 173/9, Angular 153/153 e workspace Rust; 3 integrações live opcionais ignoradas); `npm run build` passou Angular production/Tauri Release. EXP-05 continua parcial: variantes literal/explicativa, revisão/rollback humano, busca aproximada sugestiva e integração da exclusão às métricas/revisões pendentes. Provider remoto não existe; comparação, rate limit, circuit breaker e estimativa de custo remotos ficam inaplicáveis enquanto não houver provider externo aprovado. QA visual/manual pendente.
 
 ### EXP-07 em execução — 2026-12-03
 

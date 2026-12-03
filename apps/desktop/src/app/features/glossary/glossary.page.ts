@@ -7,7 +7,11 @@ import type {
   GlossaryPackage,
 } from './models/glossary-entry.model';
 import { GlossaryService } from './services/glossary.service';
-import { parseGlossaryPackage } from './utils/glossary-package.util';
+import {
+  parseGlossaryCsv,
+  parseGlossaryPackage,
+  serializeGlossaryCsv,
+} from './utils/glossary-package.util';
 
 @Component({
   selector: 'app-glossary-page',
@@ -103,7 +107,11 @@ export class GlossaryPage {
     if (!file) return;
     try {
       if (file.size > 1_048_576) throw new Error('O arquivo deve ter no máximo 1 MiB.');
-      this.pendingImport.set(parseGlossaryPackage(JSON.parse(await file.text()) as unknown));
+      const contents = await file.text();
+      const isCsv = file.name.toLowerCase().endsWith('.csv') || file.type === 'text/csv';
+      this.pendingImport.set(
+        isCsv ? parseGlossaryCsv(contents) : parseGlossaryPackage(JSON.parse(contents) as unknown),
+      );
       this.error.set('');
     } catch (error) {
       this.pendingImport.set(null);
@@ -137,6 +145,23 @@ export class GlossaryPage {
     anchor.download = 'kotobaboy-glossario.json';
     anchor.click();
     URL.revokeObjectURL(url);
+  }
+
+  protected exportCsv(): void {
+    try {
+      const data = new Blob([serializeGlossaryCsv(this.entries())], {
+        type: 'text/csv;charset=utf-8',
+      });
+      const url = URL.createObjectURL(data);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'kotobaboy-glossario.csv';
+      anchor.click();
+      URL.revokeObjectURL(url);
+      this.error.set('');
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
   }
 
   private async refresh(): Promise<void> {
