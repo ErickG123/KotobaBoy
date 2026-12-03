@@ -119,4 +119,4 @@ Legenda DOM opcional renderiza por cima do stage sem compor no canvas. Resultado
 
 ## Revalidação EXP-09 — 2026-12-03
 
-A cobertura do Grammar Lab foi ampliada com candidatos morfológicos para ば/たら, volitiva, causativa, contração de ている, intenção つもり e expectativa べき, além de comparações curadas apresentadas na UI. Testes NLP 12/12, lint/arquitetura/Angular e workspace Rust passaram (npm run check; 89 testes Rust, 3 integrações opcionais ignoradas). Consulte KB-EXP-09-advanced-grammar.md; a fase continua PARCIAL até cobertura/corpus e revisão humana.
+A cobertura do Grammar Lab foi ampliada com candidatos morfológicos para ば/たら/なら/と, volitiva, causativa, contração de ている, intenção つもり e expectativa べき, além de comparações curadas apresentadas na UI. Testes NLP 12/12, lint/arquitetura/Angular e workspace Rust passaram (npm run check; 89 testes Rust, 3 integrações opcionais ignoradas). Consulte KB-EXP-09-advanced-grammar.md; a fase continua PARCIAL até cobertura/corpus e revisão humana.

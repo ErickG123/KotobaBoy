@@ -87,6 +87,10 @@ const CONDITIONAL_TARA_EXAMPLES: &[GrammarExample] = &[GrammarExample {
     japanese: "駅に着いたら、連絡してください。",
     note_pt_br: "A forma com たら pode indicar condição ou o momento em que algo acontece.",
 }];
+const CONDITIONAL_CONTEXT_EXAMPLES: &[GrammarExample] = &[GrammarExample {
+    japanese: "時間があるなら、散歩しよう。",
+    note_pt_br: "なら toma um contexto como condição; と pode descrever um resultado esperado ou automático.",
+}];
 const VOLITIONAL_EXAMPLES: &[GrammarExample] = &[GrammarExample {
     japanese: "今日は早く帰ろう。",
     note_pt_br: "A forma volitiva pode expressar intenção ou convite, conforme o contexto.",
@@ -198,6 +202,28 @@ const PATTERNS: &[GrammarPattern] = &[
         examples: CONDITIONAL_TARA_EXAMPLES,
     },
     GrammarPattern {
+        id: "conditional-nara",
+        title: "Condição contextual com なら",
+        form: "contexto assumido + なら",
+        explanation_pt_br: "Apresenta o resultado sob um contexto assumido; não é intercambiável com todas as outras formas condicionais.",
+        conditions_pt_br: "O candidato exige conteúdo nominal ou verbal antes de なら e permanece sujeito à leitura da frase inteira.",
+        register: "neutro",
+        reference_url: "https://guidetojapanese.org/conditional.html",
+        jlpt_estimate: None,
+        examples: CONDITIONAL_CONTEXT_EXAMPLES,
+    },
+    GrammarPattern {
+        id: "conditional-to",
+        title: "Condição/resultado com と",
+        form: "forma simples + と",
+        explanation_pt_br: "Pode ligar uma condição a um resultado esperado, habitual ou automático; a partícula também tem outros usos frequentes.",
+        conditions_pt_br: "A regra só considera uma forma verbal/adjetival simples imediatamente antes de と; citação e outros usos continuam possíveis.",
+        register: "neutro",
+        reference_url: "https://guidetojapanese.org/conditional.html",
+        jlpt_estimate: None,
+        examples: CONDITIONAL_CONTEXT_EXAMPLES,
+    },
+    GrammarPattern {
         id: "volitional",
         title: "Intenção ou convite",
         form: "forma volitiva informal/polida",
@@ -269,9 +295,14 @@ const PATTERN_COMPARISONS: &[PatternComparison] = &[
     },
     PatternComparison {
         id: "conditional-ba-tara",
-        title: "Condições com ば e たら",
-        pattern_ids: &["conditional-ba", "conditional-tara"],
-        summary_pt_br: "ば e たら podem introduzir condições; たら também marca sequência temporal e situações descobertas depois.",
+        title: "Comparação de condicionais",
+        pattern_ids: &[
+            "conditional-ba",
+            "conditional-tara",
+            "conditional-nara",
+            "conditional-to",
+        ],
+        summary_pt_br: "ば, たら, なら e と apresentam relações condicionais diferentes: なら toma um contexto assumido, と pode indicar resultados esperados e たら também marca sequência temporal.",
     },
 ];
 
@@ -425,7 +456,7 @@ fn append_advanced_candidates(
 
         if let Some(start) = token_aligned_suffix_start(tokens, end, "たら")
             && start > 0
-            && has_verb_pos(&tokens[start - 1])
+            && has_verb_or_adjective_pos(&tokens[start - 1])
         {
             push_candidate(
                 text,
@@ -439,6 +470,46 @@ fn append_advanced_candidates(
                     alternatives_pt_br: &["condição", "sequência temporal"],
                 },
             );
+        }
+
+        if tokens[end].surface == "なら" && end > 0 && has_content_pos(&tokens[end - 1]) {
+            push_candidate(
+                text,
+                tokens,
+                matches,
+                CandidateSpec {
+                    pattern_id: "conditional-nara",
+                    token_start: end - 1,
+                    token_end: end,
+                    expansion_proposal: None,
+                    alternatives_pt_br: &["contexto assumido", "condição contextual"],
+                },
+            );
+        }
+
+        if tokens[end].surface == "と" && end > 0 {
+            let base = &tokens[end - 1];
+            let simple_base = matches!(
+                base.conjugation_form.as_deref(),
+                Some("基本形") | Some("終止形")
+            ) && base
+                .part_of_speech
+                .as_deref()
+                .is_some_and(|pos| pos.starts_with("動詞") || pos.starts_with("形容詞"));
+            if simple_base {
+                push_candidate(
+                    text,
+                    tokens,
+                    matches,
+                    CandidateSpec {
+                        pattern_id: "conditional-to",
+                        token_start: end - 1,
+                        token_end: end,
+                        expansion_proposal: None,
+                        alternatives_pt_br: &["resultado esperado", "condição habitual"],
+                    },
+                );
+            }
         }
 
         if tokens[end].surface == "う" && end > 0 {
@@ -544,6 +615,18 @@ fn append_advanced_candidates(
             );
         }
     }
+}
+
+fn has_content_pos(token: &TokenAnalysis) -> bool {
+    token.part_of_speech.as_deref().is_some_and(|pos| {
+        pos.starts_with("名詞") || pos.starts_with("動詞") || pos.starts_with("形容詞")
+    })
+}
+
+fn has_verb_or_adjective_pos(token: &TokenAnalysis) -> bool {
+    token.part_of_speech.as_deref().is_some_and(|pos| {
+        pos.starts_with("動詞") || pos.starts_with("助動詞") || pos.starts_with("形容詞")
+    })
 }
 
 struct CandidateSpec {
@@ -690,6 +773,18 @@ mod tests {
         let (_, matches) = analyze_grammar("駅に着いたら連絡する。").unwrap();
         assert!(matches.iter().any(|found| {
             found.pattern_id == "conditional-tara" && found.original == "着いたら"
+        }));
+        let (_, matches) = analyze_grammar("寒かったら暖房をつける。").unwrap();
+        assert!(matches.iter().any(|found| {
+            found.pattern_id == "conditional-tara" && found.original == "寒かったら"
+        }));
+
+        let (_, matches) = analyze_grammar("時間があるなら散歩する。春になると花が咲く。").unwrap();
+        assert!(matches.iter().any(|found| {
+            found.pattern_id == "conditional-nara" && found.original == "あるなら"
+        }));
+        assert!(matches.iter().any(|found| {
+            found.pattern_id == "conditional-to" && found.original == "なると"
         }));
     }
 
