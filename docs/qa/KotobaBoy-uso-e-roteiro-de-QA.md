@@ -301,3 +301,13 @@ Validação automatizada da calibração (2026-12-03): cálculo de mediana/limit
 2. Para cada região, preencha manualmente o texto de referência e confira CER original/corrigido. A comparação usa code points Unicode exatos, sem NFC/NFKC, trim ou remoção de espaços; dakuten, pontuação e variantes contam como diferenças. Referência vazia ou acima de 2.048 code points mostra CER indisponível.
 3. Corrija o texto e exporte **métricas JSON**. Confira coordenadas da região, pré-processamento, latência, OCR original/corrigido, referência e CER. O arquivo não deve conter imagem ou nome do arquivo de origem e deve ser recusado acima de 2 MiB.
 4. Feche a página e confirme que a imagem, referência e correções não foram persistidas. Use apenas material que você tem autorização para avaliar; o CER de um exemplo individual não comprova desempenho geral.
+
+### Aplicação de perfil OCR da ROM (EXP-04)
+
+1. Carregue uma ROM local e abra `/ocr-lab`. Confirme que a lista mostra apenas perfis OCR locais associados ao SHA-256 daquela ROM. Selecione um perfil; nenhuma região deve mudar antes de clicar em **Aplicar regiões**.
+2. Importe uma captura/imagem autorizada com a proporção do quadro nativo (GB/GBC 160×144 ou GBA 240×160, inclusive em escala inteira). Aplique o perfil e confira nome, ordem, coordenadas e pré-processamento por região; alterne a região selecionada e confirme que o preview e a inferência usam seu modo próprio.
+3. Importe uma imagem com proporção diferente. A ação deve ficar indisponível e explicar a incompatibilidade. Troque para outra ROM/plataforma e confirme que perfil de SHA/plataforma diferente não pode ser aplicado.
+4. Edite regiões/preprocessamento manualmente e execute OCR; confira que a exportação registra coordenadas, nome e modo de cada região e não inclui imagem nem caminho local. Feche/reabra o OCR Lab para confirmar que imagem e regiões aplicadas não são persistidas automaticamente.
+5. Esta integração cobre perfis OCR declarativos. Não valide nem anuncie leitura de memória, hooks ou tiles: o runtime atual não fornece esses domínios.
+
+Validação automatizada da integração Game Profile → OCR Lab (2026-12-03): testes unitários cobrem coordenadas escaladas, metadados por região e recusa de hash, console ou proporção incompatível; `npm run check` e `npm run build` observados nesta retomada estão registrados em `KB-EXP-04-advanced-game-profiles.md`. QA de ROM/imagem real e interface instalada continua pendente.

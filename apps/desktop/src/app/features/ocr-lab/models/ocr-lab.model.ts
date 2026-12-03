@@ -7,6 +7,8 @@ export interface OcrLabRegion {
   y: number;
   width: number;
   height: number;
+  name?: string;
+  preprocessing?: OcrPreprocessing;
 }
 
 export interface OcrLabResult {
@@ -28,7 +30,8 @@ export interface OcrLabRunExport {
   preprocessing: OcrPreprocessing;
   results: Array<{
     order: number;
-    region: Pick<OcrLabRegion, 'x' | 'y' | 'width' | 'height'>;
+    region: Pick<OcrLabRegion, 'x' | 'y' | 'width' | 'height' | 'name'>;
+    preprocessing: OcrPreprocessing;
     rawText: string;
     correctedText: string;
     groundTruthText: string;

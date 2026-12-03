@@ -27,6 +27,42 @@
     </p>
   }
 
+  @if (state.activeRom(); as rom) {
+    <section class="game-profile-control" aria-label="Aplicar perfil OCR desta ROM">
+      <div class="game-profile-identity">
+        <strong>Perfis OCR locais</strong>
+        <span>{{ rom.platform }} · SHA-256 {{ rom.sha256 }}</span>
+      </div>
+      <label>
+        <span>Perfil da ROM ativa</span>
+        <select
+          class="kb-select"
+          [value]="selectedGameProfileId()"
+          (change)="setGameProfile($event)"
+        >
+          <option value="">Selecione um perfil</option>
+          @for (profile of gameProfiles(); track profile.id) {
+            <option [value]="profile.id">
+              {{ profile.name }} · {{ profile.regions.length }} regiões
+            </option>
+          }
+        </select>
+      </label>
+      <button type="button" class="kb-btn kb-btn-sm" (click)="refreshGameProfiles()">
+        Atualizar perfis
+      </button>
+      <button
+        type="button"
+        class="kb-btn kb-btn-primary kb-btn-sm"
+        (click)="applyGameProfile()"
+        [disabled]="!canApplyGameProfile() || busy()"
+      >
+        Aplicar regiões
+      </button>
+      <small role="status">{{ gameProfileMessage() }}</small>
+    </section>
+  }
+
   <section class="lab-workspace">
     <section class="image-workbench" aria-label="Imagem original e regiões selecionadas">
       <div class="panel-heading">
@@ -117,7 +153,7 @@
           @for (region of regions(); track region.id) {
             <li [class.selected]="selectedRegionId() === region.id">
               <button type="button" class="region-select" (click)="selectRegion(region)">
-                <strong>Região {{ region.order }}</strong>
+                <strong>{{ region.name || 'Região ' + region.order }}</strong>
                 <span>{{ region.width }} × {{ region.height }} px</span>
               </button>
               <button
@@ -155,7 +191,7 @@
       @for (result of results(); track result.regionId) {
         <article class="result-card">
           <header>
-            <strong>Região {{ regionNumber(result.regionId) }}</strong>
+            <strong>{{ regionLabel(result.regionId) }}</strong>
             @if (result.elapsedMs !== null) {
               <span>{{ result.elapsedMs }} ms · {{ result.preprocessing }}</span>
             }

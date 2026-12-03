@@ -4,6 +4,7 @@ import type {
   OcrLabRegion,
   OcrLabSelection,
 } from '../models/ocr-lab.model';
+import type { GameProfile } from '../../game-profiles/public-api';
 
 const MAX_CER_CODE_POINTS = 2048;
 
@@ -32,6 +33,43 @@ export function characterErrorRate(reference: string, hypothesis: string): numbe
     [previous, current] = [current, previous];
   }
   return previous[referencePoints.length] / referencePoints.length;
+}
+
+export function mapGameProfileRegionsToImage(
+  profile: GameProfile,
+  imageSize: OcrLabImageSize,
+  expectedGameSha256: string,
+  expectedPlatform: 'gb' | 'gbc' | 'gba',
+): OcrLabRegion[] | null {
+  if (
+    profile.strategy !== 'ocr' ||
+    profile.gameSha256.toLowerCase() !== expectedGameSha256.toLowerCase() ||
+    profile.platform !== expectedPlatform
+  ) {
+    return null;
+  }
+  const nativeSize =
+    profile.platform === 'gba' ? { width: 240, height: 160 } : { width: 160, height: 144 };
+  const imageRatio = imageSize.width / imageSize.height;
+  const nativeRatio = nativeSize.width / nativeSize.height;
+  if (
+    !Number.isFinite(imageRatio) ||
+    Math.abs(imageRatio - nativeRatio) > 0.01 ||
+    imageSize.width <= 0 ||
+    imageSize.height <= 0
+  ) {
+    return null;
+  }
+  return profile.regions.map((region) => ({
+    id: crypto.randomUUID(),
+    order: region.order,
+    name: region.name,
+    x: Math.round((region.x * imageSize.width) / nativeSize.width),
+    y: Math.round((region.y * imageSize.height) / nativeSize.height),
+    width: Math.max(1, Math.round((region.width * imageSize.width) / nativeSize.width)),
+    height: Math.max(1, Math.round((region.height * imageSize.height) / nativeSize.height)),
+    preprocessing: region.preprocessing,
+  }));
 }
 
 export function rectangleFromPoints(start: OcrLabPoint, end: OcrLabPoint): OcrLabSelection {

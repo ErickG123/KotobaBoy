@@ -9,7 +9,7 @@ Atualizado em 2026-12-03. Este arquivo registra o que ainda nao foi concluido ou
 - EXP-01A segue PARCIAL: WebM local sem áudio e cheats por API mGBA estão implementados; áudio A/V e validação de resultado/playback aguardam implementação/QA.
 - EXP-02 segue PARCIAL: heurística de estabilidade de região e OCR integrado, agora com contadores de candidatos/ignorados/amostras adiadas e latência; sem corpus rotulado ou precisão/recall.
 - EXP-03 segue PARCIAL: OCR Lab com CER por referência manual e export JSON sem imagem; sem corpus holdout autorizado, providers alternativos, benchmark real ou aprendizado de glifos.
-- EXP-04 segue PARCIAL: perfis OCR declarativos locais por SHA e JSON validado; leitura de memória/tiles/hooks indisponível, sem fixture runner ou catálogo comunitário.
+- EXP-04 segue PARCIAL: perfis OCR declarativos locais por SHA podem ser aplicados manualmente ao OCR Lab, com escala de coordenadas nativas e pré-processamento por região. Leitura de memória/tiles/hooks indisponível; sem fixture runner ou catálogo comunitário.
 - EXP-11 segue PARCIAL: a revalidação corrigiu callbacks de fala tardios e testou limites de repetição/atraso; falta QA manual de voz audível, fluxo de microfone, ducking real e requisitos de export/cache não suportados pela API Web Speech.
 - EXP-12 segue PARCIAL: exporta cartoes JSON/CSV/TSV Anki, importa JSON validado por transacao e gera cloze, leitura de kanji, listening local, sentence builder e significado baseado em glossario local em dialogos confirmados; tentativas imutaveis alimentam EXP-08. Ainda faltam interpretacao livre com rubrica semantica, compreensao contextual, reprocessamento de rubrica, export de historico/midia e calendario de estudo por fuso/DST.
 - EXP-14 segue PARCIAL: análise local do corpus capturado (amostra máxima 100 diálogos/20.000 caracteres), priorizando correções; cobertura por perfil via lema+leitura e ranking explicável por objetivo/faixa. SenseKey/JLPT/gêneros confiáveis, snapshots versionados, métricas do jogo inteiro e QA manual continuam pendentes; ver `KB-EXP-14-game-difficulty.md`.
@@ -49,7 +49,7 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-01A | Gravação e cheats | Não iniciada; gate EXP-00 |
 | EXP-02 | Detecção de diálogo | Não iniciada; gate EXP-00 |
 | EXP-03 | OCR Lab, providers, qualidade e perfis de texto | Não iniciada; gate EXP-00 |
-| EXP-04 | Perfis avançados de jogos | Não iniciada; gate EXP-00 |
+| EXP-04 | Perfis avançados de jogos | Parcial; aplicação manual de perfis OCR no OCR Lab implementada, memória/tiles e fixture runner pendentes |
 | EXP-05 | Memória de tradução e glossários | Não iniciada; gate EXP-00 |
 | EXP-06 | Contexto e conhecimento por jogo | Não iniciada; gate EXP-00 |
 | EXP-07 | Assistência progressiva | Não iniciada; gate EXP-00 |
@@ -208,3 +208,7 @@ Instrumentação volátil por sessão adicionada para candidatos, rejeições do
 ### EXP-03 — CER manual no OCR Lab — 2026-12-03
 
 Referência digitada por região, CER por code point sem normalização Unicode e export JSON local opt-in de até 2 MiB sem imagem/nome de arquivo. Testes incluem dakuten, pontuação e limites. `npm run check` passou (172 TS, arquitetura 9/9, Angular 149/149, Rust 114 ativos; 3 integrações live ignoradas); `npm run build` passou Angular production e Tauri Release locked. Não há dataset train/holdout autorizado nem comparação de providers; nenhum resultado de qualidade geral é alegado. EXP-03 parcial.
+
+### EXP-04 — aplicação explícita de perfis OCR no OCR Lab — 2026-12-03
+
+O OCR Lab lista perfis locais pelo SHA da ROM ativa e permite escolher/aplicar suas regiões após importar uma imagem. A compatibilidade exige hash exato, plataforma suportada e proporção compatível com o quadro nativo; as coordenadas são escaladas para os pixels da imagem. Nome e pré-processamento de cada região acompanham preview, inferência e export. Testes cobrem escala, preservação desses metadados e rejeição de hash/plataforma/proporção divergentes. `npm run check` e `npm run build` desta retomada estão registrados no relatório da fase. EXP-04 segue parcial: leitura segura de memória/tiles/hooks continua indisponível no runtime, e fixture runner, perfil autorizado de memória/tiles, catálogo comunitário e QA instalado/visual não foram implementados ou verificados.

@@ -1,5 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { characterErrorRate, rectangleFromPoints, regionFromSelection } from './ocr-lab.util';
+import type { GameProfile } from '../../game-profiles/public-api';
+import {
+  characterErrorRate,
+  mapGameProfileRegionsToImage,
+  rectangleFromPoints,
+  regionFromSelection,
+} from './ocr-lab.util';
+
+const gameProfile: GameProfile = {
+  schemaVersion: 1,
+  id: 'profile-1',
+  name: 'Perfil teste',
+  gameSha256: 'a'.repeat(64),
+  platform: 'gbc',
+  gameRevision: null,
+  strategy: 'ocr',
+  regions: [
+    {
+      id: 'region-1',
+      name: 'Diálogo',
+      order: 1,
+      x: 8,
+      y: 90,
+      width: 144,
+      height: 48,
+      preprocessing: 'gray-contrast-4x',
+    },
+  ],
+};
 
 describe('OCR Lab selection geometry', () => {
   it('keeps drag direction independent and maps normalized selection to source pixels', () => {
@@ -46,5 +74,35 @@ describe('OCR Lab character error rate', () => {
     expect(characterErrorRate('', 'text')).toBeNull();
     expect(characterErrorRate('猫'.repeat(2049), '猫')).toBeNull();
     expect(characterErrorRate('猫', '猫'.repeat(2049))).toBeNull();
+  });
+});
+
+describe('Game Profile region mapping', () => {
+  it('scales native regions and keeps their name and preprocessing', () => {
+    expect(
+      mapGameProfileRegionsToImage(gameProfile, { width: 320, height: 288 }, 'A'.repeat(64), 'gbc'),
+    ).toMatchObject([
+      {
+        order: 1,
+        name: 'Diálogo',
+        x: 16,
+        y: 180,
+        width: 288,
+        height: 96,
+        preprocessing: 'gray-contrast-4x',
+      },
+    ]);
+  });
+
+  it('rejects another ROM, platform, or image aspect ratio', () => {
+    expect(
+      mapGameProfileRegionsToImage(gameProfile, { width: 320, height: 288 }, 'b'.repeat(64), 'gbc'),
+    ).toBeNull();
+    expect(
+      mapGameProfileRegionsToImage(gameProfile, { width: 320, height: 288 }, 'a'.repeat(64), 'gb'),
+    ).toBeNull();
+    expect(
+      mapGameProfileRegionsToImage(gameProfile, { width: 320, height: 240 }, 'a'.repeat(64), 'gbc'),
+    ).toBeNull();
   });
 });

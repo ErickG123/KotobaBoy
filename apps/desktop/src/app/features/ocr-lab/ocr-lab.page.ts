@@ -5,12 +5,16 @@ import {
   OnInit,
   OnDestroy,
   ViewChild,
+  computed,
   inject,
   signal,
 } from '@angular/core';
 import type { OcrPreprocessing } from '../../shared/models/ocr-image.model';
 import { TauriBridgeService } from '../../core/services/tauri-bridge.service';
+import { AppStateService } from '../../core/services/app-state.service';
 import { KbIconComponent } from '../../shared/ui/icon/kb-icon.component';
+import type { GameProfile } from '../game-profiles/public-api';
+import { GameProfileStorageService } from '../game-profiles/public-api';
 import type {
   OcrLabImageSize,
   OcrLabPoint,
@@ -19,7 +23,12 @@ import type {
   OcrLabRunExport,
   OcrLabSelection,
 } from './models/ocr-lab.model';
-import { characterErrorRate, rectangleFromPoints, regionFromSelection } from './utils/ocr-lab.util';
+import {
+  characterErrorRate,
+  mapGameProfileRegionsToImage,
+  rectangleFromPoints,
+  regionFromSelection,
+} from './utils/ocr-lab.util';
 import { createOcrCanvas, ocrImageOptions } from '../../ocr-image.util';
 
 const PREPROCESSING_OPTIONS: ReadonlyArray<{ value: OcrPreprocessing; label: string }> = [
@@ -42,10 +51,14 @@ export class OcrLabPage implements OnDestroy, OnInit {
   @ViewChild('sourceCanvas') private sourceCanvas?: ElementRef<HTMLCanvasElement>;
 
   protected readonly tauri = inject(TauriBridgeService);
+  protected readonly state = inject(AppStateService);
+  private readonly gameProfileStorage = inject(GameProfileStorageService);
   protected readonly preprocessingOptions = PREPROCESSING_OPTIONS;
   protected readonly imageName = signal('');
   protected readonly imageSize = signal<OcrLabImageSize | null>(null);
   protected readonly regions = signal<OcrLabRegion[]>([]);
+  protected readonly gameProfiles = signal<GameProfile[]>([]);
+  protected readonly selectedGameProfileId = signal('');
   protected readonly selectedRegionId = signal<string | null>(null);
   protected readonly results = signal<OcrLabResult[]>([]);
   protected readonly preprocessing = signal<OcrPreprocessing>('original');
@@ -54,11 +67,30 @@ export class OcrLabPage implements OnDestroy, OnInit {
   protected readonly ocrReady = signal(false);
   protected readonly error = signal('');
   protected readonly draftSelection = signal<OcrLabSelection | null>(null);
+  protected readonly selectedGameProfile = computed(
+    () =>
+      this.gameProfiles().find((profile) => profile.id === this.selectedGameProfileId()) ?? null,
+  );
+  protected readonly canApplyGameProfile = computed(() => {
+    const rom = this.state.activeRom();
+    const size = this.imageSize();
+    const profile = this.selectedGameProfile();
+    const platform = supportedPlatform(rom?.platform);
+    return Boolean(
+      rom &&
+      size &&
+      profile &&
+      platform &&
+      profile.regions.length > 0 &&
+      mapGameProfileRegionsToImage(profile, size, rom.sha256, platform),
+    );
+  });
   private selectionStart: OcrLabPoint | null = null;
   private runGeneration = 0;
   private previewGeneration = 0;
 
   ngOnInit(): void {
+    this.refreshGameProfiles();
     void this.tauri
       .invoke<boolean>('ocr_status')
       .then((ready) => this.ocrReady.set(ready))
@@ -120,7 +152,14 @@ export class OcrLabPage implements OnDestroy, OnInit {
     const option = PREPROCESSING_OPTIONS.find((candidate) => candidate.value === value);
     if (!option) return;
     this.preprocessing.set(option.value);
-    this.updatePreview(this.selectedRegion());
+    const region = this.selectedRegion();
+    if (region) {
+      const updated = { ...region, preprocessing: option.value };
+      this.regions.update((items) => items.map((item) => (item.id === region.id ? updated : item)));
+      this.updatePreview(updated);
+    } else {
+      this.updatePreview(null);
+    }
   }
 
   protected beginRegionSelection(event: PointerEvent): void {
@@ -166,15 +205,76 @@ export class OcrLabPage implements OnDestroy, OnInit {
       this.error.set('A região selecionada ficou fora dos limites da imagem.');
       return;
     }
-    this.regions.update((items) => [...items, region]);
-    this.selectedRegionId.set(region.id);
+    const namedRegion = {
+      ...region,
+      name: `Região ${region.order}`,
+      preprocessing: this.preprocessing(),
+    };
+    this.regions.update((items) => [...items, namedRegion]);
+    this.selectedRegionId.set(namedRegion.id);
     this.draftSelection.set(null);
-    this.updatePreview(region);
+    this.updatePreview(namedRegion);
   }
 
   protected selectRegion(region: OcrLabRegion): void {
     this.selectedRegionId.set(region.id);
+    this.preprocessing.set(region.preprocessing ?? 'original');
     this.updatePreview(region);
+  }
+
+  protected refreshGameProfiles(): void {
+    const rom = this.state.activeRom();
+    const platform = supportedPlatform(rom?.platform);
+    this.gameProfiles.set(rom && platform ? this.gameProfileStorage.list(rom.sha256) : []);
+    this.selectedGameProfileId.set('');
+  }
+
+  protected setGameProfile(event: Event): void {
+    const target = event.target;
+    if (!(target instanceof HTMLSelectElement)) return;
+    this.selectedGameProfileId.set(target.value);
+  }
+
+  protected gameProfileMessage(): string {
+    const rom = this.state.activeRom();
+    const size = this.imageSize();
+    const profile = this.selectedGameProfile();
+    if (!rom) return 'Carregue uma ROM para consultar os perfis locais vinculados ao seu hash.';
+    if (this.gameProfiles().length === 0) return 'Nenhum perfil OCR local para o hash desta ROM.';
+    if (!profile) return 'Escolha um perfil; regiões não são aplicadas automaticamente.';
+    if (!size) return 'Importe uma imagem antes de aplicar as regiões.';
+    const platform = supportedPlatform(rom.platform);
+    if (
+      !platform ||
+      profile.platform !== platform ||
+      profile.gameSha256.toLowerCase() !== rom.sha256.toLowerCase()
+    ) {
+      return 'Este perfil não corresponde ao console e ao hash da ROM ativa.';
+    }
+    if (!mapGameProfileRegionsToImage(profile, size, rom.sha256, platform)) {
+      return 'A proporção da imagem não corresponde à resolução nativa deste console.';
+    }
+    if (profile.regions.length === 0) return 'Este perfil ainda não contém regiões.';
+    return `Compatível com ROM exata · ${profile.regions.length} regiões serão carregadas.`;
+  }
+
+  protected applyGameProfile(): void {
+    const rom = this.state.activeRom();
+    const size = this.imageSize();
+    const profile = this.selectedGameProfile();
+    const platform = supportedPlatform(rom?.platform);
+    if (!rom || !size || !profile || !platform) return;
+    const regions = mapGameProfileRegionsToImage(profile, size, rom.sha256, platform);
+    if (!regions?.length) {
+      this.error.set('Perfil incompatível com a ROM ou proporção desta imagem.');
+      return;
+    }
+    this.regions.set(regions);
+    this.results.set([]);
+    this.selectedRegionId.set(regions[0].id);
+    this.preprocessing.set(regions[0].preprocessing ?? 'original');
+    this.error.set('');
+    this.updatePreview(regions[0]);
   }
 
   protected removeRegion(regionId: string): void {
@@ -200,7 +300,8 @@ export class OcrLabPage implements OnDestroy, OnInit {
     for (const region of regions) {
       if (generation !== this.runGeneration) break;
       try {
-        const scale = ocrImageOptions(preprocessing).scale;
+        const regionPreprocessing = region.preprocessing ?? preprocessing;
+        const scale = ocrImageOptions(regionPreprocessing).scale;
         if (region.width * region.height * scale * scale > 12_000_000) {
           throw new Error('Reduza a região ou a ampliação para limitar o uso de memória.');
         }
@@ -210,7 +311,7 @@ export class OcrLabPage implements OnDestroy, OnInit {
           region.y,
           region.width,
           region.height,
-          preprocessing,
+          regionPreprocessing,
         );
         const blob = await canvasToPng(processed);
         const response = await this.tauri.invoke<{
@@ -227,7 +328,7 @@ export class OcrLabPage implements OnDestroy, OnInit {
             rawText: response.text,
             correctedText: response.text,
             groundTruthText: '',
-            preprocessing,
+            preprocessing: regionPreprocessing,
             elapsedMs: response.elapsedMs,
             error: null,
           },
@@ -241,7 +342,7 @@ export class OcrLabPage implements OnDestroy, OnInit {
             rawText: '',
             correctedText: '',
             groundTruthText: '',
-            preprocessing,
+            preprocessing: region.preprocessing ?? preprocessing,
             elapsedMs: null,
             error: error instanceof Error ? error.message : String(error),
           },
@@ -298,7 +399,9 @@ export class OcrLabPage implements OnDestroy, OnInit {
               y: region.y,
               width: region.width,
               height: region.height,
+              name: region.name,
             },
+            preprocessing: result.preprocessing,
             rawText: result.rawText,
             correctedText: result.correctedText,
             groundTruthText: result.groundTruthText,
@@ -329,6 +432,11 @@ export class OcrLabPage implements OnDestroy, OnInit {
 
   protected regionNumber(regionId: string): number {
     return this.regions().find((region) => region.id === regionId)?.order ?? 0;
+  }
+
+  protected regionLabel(regionId: string): string {
+    const region = this.regions().find((item) => item.id === regionId);
+    return region?.name ?? `Região ${region?.order ?? 0}`;
   }
 
   protected regionBox(region: OcrLabRegion): OcrLabSelection {
@@ -371,7 +479,7 @@ export class OcrLabPage implements OnDestroy, OnInit {
         region.y,
         region.width,
         region.height,
-        this.preprocessing(),
+        region.preprocessing ?? this.preprocessing(),
       );
       void canvasToPng(processed).then((blob) => {
         if (generation !== this.previewGeneration) return;
@@ -400,6 +508,11 @@ export class OcrLabPage implements OnDestroy, OnInit {
       y: Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height)),
     };
   }
+}
+
+function supportedPlatform(value: string | undefined): 'gb' | 'gbc' | 'gba' | null {
+  const platform = value?.toLowerCase();
+  return platform === 'gb' || platform === 'gbc' || platform === 'gba' ? platform : null;
 }
 
 function canvasToPng(canvas: HTMLCanvasElement): Promise<Blob> {
