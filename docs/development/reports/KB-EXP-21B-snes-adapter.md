@@ -11,3 +11,9 @@
 ## Gate de desbloqueio
 
 Escolher um candidato com compatibilidade de licença para a distribuição pretendida; fixar revisão e checksums; documentar ABI/core ownership e threading; integrar em crate isolado; testar fixture homebrew autorizada de imagem/áudio/input e instalação limpa. O sistema não distribui ROMs/BIOS. Sem essas evidências, manter apenas GB/GBC/GBA via mGBA.
+
+## Auditoria adicional da retomada — 2026-12-03
+
+A leitura da licença oficial atual confirmou que a distribuição do Snes9x é concedida para fins não comerciais, o port Libretro não recebe direitos comerciais e usuários comerciais devem buscar permissão dos titulares. Nenhuma autorização específica para KotobaBoy está registrada. O texto foi revisado no upstream: https://github.com/snes9xgit/snes9x/blob/master/LICENSE (trechos sobre port Libretro e uso comercial).
+
+O candidato bsnes/libretro é GPLv3 conforme o repositório oficial consultado: https://github.com/libretro/bsnes. Uma distribuição combinada exigiria revisão de cumprimento da licença e de entrega de código-fonte. Nenhum candidato foi fixado, compilado ou testado neste workspace; nenhum adapter/capacidade SNES foi criado. **BLOQUEADO**, condicionado a autorização/seleção legal, ABI verificável, build Windows reprodutível e fixture homebrew para vídeo/áudio/input/save.

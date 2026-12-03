@@ -57,3 +57,13 @@ O executável `gh` não está instalado no ambiente, portanto o estado remoto do
 ## Limites e reversão
 
 Esta revisão EXP-22 atualiza somente evidências e controles documentais; reversão é feita revertendo o commit desta fase, sem tocar dados de usuário. A restauração EXP-20 cria um `.kbbackup` prévio e retorna seu caminho; preserve-o até validar o banco restaurado. EXP-22 não está concluída porque há gates humanos/CI e benchmark pareado por build. Não criar release/tag enquanto esses gates e os requisitos de licença/instalação limpa em EXP-23 estiverem pendentes.
+
+## Revalidação após EXP-21A/EXP-20A — 2026-12-03
+
+- `npm run check`: exit 0. Doctor encontrou toolchain Windows x64 (Node 24.18.0, Rust 1.98.1 MSVC, CMake 3.27.4, Ninja 1.11.1, MSVC/SDK e WebView2); arquitetura 147 arquivos TypeScript, testes arquiteturais 9/9, Prettier, ESLint, Angular 113/113, rustfmt, Clippy e testes do workspace Cargo passaram. Três testes live opcionais foram ignorados por dependerem de serviços/modelos locais.
+- `npm run build`: exit 0; Angular production e `cargo build -p kotobaboy-desktop --release --locked` passaram. Alerta existente: `emulator.page.scss` 10,90 KiB contra budget de 8 KiB.
+- `services/ocr-worker/.venv/Scripts/python.exe -m unittest discover -s services/ocr-worker/tests -v`: 4/4 passou. `python` simples selecionou Python 3.14 MSYS sem Pillow, e Python 3.12 global também não tinha Pillow; a primeira tentativa falhou. O venv do projeto foi o interpretador apropriado.
+- `python -m unittest discover -s tools/ocr-benchmark -v`: fixture sintética passou 1/1; isso não mede CER nem inferência real.
+- `git diff --check`: passou antes destas alterações documentais.
+
+EXP-22 permanece **PARCIAL**: esses comandos não substituem QA em WebView instalado, teclado/leitor de tela, confirmação de áudio nesta build, teste de dispositivo desconectado, benchmark pareado, instalação limpa/upgrade, nem CI remoto verde. EXP-23 não pode publicar release enquanto esses gates permanecerem.

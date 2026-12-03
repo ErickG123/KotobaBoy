@@ -52,3 +52,11 @@ Conclua primeiro EXP-21A: revise e valide a implementação EPUB que está no wo
 
 Depois, percorra os prompts de expansão e pendências restantes em ordem de dependência, sem interromper para pedir confirmações de implementação já autorizada. Preserve decisões, alterações locais, limites de segurança e dados offline definidos no repositório. Trabalhe incrementalmente; em cada fase conclua implementação, testes/validações aplicáveis e documentação antes de criar commit e fazer push para origin/main. Não faça reset/clean destrutivo, não comite ROMs comerciais/BIOS/dados privados e não publique release. Ao final, entregue resumo conciso, commits, evidências, limitações e o roteiro de QA manual pendente.
 ```
+
+## Execução após o estado inicial — 2026-12-03
+
+- EXP-21A EPUB concluída localmente com testes, `npm run check`, build e package; commit `df9d7e6`. O push foi recusado pelo remoto com HTTP 403 (credencial sem acesso de escrita).
+- EXP-20A avançou até exportação manual v2 de cartões, manifesto de seções e inclusão opt-in de frases de origem; testes/check/build passaram; commit `a9a105c`. Merge causal, revisão/histórico, companion mobile e janela secundária continuam bloqueados.
+- Auditoria EXP-21B/21C manteve os adapters SNES/DS bloqueados por licenciamento, firmware/ABI e ausência de fixtures/build/testes; nenhum suporte foi anunciado ou core baixado.
+- Revalidação EXP-22: `npm run check` e `npm run build` passaram; OCR worker 4/4 via venv e fixture sintética do benchmark 1/1. QA manual/áudio/acessibilidade, benchmark pareado, instalação limpa/upgrade e CI remoto seguem pendentes. EXP-23 permanece bloqueada e nada foi publicado.
+- A branch local contém commits não enviados; o remoto não foi novamente tentado após o erro 403. Preserve esses commits até que credenciais de escrita válidas estejam disponíveis.

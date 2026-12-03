@@ -34,7 +34,7 @@ Atualizado em 2026-12-03. O escopo completo e os prompts ficam neste diretorio; 
 | EXP-21A | PARCIAL | TXT/PNG/PDF/CBZ e texto EPUB local; EPUB limitado a ZIP 64 MiB/2.000 entradas, 50 capítulos/32 MiB e 200.000 caracteres, com spine/ruby e sem recursos externos. PDF até 50 páginas/64 MiB; CBZ até 500 entradas/50 PNG-JPEG/64 MiB, sem extração. OCR/regiões/posição por perfil disponíveis; QA de WebView/OCR/acessibilidade pendente. Ver KB-EXP-21A. |
 | EXP-21B | BLOQUEADA | Snes9x restringe uso comercial e bsnes é GPLv3; nenhum core/ABI foi validado. Ver KB-EXP-21B. |
 | EXP-21C | BLOQUEADA | melonDS GPLv3; firmware/telas/touch/core ainda sem validação. Ver KB-EXP-21C. |
-| EXP-22 | PARCIAL | Checks/builds locais, Python 5/5 e CTest nativo 1/1 passaram; gates restantes: QA manual/áudio na build atual, soak pareado, instalação limpa e confirmação de CI remoto. Ver KB-EXP-22. |
+| EXP-22 | PARCIAL | Retomada 2026-12-03: `npm run check` e `npm run build` passaram; Angular 113/113, arquitetura 147 arquivos/9 regras, worker OCR venv 4/4 e fixture sintética 1/1. QA manual/áudio nesta build, soak pareado, instalação limpa/upgrade e CI remoto pendentes. Ver KB-EXP-22. |
 | EXP-23 | BLOQUEADA | Sem gates QA/recovery/licença completos; sem release ou publicação. Ver KB-EXP-23. |
 
 ## Validacoes recentes

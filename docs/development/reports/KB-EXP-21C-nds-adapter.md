@@ -11,3 +11,7 @@ Nenhum core foi integrado ou validado com duas telas, toque, input, áudio, OCR 
 ## Gate de desbloqueio
 
 Revisão de licença, firmware legalmente fornecido/importado, build Windows reproduzível e adapter separado; fixtures homebrew autorizadas para layout/touch/saves; validação que mantém GBA/GBC sem regressão. Não criar caminhos de import que contornem proteção de firmware.
+
+## Auditoria adicional da retomada — 2026-12-03
+
+A licença oficial atual contém GNU GPL versão 3: https://github.com/melonDS-emu/melonDS/blob/master/LICENSE. Não há análise de distribuição aprovada, revisão fixada com build Windows, ABI ou firmware DS legal disponível para teste. Nenhum core/firmware/jogo foi baixado ou integrado. As provas obrigatórias de duas telas, touch, áudio, OCR por tela, save/restore e regressão GBA permanecem sem evidência. **BLOQUEADO**, condicionado a revisão legal, requisitos e import explícitos de firmware autorizado, build reproduzível e fixtures homebrew.
