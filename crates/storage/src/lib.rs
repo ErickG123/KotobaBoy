@@ -347,6 +347,16 @@ pub struct AppStorage {
     connection: Arc<Mutex<Connection>>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DatabaseBackupInspection {
+    pub schema_version: u32,
+    pub supported_schema_version: u32,
+    pub format_version: u32,
+    pub created_at: i64,
+    pub requires_migration: bool,
+}
+
 pub struct LanguageDatabase {
     connection: Option<Mutex<Connection>>,
 }
@@ -522,6 +532,113 @@ impl AppStorage {
             ));
         }
         Ok(schema_version)
+    }
+
+    pub fn schema_version(&self) -> Result<i64, StorageError> {
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        connection
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .map_err(Into::into)
+    }
+
+    pub fn inspect_database_backup(
+        path: impl AsRef<Path>,
+        supported_schema_version: i64,
+    ) -> Result<DatabaseBackupInspection, StorageError> {
+        let connection = Connection::open_with_flags(
+            path,
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        )?;
+        let integrity: String =
+            connection.query_row("PRAGMA integrity_check", [], |row| row.get(0))?;
+        if integrity != "ok" {
+            return Err(StorageError::InvalidInput(
+                "backup reprovado em PRAGMA integrity_check",
+            ));
+        }
+
+        let manifest_exists: bool = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='kotobaboy_backup_manifest')",
+            [],
+            |row| row.get(0),
+        )?;
+        if !manifest_exists {
+            return Err(StorageError::InvalidInput("manifesto de backup ausente"));
+        }
+        let manifest_rows: i64 = connection.query_row(
+            "SELECT COUNT(*) FROM kotobaboy_backup_manifest",
+            [],
+            |row| row.get(0),
+        )?;
+        if manifest_rows != 1 {
+            return Err(StorageError::InvalidInput(
+                "manifesto de backup precisa conter exatamente um registro",
+            ));
+        }
+        let (manifest_schema, created_at, format_version): (i64, i64, i64) = connection.query_row(
+            "SELECT schema_version,created_at,format_version FROM kotobaboy_backup_manifest",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )?;
+        let database_schema: i64 =
+            connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+        if manifest_schema != database_schema {
+            return Err(StorageError::InvalidInput(
+                "versão do manifesto não corresponde ao banco",
+            ));
+        }
+        if format_version != 1 {
+            return Err(StorageError::InvalidInput(
+                "versão de formato do backup não suportada",
+            ));
+        }
+        if database_schema < 1 || database_schema > supported_schema_version {
+            return Err(StorageError::UnsupportedSchema(database_schema));
+        }
+        let required_tables = [
+            ("games", 1),
+            ("dialogs", 1),
+            ("vocabulary", 1),
+            ("translations", 2),
+            ("glossary_entries", 6),
+            ("knowledge_entities", 7),
+            ("knowledge_assertions", 7),
+            ("learner_profiles", 8),
+            ("learning_items", 8),
+            ("learning_events", 8),
+            ("study_cards", 9),
+            ("study_review_events", 9),
+            ("personal_notes", 10),
+            ("context_bookmarks", 10),
+            ("study_goals", 11),
+        ];
+        for (table, introduced_in) in required_tables {
+            if database_schema < introduced_in {
+                continue;
+            }
+            let exists: bool = connection.query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name=?1)",
+                [table],
+                |row| row.get(0),
+            )?;
+            if !exists {
+                return Err(StorageError::InvalidInput(
+                    "backup sem uma tabela exigida pelo schema declarado",
+                ));
+            }
+        }
+        let schema_version = u32::try_from(database_schema)
+            .map_err(|_| StorageError::UnsupportedSchema(database_schema))?;
+        let supported_schema_version = u32::try_from(supported_schema_version)
+            .map_err(|_| StorageError::UnsupportedSchema(supported_schema_version))?;
+        Ok(DatabaseBackupInspection {
+            schema_version,
+            supported_schema_version,
+            format_version: u32::try_from(format_version)
+                .map_err(|_| StorageError::UnsupportedSchema(format_version))?,
+            created_at,
+            requires_migration: schema_version < supported_schema_version,
+        })
     }
 
     pub fn in_memory() -> Result<Self, StorageError> {
@@ -3121,7 +3238,7 @@ mod tests {
         storage
             .backup_database(&backup_path, 1_704_240_000)
             .unwrap();
-        let backup = Connection::open(backup_path).unwrap();
+        let backup = Connection::open(&backup_path).unwrap();
         let integrity: String = backup
             .query_row("PRAGMA integrity_check", [], |row| row.get(0))
             .unwrap();
@@ -3136,6 +3253,47 @@ mod tests {
         assert_eq!(schema, 11);
         assert_eq!(created_at, 1_704_240_000);
         assert_eq!(format, 1);
+
+        let preview = AppStorage::inspect_database_backup(&backup_path, 11).unwrap();
+        assert_eq!(preview.schema_version, 11);
+        assert_eq!(preview.supported_schema_version, 11);
+        assert_eq!(preview.format_version, 1);
+        assert_eq!(preview.created_at, 1_704_240_000);
+        assert!(!preview.requires_migration);
+    }
+
+    #[test]
+    fn backup_inspection_rejects_corrupt_incomplete_and_newer_schema_files() {
+        let directory = tempfile::tempdir().unwrap();
+        let corrupt_path = directory.path().join("corrupt.kbbackup");
+        std::fs::write(&corrupt_path, b"not a sqlite database").unwrap();
+        assert!(AppStorage::inspect_database_backup(&corrupt_path, 11).is_err());
+
+        let newer_path = directory.path().join("newer.kbbackup");
+        let newer = Connection::open(&newer_path).unwrap();
+        newer.execute_batch(
+            "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
+             INSERT INTO kotobaboy_backup_manifest VALUES (12, 1, 1);
+             PRAGMA user_version=12;",
+        ).unwrap();
+        drop(newer);
+        assert!(matches!(
+            AppStorage::inspect_database_backup(&newer_path, 11),
+            Err(StorageError::UnsupportedSchema(12))
+        ));
+
+        let incomplete_path = directory.path().join("incomplete.kbbackup");
+        let incomplete = Connection::open(&incomplete_path).unwrap();
+        incomplete.execute_batch(
+            "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
+             INSERT INTO kotobaboy_backup_manifest VALUES (11, 1, 1);
+             PRAGMA user_version=11;",
+        ).unwrap();
+        drop(incomplete);
+        assert!(matches!(
+            AppStorage::inspect_database_backup(&incomplete_path, 11),
+            Err(StorageError::InvalidInput(_))
+        ));
     }
 
     #[test]

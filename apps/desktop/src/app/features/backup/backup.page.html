@@ -15,7 +15,7 @@
     </p>
     <p class="warning">
       Este backup não inclui ROMs, BIOS, saves de cartucho, save states, imagens de captura, caches
-      ou arquivos externos. O restore ainda não está disponível. Guarde o arquivo em local
+      ou arquivos externos. A restauração ainda não está disponível. Guarde o arquivo em local
       protegido; ele pode conter histórico e notas pessoais.
     </p>
     <button
@@ -27,6 +27,41 @@
       {{ busy() ? 'Criando…' : 'Escolher destino e criar backup' }}
     </button>
   </section>
+  <section class="panel">
+    <h2>Pré-visualizar backup</h2>
+    <p>
+      Valida o manifesto e a integridade sem alterar o banco atual. Esta ação não restaura dados.
+    </p>
+    <button class="kb-btn" type="button" [disabled]="busy()" (click)="inspectBackup()">
+      {{ busy() ? 'Verificando…' : 'Selecionar backup para verificar' }}
+    </button>
+  </section>
+  @if (preview(); as backup) {
+    <section class="panel" aria-live="polite">
+      <h2>Pré-visualização validada</h2>
+      <dl>
+        <dt>Arquivo</dt>
+        <dd>{{ backup.path }}</dd>
+        <dt>Tamanho</dt>
+        <dd>{{ backup.bytes }} bytes</dd>
+        <dt>SHA-256</dt>
+        <dd class="hash">{{ backup.sha256 }}</dd>
+        <dt>Schema do arquivo / atual</dt>
+        <dd>{{ backup.schemaVersion }} / {{ backup.supportedSchemaVersion }}</dd>
+        <dt>Formato do backup</dt>
+        <dd>{{ backup.formatVersion }}</dd>
+        <dt>Criado em</dt>
+        <dd>{{ backup.createdAt * 1000 | date: 'medium' }}</dd>
+      </dl>
+      @if (backup.requiresMigration) {
+        <p class="warning">
+          O arquivo usa um schema antigo; uma futura restauração exigirá migração.
+        </p>
+      } @else {
+        <p>Manifesto e integridade SQLite aprovados. Nenhum dado foi alterado.</p>
+      }
+    </section>
+  }
   @if (report(); as backup) {
     <section class="panel" aria-live="polite">
       <h2>Backup verificado</h2>

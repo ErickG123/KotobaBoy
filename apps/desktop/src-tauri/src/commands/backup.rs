@@ -17,6 +17,73 @@ pub(crate) struct DatabaseBackupReport {
     created_at: i64,
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct DatabaseBackupPreview {
+    path: String,
+    sha256: String,
+    bytes: u64,
+    schema_version: u32,
+    supported_schema_version: u32,
+    format_version: u32,
+    created_at: i64,
+    requires_migration: bool,
+}
+
+#[tauri::command]
+pub(crate) async fn inspect_database_backup(
+    app: tauri::AppHandle,
+    storage: tauri::State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Option<DatabaseBackupPreview>, String> {
+    let Some(file) = app
+        .dialog()
+        .file()
+        .add_filter("Backup KotobaBoy", &["kbbackup"])
+        .blocking_pick_file()
+    else {
+        return Ok(None);
+    };
+    let target = file
+        .into_path()
+        .map_err(|error| format!("Destino de backup inválido: {error}"))?;
+    if target.extension().and_then(|extension| extension.to_str()) != Some("kbbackup") {
+        return Err("Selecione um arquivo com extensão .kbbackup.".into());
+    }
+    let supported_schema_version = storage
+        .schema_version()
+        .map_err(|error| error.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let inspection = kotobaboy_storage::AppStorage::inspect_database_backup(
+            &target,
+            supported_schema_version,
+        )
+        .map_err(|error| error.to_string())?;
+        let mut file = fs::File::open(&target).map_err(|error| error.to_string())?;
+        let bytes = file.metadata().map_err(|error| error.to_string())?.len();
+        let mut hasher = Sha256::new();
+        let mut chunk = [0_u8; 65_536];
+        loop {
+            let count = file.read(&mut chunk).map_err(|error| error.to_string())?;
+            if count == 0 {
+                break;
+            }
+            hasher.update(&chunk[..count]);
+        }
+        Ok(Some(DatabaseBackupPreview {
+            path: target.to_string_lossy().into_owned(),
+            sha256: format!("{:x}", hasher.finalize()),
+            bytes,
+            schema_version: inspection.schema_version,
+            supported_schema_version: inspection.supported_schema_version,
+            format_version: inspection.format_version,
+            created_at: inspection.created_at,
+            requires_migration: inspection.requires_migration,
+        }))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 #[tauri::command]
 pub(crate) async fn create_database_backup(
     app: tauri::AppHandle,

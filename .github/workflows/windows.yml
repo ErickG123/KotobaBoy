@@ -70,11 +70,12 @@ jobs:
           npm run check:architecture
           npm run test:architecture
           npm run format:check
-      - name: Frontend lint, tests, and build
-        run: |
-          npm run lint
-          npm test
-          npm run build
+      - name: Frontend lint
+        run: npm run lint
+      - name: Frontend unit tests
+        run: npm test
+      - name: Frontend and desktop production build
+        run: npm run build
       - name: Rust formatting and lint
         run: |
           cargo fmt --all -- --check

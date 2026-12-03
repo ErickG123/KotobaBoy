@@ -170,6 +170,7 @@ fn main() {
             commands::study::cancel_translation,
             commands::components::resource_usage,
             commands::backup::create_database_backup,
+            commands::backup::inspect_database_backup,
             commands::ocr::ocr_status,
             commands::ocr::cancel_ocr,
             commands::ocr::recognize_crop,
