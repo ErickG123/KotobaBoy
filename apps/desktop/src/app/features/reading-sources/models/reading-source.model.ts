@@ -26,6 +26,17 @@ export interface ReadingCapture extends ReadingCaptureInput {
   id: number;
 }
 
+export interface ReadingPositionInput {
+  profileId: string;
+  editionHash: string;
+  pageIndex: number;
+  direction: 'rtl' | 'ltr';
+  zoomPercent: number;
+  updatedAt: number;
+}
+
+export type ReadingPosition = ReadingPositionInput;
+
 export interface ReadingImagePage {
   source: ReadingSource;
   bytes: Uint8Array;

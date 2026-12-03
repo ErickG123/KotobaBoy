@@ -6,6 +6,7 @@ import {
   moveImageSelection,
   normalizeReadingText,
   resizeImageSelection,
+  readingEditionHash,
   selectionFromDrag,
   splitReadingText,
 } from './reading-source.util';
@@ -53,6 +54,15 @@ describe('reading source identity', () => {
 });
 
 describe('reading image region selection', () => {
+  it('identifies a page set by ordered content hashes without storing source paths', async () => {
+    const pages = ['a'.repeat(64), 'b'.repeat(64)];
+    const first = await readingEditionHash(pages);
+    expect(first).toMatch(/^[a-f\d]{64}$/u);
+    expect(await readingEditionHash([...pages].reverse())).not.toBe(first);
+    await expect(readingEditionHash([])).rejects.toThrow();
+    await expect(readingEditionHash(['not-a-hash'])).rejects.toThrow();
+  });
+
   it('normalizes pointer drags in either direction and maps them to source pixels', () => {
     const selection = selectionFromDrag(0.8, 0.75, 0.2, 0.25);
     expect(selection.left).toBeCloseTo(0.2);

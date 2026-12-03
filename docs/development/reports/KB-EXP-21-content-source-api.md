@@ -6,7 +6,7 @@
 
 - `/reading-sources` accepts pasted text or a user-selected `.txt` file, capped at 200,000 UTF-16 code units / 800 KiB before parsing.
 - Line endings and Unicode NFC are normalized. The text content receives a stable SHA-256 identity for the current page session.
-- Capability contract explicitly identifies `local-text`; text analysis is available while frames, replay and OCR are unavailable. Analysis calls existing local tokenization and grammar commands; no remote request or filesystem path is exposed to Tauri.
+- Capability contract distinguishes `local-text` and `local-image`; text analysis is local, and bounded PNG OCR is desktop-only. Frames and replay are unavailable. Analysis calls existing local tokenization and grammar commands; no remote request or filesystem path is exposed to Tauri.
 - Unsaved source text remains in component memory only. Explicitly saved captures keep a bounded text snapshot and provenance metadata in the local SQLite profile history; source images, original paths and external service data are not saved.
 
 ## Evidence
@@ -18,7 +18,7 @@
 
 ## Limitations
 
-The capture history does not yet create `ContentSource`/`ContentCapture` domain entities, migrate game-dialog evidence, save reader position, project profile-linked learning evidence, create vocabulary/cards, or integrate translation. It stores no image asset, so image cleanup is outside this history's lifecycle. The bounded PNG/OCR flow remains local and volatile, with optional region crops; long text and recognized text are analyzed in bounded chunks. Reading formats are covered in KB-EXP-21A.
+The capture history does not yet create `ContentSource`/`ContentCapture` domain entities, migrate game-dialog evidence, project profile-linked learning evidence, create vocabulary/cards, or integrate translation. It stores no image asset, so image cleanup is outside this history's lifecycle. The bounded PNG/OCR flow remains local and volatile, with optional region crops; reader position is stored separately by profile and edition hash in schema 19. Long text and recognized text are analyzed in bounded chunks. Reading formats are covered in KB-EXP-21A.
 
 ## Follow-up de qualidade
 

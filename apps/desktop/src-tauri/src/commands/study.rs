@@ -357,6 +357,27 @@ pub(crate) fn delete_reading_capture(
 }
 
 #[tauri::command]
+pub(crate) fn save_reading_position(
+    position: kotobaboy_storage::ReadingPositionInput,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<(), String> {
+    storage
+        .save_reading_position(&position)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn get_reading_position(
+    profile_id: String,
+    edition_hash: String,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Option<kotobaboy_storage::ReadingPosition>, String> {
+    storage
+        .get_reading_position(&profile_id, &edition_hash)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub(crate) fn create_learner_profile(
     profile: kotobaboy_storage::LearnerProfile,
     storage: State<'_, kotobaboy_storage::AppStorage>,

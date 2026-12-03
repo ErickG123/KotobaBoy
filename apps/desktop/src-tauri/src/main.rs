@@ -137,6 +137,8 @@ fn main() {
             commands::study::save_reading_capture,
             commands::study::list_reading_captures,
             commands::study::delete_reading_capture,
+            commands::study::save_reading_position,
+            commands::study::get_reading_position,
             commands::study::create_learner_profile,
             commands::study::delete_learner_profile,
             commands::study::record_learning_evidence,

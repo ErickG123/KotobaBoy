@@ -5,6 +5,8 @@ import type {
   ReadingCapture,
   ReadingCaptureInput,
   ReadingImageSelection,
+  ReadingPosition,
+  ReadingPositionInput,
   ReadingProfile,
 } from '../models/reading-source.model';
 import { cropLocalPng, splitReadingText } from '../utils/reading-source.util';
@@ -28,6 +30,14 @@ export class ReadingSourceService {
 
   deleteCapture(profileId: string, captureId: number): Promise<boolean> {
     return this.tauri.invoke('delete_reading_capture', { profileId, captureId });
+  }
+
+  readingPosition(profileId: string, editionHash: string): Promise<ReadingPosition | null> {
+    return this.tauri.invoke('get_reading_position', { profileId, editionHash });
+  }
+
+  saveReadingPosition(position: ReadingPositionInput): Promise<void> {
+    return this.tauri.invoke('save_reading_position', { position });
   }
 
   cropPng(bytes: Uint8Array, selection: ReadingImageSelection): Promise<Uint8Array> {

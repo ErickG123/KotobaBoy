@@ -5,6 +5,80 @@ import { ReadingSourcesPage } from './reading-sources.page';
 import { ReadingSourceService } from './services/reading-source.service';
 
 describe('ReadingSourcesPage', () => {
+  it('restores the saved page, direction, and zoom for a profile and image edition', async () => {
+    const commands: string[] = [];
+    await TestBed.configureTestingModule({
+      imports: [ReadingSourcesPage],
+      providers: [
+        {
+          provide: TauriBridgeService,
+          useValue: {
+            isDesktop: true,
+            invoke: async (command: string) => {
+              commands.push(command);
+              if (command === 'list_learner_profiles')
+                return [{ id: 'reader-one', name: 'Reader', createdAt: 1 }];
+              if (command === 'get_reading_position')
+                return {
+                  profileId: 'reader-one',
+                  editionHash: 'c'.repeat(64),
+                  pageIndex: 1,
+                  direction: 'ltr',
+                  zoomPercent: 150,
+                  updatedAt: 2,
+                };
+              if (command === 'recognize_crop') return { text: 'second page', elapsedMs: 4 };
+              return [];
+            },
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(ReadingSourcesPage);
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(
+        (fixture.nativeElement.querySelector('#capture-profile') as HTMLSelectElement).value,
+      ).toBe('reader-one');
+    });
+    const input = fixture.nativeElement.querySelector('#source-image') as HTMLInputElement;
+    const page = (width: number, name: string): File => {
+      const bytes = new Uint8Array(24);
+      bytes.set([137, 80, 78, 71, 13, 10, 26, 10]);
+      new DataView(bytes.buffer).setUint32(16, width, false);
+      new DataView(bytes.buffer).setUint32(20, 10, false);
+      return new File([bytes], name, { type: 'image/png' });
+    };
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      value: [page(100, 'page1.png'), page(101, 'page2.png')],
+    });
+    input.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.image-stage')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('.page-navigation span')?.textContent).toContain(
+        '2 / 2',
+      );
+    });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(
+        (fixture.nativeElement.querySelector('#reading-direction') as HTMLSelectElement).value,
+      ).toBe('ltr');
+      expect(fixture.nativeElement.textContent).toContain('150%');
+      expect(
+        (fixture.nativeElement.querySelector('#source-text') as HTMLTextAreaElement).value,
+      ).toBe('second page');
+    });
+
+    expect(commands).toContain('get_reading_position');
+    expect(commands).toContain('recognize_crop');
+    fixture.destroy();
+  });
+
   it('keeps a bounded set of local PNG pages navigable and OCRs the selected page on request', async () => {
     const commands: string[] = [];
     await TestBed.configureTestingModule({
@@ -163,7 +237,10 @@ describe('ReadingSourcesPage', () => {
     Object.defineProperty(input, 'files', { configurable: true, value: [file] });
     input.dispatchEvent(new Event('change'));
     await fixture.whenStable();
-    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.image-stage')).not.toBeNull();
+    });
 
     const stage = fixture.nativeElement.querySelector('.image-stage') as HTMLDivElement;
     vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({

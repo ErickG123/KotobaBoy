@@ -328,6 +328,28 @@ pub struct ReadingCapture {
     pub created_at: i64,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReadingPositionInput {
+    pub profile_id: String,
+    pub edition_hash: String,
+    pub page_index: u32,
+    pub direction: String,
+    pub zoom_percent: u8,
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReadingPosition {
+    pub profile_id: String,
+    pub edition_hash: String,
+    pub page_index: u32,
+    pub direction: String,
+    pub zoom_percent: u8,
+    pub updated_at: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StudyAttemptInput {
@@ -713,6 +735,7 @@ impl AppStorage {
             ("study_goals", 11),
             ("kanji_handwriting_attempts", 17),
             ("reading_captures", 18),
+            ("reading_positions", 19),
         ];
         for (table, introduced_in) in required_tables {
             if database_schema < introduced_in {
@@ -2475,6 +2498,53 @@ impl AppStorage {
         )? == 1)
     }
 
+    pub fn save_reading_position(
+        &self,
+        position: &ReadingPositionInput,
+    ) -> Result<(), StorageError> {
+        validate_reading_position(position)?;
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        connection.execute(
+            "INSERT INTO reading_positions(profile_id,edition_hash,page_index,direction,zoom_percent,updated_at) VALUES(?1,?2,?3,?4,?5,?6) ON CONFLICT(profile_id,edition_hash) DO UPDATE SET page_index=excluded.page_index,direction=excluded.direction,zoom_percent=excluded.zoom_percent,updated_at=excluded.updated_at",
+            params![position.profile_id,position.edition_hash,position.page_index,position.direction,position.zoom_percent,position.updated_at],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_reading_position(
+        &self,
+        profile_id: &str,
+        edition_hash: &str,
+    ) -> Result<Option<ReadingPosition>, StorageError> {
+        if profile_id.is_empty()
+            || profile_id.len() > 64
+            || !profile_id
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        {
+            return Err(StorageError::InvalidInput("perfil de leitura invalido"));
+        }
+        validate_game_hash(edition_hash)?;
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        connection
+            .query_row(
+                "SELECT profile_id,edition_hash,page_index,direction,zoom_percent,updated_at FROM reading_positions WHERE profile_id=?1 AND edition_hash=?2",
+                params![profile_id,edition_hash],
+                |row| {
+                    Ok(ReadingPosition {
+                        profile_id: row.get(0)?,
+                        edition_hash: row.get(1)?,
+                        page_index: row.get(2)?,
+                        direction: row.get(3)?,
+                        zoom_percent: row.get(4)?,
+                        updated_at: row.get(5)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(Into::into)
+    }
+
     pub fn list_study_attempts(
         &self,
         profile_id: &str,
@@ -2665,6 +2735,26 @@ fn validate_reading_capture(capture: &ReadingCaptureInput) -> Result<(), Storage
     Ok(())
 }
 
+fn validate_reading_position(position: &ReadingPositionInput) -> Result<(), StorageError> {
+    validate_game_hash(&position.edition_hash)?;
+    if position.profile_id.is_empty()
+        || position.profile_id.len() > 64
+        || !position
+            .profile_id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        || position.page_index >= 50
+        || !matches!(position.direction.as_str(), "rtl" | "ltr")
+        || !(50..=250).contains(&position.zoom_percent)
+        || position.updated_at <= 0
+    {
+        return Err(StorageError::InvalidInput(
+            "posicao de leitura fora dos limites",
+        ));
+    }
+    Ok(())
+}
+
 fn validate_glossary_entry(entry: &GlossaryEntry) -> Result<(), StorageError> {
     if let Some(hash) = &entry.game_sha256 {
         validate_game_hash(hash)?;
@@ -2761,7 +2851,7 @@ fn validate_database_integrity(connection: &Connection) -> Result<(), StorageErr
 
 fn migrate(connection: &Connection) -> Result<(), StorageError> {
     let mut version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 18 {
+    if version > 19 {
         return Err(StorageError::UnsupportedSchema(version));
     }
     if version == 0 {
@@ -3183,6 +3273,23 @@ fn migrate(connection: &Connection) -> Result<(), StorageError> {
              );
              CREATE INDEX reading_capture_profile_idx ON reading_captures(profile_id,created_at DESC,id DESC);
              PRAGMA user_version=18;",
+        )?;
+        transaction.commit()?;
+    }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version == 18 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE reading_positions (
+                profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                edition_hash TEXT NOT NULL CHECK(length(edition_hash)=64),
+                page_index INTEGER NOT NULL CHECK(page_index BETWEEN 0 AND 49),
+                direction TEXT NOT NULL CHECK(direction IN ('rtl','ltr')),
+                zoom_percent INTEGER NOT NULL CHECK(zoom_percent BETWEEN 50 AND 250),
+                updated_at INTEGER NOT NULL CHECK(updated_at>0),
+                PRIMARY KEY(profile_id,edition_hash)
+             );
+             PRAGMA user_version=19;",
         )?;
         transaction.commit()?;
     }
@@ -3706,7 +3813,7 @@ mod tests {
         assert_eq!(games.len(), 1);
         assert_eq!(games[0].path, PathBuf::from("D:/moved/one.gb"));
         assert_eq!(games[0].platform, Platform::Gb);
-        assert_eq!(storage.schema_version().unwrap(), 18);
+        assert_eq!(storage.schema_version().unwrap(), 19);
         let attempts_table: bool = storage
             .connection
             .lock()
@@ -3751,13 +3858,13 @@ mod tests {
         {
             let connection = storage.connection.lock().unwrap();
             connection
-                .execute_batch("DROP TABLE study_attempts; DROP TABLE kanji_handwriting_attempts; DROP TABLE reading_captures; PRAGMA user_version=12;")
+                .execute_batch("DROP TABLE study_attempts; DROP TABLE kanji_handwriting_attempts; DROP TABLE reading_captures; DROP TABLE reading_positions; PRAGMA user_version=12;")
                 .unwrap();
         }
         drop(storage);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 18);
+        assert_eq!(migrated.schema_version().unwrap(), 19);
         assert!(
             migrated
                 .list_study_attempts(&existing.profile_id, 20)
@@ -3815,7 +3922,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 18);
+        assert_eq!(version, 19);
         assert!(table_sql.contains("audio-listening"));
         assert!(table_sql.contains("sentence-builder"));
     }
@@ -3878,7 +3985,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 18);
+        assert_eq!(version, 19);
         assert!(table_sql.contains("sentence-builder"));
         let preserved_objective: String = connection
             .query_row(
@@ -4194,7 +4301,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 18);
+        assert_eq!(version, 19);
         assert!(has_roi);
         let has_correction_confirmation: bool = connection
             .query_row(
@@ -4625,13 +4732,13 @@ mod tests {
             )
             .unwrap();
         assert_eq!(integrity, "ok");
-        assert_eq!(schema, 18);
+        assert_eq!(schema, 19);
         assert_eq!(created_at, 1_704_240_000);
         assert_eq!(format, 1);
 
-        let preview = AppStorage::inspect_database_backup(&backup_path, 18).unwrap();
-        assert_eq!(preview.schema_version, 18);
-        assert_eq!(preview.supported_schema_version, 18);
+        let preview = AppStorage::inspect_database_backup(&backup_path, 19).unwrap();
+        assert_eq!(preview.schema_version, 19);
+        assert_eq!(preview.supported_schema_version, 19);
         assert_eq!(preview.format_version, 1);
         assert_eq!(preview.created_at, 1_704_240_000);
         assert!(!preview.requires_migration);
@@ -4642,19 +4749,19 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let corrupt_path = directory.path().join("corrupt.kbbackup");
         std::fs::write(&corrupt_path, b"not a sqlite database").unwrap();
-        assert!(AppStorage::inspect_database_backup(&corrupt_path, 18).is_err());
+        assert!(AppStorage::inspect_database_backup(&corrupt_path, 19).is_err());
 
         let newer_path = directory.path().join("newer.kbbackup");
         let newer = Connection::open(&newer_path).unwrap();
         newer.execute_batch(
             "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
-             INSERT INTO kotobaboy_backup_manifest VALUES (19, 1, 1);
-             PRAGMA user_version=19;",
+             INSERT INTO kotobaboy_backup_manifest VALUES (20, 1, 1);
+             PRAGMA user_version=20;",
         ).unwrap();
         drop(newer);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&newer_path, 18),
-            Err(StorageError::UnsupportedSchema(19))
+            AppStorage::inspect_database_backup(&newer_path, 19),
+            Err(StorageError::UnsupportedSchema(20))
         ));
 
         let incomplete_path = directory.path().join("incomplete.kbbackup");
@@ -4666,7 +4773,7 @@ mod tests {
         ).unwrap();
         drop(incomplete);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&incomplete_path, 18),
+            AppStorage::inspect_database_backup(&incomplete_path, 19),
             Err(StorageError::InvalidInput(_))
         ));
     }
@@ -4706,8 +4813,8 @@ mod tests {
             .query_row("PRAGMA journal_mode", [], |row| row.get(0))
             .unwrap();
         assert_eq!(journal_mode, "wal");
-        let rollback = AppStorage::inspect_database_backup(&rollback_path, 18).unwrap();
-        assert_eq!(rollback.schema_version, 18);
+        let rollback = AppStorage::inspect_database_backup(&rollback_path, 19).unwrap();
+        assert_eq!(rollback.schema_version, 19);
         let rollback_db = Connection::open(rollback_path).unwrap();
         let old_profile_exists: i64 = rollback_db
             .query_row(
@@ -4726,20 +4833,20 @@ mod tests {
         {
             let connection = source.connection.lock().unwrap();
             connection
-                .execute_batch("DROP TABLE kanji_handwriting_attempts; DROP TABLE reading_captures; PRAGMA user_version=16;")
+                .execute_batch("DROP TABLE kanji_handwriting_attempts; DROP TABLE reading_captures; DROP TABLE reading_positions; PRAGMA user_version=16;")
                 .unwrap();
         }
         let backup_path = directory.path().join("schema-sixteen.kbbackup");
         source.backup_database(&backup_path, 1_704_240_000).unwrap();
         assert!(
-            AppStorage::inspect_database_backup(&backup_path, 18)
+            AppStorage::inspect_database_backup(&backup_path, 19)
                 .unwrap()
                 .requires_migration
         );
 
         let active = AppStorage::open(directory.path().join("active.sqlite3")).unwrap();
         active.restore_database_backup(&backup_path).unwrap();
-        assert_eq!(active.schema_version().unwrap(), 18);
+        assert_eq!(active.schema_version().unwrap(), 19);
         let restored_table_exists: i64 = active
             .connection
             .lock()
@@ -4974,7 +5081,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 18);
+        assert_eq!(version, 19);
         assert_eq!(objective, "sentence-builder");
         assert!(table_sql.contains("vocabulary-meaning"));
     }
@@ -5078,7 +5185,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 18);
+        assert_eq!(version, 19);
         assert!(table_exists);
         assert!(captures_table_exists);
     }
@@ -5130,6 +5237,83 @@ mod tests {
     }
 
     #[test]
+    fn reading_positions_upsert_and_remain_profile_scoped() {
+        let storage = AppStorage::in_memory().unwrap();
+        let first = LearnerProfile {
+            id: "position-one".into(),
+            name: "One".into(),
+            created_at: 1,
+        };
+        let second = LearnerProfile {
+            id: "position-two".into(),
+            name: "Two".into(),
+            created_at: 2,
+        };
+        storage.create_learner_profile(&first).unwrap();
+        storage.create_learner_profile(&second).unwrap();
+        let mut position = ReadingPositionInput {
+            profile_id: first.id.clone(),
+            edition_hash: "b".repeat(64),
+            page_index: 3,
+            direction: "rtl".into(),
+            zoom_percent: 125,
+            updated_at: 10,
+        };
+        storage.save_reading_position(&position).unwrap();
+        assert_eq!(
+            storage
+                .get_reading_position(&first.id, &position.edition_hash)
+                .unwrap()
+                .unwrap()
+                .page_index,
+            3
+        );
+        assert!(
+            storage
+                .get_reading_position(&second.id, &position.edition_hash)
+                .unwrap()
+                .is_none()
+        );
+        position.page_index = 4;
+        position.direction = "ltr".into();
+        position.zoom_percent = 150;
+        position.updated_at = 11;
+        storage.save_reading_position(&position).unwrap();
+        let saved = storage
+            .get_reading_position(&first.id, &position.edition_hash)
+            .unwrap()
+            .unwrap();
+        assert_eq!(saved.page_index, 4);
+        assert_eq!(saved.direction, "ltr");
+        assert_eq!(saved.zoom_percent, 150);
+        assert_eq!(saved.updated_at, 11);
+
+        position.page_index = 50;
+        assert!(storage.save_reading_position(&position).is_err());
+    }
+
+    #[test]
+    fn reading_position_migration_adds_scoped_position_table() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection
+            .execute_batch(
+                "CREATE TABLE learner_profiles (id TEXT PRIMARY KEY); PRAGMA user_version=18;",
+            )
+            .unwrap();
+        migrate(&connection).unwrap();
+        let version: i64 = connection
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        let table_exists: bool = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_positions')",
+            [],
+            |row| row.get(0),
+        ).unwrap();
+        assert_eq!(version, 19);
+        assert!(table_exists);
+    }
+
+    #[test]
     fn reading_capture_migration_adds_profile_history_table() {
         let connection = Connection::open_in_memory().unwrap();
         connection
@@ -5147,7 +5331,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 18);
+        assert_eq!(version, 19);
         assert!(table_exists);
     }
 

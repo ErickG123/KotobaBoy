@@ -30,10 +30,10 @@ try {
     if (-not (Test-Path -LiteralPath $database)) { throw "App database was not initialized: $database" }
 
     $env:KOTOBA_SMOKE_DATABASE = $database
-    $verifyDatabase = "import os,sqlite3,pathlib; p=pathlib.Path(os.environ['KOTOBA_SMOKE_DATABASE']); assert p.is_file(); c=sqlite3.connect(str(p), timeout=5); v=c.execute('PRAGMA user_version').fetchone()[0]; d={r[1] for r in c.execute('PRAGMA table_info(dialogs)')}; t={r[1] for r in c.execute('PRAGMA table_info(translations)')}; tables={r[0] for r in c.execute('SELECT name FROM sqlite_master WHERE type=?', ('table',))}; print('user_version='+str(v)+'; session_id='+str('session_id' in d)+'; translation_context='+str('context' in t)+'; reading_captures='+str('reading_captures' in tables)); assert v == 18 and 'session_id' in d and 'context' in t and 'reading_captures' in tables"
+      $verifyDatabase = "import os,sqlite3,pathlib; p=pathlib.Path(os.environ['KOTOBA_SMOKE_DATABASE']); assert p.is_file(); c=sqlite3.connect(str(p), timeout=5); v=c.execute('PRAGMA user_version').fetchone()[0]; d={r[1] for r in c.execute('PRAGMA table_info(dialogs)')}; t={r[1] for r in c.execute('PRAGMA table_info(translations)')}; tables={r[0] for r in c.execute('SELECT name FROM sqlite_master WHERE type=?', ('table',))}; print('user_version='+str(v)+'; session_id='+str('session_id' in d)+'; translation_context='+str('context' in t)+'; reading_captures='+str('reading_captures' in tables)+'; reading_positions='+str('reading_positions' in tables)); assert v == 19 and 'session_id' in d and 'context' in t and 'reading_captures' in tables and 'reading_positions' in tables"
     & python -c $verifyDatabase
     if ($LASTEXITCODE -ne 0) { throw 'Installed database schema smoke failed.' }
-    Write-Host 'NSIS installation, x64 app startup, legal resources, and schema v18 smoke passed.'
+    Write-Host 'NSIS installation, x64 app startup, legal resources, and schema v19 smoke passed.'
 }
 finally {
     Remove-Item Env:\KOTOBA_SMOKE_DATABASE -ErrorAction SilentlyContinue

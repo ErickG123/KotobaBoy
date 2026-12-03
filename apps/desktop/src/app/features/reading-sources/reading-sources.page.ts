@@ -11,6 +11,8 @@ import type {
   ReadingCapture,
   ReadingImagePage,
   ReadingImageSelection,
+  ReadingPosition,
+  ReadingPositionInput,
   ReadingProfile,
   ReadingSource,
 } from './models/reading-source.model';
@@ -22,6 +24,7 @@ import {
   moveImageSelection,
   normalizeReadingText,
   resizeImageSelection,
+  readingEditionHash,
   selectionFromDrag,
 } from './utils/reading-source.util';
 
@@ -34,12 +37,15 @@ import {
 export class ReadingSourcesPage implements OnInit, OnDestroy {
   private generation = 0;
   private captureHistoryRequest = 0;
+  private positionSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingPositionSave: ReadingPositionInput | null = null;
   private selectionPointerStart: [number, number] | null = null;
   private readonly reader = inject(ReadingSourceService);
   protected readonly text = signal('');
   protected readonly source = signal<ReadingSource | null>(null);
   protected readonly imagePages = signal<ReadingImagePage[]>([]);
   protected readonly imagePageIndex = signal(0);
+  protected readonly editionHash = signal('');
   protected readonly imageSelection = signal<ReadingImageSelection | null>(null);
   protected readonly readingDirection = signal<'ltr' | 'rtl'>('rtl');
   protected readonly pageZoom = signal(1);
@@ -62,6 +68,7 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.generation += 1;
     if (this.ocrRunning()) this.reader.cancelOcr();
+    this.flushReadingPositionSave();
     this.releaseImagePages();
   }
   protected readonly limit = MAX_READING_TEXT_CHARS;
@@ -134,12 +141,21 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
         if (generation !== this.generation) return;
         pages.push({ source: pageSource, bytes, objectUrl: URL.createObjectURL(file) });
       }
+      const editionHash = await readingEditionHash(pages.map((page) => page.source.contentHash));
+      if (generation !== this.generation) return;
+      const savedPosition = await this.loadReadingPosition(this.selectedProfileId(), editionHash);
+      if (generation !== this.generation) return;
+      const restoredIndex =
+        savedPosition && savedPosition.pageIndex < pages.length ? savedPosition.pageIndex : 0;
+      this.editionHash.set(editionHash);
       this.imagePages.set(pages);
       pagesAdopted = true;
-      this.imagePageIndex.set(0);
-      this.source.set(pages[0].source);
+      this.imagePageIndex.set(restoredIndex);
+      this.readingDirection.set(savedPosition?.direction ?? 'rtl');
+      this.pageZoom.set((savedPosition?.zoomPercent ?? 100) / 100);
+      this.source.set(pages[restoredIndex].source);
       this.ocrRunning.set(true);
-      const result = await this.reader.recognizePng(pages[0].bytes);
+      const result = await this.reader.recognizePng(pages[restoredIndex].bytes);
       if (generation !== this.generation) return;
       this.text.set(normalizeReadingText(result.text));
       this.ocrElapsedMs.set(result.elapsedMs);
@@ -174,10 +190,12 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
 
   protected zoomPage(offset: -1 | 1): void {
     this.pageZoom.update((zoom) => Math.min(2.5, Math.max(0.5, zoom + offset * 0.25)));
+    this.queueReadingPositionSave();
   }
 
   protected fitPage(): void {
     this.pageZoom.set(1);
+    this.queueReadingPositionSave();
   }
 
   protected handlePageKeydown(event: KeyboardEvent): void {
@@ -295,10 +313,12 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
     this.analysis.set(null);
     this.error.set('');
     this.ocrElapsedMs.set(null);
+    this.queueReadingPositionSave();
   }
 
   protected setReadingDirection(event: Event): void {
     this.readingDirection.set((event.target as HTMLSelectElement).value === 'ltr' ? 'ltr' : 'rtl');
+    this.queueReadingPositionSave();
   }
 
   protected cancelOcr(): void {
@@ -368,6 +388,7 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
     this.selectedProfileId.set(profileId);
     this.captureMessage.set('');
     await this.loadCaptures(profileId);
+    await this.restoreCurrentReadingPosition(profileId);
   }
 
   protected async saveCapture(): Promise<void> {
@@ -439,6 +460,7 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
       const selected = profiles[0]?.id ?? '';
       this.selectedProfileId.set(selected);
       await this.loadCaptures(selected);
+      await this.restoreCurrentReadingPosition(selected);
     } catch (error) {
       this.captureMessage.set(error instanceof Error ? error.message : String(error));
     }
@@ -465,9 +487,98 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
     this.ocrRunning.set(false);
     this.busy.set(false);
     this.releaseImagePages();
+    this.editionHash.set('');
     this.clearImageSelection();
     this.source.set(null);
     return this.generation;
+  }
+
+  private async loadReadingPosition(
+    profileId: string,
+    editionHash: string,
+  ): Promise<ReadingPosition | null> {
+    if (!profileId || !this.canRunLocalOcr) return null;
+    try {
+      return await this.reader.readingPosition(profileId, editionHash);
+    } catch (error) {
+      this.captureMessage.set(
+        `A posição anterior não pôde ser carregada: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return null;
+    }
+  }
+
+  private async restoreCurrentReadingPosition(profileId: string): Promise<void> {
+    const editionHash = this.editionHash();
+    if (!profileId || !editionHash || !this.imagePages().length) return;
+    const request = this.generation;
+    const position = await this.loadReadingPosition(profileId, editionHash);
+    if (
+      request !== this.generation ||
+      profileId !== this.selectedProfileId() ||
+      editionHash !== this.editionHash()
+    )
+      return;
+    const pages = this.imagePages();
+    const restoredIndex = position && position.pageIndex < pages.length ? position.pageIndex : 0;
+    const pageChanged = restoredIndex !== this.imagePageIndex();
+    if (pageChanged && this.ocrRunning()) this.reader.cancelOcr();
+    if (pageChanged) this.generation += 1;
+    this.imagePageIndex.set(restoredIndex);
+    this.source.set(pages[restoredIndex].source);
+    this.readingDirection.set(position?.direction ?? 'rtl');
+    this.pageZoom.set((position?.zoomPercent ?? 100) / 100);
+    if (pageChanged) {
+      const generation = this.generation;
+      this.text.set('');
+      this.analysis.set(null);
+      this.ocrRunning.set(true);
+      this.busy.set(true);
+      try {
+        const result = await this.reader.recognizePng(pages[restoredIndex].bytes);
+        if (generation !== this.generation) return;
+        this.text.set(normalizeReadingText(result.text));
+        this.ocrElapsedMs.set(result.elapsedMs);
+      } catch (error) {
+        if (generation === this.generation)
+          this.error.set(error instanceof Error ? error.message : String(error));
+      } finally {
+        if (generation === this.generation) {
+          this.ocrRunning.set(false);
+          this.busy.set(false);
+        }
+      }
+    }
+    this.queueReadingPositionSave();
+  }
+
+  private queueReadingPositionSave(): void {
+    const profileId = this.selectedProfileId();
+    const editionHash = this.editionHash();
+    if (!profileId || !editionHash || !this.imagePages().length) return;
+    this.pendingPositionSave = {
+      profileId,
+      editionHash,
+      pageIndex: this.imagePageIndex(),
+      direction: this.readingDirection(),
+      zoomPercent: Math.round(this.pageZoom() * 100),
+      updatedAt: Math.floor(Date.now() / 1000),
+    };
+    if (this.positionSaveTimer) clearTimeout(this.positionSaveTimer);
+    this.positionSaveTimer = setTimeout(() => this.flushReadingPositionSave(), 250);
+  }
+
+  private flushReadingPositionSave(): void {
+    if (this.positionSaveTimer) clearTimeout(this.positionSaveTimer);
+    this.positionSaveTimer = null;
+    const pending = this.pendingPositionSave;
+    this.pendingPositionSave = null;
+    if (!pending) return;
+    void this.reader.saveReadingPosition(pending).catch((error: unknown) => {
+      this.captureMessage.set(
+        `A posição de leitura não pôde ser salva: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    });
   }
 
   private pointerPosition(event: PointerEvent, stage: HTMLDivElement): [number, number] {

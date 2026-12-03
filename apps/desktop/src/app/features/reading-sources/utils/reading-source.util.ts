@@ -78,6 +78,17 @@ export function imageSelectionToPixels(
   return { x, y, width, height };
 }
 
+export async function readingEditionHash(pageHashes: string[]): Promise<string> {
+  if (
+    pageHashes.length < 1 ||
+    pageHashes.length > 50 ||
+    pageHashes.some((hash) => !/^[a-f\d]{64}$/iu.test(hash))
+  ) {
+    throw new Error('O conjunto de páginas não tem uma identidade válida.');
+  }
+  return sha256(new TextEncoder().encode(`kotobaboy-reading-edition-v1\n${pageHashes.join('\n')}`));
+}
+
 export async function cropLocalPng(
   bytes: Uint8Array,
   selection: ReadingImageSelection,
