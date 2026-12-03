@@ -58,6 +58,11 @@ header p:last-child,
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+.include-source-option {
+  display: flex;
+  align-items: start;
+  gap: 0.5rem;
+}
 textarea {
   width: 100%;
   resize: vertical;

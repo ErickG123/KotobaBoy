@@ -15,6 +15,7 @@ import {
   imageSelectionToPixels,
   moveImageSelection,
   normalizeReadingText,
+  extractStudySourceContext,
   resizeImageSelection,
   readingEditionHash,
   selectionFromDrag,
@@ -30,6 +31,18 @@ import {
 } from './reading-source.util';
 
 describe('bounded PDF rendering dimensions', () => {
+  it('extracts bounded sentence context only for a valid token range', () => {
+    const text = '前の文。これは日本語の文です。次の文。';
+    const start = text.indexOf('日本語');
+    expect(extractStudySourceContext(text, start, start + '日本語'.length)).toBe(
+      'これは日本語の文です。',
+    );
+    expect(extractStudySourceContext(text, -1, 2)).toBeNull();
+    expect(extractStudySourceContext(text, start, text.length + 1)).toBeNull();
+    const longText = 'あ'.repeat(5_000);
+    expect(extractStudySourceContext(longText, 2_500, 2_501)).toHaveLength(2_000);
+  });
+
   it('keeps the raster page within OCR pixel and side limits', () => {
     const scale = boundedPdfScale(20_000, 10_000);
     expect(20_000 * scale).toBeLessThanOrEqual(MAX_READING_PDF_SIDE);

@@ -5,6 +5,142 @@ import { ReadingSourcesPage } from './reading-sources.page';
 import { ReadingSourceService } from './services/reading-source.service';
 
 describe('ReadingSourcesPage', () => {
+  it('creates a reader card with an explicit, optional source sentence', async () => {
+    const calls: Array<{ command: string; args: unknown }> = [];
+    await TestBed.configureTestingModule({
+      imports: [ReadingSourcesPage],
+      providers: [
+        {
+          provide: TauriBridgeService,
+          useValue: {
+            isDesktop: true,
+            invoke: async (command: string, args: unknown) => {
+              calls.push({ command, args });
+              if (command === 'list_learner_profiles')
+                return [{ id: 'reader-one', name: 'Reader', createdAt: 1 }];
+              if (command === 'analyze_japanese')
+                return [
+                  {
+                    surface: '日本語',
+                    lemma: '日本語',
+                    reading: 'にほんご',
+                    partOfSpeech: '名詞',
+                    startUtf16: 3,
+                    endUtf16: 6,
+                    grammarHints: [],
+                  },
+                ];
+              if (command === 'analyze_japanese_grammar') return { matches: [] };
+              return command === 'save_study_card' ? 1 : [];
+            },
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(ReadingSourcesPage);
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(
+        (fixture.nativeElement.querySelector('#capture-profile') as HTMLSelectElement).value,
+      ).toBe('reader-one');
+    });
+    const text = fixture.nativeElement.querySelector('#source-text') as HTMLTextAreaElement;
+    text.value = 'これは日本語の文です。';
+    text.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('button.kb-btn-primary') as HTMLButtonElement).click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('にほんご');
+    });
+
+    const prepare = (): void => {
+      const button = Array.from(
+        fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+      ).find((candidate) => candidate.textContent?.includes('Preparar cartão'));
+      button?.click();
+      fixture.detectChanges();
+    };
+    const save = async (back: string, includeSource: boolean): Promise<void> => {
+      prepare();
+      const backInput = fixture.nativeElement.querySelector(
+        '#reader-card-back',
+      ) as HTMLTextAreaElement;
+      backInput.value = back;
+      backInput.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+      const checkbox = fixture.nativeElement.querySelector(
+        '.include-source-option input',
+      ) as HTMLInputElement;
+      expect(checkbox.checked).toBe(false);
+      if (includeSource) {
+        checkbox.checked = true;
+        checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+        fixture.detectChanges();
+        expect(
+          (fixture.nativeElement.querySelector('#reader-card-source') as HTMLTextAreaElement).value,
+        ).toBe('これは日本語の文です。');
+      }
+      const saveButton = Array.from(
+        fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+      ).find((button) => button.textContent?.includes('Salvar no caderno'));
+      saveButton?.click();
+      await vi.waitFor(() =>
+        expect(calls.filter((call) => call.command === 'save_study_card')).toHaveLength(
+          includeSource ? 2 : 1,
+        ),
+      );
+    };
+
+    await save('Japanese language', false);
+    await save('Japanese language', true);
+    const cardCalls = calls.filter((call) => call.command === 'save_study_card');
+    expect(
+      cardCalls.map((call) => {
+        const card = (
+          call.args as {
+            card: {
+              profileId: string;
+              front: string;
+              back: string;
+              sourceText: string | null;
+              gameSha256: string | null;
+              dialogId: number | null;
+            };
+          }
+        ).card;
+        return {
+          profileId: card.profileId,
+          front: card.front,
+          back: card.back,
+          sourceText: card.sourceText,
+          gameSha256: card.gameSha256,
+          dialogId: card.dialogId,
+        };
+      }),
+    ).toEqual([
+      {
+        profileId: 'reader-one',
+        front: '日本語',
+        back: 'Japanese language',
+        sourceText: null,
+        gameSha256: null,
+        dialogId: null,
+      },
+      {
+        profileId: 'reader-one',
+        front: '日本語',
+        back: 'Japanese language',
+        sourceText: 'これは日本語の文です。',
+        gameSha256: null,
+        dialogId: null,
+      },
+    ]);
+    fixture.destroy();
+  });
+
   it('restores the saved page, direction, and zoom for a profile and image edition', async () => {
     const commands: string[] = [];
     await TestBed.configureTestingModule({

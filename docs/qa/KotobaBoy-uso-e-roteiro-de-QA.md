@@ -182,6 +182,7 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A,
 - [ ] Verifique cloze e leitura: confirme que resposta correta/incorreta gera histórico do perfil selecionado, que resposta vazia e revelação sem verificação não geram tentativa, e que um retry não duplica o evento.
 - [ ] Troque de perfil e confirme isolamento do histórico. Edite o texto de origem depois de gerar a questão e confirme que uma tentativa nova com snapshot antigo é recusada.
 - [ ] Prepare cartão do exercício; confira vínculo ao diálogo e jogo corretos e que não foi criada tentativa SRS sem ação explícita.
+- [ ] Em `/reading-sources`, analise texto japonês e prepare um cartão por token; confirme que o verso deve ser preenchido manualmente e que a frase de origem fica fora do cartão até marcar a opção. Salve, abra `/study` no mesmo perfil e confira o cartão e seu texto-fonte (ou ausência dele) conforme a opção.
 
 ## 4. Resultado da automação
 

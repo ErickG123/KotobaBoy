@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import type {
   ReaderAnalysis,
+  ReaderToken,
   ReadingCapture,
   ReadingImagePage,
   ReadingImageRegion,
@@ -17,12 +18,14 @@ import type {
   ReadingProfile,
   ReadingSource,
 } from './models/reading-source.model';
+import { StudyService } from '../study/public-api';
 import { ReadingSourceService } from './services/reading-source.service';
 import { renderCbzAsPngPages } from './utils/cbz-reading-source.util';
 import { readLocalEpubText } from './utils/epub-reading-source.util';
 import { renderPdfAsPngPages } from './utils/pdf-reading-source.util';
 import {
   MAX_READING_TEXT_CHARS,
+  extractStudySourceContext,
   identifyLocalPng,
   identifyLocalText,
   moveImageSelection,
@@ -48,6 +51,7 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
   private selectionPointerStart: [number, number] | null = null;
   private activeRegionBeforeDrag: number | null = null;
   private readonly reader = inject(ReadingSourceService);
+  private readonly study = inject(StudyService);
   protected readonly text = signal('');
   protected readonly source = signal<ReadingSource | null>(null);
   protected readonly imagePages = signal<ReadingImagePage[]>([]);
@@ -69,6 +73,13 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
   protected readonly selectedProfileId = signal('');
   protected readonly savedCaptures = signal<ReadingCapture[]>([]);
   protected readonly captureMessage = signal('');
+  protected readonly selectedStudyToken = signal<ReaderToken | null>(null);
+  protected readonly studyCardFront = signal('');
+  protected readonly studyCardBack = signal('');
+  protected readonly studyCardSourceText = signal('');
+  protected readonly includeStudyCardSource = signal(false);
+  protected readonly studyCardSaving = signal(false);
+  protected readonly studyCardMessage = signal('');
 
   ngOnInit(): void {
     if (this.reader.isDesktop) void this.loadProfiles();
@@ -94,6 +105,7 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
     this.text.set((event.target as HTMLTextAreaElement).value);
     if (this.source()?.kind !== 'local-image') this.source.set(null);
     this.analysis.set(null);
+    this.cancelStudyCardDraft();
   }
 
   protected async importText(event: Event): Promise<void> {
@@ -578,11 +590,79 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
       const result = await this.reader.analyze(normalized);
       if (generation !== this.generation) return;
       this.analysis.set(result);
+      this.cancelStudyCardDraft();
     } catch (error) {
       if (generation === this.generation)
         this.error.set(error instanceof Error ? error.message : String(error));
     } finally {
       if (generation === this.generation) this.busy.set(false);
+    }
+  }
+
+  protected prepareStudyCard(token: ReaderToken): void {
+    this.selectedStudyToken.set(token);
+    this.studyCardFront.set(token.surface);
+    this.studyCardBack.set('');
+    this.studyCardSourceText.set(
+      extractStudySourceContext(this.text(), token.startUtf16, token.endUtf16) ?? '',
+    );
+    this.includeStudyCardSource.set(false);
+    this.studyCardMessage.set('');
+  }
+
+  protected setStudyCardFront(event: Event): void {
+    this.studyCardFront.set((event.target as HTMLInputElement).value);
+  }
+
+  protected setStudyCardBack(event: Event): void {
+    this.studyCardBack.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  protected setStudyCardSourceText(event: Event): void {
+    this.studyCardSourceText.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  protected setIncludeStudyCardSource(event: Event): void {
+    this.includeStudyCardSource.set((event.target as HTMLInputElement).checked);
+  }
+
+  protected cancelStudyCardDraft(): void {
+    this.selectedStudyToken.set(null);
+    this.studyCardFront.set('');
+    this.studyCardBack.set('');
+    this.studyCardSourceText.set('');
+    this.includeStudyCardSource.set(false);
+    this.studyCardMessage.set('');
+  }
+
+  protected async saveStudyCard(): Promise<void> {
+    const profileId = this.selectedProfileId();
+    const front = this.studyCardFront().trim();
+    const back = this.studyCardBack().trim();
+    if (!this.canRunLocalOcr || !profileId || !front || !back || this.studyCardSaving()) return;
+    this.studyCardSaving.set(true);
+    this.studyCardMessage.set('');
+    try {
+      await this.study.saveCard({
+        profileId,
+        cardType: 'word',
+        front,
+        back,
+        sourceText: this.includeStudyCardSource()
+          ? this.studyCardSourceText().trim() || null
+          : null,
+        gameSha256: null,
+        dialogId: null,
+        createdAt: Math.floor(Date.now() / 1000),
+      });
+      this.cancelStudyCardDraft();
+      this.studyCardMessage.set('Cartão salvo no perfil de estudo.');
+    } catch (error) {
+      this.studyCardMessage.set(
+        error instanceof Error ? error.message : 'Não foi possível salvar o cartão.',
+      );
+    } finally {
+      this.studyCardSaving.set(false);
     }
   }
 
@@ -686,6 +766,7 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
 
   private beginNewSource(): number {
     this.generation += 1;
+    this.cancelStudyCardDraft();
     this.sourceImportAbortController?.abort();
     this.sourceImportAbortController = null;
     if (this.ocrRunning()) this.reader.cancelOcr();

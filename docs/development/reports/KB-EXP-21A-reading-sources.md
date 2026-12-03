@@ -1,6 +1,6 @@
 # KB-EXP-21A — Fontes de leitura
 
-**Status: PARCIAL.** Local TXT/PNG/PDF/CBZ reading and bounded EPUB text extraction are available. PNG sets, PDFs and CBZ archives become bounded in-memory pages, with local OCR, region ordering, navigation and profile-scoped reading position. EPUB imports extract chapter text in spine order and retain ruby readings as parenthetical text. Visual novel adapters, card/translation linking, antisspoiler context and desktop QA remain open.
+**Status: PARCIAL.** Local TXT/PNG/PDF/CBZ reading and bounded EPUB text extraction are available. PNG sets, PDFs and CBZ archives become bounded in-memory pages, with local OCR, region ordering, navigation and profile-scoped reading position. EPUB imports extract chapter text in spine order and retain ruby readings as parenthetical text. A user-reviewed token can now seed a study card; translation linking, antisspoiler context, advanced selection workflows and desktop QA remain open.
 
 ## Evidence
 
@@ -8,7 +8,7 @@ The `/reading-sources` page implements local TXT/pasted text with a 200,000 char
 
 ## Unsupported formats and capabilities
 
-Visual novel adapters, translation/TTS/card linking and antisspoiler document context remain unavailable. OCR by selected region is supported for PNG and rendered PDF/CBZ pages, and position is persisted by profile/content edition hash. Up to 50 user-selected local PNG pages (64 MiB total, 8 MiB/16 MP per page) are supported in volatile session memory; pages are ordered by natural filename. CBZ ZIP paths are checked and PNG/JPEG entries are read as streams without extracting files. EPUB contributes text only: no HTML or script from the archive is rendered, images and other embedded resources are not fetched, and source files remain volatile.
+Visual novel adapters, translation/TTS integration and antisspoiler document context remain unavailable. OCR by selected region is supported for PNG and rendered PDF/CBZ pages, and position is persisted by profile/content edition hash. Up to 50 user-selected local PNG pages (64 MiB total, 8 MiB/16 MP per page) are supported in volatile session memory; pages are ordered by natural filename. CBZ ZIP paths are checked and PNG/JPEG entries are read as streams without extracting files. EPUB contributes text only: no HTML or script from the archive is rendered, images and other embedded resources are not fetched, and source files remain volatile.
 
 Manual QA is pending for actual TXT/PDF imports in the desktop WebView, Unicode/large files and focus/keyboard accessibility. Future document support requires authorized fixtures and explicit provenance/rights metadata.
 
@@ -68,3 +68,15 @@ Testes acrescentados cobrem extração real de ZIP guardado e DEFLATE, ordem e e
 Validação observada em 2026-12-03: `npm run check` passou (147 arquivos TypeScript de arquitetura, 9/9 testes de arquitetura, lint/formatação, Angular 111/111 e workspace Rust 89 ativos/3 integrações opcionais ignoradas); `npm run build` passou com Angular production e Rust Release locked; `powershell -NoProfile -File scripts/build-mgba.ps1 -Configuration Release` passou com CTest 1/1. `npm run package` passou e produziu preview NSIS x64 de 29,43 MiB, SHA-256 `72B10F667480753682404F2F11001DBB83527AF6382E327697C37C425B2C5259`, Authenticode `NotSigned`; não instalado nem publicado. O pacote inclui inventário de 1.140 dependências, 21 textos SPDX e fonte mGBA pinada. O primeiro `cargo test` havia falhado ao ligar contra shim nativo antigo sem `kb_mgba_core_replace_cheats`; a reconstrução pelo script versionado acima corrigiu o artefato, e a repetição de `npm run check` passou. QA de EPUB/CBZ real em WebView, CSP/worker, navegação/acessibilidade, conteúdo japonês, OCR, cancelamento visual e smoke de instalação continuam pendentes no roteiro.
 
 Entrega Git: commit local `df9d7e6 feat(reader): validate local EPUB text imports`. `git push origin main` foi tentado conforme autorização registrada no prompt, mas o remoto respondeu HTTP 403 (`Permission ... denied`); `main` está um commit à frente de `origin/main`. O commit permanece local até que as credenciais tenham permissão de escrita.
+
+## Complemento: cartões a partir do leitor — 2026-12-03
+
+Depois da análise local, cada token pode abrir um rascunho de cartão no perfil selecionado. A frente começa com o token e permanece editável; o usuário escreve o verso, sem tradução inventada. O contexto da sentença é limitado a 2.000 caracteres e fica apenas em memória até a pessoa marcar explicitamente **Incluir a frase de origem selecionada no cartão**; sem essa opção, `sourceText` é nulo. Cartões originados de documentos locais não recebem hash de ROM nem ID de diálogo. O fluxo usa a superfície pública `features/study/public-api.ts`, sem importar detalhes privados do estudo.
+
+Cobertura automatizada verifica contexto e faixa UTF-16 inválida/limite de comprimento e confirma que o comando `save_study_card` recebe perfil, frente, verso e origem opcional esperados. Não prova visual nem persistência em WebView real.
+
+- Testes focados de leitura: 7 arquivos, 39/39 passaram.
+- `npm run check`: passou; arquitetura 155 arquivos TypeScript, 9/9 regras, Angular 120/120, formato, lint, rustfmt, Clippy e testes workspace Rust. Três integrações live opcionais de OCR/Ollama foram ignoradas por dependerem de ambiente/serviços locais.
+- `npm run build`: passou Angular production e Tauri Release locked; aviso existente `emulator.page.scss` 10,90 KiB/8 KiB.
+- `npm run package`: passou; prévia NSIS x64 local de 29,39 MiB (30.822.652 bytes), SHA-256 `0E05125DE78FEB93F1A7737A0A299DC5865CD8028151683EBF9837466F1F7760`, Authenticode `NotSigned`. Não instalada nem publicada.
+- QA manual continua necessário para criar/revisar um cartão a partir de TXT/EPUB/OCR na aplicação instalada e confirmar leitor de tela/foco e opt-in da frase.

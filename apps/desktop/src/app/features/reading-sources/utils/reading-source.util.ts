@@ -244,6 +244,40 @@ export function normalizeReadingText(text: string): string {
   return text.replace(/\r\n?/g, '\n').normalize('NFC').trim();
 }
 
+export function extractStudySourceContext(
+  text: string,
+  tokenStart: number,
+  tokenEnd: number,
+): string | null {
+  if (
+    !Number.isSafeInteger(tokenStart) ||
+    !Number.isSafeInteger(tokenEnd) ||
+    tokenStart < 0 ||
+    tokenEnd <= tokenStart ||
+    tokenEnd > text.length
+  ) {
+    return null;
+  }
+
+  const isBoundary = (character: string | undefined): boolean =>
+    character === undefined || /[\r\n。！？!?]/u.test(character);
+  let start = tokenStart;
+  let end = tokenEnd;
+  while (start > 0 && !isBoundary(text[start - 1])) start -= 1;
+  while (end < text.length && !isBoundary(text[end])) end += 1;
+  if (end < text.length && /[。！？!?]/u.test(text[end])) end += 1;
+
+  const maxChars = 2_000;
+  if (end - start > maxChars) {
+    const center = Math.floor((tokenStart + tokenEnd) / 2);
+    start = Math.max(start, center - Math.floor(maxChars / 2));
+    end = Math.min(end, start + maxChars);
+    start = Math.max(start, end - maxChars);
+  }
+  const context = text.slice(start, end).trim();
+  return context || null;
+}
+
 export function splitReadingText(
   text: string,
   maxCharacters = MAX_ANALYSIS_CHUNK_CHARS,

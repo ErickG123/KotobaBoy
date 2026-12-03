@@ -354,10 +354,67 @@
               >{{ token.reading ?? 'leitura desconhecida' }} ·
               {{ token.lemma ?? 'lema desconhecido' }}</span
             ><small>{{ token.partOfSpeech ?? 'classe indisponível' }}</small>
+            @if (canRunLocalOcr && selectedProfileId()) {
+              <button class="kb-btn" type="button" (click)="prepareStudyCard(token)">
+                Preparar cartão
+              </button>
+            }
           </article>
         }
       </div>
     </section>
+    @if (canRunLocalOcr && selectedStudyToken(); as token) {
+      <section class="panel" aria-labelledby="reader-study-card-title">
+        <h2 id="reader-study-card-title">Cartão de estudo para {{ token.surface }}</h2>
+        <p>Confira o conteúdo e escreva o verso. Nenhuma tradução é preenchida automaticamente.</p>
+        <label for="reader-card-front">Frente</label>
+        <input
+          id="reader-card-front"
+          class="kb-input"
+          maxlength="2000"
+          [value]="studyCardFront()"
+          (input)="setStudyCardFront($event)"
+        />
+        <label for="reader-card-back">Verso</label>
+        <textarea
+          id="reader-card-back"
+          class="kb-input"
+          rows="3"
+          maxlength="4000"
+          [value]="studyCardBack()"
+          (input)="setStudyCardBack($event)"
+        ></textarea>
+        <label class="include-source-option">
+          <input type="checkbox" (change)="setIncludeStudyCardSource($event)" />
+          Incluir a frase de origem selecionada no cartão
+        </label>
+        @if (includeStudyCardSource()) {
+          <label for="reader-card-source">Frase de origem</label>
+          <textarea
+            id="reader-card-source"
+            class="kb-input"
+            rows="3"
+            maxlength="2000"
+            [value]="studyCardSourceText()"
+            (input)="setStudyCardSourceText($event)"
+          ></textarea>
+        }
+        <div class="capture-actions">
+          <button
+            class="kb-btn kb-btn-primary"
+            type="button"
+            [disabled]="studyCardSaving() || !studyCardFront().trim() || !studyCardBack().trim()"
+            (click)="saveStudyCard()"
+          >
+            {{ studyCardSaving() ? 'Salvando…' : 'Salvar no caderno' }}
+          </button>
+          <button class="kb-btn" type="button" (click)="cancelStudyCardDraft()">Cancelar</button>
+        </div>
+      </section>
+    }
+    @if (studyCardMessage()) {
+      <p role="status">{{ studyCardMessage() }}</p>
+    }
     <section class="panel">
       <h2>Padrões gramaticais candidatos</h2>
       @if (!result.grammar.length) {
