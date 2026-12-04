@@ -225,6 +225,8 @@ export class KnowledgeMapPage implements OnInit {
         return 'Uso em frase';
       case 'retention':
         return 'Retenção';
+      case 'writing':
+        return 'Escrita';
     }
   }
 

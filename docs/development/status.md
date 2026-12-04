@@ -195,3 +195,6 @@ EXP-11 audit (2026-12-03): no replacement TTS engine was introduced because the 
 
 
 EXP-12 audit (2026-12-03): current implementation includes local cloze/kanji-reading/listening/sentence-builder/glossary-meaning exercises, immutable attempt/rubric snapshots and atomic EXP-08 projection. Full `npm run check` and Tauri Release build pass (Angular 162/162, architecture 180 TS/9 rules). Free interpretation/context comprehension lack an approved semantic rubric; SRS remains UTC interval based without local study-day/DST; attempt reprocessing/export and media are not implemented. Visual/keyboard/Anki QA remains deferred; phase PARTIAL.
+
+
+EXP-12A follow-up (2026-12-03): Kanji handwriting now creates a profile-scoped kanji study card through the study feature's public API, with editable local readings/meanings and explicit save. Each saved stroke attempt also writes a transactional EXP-08 `writing` exposure (`correct=NULL`); deleting the attempt removes its event. SQLite v23→v24 preserves existing learning events and study attempts. Storage tests pass 46/46. `npm run check` passes (182 TS, architecture 9/9, Angular 164/164, Rust); `npm run build` passes Angular production/Tauri Release locked. SCSS warning 11.63 KiB/8 KiB. PowerShell smoke script parsed; NSIS smoke, remote CI, and final physical/visual QA remain pending. Phase PARTIAL.

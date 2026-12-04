@@ -101,6 +101,26 @@ button:disabled {
   align-items: center;
   gap: 0.6rem;
 }
+.study-card-editor {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 36rem;
+  margin: 1rem 0;
+}
+.study-card-editor textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--kb-border, #34404b);
+  border-radius: 0.55rem;
+  background: var(--kb-control, #0e1419);
+  color: var(--kb-text, #f2f5f7);
+  font: inherit;
+}
+.study-card-editor textarea:focus-visible {
+  outline: 2px solid var(--kb-accent, #9fc5ff);
+  outline-offset: 2px;
+}
 .guide-toggle {
   display: inline-flex;
   align-items: center;

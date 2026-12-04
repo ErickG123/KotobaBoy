@@ -382,3 +382,11 @@ Validação automatizada do link (2026-12-03): `npm run check` e `npm run build`
 
 - [ ] Em Japonês + tradução, habilite/desabilite furigana e confira que aparece apenas em tokens compatíveis com o texto OCR atual e com leitura disponível.
 - [ ] Use mouse e Tab para consultar dica de leitura/lema/classe; confirme que a interação com a dica não inicia seleção de ROI.
+
+
+### Follow-up manual — EXP-12A escrita integrada
+
+- [ ] Salve uma tentativa no perfil, abra o mapa de conhecimento e confirme evidência `writing` do kanji, com tipo exposição e sem resultado correto/incorreto.
+- [ ] Apague a tentativa e confirme que sua evidência deixa de aparecer; repita com outro perfil e confira o isolamento.
+- [ ] Edite o verso sugerido e crie o cartão de kanji; abra `/study`, revise o cartão e confira frente, verso e perfil sem anexo automático do desenho.
+- [ ] Teste entrada por mouse/caneta/toque, guia, desfazer, cancelar gesto, resize/DPI, demo com movimento reduzido e exports SVG/PNG.

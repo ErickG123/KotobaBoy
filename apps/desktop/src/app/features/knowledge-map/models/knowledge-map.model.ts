@@ -1,6 +1,6 @@
 export type KnowledgeItemType = 'lexeme' | 'kanji' | 'grammar';
 export type KnowledgeDimension =
-  'recognition' | 'meaning' | 'reading' | 'sentenceUse' | 'retention';
+  'recognition' | 'meaning' | 'reading' | 'sentenceUse' | 'retention' | 'writing';
 export type KnowledgeEventType =
   'exposure' | 'lookup' | 'reveal' | 'answer' | 'review' | 'selfAssessment';
 

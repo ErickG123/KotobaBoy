@@ -54,12 +54,12 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-05 | Memória de tradução e glossários | Parcial por QA visual; variantes e rollback append-only, sugestões aproximadas manuais e filtro de exercícios já implementados. Provider remoto não aprovado. |
 | EXP-06 | Contexto e conhecimento por jogo | Parcial: contexto local limitado por jogo/sessão/cursor, revisões reversíveis e perfis de fala por personagem com atribuição manual de diálogo (schema v23). Isolamento por aprendiz, merge/split/conflitos, histórico de atribuição, branch e QA pendentes. |
 | EXP-07 | Assistência progressiva | Parcial: níveis 0–4, imersão, furigana por token, escala japonesa e histórico local opt-in; modos/perfil/frase/adaptação e QA pendentes. Ver KB-EXP-07. |
-| EXP-08 | Mecanismo de conhecimento e progresso | Parcial: mapa qualitativo por perfil, schema v22, histórico recente e exclusão/reinclusão reversível de evidências; banco atual está no schema v23. Exportação/importação, fuso/política configuráveis, integração automática EXP-07/SRS e QA manual pendentes. Ver KB-EXP-08. |
+| EXP-08 | Mecanismo de conhecimento e progresso | Parcial: mapa qualitativo por perfil, histórico recente e exclusão/reinclusão reversível de evidências; banco atual no schema v24, incluindo exposição `writing` vinda de tentativas de caligrafia. Exportação/importação, fuso/política configuráveis, integração automática EXP-07/SRS e QA manual pendentes. Ver KB-EXP-08. |
 | EXP-09 | Gramática avançada | Parcial: regras versionadas/morfológicas, comparações curadas, caderno local/export e link para perfis de fala da ROM ativa; faltam cobertura linguística, corpus revisado e QA manual. Ver KB-EXP-09. |
 | EXP-10 | Overlay de tradução | Parcial: legenda DOM bilíngue opt-in; tooltip/furigana/arraste e QA visual pendentes. Ver KB-EXP-10. |
 | EXP-11 | Áudio japonês e listening | Parcial: TTS local, listening, shadowing consentido e ducking; QA com voz/dispositivo real e export/cache pendentes. Ver KB-EXP-11. |
 | EXP-12 | Exercícios interativos e flashcards | Parcial; detalhes e pendências atualizados acima |
-| EXP-12A | Escrita manual de kanji | Parcial: desenho/guia/feedback aproximado, export local SVG/PNG e tentativas locais explicitas por perfil com exclusao. Evidencia EXP-08, flashcards, revisao humana e QA pendentes. |
+| EXP-12A | Escrita manual de kanji | Parcial: desenho/guia/feedback aproximado, export local SVG/PNG, tentativas locais explícitas por perfil com exclusão sincronizada de evidência EXP-08 `writing`, e criação explícita de flashcard editável. Calibração/revisão humana e QA físico/visual pendentes. |
 | EXP-13 | Timeline de aventura | Parcial: timeline, notas/bookmarks por perfil e export; eventos de runtime/save/rewind e replay pendentes. Ver KB-EXP-13. |
 | EXP-14 | Dificuldade e recomendações | Parcial: ranking explicável pelo corpus local corrigido; snapshots, senses/JLPT e QA pendentes. Ver KB-EXP-14. |
 | EXP-15 | Kotoba Companion | Parcial: consulta local determinística; modelo conversacional, streaming e histórico persistido pendentes. Ver KB-EXP-15. |
@@ -251,3 +251,8 @@ A auditoria confirmou os fluxos já implementados de TTS local, shadowing consen
 ### Auditoria EXP-12 — exercícios e revisão
 
 Reconfirmados os exercícios existentes de fonte confirmada, tentativas imutáveis e projeção EXP-08, além de cartões SRS e intercâmbio de cartões sem histórico/mídia. Permanecem sem implementação rubrica semântica revisável para interpretação/compreensão contextual, política de estudo local com DST, reprocessamento/export de tentativas e export de mídia. Não avaliar paráfrases automaticamente sem rubrica validada. `npm run check` (180 TS, Angular 162/162, arquitetura 9/9 e Rust) e `npm run build` (Angular/Tauri Release) passaram. QA visual/teclado/Anki fica para rodada final. EXP-12 segue PARCIAL.
+
+
+### EXP-12A — integração de prática de escrita
+
+A tentativa salva agora projeta evento `writing/exposure` no EXP-08 sem `correct` ou conversão de feedback geométrico em nota; apagar a tentativa remove também sua evidência. A página de caligrafia cria cartão de kanji por ação explícita usando leituras/significados locais editáveis. Migration v23→v24 preserva `learning_events` e `study_attempts`; storage 46/46, `npm run check` (182 TS, Angular 164/164, arquitetura 9/9 e Rust) e `npm run build` passaram. SCSS do emulador em 11,63/8 KiB. Parser PowerShell passou; smoke NSIS e CI remoto não foram executados. A etapa permanece PARCIAL até calibração humana e QA desktop de escrita, export e cartão.

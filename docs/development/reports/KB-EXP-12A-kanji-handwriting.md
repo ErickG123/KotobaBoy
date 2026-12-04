@@ -62,3 +62,19 @@ A tela lista perfis de estudo existentes, permite salvar explicitamente o desenh
 
 - Testes storage: 35/35; cobrem isolamento, save/delete, cascade do perfil, limites de coordenadas e migration v16->v17. `npm run check` passou com Angular 79/79 e workspace Rust completo. `npm run build` passou: Angular production e Tauri Release locked. Aviso SCSS preexistente: `emulator.page.scss` 10,90 KiB/8 KiB.
 - QA manual de criacao/selecao de perfil, save, reabertura, exclusao e export esta no roteiro local.
+
+
+## Integração com flashcards e EXP-08 — retomada 2026-12-03
+
+- `/kanji-handwriting` agora oferece criação explícita de cartão `kanji` para o perfil selecionado, via API pública de cartões da feature Study. A frente é o caractere consultado; o verso recebe leituras/significados locais como sugestão editável e exige confirmação. Nenhum traço/imagem é anexado automaticamente.
+- Salvar uma tentativa de escrita cria, na mesma transação SQLite, um evento EXP-08 de dimensão `writing`, tipo `exposure`, com `correct=NULL`. Isso registra prática sem transformar feedback geométrico em acerto ou nota. A estimativa de escrita mostra estado qualitativo de prática, separada da leitura. Excluir tentativa remove seu evento; excluir perfil continua removendo ambos por cascade.
+- Migration v23→v24 amplia a dimensão permitida e reconstrói `learning_events` e a tabela dependente `study_attempts` em transação com preservação dos registros e verificação de foreign keys. O smoke NSIS agora exige schema v24 e a dimensão `writing`.
+- `cargo test -p kotobaboy-storage --locked`: 46/46 passou, incluindo migration v23→v24 com evento/tentativa preservados, exposição de escrita, ausência de correção, projeção e exclusão sincronizada.
+- O cartão precisa de QA manual de criação, reabertura no `/study` e isolamento por perfil. Canvas com touch/caneta, desenho/reabertura/exclusão, export SVG/PNG e leitor de tela também aguardam validação física. A comparação continua aproximada e não certifica caligrafia; não há amostra revisada por humano.
+
+A fase permanece **PARCIAL** por calibração humana/variantes de escrita e QA visual/físico.
+
+- `npm run check`: passou após a integração (182 arquivos TypeScript, arquitetura 9/9, Angular 164/164, Prettier/ESLint, rustfmt, Clippy e workspace Rust). Três integrações live opcionais foram ignoradas por dependerem de serviços locais.
+- `npm run build`: passou, incluindo Angular production e `cargo build -p kotobaboy-desktop --release --locked`. Aviso não bloqueante: SCSS do emulador 11,63 KiB/8 KiB.
+- `git diff --check`: passou. O parser PowerShell de `scripts/smoke-nsis-ci.ps1` também passou; o smoke de instalação/NSIS não foi executado.
+- CI GitHub remoto não foi executado; o diretório `target/third-party-resources` existe na etapa standalone do workflow para satisfazer o caminho de recurso Tauri. É necessário executar Actions quando houver push autorizado.

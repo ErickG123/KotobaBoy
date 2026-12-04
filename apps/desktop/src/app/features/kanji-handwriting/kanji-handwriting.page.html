@@ -69,6 +69,29 @@
         }
       </div>
 
+      <div class="study-card-editor">
+        <label for="kanji-card-back">Verso do cartão de estudo</label>
+        <textarea
+          id="kanji-card-back"
+          rows="3"
+          maxlength="4000"
+          [value]="studyCardBack()"
+          (input)="setStudyCardBack($event)"
+          aria-describedby="kanji-card-hint"
+        ></textarea>
+        <small id="kanji-card-hint">
+          Leituras e significados locais são sugestões editáveis. O cartão só é salvo após sua
+          confirmação.
+        </small>
+        <button
+          type="button"
+          [disabled]="busy() || !selectedProfileId() || !studyCardBack().trim()"
+          (click)="saveStudyCard()"
+        >
+          Salvar cartão de kanji no perfil
+        </button>
+      </div>
+
       <div class="writing-controls">
         <label class="guide-toggle"
           ><input type="checkbox" [checked]="guideVisible()" (change)="toggleGuide($event)" />

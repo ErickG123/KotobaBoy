@@ -254,6 +254,7 @@ pub enum KnowledgeDimension {
     Reading,
     SentenceUse,
     Retention,
+    Writing,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -2340,12 +2341,13 @@ impl AppStorage {
             KnowledgeDimension::Reading,
             KnowledgeDimension::SentenceUse,
             KnowledgeDimension::Retention,
+            KnowledgeDimension::Writing,
         ];
         let mut estimates = Vec::with_capacity(items.len() * dimensions.len());
         for (item_id, item) in items {
             for dimension in dimensions {
                 let (evidence_count, correct_count): (i64, i64) = connection.query_row(
-                    "SELECT COUNT(*), COALESCE(SUM(CASE WHEN correct=1 THEN 1 ELSE 0 END),0) FROM learning_events WHERE item_id=?1 AND dimension=?2 AND excluded_at IS NULL AND event_type IN ('answer','review','selfAssessment') AND correct IS NOT NULL",
+                    "SELECT COUNT(*), COALESCE(SUM(CASE WHEN correct=1 THEN 1 ELSE 0 END),0) FROM learning_events WHERE item_id=?1 AND dimension=?2 AND excluded_at IS NULL AND ((event_type IN ('answer','review','selfAssessment') AND correct IS NOT NULL) OR (dimension='writing' AND event_type='exposure'))",
                     params![item_id, dimension_name(dimension)], |row| Ok((row.get(0)?, row.get(1)?)),
                 )?;
                 let status = if evidence_count == 0 {
@@ -2907,12 +2909,29 @@ impl AppStorage {
                 "snapshot de escrita excede o limite",
             ));
         }
-        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
-        connection.execute(
+        let mut connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let transaction = connection.transaction()?;
+        transaction.execute(
             "INSERT INTO kanji_handwriting_attempts (profile_id,literal,dataset_release,strokes_json,feedback_status,created_at) VALUES (?1,?2,?3,?4,?5,?6)",
             params![attempt.profile_id, attempt.literal, attempt.dataset_release, strokes_json, attempt.feedback_status, attempt.created_at],
         )?;
-        Ok(connection.last_insert_rowid())
+        let attempt_id = transaction.last_insert_rowid();
+        let event_id = format!("handwriting-{attempt_id}");
+        transaction.execute(
+            "INSERT INTO learning_items(profile_id,item_type,lemma,reading,sense_key) VALUES(?1,'kanji',?2,'','') ON CONFLICT(profile_id,item_type,lemma,reading,sense_key) DO NOTHING",
+            params![attempt.profile_id, attempt.literal],
+        )?;
+        let item_id: i64 = transaction.query_row(
+            "SELECT id FROM learning_items WHERE profile_id=?1 AND item_type='kanji' AND lemma=?2 AND reading='' AND sense_key=''",
+            params![attempt.profile_id, attempt.literal],
+            |row| row.get(0),
+        )?;
+        transaction.execute(
+            "INSERT INTO learning_events(event_id,profile_id,item_id,dimension,event_type,correct,game_sha256,dialog_id,occurred_at) VALUES(?1,?2,?3,'writing','exposure',NULL,NULL,NULL,?4)",
+            params![event_id, attempt.profile_id, item_id, attempt.created_at],
+        )?;
+        transaction.commit()?;
+        Ok(attempt_id)
     }
 
     pub fn list_kanji_handwriting_attempts(
@@ -2969,11 +2988,26 @@ impl AppStorage {
                 "identificador de tentativa de kanji invalido",
             ));
         }
-        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
-        Ok(connection.execute(
+        let mut connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let transaction = connection.transaction()?;
+        let exists: bool = transaction.query_row(
+            "SELECT EXISTS(SELECT 1 FROM kanji_handwriting_attempts WHERE id=?1 AND profile_id=?2)",
+            params![attempt_id, profile_id],
+            |row| row.get(0),
+        )?;
+        if !exists {
+            return Ok(false);
+        }
+        transaction.execute(
+            "DELETE FROM learning_events WHERE event_id=?1 AND profile_id=?2",
+            params![format!("handwriting-{attempt_id}"), profile_id],
+        )?;
+        transaction.execute(
             "DELETE FROM kanji_handwriting_attempts WHERE id=?1 AND profile_id=?2",
             params![attempt_id, profile_id],
-        )? == 1)
+        )?;
+        transaction.commit()?;
+        Ok(true)
     }
 
     pub fn save_reading_capture(&self, capture: &ReadingCaptureInput) -> Result<i64, StorageError> {
@@ -3404,7 +3438,7 @@ fn validate_translation_variants(
 }
 fn migrate(connection: &Connection) -> Result<(), StorageError> {
     let mut version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 23 {
+    if version > 24 {
         return Err(StorageError::UnsupportedSchema(version));
     }
     if version == 0 {
@@ -3966,6 +4000,126 @@ fn migrate(connection: &Connection) -> Result<(), StorageError> {
         )?;
         transaction.commit()?;
     }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version == 23 {
+        let has_events: bool = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='learning_events')",
+            [],
+            |row| row.get(0),
+        )?;
+        let event_columns = if has_events {
+            let mut columns = connection.prepare("PRAGMA table_info(learning_events)")?;
+            columns
+                .query_map([], |row| row.get::<_, String>(1))?
+                .collect::<Result<Vec<_>, _>>()?
+        } else {
+            Vec::new()
+        };
+        let has_game_hash_column: bool = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM pragma_table_info('dialogs') WHERE name='game_sha256')",
+            [],
+            |row| row.get(0),
+        )?;
+        let can_rebuild_events = has_game_hash_column
+            && [
+                "event_id",
+                "profile_id",
+                "item_id",
+                "dimension",
+                "event_type",
+                "correct",
+                "game_sha256",
+                "dialog_id",
+                "occurred_at",
+                "excluded_at",
+            ]
+            .iter()
+            .all(|column| event_columns.iter().any(|name| name == column));
+        if has_events && can_rebuild_events {
+            let has_attempts: bool = connection.query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='study_attempts')",
+                [],
+                |row| row.get(0),
+            )?;
+            connection.execute_batch("PRAGMA foreign_keys=OFF;")?;
+            let migration = (|| {
+                let transaction = connection.unchecked_transaction()?;
+                transaction.execute_batch(
+                    "DROP INDEX IF EXISTS learning_events_projection_idx;
+                     DROP INDEX IF EXISTS learning_events_active_projection_idx;",
+                )?;
+                if has_attempts {
+                    transaction.execute_batch("DROP INDEX IF EXISTS study_attempt_history_idx;")?;
+                    transaction.execute_batch(
+                        "ALTER TABLE study_attempts RENAME TO study_attempts_v23;",
+                    )?;
+                }
+                transaction.execute_batch(
+                    "ALTER TABLE learning_events RENAME TO learning_events_v23;
+                     CREATE TABLE learning_events (
+                        event_id TEXT PRIMARY KEY NOT NULL,
+                        profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                        item_id INTEGER NOT NULL REFERENCES learning_items(id) ON DELETE CASCADE,
+                        dimension TEXT NOT NULL CHECK(dimension IN ('recognition','meaning','reading','sentenceUse','retention','writing')),
+                        event_type TEXT NOT NULL CHECK(event_type IN ('exposure','lookup','reveal','answer','review','selfAssessment')),
+                        correct INTEGER CHECK(correct IN (0,1) OR correct IS NULL),
+                        game_sha256 TEXT,
+                        dialog_id INTEGER REFERENCES dialogs(id) ON DELETE SET NULL,
+                        occurred_at INTEGER NOT NULL,
+                        excluded_at INTEGER,
+                        CHECK((event_type IN ('answer','review','selfAssessment') AND correct IS NOT NULL) OR (event_type NOT IN ('answer','review','selfAssessment') AND correct IS NULL))
+                     );
+                     INSERT INTO learning_events SELECT event_id,profile_id,item_id,dimension,event_type,correct,game_sha256,dialog_id,occurred_at,excluded_at FROM learning_events_v23;
+                     CREATE INDEX learning_events_projection_idx ON learning_events(profile_id,item_id,dimension,occurred_at,event_id);
+                     CREATE INDEX learning_events_active_projection_idx ON learning_events(profile_id,item_id,dimension,occurred_at) WHERE excluded_at IS NULL;",
+                )?;
+                if has_attempts {
+                    transaction.execute_batch(
+                        "CREATE TABLE study_attempts (
+                            event_id TEXT PRIMARY KEY NOT NULL REFERENCES learning_events(event_id) ON DELETE CASCADE,
+                            profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                            objective TEXT NOT NULL CHECK(objective IN ('particle-cloze','conjugation-cloze','kanji-reading','audio-listening','sentence-builder','vocabulary-meaning')),
+                            answer TEXT NOT NULL CHECK(length(answer)<=2000),
+                            correct INTEGER NOT NULL CHECK(correct IN (0,1)),
+                            exercise_snapshot TEXT NOT NULL CHECK(length(exercise_snapshot)<=65536),
+                            rubric_snapshot TEXT NOT NULL CHECK(length(rubric_snapshot)<=16384),
+                            item_type TEXT NOT NULL CHECK(item_type='lexeme'),
+                            lemma TEXT NOT NULL CHECK(length(lemma) BETWEEN 1 AND 100),
+                            reading TEXT NOT NULL DEFAULT '' CHECK(length(reading)<=100),
+                            game_sha256 TEXT NOT NULL CHECK(length(game_sha256)=64),
+                            dialog_id INTEGER NOT NULL CHECK(dialog_id>0),
+                            occurred_at INTEGER NOT NULL CHECK(occurred_at>0)
+                         );
+                         INSERT INTO study_attempts SELECT * FROM study_attempts_v23;
+                         CREATE INDEX study_attempt_history_idx ON study_attempts(profile_id,occurred_at DESC,event_id DESC);
+                         DROP TABLE study_attempts_v23;",
+                    )?;
+                }
+                transaction.execute_batch(
+                    "DROP TABLE learning_events_v23;
+                     PRAGMA user_version=24;",
+                )?;
+                transaction.commit()
+            })();
+            let foreign_keys = connection.execute_batch("PRAGMA foreign_keys=ON;");
+            migration?;
+            foreign_keys?;
+            let foreign_key_problem: Option<String> = connection
+                .query_row("PRAGMA foreign_key_check", [], |row| {
+                    let table: String = row.get(0)?;
+                    let row_id: Option<i64> = row.get(1)?;
+                    Ok(format!("{table}:{row_id:?}"))
+                })
+                .optional()?;
+            if foreign_key_problem.is_some() {
+                return Err(StorageError::InvalidInput(
+                    "migração de evidências de escrita violou chaves estrangeiras",
+                ));
+            }
+        } else {
+            connection.execute_batch("PRAGMA user_version=24;")?;
+        }
+    }
     Ok(())
 }
 
@@ -4043,6 +4197,7 @@ fn dimension_name(dimension: KnowledgeDimension) -> &'static str {
         KnowledgeDimension::Reading => "reading",
         KnowledgeDimension::SentenceUse => "sentenceUse",
         KnowledgeDimension::Retention => "retention",
+        KnowledgeDimension::Writing => "writing",
     }
 }
 
@@ -4053,6 +4208,7 @@ fn parse_knowledge_dimension(value: &str) -> Option<KnowledgeDimension> {
         "reading" => Some(KnowledgeDimension::Reading),
         "sentenceUse" => Some(KnowledgeDimension::SentenceUse),
         "retention" => Some(KnowledgeDimension::Retention),
+        "writing" => Some(KnowledgeDimension::Writing),
         _ => None,
     }
 }
@@ -4497,7 +4653,7 @@ mod tests {
         assert_eq!(games.len(), 1);
         assert_eq!(games[0].path, PathBuf::from("D:/moved/one.gb"));
         assert_eq!(games[0].platform, Platform::Gb);
-        assert_eq!(storage.schema_version().unwrap(), 23);
+        assert_eq!(storage.schema_version().unwrap(), 24);
         let attempts_table: bool = storage
             .connection
             .lock()
@@ -4548,7 +4704,7 @@ mod tests {
         drop(storage);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 23);
+        assert_eq!(migrated.schema_version().unwrap(), 24);
         assert!(
             migrated
                 .list_study_attempts(&existing.profile_id, 20)
@@ -4606,7 +4762,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 23);
+        assert_eq!(version, 24);
         assert!(table_sql.contains("audio-listening"));
         assert!(table_sql.contains("sentence-builder"));
     }
@@ -4669,7 +4825,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 23);
+        assert_eq!(version, 24);
         assert!(table_sql.contains("sentence-builder"));
         let preserved_objective: String = connection
             .query_row(
@@ -5041,7 +5197,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 23);
+        assert_eq!(version, 24);
         assert!(has_roi);
         let has_correction_confirmation: bool = connection
             .query_row(
@@ -5667,7 +5823,7 @@ mod tests {
         drop(storage);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 23);
+        assert_eq!(migrated.schema_version().unwrap(), 24);
         assert_eq!(
             migrated
                 .list_knowledge_entities(&game.sha256)
@@ -5703,6 +5859,96 @@ mod tests {
     }
 
     #[test]
+    fn schema_twenty_three_adds_writing_dimension_without_losing_attempts_or_events() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection
+            .execute_batch(
+                "PRAGMA foreign_keys=ON;
+                 CREATE TABLE learner_profiles(id TEXT PRIMARY KEY);
+                 CREATE TABLE learning_items(
+                    id INTEGER PRIMARY KEY,
+                    profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                    item_type TEXT NOT NULL,
+                    lemma TEXT NOT NULL,
+                    reading TEXT NOT NULL DEFAULT '',
+                    sense_key TEXT NOT NULL DEFAULT '',
+                    UNIQUE(profile_id,item_type,lemma,reading,sense_key)
+                 );
+                 CREATE TABLE dialogs(id INTEGER PRIMARY KEY, game_sha256 TEXT);
+                 CREATE TABLE learning_events(
+                    event_id TEXT PRIMARY KEY NOT NULL,
+                    profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                    item_id INTEGER NOT NULL REFERENCES learning_items(id) ON DELETE CASCADE,
+                    dimension TEXT NOT NULL CHECK(dimension IN ('recognition','meaning','reading','sentenceUse','retention')),
+                    event_type TEXT NOT NULL CHECK(event_type IN ('exposure','lookup','reveal','answer','review','selfAssessment')),
+                    correct INTEGER CHECK(correct IN (0,1) OR correct IS NULL),
+                    game_sha256 TEXT,
+                    dialog_id INTEGER REFERENCES dialogs(id) ON DELETE SET NULL,
+                    occurred_at INTEGER NOT NULL,
+                    excluded_at INTEGER,
+                    CHECK((event_type IN ('answer','review','selfAssessment') AND correct IS NOT NULL) OR (event_type NOT IN ('answer','review','selfAssessment') AND correct IS NULL))
+                 );
+                 CREATE INDEX learning_events_projection_idx ON learning_events(profile_id,item_id,dimension,occurred_at,event_id);
+                 CREATE INDEX learning_events_active_projection_idx ON learning_events(profile_id,item_id,dimension,occurred_at) WHERE excluded_at IS NULL;
+                 CREATE TABLE study_attempts(
+                    event_id TEXT PRIMARY KEY NOT NULL REFERENCES learning_events(event_id) ON DELETE CASCADE,
+                    profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                    objective TEXT NOT NULL CHECK(objective IN ('particle-cloze','conjugation-cloze','kanji-reading','audio-listening','sentence-builder','vocabulary-meaning')),
+                    answer TEXT NOT NULL CHECK(length(answer)<=2000),
+                    correct INTEGER NOT NULL CHECK(correct IN (0,1)),
+                    exercise_snapshot TEXT NOT NULL,
+                    rubric_snapshot TEXT NOT NULL,
+                    item_type TEXT NOT NULL CHECK(item_type='lexeme'),
+                    lemma TEXT NOT NULL,
+                    reading TEXT NOT NULL DEFAULT '',
+                    game_sha256 TEXT NOT NULL,
+                    dialog_id INTEGER NOT NULL,
+                    occurred_at INTEGER NOT NULL
+                 );
+                 CREATE INDEX study_attempt_history_idx ON study_attempts(profile_id,occurred_at DESC,event_id DESC);
+                 INSERT INTO learner_profiles VALUES ('profile');
+                 INSERT INTO dialogs(id) VALUES (1);
+                 INSERT INTO learning_items VALUES (1,'profile','lexeme','読む','ヨム','');
+                 INSERT INTO learning_events VALUES ('legacy-answer','profile',1,'reading','answer',1,NULL,NULL,100,NULL);
+                 INSERT INTO study_attempts VALUES ('legacy-answer','profile','kanji-reading','よむ',1,'{}','{}','lexeme','読む','ヨム',printf('%064d',0),1,100);
+                 PRAGMA user_version=23;",
+            )
+            .unwrap();
+
+        migrate(&connection).unwrap();
+
+        let version: i64 = connection
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        let (event_count, attempt_count): (i64, i64) = connection
+            .query_row(
+                "SELECT (SELECT COUNT(*) FROM learning_events WHERE event_id='legacy-answer'), (SELECT COUNT(*) FROM study_attempts WHERE event_id='legacy-answer')",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        let writing_allowed: bool = connection
+            .query_row(
+                "SELECT sql LIKE '%writing%' FROM sqlite_master WHERE type='table' AND name='learning_events'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(version, 24);
+        assert_eq!(event_count, 1);
+        assert_eq!(attempt_count, 1);
+        assert!(writing_allowed);
+        let foreign_keys_valid: bool = connection
+            .query_row(
+                "SELECT NOT EXISTS(SELECT 1 FROM pragma_foreign_key_check)",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(foreign_keys_valid);
+    }
+
+    #[test]
     fn database_backup_uses_sqlite_snapshot_and_embeds_versioned_manifest() {
         let storage = AppStorage::in_memory().unwrap();
         let directory = tempfile::tempdir().unwrap();
@@ -5722,13 +5968,13 @@ mod tests {
             )
             .unwrap();
         assert_eq!(integrity, "ok");
-        assert_eq!(schema, 23);
+        assert_eq!(schema, 24);
         assert_eq!(created_at, 1_704_240_000);
         assert_eq!(format, 1);
 
-        let preview = AppStorage::inspect_database_backup(&backup_path, 23).unwrap();
-        assert_eq!(preview.schema_version, 23);
-        assert_eq!(preview.supported_schema_version, 23);
+        let preview = AppStorage::inspect_database_backup(&backup_path, 24).unwrap();
+        assert_eq!(preview.schema_version, 24);
+        assert_eq!(preview.supported_schema_version, 24);
         assert_eq!(preview.format_version, 1);
         assert_eq!(preview.created_at, 1_704_240_000);
         assert!(!preview.requires_migration);
@@ -5739,19 +5985,19 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let corrupt_path = directory.path().join("corrupt.kbbackup");
         std::fs::write(&corrupt_path, b"not a sqlite database").unwrap();
-        assert!(AppStorage::inspect_database_backup(&corrupt_path, 23).is_err());
+        assert!(AppStorage::inspect_database_backup(&corrupt_path, 24).is_err());
 
         let newer_path = directory.path().join("newer.kbbackup");
         let newer = Connection::open(&newer_path).unwrap();
         newer.execute_batch(
             "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
-             INSERT INTO kotobaboy_backup_manifest VALUES (24, 1, 1);
-             PRAGMA user_version=24;",
+             INSERT INTO kotobaboy_backup_manifest VALUES (25, 1, 1);
+             PRAGMA user_version=25;",
         ).unwrap();
         drop(newer);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&newer_path, 23),
-            Err(StorageError::UnsupportedSchema(24))
+            AppStorage::inspect_database_backup(&newer_path, 24),
+            Err(StorageError::UnsupportedSchema(25))
         ));
 
         let incomplete_path = directory.path().join("incomplete.kbbackup");
@@ -5763,7 +6009,7 @@ mod tests {
         ).unwrap();
         drop(incomplete);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&incomplete_path, 23),
+            AppStorage::inspect_database_backup(&incomplete_path, 24),
             Err(StorageError::InvalidInput(_))
         ));
     }
@@ -5803,8 +6049,8 @@ mod tests {
             .query_row("PRAGMA journal_mode", [], |row| row.get(0))
             .unwrap();
         assert_eq!(journal_mode, "wal");
-        let rollback = AppStorage::inspect_database_backup(&rollback_path, 23).unwrap();
-        assert_eq!(rollback.schema_version, 23);
+        let rollback = AppStorage::inspect_database_backup(&rollback_path, 24).unwrap();
+        assert_eq!(rollback.schema_version, 24);
         let rollback_db = Connection::open(rollback_path).unwrap();
         let old_profile_exists: i64 = rollback_db
             .query_row(
@@ -5829,14 +6075,14 @@ mod tests {
         let backup_path = directory.path().join("schema-sixteen.kbbackup");
         source.backup_database(&backup_path, 1_704_240_000).unwrap();
         assert!(
-            AppStorage::inspect_database_backup(&backup_path, 23)
+            AppStorage::inspect_database_backup(&backup_path, 24)
                 .unwrap()
                 .requires_migration
         );
 
         let active = AppStorage::open(directory.path().join("active.sqlite3")).unwrap();
         active.restore_database_backup(&backup_path).unwrap();
-        assert_eq!(active.schema_version().unwrap(), 23);
+        assert_eq!(active.schema_version().unwrap(), 24);
         let restored_table_exists: i64 = active
             .connection
             .lock()
@@ -6037,7 +6283,7 @@ mod tests {
             storage.record_learning_evidence(&evidence).unwrap();
         }
         let estimates = storage.learning_estimates(&profile.id).unwrap();
-        assert_eq!(estimates.len(), 10);
+        assert_eq!(estimates.len(), 12);
         assert_eq!(
             estimates
                 .iter()
@@ -6130,7 +6376,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 23);
+        assert_eq!(version, 24);
         assert_eq!(objective, "sentence-builder");
         assert!(table_sql.contains("vocabulary-meaning"));
     }
@@ -6162,6 +6408,24 @@ mod tests {
             created_at: 10,
         };
         let attempt_id = storage.save_kanji_handwriting_attempt(&attempt).unwrap();
+        let writing_evidence = storage
+            .list_learning_evidence(&profile.id, 20)
+            .unwrap()
+            .into_iter()
+            .find(|event| event.dimension == KnowledgeDimension::Writing)
+            .unwrap();
+        assert_eq!(writing_evidence.item.lemma, "\u{65E5}");
+        assert_eq!(writing_evidence.event_type, "exposure");
+        assert_eq!(writing_evidence.correct, None);
+        let writing_estimate = storage
+            .learning_estimates(&profile.id)
+            .unwrap()
+            .into_iter()
+            .find(|estimate| estimate.dimension == KnowledgeDimension::Writing)
+            .unwrap();
+        assert_eq!(writing_estimate.evidence_count, 1);
+        assert_eq!(writing_estimate.correct_count, 0);
+        assert_eq!(writing_estimate.status, "studying");
         let listed = storage
             .list_kanji_handwriting_attempts(&profile.id, "\u{65E5}", 20)
             .unwrap();
@@ -6193,6 +6457,13 @@ mod tests {
             storage
                 .delete_kanji_handwriting_attempt(&profile.id, attempt_id)
                 .unwrap()
+        );
+        assert!(
+            storage
+                .list_learning_evidence(&profile.id, 20)
+                .unwrap()
+                .iter()
+                .all(|event| event.dimension != KnowledgeDimension::Writing)
         );
         assert!(
             !storage
@@ -6234,7 +6505,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 23);
+        assert_eq!(version, 24);
         assert!(table_exists);
         assert!(captures_table_exists);
     }
@@ -6358,7 +6629,7 @@ mod tests {
             [],
             |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 23);
+        assert_eq!(version, 24);
         assert!(table_exists);
     }
 
@@ -6380,7 +6651,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 23);
+        assert_eq!(version, 24);
         assert!(table_exists);
     }
 

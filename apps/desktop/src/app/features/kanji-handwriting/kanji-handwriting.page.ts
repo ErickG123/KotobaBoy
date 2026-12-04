@@ -20,12 +20,14 @@ import type {
   StrokeFeedback,
 } from './models/kanji-stroke.model';
 import { KanjiHandwritingService } from './services/kanji-handwriting.service';
+import { StudyService } from '../study/public-api';
 import { serializeStrokeSvg, validateStrokes } from './utils/handwriting-export.util';
 import {
   evaluateStrokeAttempt,
   normalizePointerPoint,
   parseKanjiStudySummary,
 } from './utils/handwriting.util';
+import { kanjiStudyCardInput } from './utils/kanji-study-card.util';
 
 @Component({
   selector: 'app-kanji-handwriting-page',
@@ -35,6 +37,7 @@ import {
 })
 export class KanjiHandwritingPage implements AfterViewInit, OnDestroy {
   private readonly handwriting = inject(KanjiHandwritingService);
+  private readonly study = inject(StudyService);
   @ViewChild('drawing') private drawing?: ElementRef<HTMLCanvasElement>;
   protected readonly character = signal('日');
   protected readonly profiles = signal<KanjiHandwritingProfile[]>([]);
@@ -48,6 +51,7 @@ export class KanjiHandwritingPage implements AfterViewInit, OnDestroy {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly feedback = signal<StrokeFeedback | null>(null);
+  protected readonly studyCardBack = signal('');
   private readonly referenceSamples: NormalizedStrokePoint[][] = [];
   private readonly observer: ResizeObserver | null =
     typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.draw());
@@ -110,6 +114,36 @@ export class KanjiHandwritingPage implements AfterViewInit, OnDestroy {
     }
   }
 
+  protected setStudyCardBack(event: Event): void {
+    this.studyCardBack.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  protected async saveStudyCard(): Promise<void> {
+    const profileId = this.selectedProfileId();
+    const literal = this.strokeData()?.literal;
+    if (!profileId || !literal || this.busy()) return;
+    const card = kanjiStudyCardInput(
+      profileId,
+      literal,
+      this.studyCardBack(),
+      Math.floor(Date.now() / 1_000),
+    );
+    if (!card) {
+      this.error.set('Informe um verso para o cartão de estudo.');
+      return;
+    }
+    this.busy.set(true);
+    try {
+      await this.study.saveCard(card);
+      this.savedMessage.set('Cartão de kanji salvo no perfil de estudo.');
+      this.error.set('');
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   protected async deleteAttempt(attempt: KanjiHandwritingAttempt): Promise<void> {
     const profileId = this.selectedProfileId();
     if (!profileId || !window.confirm('Apagar esta tentativa de escrita salva neste perfil?'))
@@ -147,7 +181,9 @@ export class KanjiHandwritingPage implements AfterViewInit, OnDestroy {
         this.handwriting.dictionaryEntry(literal),
       ]);
       this.strokeData.set(data);
-      this.summary.set(parseKanjiStudySummary(entry));
+      const summary = parseKanjiStudySummary(entry);
+      this.summary.set(summary);
+      this.studyCardBack.set([...summary.readings, ...summary.meaningsPt].join(' · '));
       await this.loadAttempts();
       if (!data)
         this.error.set(
