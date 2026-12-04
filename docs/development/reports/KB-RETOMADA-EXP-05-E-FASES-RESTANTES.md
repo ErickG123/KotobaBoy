@@ -37,7 +37,7 @@ As fases existentes EXP-13 a EXP-21A foram auditadas e revalidadas após schema 
 1. Depois de push autorizado por credencial com escrita, inspecionar Actions no novo commit. Conferir especificamente `Rust desktop release build` e a anotação sanitizada se falhar. Não repetir push enquanto permanecer a recusa HTTP 403 previamente registrada.
 2. Executar smoke NSIS no runner e QA manual em desktop instalado: áudio audível na build atual, OCR/WebView, DPI/monitores, teclado/leitor de tela, instalação limpa/upgrade, backup/restore/recovery e responsividade. O guia `docs/qa/KotobaBoy-uso-e-roteiro-de-QA.md` contém passos por fase.
 3. Completar benchmark pareado e requisitos EXP-22 antes de reavaliar EXP-23. Não criar tag/release nem anunciar suporte a SNES/DS ou plugins executáveis.
-4. Bloqueios de produto: EXP-13 sessões/branches/save-rewind; EXP-14 dados/snapshots; EXP-15 provider e persistência; EXP-16 APIs seguras do core; EXP-17 catálogo confiável; EXP-18 sandbox; EXP-19 tempo/fuso; EXP-20 portable/offline/retention; EXP-20A transporte/merge desktop; EXP-21A QA físico. Os critérios e desbloqueios estão nos relatórios individuais.
+4. Pendências de produto: EXP-13 screenshots/save-rewind/branches/restauração segura; EXP-14 dados/snapshots; EXP-15 provider e persistência; EXP-16 APIs seguras do core; EXP-17 catálogo confiável; EXP-18 sandbox; EXP-19 tempo/fuso; EXP-20 portable/offline/retention; EXP-20A transporte/merge desktop; EXP-21A QA físico. Os critérios e desbloqueios estão nos relatórios individuais.
 
 ## Próximo prompt de retomada
 
@@ -52,6 +52,9 @@ A EXP-13 agora persiste início/fim de sessão por carregamento de ROM (schema v
 - `npm run check`: PASS — arquitetura 182 TypeScript/9 regras; Angular 164/164; lint, Prettier, rustfmt, Clippy e testes Rust do workspace. Dois testes live Ollama foram ignorados por dependerem de serviço/modelo local.
 - `npm run build`: PASS — Angular production e `cargo build -p kotobaboy-desktop --release --locked`. `target/third-party-resources` existia durante o build e o erro de recurso do log original não se repetiu. Aviso SCSS: 11,63 KiB/8 KiB.
 - Testes focalizados: storage 48/48; desktop Tauri 26/26; `cargo check -p kotobaboy-desktop --locked` PASS; parser PowerShell do smoke NSIS PASS; `git diff --check` PASS.
+- Regressão de ordenação: em empate de segundo, a timeline descendente coloca encerramento antes do início; teste `adventure_sessions_are_atomic_ordered_and_have_explicit_end_events` PASS.
 - CI remoto segue sem validação após a alteração; smoke NSIS instalado, instalação limpa/upgrade e QA de ciclo de sessão permanecem pendentes. EXP-13 PARTIAL; EXP-22 PARTIAL; EXP-23 BLOCKED.
+
+Commit local desta continuação: `ad0bde2 feat(timeline): record play session lifecycle`.
 
 As outras fases revalidadas continuam como descrito acima. EXP-21B/21C dependem de licença, ABI/firmware e fixtures autorizadas; gates de instalação, dispositivo, revisão legal e Actions dependem de runner/credenciais e execução humana. Não houve push, pacote publicado, tag ou release.
