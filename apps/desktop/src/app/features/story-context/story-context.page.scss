@@ -118,6 +118,29 @@
 .assertion-card p {
   margin: 0;
 }
+.assertion-actions,
+.revision-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.assertion-revisions {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--kb-border-subtle);
+}
+.revision-row {
+  justify-content: space-between;
+}
+.revision-row p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.revision-row small {
+  color: var(--kb-text-muted);
+}
 .story-error {
   padding: 0.75rem;
   border: 1px solid var(--kb-danger);

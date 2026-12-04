@@ -340,3 +340,13 @@ Validação automatizada CSV (2026-12-03): ver resultados em `KB-EXP-05-translat
 5. Ajuste o tamanho do japonês entre 85% e 140%, navegue para outra captura e recarregue o app; confira valor e legibilidade. Repita a tela em 1024×768 e 1920×1080, teclado e mouse.
 
 Validação automatizada EXP-07 (2026-12-03): `npm run check` passou (178 arquivos TypeScript, arquitetura 9/9, Angular 160/160 e workspace Rust 115/115, com 3 integrações live opcionais ignoradas); `npm run build` passou Angular production e Tauri Release. QA interativo permanece para a rodada final; ver `KB-EXP-07-progressive-assistance.md`.
+
+### Contexto da aventura e revisões de evidência (EXP-06)
+
+1. Em **Contexto da aventura**, escolha uma ROM e cadastre personagem/local/termo com aliases observados. Associe uma afirmação a um diálogo da sessão corrente e confira origem e evidência apresentada.
+2. Monte contexto em um cursor anterior a outro fato. Confirme que fatos de depois do cursor, de outra sessão e de outra ROM não aparecem. Teste consulta vazia, filtro por nome/afirmação e truncamento; não interprete antisspoiler como controle de conhecimento prévio do Ollama.
+3. Edite texto/origem de uma afirmação. Abra **Ver revisões** e confira a versão anterior; restaure-a e confirme que a correção nova também fica no histórico.
+4. Arquive uma afirmação confirmando o aviso. Ela deve sair do contexto, manter a evidência e aparecer marcada como arquivada; abra revisões e restaure uma revisão anterior.
+5. Use **Abrir diálogo de origem** para verificar que o histórico navega à captura correta. Repita por teclado, recuse uma confirmação de arquivamento e confirme que nada muda.
+
+Validação automatizada de revisões EXP-06 (2026-12-03): storage 43/43; `npm run check` e `npm run build` passaram. Schema v21 exige migration/backup; o smoke efêmero de NSIS foi atualizado, mas não executado localmente.

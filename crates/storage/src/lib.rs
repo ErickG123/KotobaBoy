@@ -176,6 +176,17 @@ pub struct KnowledgeAssertion {
     pub origin: String,
     pub source_text: String,
     pub captured_at: i64,
+    pub deleted_at: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KnowledgeAssertionRevision {
+    pub id: i64,
+    pub assertion_id: i64,
+    pub statement: String,
+    pub origin: String,
+    pub created_at: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -751,6 +762,7 @@ impl AppStorage {
             ("reading_captures", 18),
             ("reading_positions", 19),
             ("translation_revisions", 20),
+            ("knowledge_assertion_revisions", 21),
         ];
         for (table, introduced_in) in required_tables {
             if database_schema < introduced_in {
@@ -1575,7 +1587,7 @@ impl AppStorage {
     ) -> Result<Vec<KnowledgeAssertion>, StorageError> {
         validate_game_hash(game_sha256)?;
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
-        let mut statement = connection.prepare("SELECT a.id, a.entity_id, a.game_sha256, a.session_id, a.dialog_id, a.statement, a.origin, COALESCE(d.corrected_text,d.raw_text), d.captured_at FROM knowledge_assertions a JOIN dialogs d ON d.id=a.dialog_id WHERE a.game_sha256=?1 ORDER BY a.dialog_id DESC, a.id DESC LIMIT 1_000")?;
+        let mut statement = connection.prepare("SELECT a.id, a.entity_id, a.game_sha256, a.session_id, a.dialog_id, a.statement, a.origin, COALESCE(d.corrected_text,d.raw_text), d.captured_at, a.deleted_at FROM knowledge_assertions a JOIN dialogs d ON d.id=a.dialog_id WHERE a.game_sha256=?1 ORDER BY a.dialog_id DESC, a.id DESC LIMIT 1_000")?;
         let rows = statement.query_map([game_sha256], |row| {
             Ok(KnowledgeAssertion {
                 id: row.get(0)?,
@@ -1587,9 +1599,155 @@ impl AppStorage {
                 origin: row.get(6)?,
                 source_text: row.get(7)?,
                 captured_at: row.get(8)?,
+                deleted_at: row.get(9)?,
             })
         })?;
         rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn list_knowledge_assertion_revisions(
+        &self,
+        game_sha256: &str,
+        assertion_id: i64,
+    ) -> Result<Vec<KnowledgeAssertionRevision>, StorageError> {
+        validate_game_hash(game_sha256)?;
+        if assertion_id <= 0 {
+            return Err(StorageError::InvalidInput("afirmação inválida"));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare(
+            "SELECT r.id, r.assertion_id, r.statement, r.origin, r.created_at FROM knowledge_assertion_revisions r JOIN knowledge_assertions a ON a.id=r.assertion_id WHERE a.game_sha256=?1 AND a.id=?2 ORDER BY r.id DESC LIMIT 100",
+        )?;
+        let rows = statement.query_map(params![game_sha256, assertion_id], |row| {
+            Ok(KnowledgeAssertionRevision {
+                id: row.get(0)?,
+                assertion_id: row.get(1)?,
+                statement: row.get(2)?,
+                origin: row.get(3)?,
+                created_at: row.get(4)?,
+            })
+        })?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn revise_knowledge_assertion(
+        &self,
+        game_sha256: &str,
+        assertion_id: i64,
+        statement: &str,
+        origin: &str,
+    ) -> Result<(), StorageError> {
+        validate_game_hash(game_sha256)?;
+        if assertion_id <= 0
+            || statement.trim().is_empty()
+            || statement.chars().count() > 1_000
+            || !matches!(origin, "observation" | "inference" | "humanConfirmed")
+        {
+            return Err(StorageError::InvalidInput(
+                "afirmação revisada fora dos limites",
+            ));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let transaction = connection.unchecked_transaction()?;
+        let current: Option<(String, String)> = transaction
+            .query_row(
+                "SELECT statement, origin FROM knowledge_assertions WHERE id=?1 AND game_sha256=?2 AND deleted_at IS NULL",
+                params![assertion_id, game_sha256],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        let Some((current_statement, current_origin)) = current else {
+            return Err(StorageError::InvalidInput("afirmação ativa não encontrada"));
+        };
+        transaction.execute(
+            "INSERT INTO knowledge_assertion_revisions(assertion_id,statement,origin,created_at) VALUES(?1,?2,?3,unixepoch())",
+            params![assertion_id, current_statement, current_origin],
+        )?;
+        transaction.execute(
+            "UPDATE knowledge_assertions SET statement=?1, origin=?2 WHERE id=?3 AND game_sha256=?4 AND deleted_at IS NULL",
+            params![statement.trim(), origin, assertion_id, game_sha256],
+        )?;
+        transaction.commit()?;
+        Ok(())
+    }
+
+    pub fn archive_knowledge_assertion(
+        &self,
+        game_sha256: &str,
+        assertion_id: i64,
+    ) -> Result<(), StorageError> {
+        validate_game_hash(game_sha256)?;
+        if assertion_id <= 0 {
+            return Err(StorageError::InvalidInput("afirmação inválida"));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let transaction = connection.unchecked_transaction()?;
+        let current: Option<(String, String)> = transaction
+            .query_row(
+                "SELECT statement, origin FROM knowledge_assertions WHERE id=?1 AND game_sha256=?2 AND deleted_at IS NULL",
+                params![assertion_id, game_sha256],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        let Some((statement, origin)) = current else {
+            return Err(StorageError::InvalidInput("afirmação ativa não encontrada"));
+        };
+        transaction.execute(
+            "INSERT INTO knowledge_assertion_revisions(assertion_id,statement,origin,created_at) VALUES(?1,?2,?3,unixepoch())",
+            params![assertion_id, statement, origin],
+        )?;
+        transaction.execute(
+            "UPDATE knowledge_assertions SET deleted_at=unixepoch() WHERE id=?1 AND game_sha256=?2 AND deleted_at IS NULL",
+            params![assertion_id, game_sha256],
+        )?;
+        transaction.commit()?;
+        Ok(())
+    }
+
+    pub fn restore_knowledge_assertion_revision(
+        &self,
+        game_sha256: &str,
+        assertion_id: i64,
+        revision_id: i64,
+    ) -> Result<(), StorageError> {
+        validate_game_hash(game_sha256)?;
+        if assertion_id <= 0 || revision_id <= 0 {
+            return Err(StorageError::InvalidInput("revisão de afirmação inválida"));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let transaction = connection.unchecked_transaction()?;
+        let previous: Option<(String, String)> = transaction
+            .query_row(
+                "SELECT r.statement, r.origin FROM knowledge_assertion_revisions r JOIN knowledge_assertions a ON a.id=r.assertion_id WHERE r.id=?1 AND r.assertion_id=?2 AND a.game_sha256=?3",
+                params![revision_id, assertion_id, game_sha256],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        let Some((statement, origin)) = previous else {
+            return Err(StorageError::InvalidInput(
+                "revisão não pertence à afirmação/jogo",
+            ));
+        };
+        let current: Option<(String, String)> = transaction
+            .query_row(
+                "SELECT statement, origin FROM knowledge_assertions WHERE id=?1 AND game_sha256=?2",
+                params![assertion_id, game_sha256],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        let Some((current_statement, current_origin)) = current else {
+            return Err(StorageError::InvalidInput("afirmação não encontrada"));
+        };
+        transaction.execute(
+            "INSERT INTO knowledge_assertion_revisions(assertion_id,statement,origin,created_at) VALUES(?1,?2,?3,unixepoch())",
+            params![assertion_id, current_statement, current_origin],
+        )?;
+        transaction.execute(
+            "UPDATE knowledge_assertions SET statement=?1, origin=?2, deleted_at=NULL WHERE id=?3 AND game_sha256=?4",
+            params![statement, origin, assertion_id, game_sha256],
+        )?;
+        transaction.commit()?;
+        Ok(())
     }
 
     pub fn save_knowledge_assertion(
@@ -1658,7 +1816,7 @@ impl AppStorage {
             ));
         }
         let mut statement = connection.prepare(
-            "SELECT a.id, a.dialog_id, e.canonical_name, a.statement, a.origin FROM knowledge_assertions a JOIN knowledge_entities e ON e.id=a.entity_id JOIN dialogs d ON d.id=a.dialog_id WHERE a.game_sha256=?1 AND a.session_id=?2 AND a.dialog_id<=?3 AND (?4='' OR a.statement LIKE '%' || ?4 || '%' OR e.canonical_name LIKE '%' || ?4 || '%') ORDER BY a.dialog_id DESC, a.id DESC LIMIT 128",
+            "SELECT a.id, a.dialog_id, e.canonical_name, a.statement, a.origin FROM knowledge_assertions a JOIN knowledge_entities e ON e.id=a.entity_id JOIN dialogs d ON d.id=a.dialog_id WHERE a.game_sha256=?1 AND a.session_id=?2 AND a.deleted_at IS NULL AND a.dialog_id<=?3 AND (?4='' OR a.statement LIKE '%' || ?4 || '%' OR e.canonical_name LIKE '%' || ?4 || '%') ORDER BY a.dialog_id DESC, a.id DESC LIMIT 128",
         )?;
         let rows = statement
             .query_map(
@@ -2975,7 +3133,7 @@ fn validate_translation_variants(
 }
 fn migrate(connection: &Connection) -> Result<(), StorageError> {
     let mut version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 20 {
+    if version > 21 {
         return Err(StorageError::UnsupportedSchema(version));
     }
     if version == 0 {
@@ -3435,6 +3593,43 @@ fn migrate(connection: &Connection) -> Result<(), StorageError> {
              CREATE INDEX translation_revision_lookup_idx ON translation_revisions(game_sha256,source_text,context,id DESC);
              PRAGMA user_version=20;",
         )?;
+        transaction.commit()?;
+    }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version == 20 {
+        let transaction = connection.unchecked_transaction()?;
+        let has_assertions: bool = transaction.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='knowledge_assertions')",
+            [],
+            |row| row.get(0),
+        )?;
+        let has_deleted_at = if has_assertions {
+            let mut columns = transaction.prepare("PRAGMA table_info(knowledge_assertions)")?;
+            let names = columns
+                .query_map([], |row| row.get::<_, String>(1))?
+                .collect::<Result<Vec<_>, _>>()?;
+            names.iter().any(|name| name == "deleted_at")
+        } else {
+            false
+        };
+        if has_assertions && !has_deleted_at {
+            transaction
+                .execute_batch("ALTER TABLE knowledge_assertions ADD COLUMN deleted_at INTEGER;")?;
+        }
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS knowledge_assertion_revisions (
+                id INTEGER PRIMARY KEY,
+                assertion_id INTEGER NOT NULL REFERENCES knowledge_assertions(id) ON DELETE CASCADE,
+                statement TEXT NOT NULL CHECK(length(statement) BETWEEN 1 AND 1000),
+                origin TEXT NOT NULL CHECK(origin IN ('observation','inference','humanConfirmed')),
+                created_at INTEGER NOT NULL
+             );
+             CREATE INDEX IF NOT EXISTS knowledge_assertion_revision_idx ON knowledge_assertion_revisions(assertion_id,id DESC);
+             PRAGMA user_version=21;",
+        )?;
+        if has_assertions {
+            transaction.execute_batch("CREATE INDEX IF NOT EXISTS knowledge_active_cursor_idx ON knowledge_assertions(game_sha256,session_id,dialog_id) WHERE deleted_at IS NULL;")?;
+        }
         transaction.commit()?;
     }
     Ok(())
@@ -3957,7 +4152,7 @@ mod tests {
         assert_eq!(games.len(), 1);
         assert_eq!(games[0].path, PathBuf::from("D:/moved/one.gb"));
         assert_eq!(games[0].platform, Platform::Gb);
-        assert_eq!(storage.schema_version().unwrap(), 20);
+        assert_eq!(storage.schema_version().unwrap(), 21);
         let attempts_table: bool = storage
             .connection
             .lock()
@@ -4008,7 +4203,7 @@ mod tests {
         drop(storage);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 20);
+        assert_eq!(migrated.schema_version().unwrap(), 21);
         assert!(
             migrated
                 .list_study_attempts(&existing.profile_id, 20)
@@ -4066,7 +4261,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 20);
+        assert_eq!(version, 21);
         assert!(table_sql.contains("audio-listening"));
         assert!(table_sql.contains("sentence-builder"));
     }
@@ -4129,7 +4324,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 20);
+        assert_eq!(version, 21);
         assert!(table_sql.contains("sentence-builder"));
         let preserved_objective: String = connection
             .query_row(
@@ -4501,7 +4696,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 20);
+        assert_eq!(version, 21);
         assert!(has_roi);
         let has_correction_confirmation: bool = connection
             .query_row(
@@ -4913,6 +5108,84 @@ mod tests {
     }
 
     #[test]
+    fn knowledge_assertion_edits_and_archival_are_reversible_and_excluded_from_context() {
+        let storage = AppStorage::in_memory().unwrap();
+        let game = identity();
+        storage
+            .register_game(&game, Path::new("C:/games/context.gb"))
+            .unwrap();
+        let dialog_id = storage
+            .save_dialog_in_session(
+                &game.sha256,
+                "ミカは町へ行く",
+                "ミカは町へ行く",
+                "fixture",
+                None,
+                "session-one",
+            )
+            .unwrap();
+        let entity_id = storage
+            .save_knowledge_entity(&game.sha256, "character", "ミカ", &[])
+            .unwrap();
+        let assertion_id = storage
+            .save_knowledge_assertion(
+                entity_id,
+                &game.sha256,
+                "session-one",
+                dialog_id,
+                "Mika goes to the town",
+                "inference",
+            )
+            .unwrap();
+
+        storage
+            .revise_knowledge_assertion(
+                &game.sha256,
+                assertion_id,
+                "Mika may go to the town",
+                "humanConfirmed",
+            )
+            .unwrap();
+        let revisions = storage
+            .list_knowledge_assertion_revisions(&game.sha256, assertion_id)
+            .unwrap();
+        let original = revisions.first().unwrap();
+        assert_eq!(original.statement, "Mika goes to the town");
+        assert_eq!(original.origin, "inference");
+        let revised_bundle = storage
+            .context_bundle(&game.sha256, "session-one", dialog_id, "", 4_000)
+            .unwrap();
+        assert!(revised_bundle.text.contains("Mika may go to the town"));
+
+        storage
+            .archive_knowledge_assertion(&game.sha256, assertion_id)
+            .unwrap();
+        let archived = storage
+            .list_knowledge_assertions(&game.sha256)
+            .unwrap()
+            .into_iter()
+            .find(|assertion| assertion.id == assertion_id)
+            .unwrap();
+        assert!(archived.deleted_at.is_some());
+        assert!(
+            storage
+                .context_bundle(&game.sha256, "session-one", dialog_id, "", 4_000)
+                .unwrap()
+                .text
+                .is_empty()
+        );
+
+        storage
+            .restore_knowledge_assertion_revision(&game.sha256, assertion_id, original.id)
+            .unwrap();
+        let restored_bundle = storage
+            .context_bundle(&game.sha256, "session-one", dialog_id, "", 4_000)
+            .unwrap();
+        assert!(restored_bundle.text.contains("Mika goes to the town"));
+        assert!(!restored_bundle.text.contains("Mika may go"));
+    }
+
+    #[test]
     fn database_backup_uses_sqlite_snapshot_and_embeds_versioned_manifest() {
         let storage = AppStorage::in_memory().unwrap();
         let directory = tempfile::tempdir().unwrap();
@@ -4932,13 +5205,13 @@ mod tests {
             )
             .unwrap();
         assert_eq!(integrity, "ok");
-        assert_eq!(schema, 20);
+        assert_eq!(schema, 21);
         assert_eq!(created_at, 1_704_240_000);
         assert_eq!(format, 1);
 
-        let preview = AppStorage::inspect_database_backup(&backup_path, 20).unwrap();
-        assert_eq!(preview.schema_version, 20);
-        assert_eq!(preview.supported_schema_version, 20);
+        let preview = AppStorage::inspect_database_backup(&backup_path, 21).unwrap();
+        assert_eq!(preview.schema_version, 21);
+        assert_eq!(preview.supported_schema_version, 21);
         assert_eq!(preview.format_version, 1);
         assert_eq!(preview.created_at, 1_704_240_000);
         assert!(!preview.requires_migration);
@@ -4949,19 +5222,19 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let corrupt_path = directory.path().join("corrupt.kbbackup");
         std::fs::write(&corrupt_path, b"not a sqlite database").unwrap();
-        assert!(AppStorage::inspect_database_backup(&corrupt_path, 20).is_err());
+        assert!(AppStorage::inspect_database_backup(&corrupt_path, 21).is_err());
 
         let newer_path = directory.path().join("newer.kbbackup");
         let newer = Connection::open(&newer_path).unwrap();
         newer.execute_batch(
             "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
-             INSERT INTO kotobaboy_backup_manifest VALUES (21, 1, 1);
-             PRAGMA user_version=21;",
+             INSERT INTO kotobaboy_backup_manifest VALUES (22, 1, 1);
+             PRAGMA user_version=22;",
         ).unwrap();
         drop(newer);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&newer_path, 20),
-            Err(StorageError::UnsupportedSchema(21))
+            AppStorage::inspect_database_backup(&newer_path, 21),
+            Err(StorageError::UnsupportedSchema(22))
         ));
 
         let incomplete_path = directory.path().join("incomplete.kbbackup");
@@ -4973,7 +5246,7 @@ mod tests {
         ).unwrap();
         drop(incomplete);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&incomplete_path, 20),
+            AppStorage::inspect_database_backup(&incomplete_path, 21),
             Err(StorageError::InvalidInput(_))
         ));
     }
@@ -5013,8 +5286,8 @@ mod tests {
             .query_row("PRAGMA journal_mode", [], |row| row.get(0))
             .unwrap();
         assert_eq!(journal_mode, "wal");
-        let rollback = AppStorage::inspect_database_backup(&rollback_path, 20).unwrap();
-        assert_eq!(rollback.schema_version, 20);
+        let rollback = AppStorage::inspect_database_backup(&rollback_path, 21).unwrap();
+        assert_eq!(rollback.schema_version, 21);
         let rollback_db = Connection::open(rollback_path).unwrap();
         let old_profile_exists: i64 = rollback_db
             .query_row(
@@ -5039,14 +5312,14 @@ mod tests {
         let backup_path = directory.path().join("schema-sixteen.kbbackup");
         source.backup_database(&backup_path, 1_704_240_000).unwrap();
         assert!(
-            AppStorage::inspect_database_backup(&backup_path, 20)
+            AppStorage::inspect_database_backup(&backup_path, 21)
                 .unwrap()
                 .requires_migration
         );
 
         let active = AppStorage::open(directory.path().join("active.sqlite3")).unwrap();
         active.restore_database_backup(&backup_path).unwrap();
-        assert_eq!(active.schema_version().unwrap(), 20);
+        assert_eq!(active.schema_version().unwrap(), 21);
         let restored_table_exists: i64 = active
             .connection
             .lock()
@@ -5281,7 +5554,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 20);
+        assert_eq!(version, 21);
         assert_eq!(objective, "sentence-builder");
         assert!(table_sql.contains("vocabulary-meaning"));
     }
@@ -5385,7 +5658,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 20);
+        assert_eq!(version, 21);
         assert!(table_exists);
         assert!(captures_table_exists);
     }
@@ -5509,7 +5782,7 @@ mod tests {
             [],
             |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 20);
+        assert_eq!(version, 21);
         assert!(table_exists);
     }
 
@@ -5531,7 +5804,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 20);
+        assert_eq!(version, 21);
         assert!(table_exists);
     }
 

@@ -179,13 +179,107 @@
       @for (assertion of assertions(); track assertion.id) {
         <article class="story-card assertion-card">
           <header>
-            <strong>{{ entityNameFor(assertion) }}</strong><span
-              >{{ assertion.origin }} · captura #{{ assertion.dialogId }} ·
-              {{ formatDate(assertion.capturedAt) }}</span
-            >
+            <strong>{{ entityNameFor(assertion) }}</strong>
+            <span>
+              {{ assertion.origin }} · captura #{{ assertion.dialogId }} ·
+              {{ formatDate(assertion.capturedAt) }}
+              @if (assertion.deletedAt !== null) {
+                · arquivada
+              }
+            </span>
           </header>
-          <p>{{ assertion.statement }}</p>
+          @if (editingAssertionId() === assertion.id) {
+            <label class="field">
+              <span>Afirmação revisada</span>
+              <textarea
+                class="kb-input"
+                maxlength="1000"
+                [value]="assertionDraft()"
+                (input)="setAssertionDraft($event)"
+              ></textarea>
+            </label>
+            <label class="field">
+              <span>Origem corrigida</span>
+              <select
+                class="kb-select"
+                [value]="assertionDraftOrigin()"
+                (change)="setAssertionDraftOrigin($event)"
+              >
+                <option value="observation">Observação literal</option>
+                <option value="inference">Inferência</option>
+                <option value="humanConfirmed">Confirmado por mim</option>
+              </select>
+            </label>
+            <div class="assertion-actions">
+              <button
+                type="button"
+                class="kb-btn kb-btn-primary kb-btn-sm"
+                [disabled]="busy() || !assertionDraft().trim()"
+                (click)="saveAssertionEdit(assertion)"
+              >
+                Salvar revisão
+              </button>
+              <button type="button" class="kb-btn kb-btn-sm" (click)="cancelEdit()">
+                Cancelar
+              </button>
+            </div>
+          } @else {
+            <p>{{ assertion.statement }}</p>
+          }
           <blockquote class="evidence kb-jp">{{ assertion.sourceText }}</blockquote>
+          <a [routerLink]="['/history']" [queryParams]="{ dialogId: assertion.dialogId }"
+            >Abrir diálogo de origem</a
+          >
+          @if (assertion.deletedAt === null) {
+            <div class="assertion-actions">
+              <button
+                type="button"
+                class="kb-btn kb-btn-sm"
+                [disabled]="busy()"
+                (click)="beginEdit(assertion)"
+              >
+                Editar com histórico
+              </button>
+              <button
+                type="button"
+                class="kb-btn kb-btn-sm"
+                [disabled]="busy()"
+                (click)="archiveAssertion(assertion)"
+              >
+                Arquivar afirmação
+              </button>
+            </div>
+          }
+          <button
+            type="button"
+            class="kb-btn kb-btn-sm"
+            [disabled]="busy()"
+            (click)="showAssertionHistory(assertion)"
+          >
+            {{ revisionAssertionId() === assertion.id ? 'Atualizar revisões' : 'Ver revisões' }}
+          </button>
+          @if (revisionAssertionId() === assertion.id) {
+            <div class="assertion-revisions" aria-label="Histórico de revisões">
+              @for (revision of assertionRevisions(); track revision.id) {
+                <div class="revision-row">
+                  <p>
+                    {{ revision.statement }}
+                    <small>· {{ revision.origin }} · {{ formatDate(revision.createdAt) }}</small>
+                  </p>
+                  <button
+                    type="button"
+                    class="kb-btn kb-btn-sm"
+                    [disabled]="busy()"
+                    (click)="restoreAssertionRevision(assertion, revision)"
+                  >
+                    Restaurar
+                  </button>
+                </div>
+              } @empty {
+                <p class="muted">Ainda não há revisões anteriores.</p>
+              }
+            </div>
+          }
         </article>
       } @empty {
         <p class="muted">Ainda não há afirmações.</p>

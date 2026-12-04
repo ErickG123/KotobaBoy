@@ -19,6 +19,15 @@ export interface KnowledgeAssertion {
   origin: KnowledgeOrigin;
   sourceText: string;
   capturedAt: number;
+  deletedAt: number | null;
+}
+
+export interface KnowledgeAssertionRevision {
+  id: number;
+  assertionId: number;
+  statement: string;
+  origin: KnowledgeOrigin;
+  createdAt: number;
 }
 
 export interface StoryDialogSummary {

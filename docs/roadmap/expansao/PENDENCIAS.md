@@ -52,7 +52,7 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-03 | OCR Lab, providers, qualidade e perfis de texto | Não iniciada; gate EXP-00 |
 | EXP-04 | Perfis avançados de jogos | Parcial; aplicação manual de perfis OCR no OCR Lab implementada, memória/tiles e fixture runner pendentes |
 | EXP-05 | Memória de tradução e glossários | Parcial por QA visual; variantes e rollback append-only, sugestões aproximadas manuais e filtro de exercícios já implementados. Provider remoto não aprovado. |
-| EXP-06 | Contexto e conhecimento por jogo | Parcial: contexto local limitado por jogo/sessão/cursor; revisão de afirmações, perfis de falante e QA pendentes. |
+| EXP-06 | Contexto e conhecimento por jogo | Parcial: contexto local limitado por jogo/sessão/cursor; revisões de afirmações/arquivamento reversíveis entregues no schema v21. Perfis de falante, isolamento por perfil, merge/split/conflitos, branch e QA pendentes. |
 | EXP-07 | Assistência progressiva | Parcial: níveis 0–4, imersão, furigana por token, escala japonesa e histórico local opt-in; modos/perfil/frase/adaptação e QA pendentes. Ver KB-EXP-07. |
 | EXP-08 | Mecanismo de conhecimento e progresso | Não iniciada; gate EXP-00 |
 | EXP-09 | Gramática avançada | Parcial: Grammar Lab e caderno local/export; faltam cobertura ampliada e QA manual. Ver KB-EXP-09. |
@@ -161,6 +161,10 @@ Import/export CSV adicionado ao glossário existente, com prévia e importação
 ### EXP-07 em execução — 2026-12-03
 
 A preferência de ajuda 0–4 foi ligada ao painel: conteúdo de níveis superiores não é renderizado antes do nível selecionado; teste Angular verifica texto original sem furigana/detalhes/tradução no nível 0. A fase está parcial; aguardam eventos de revelação, política por perfil/jogo, controles de fonte, seleção por frase, mais validações e QA visual no final.
+
+### Revalidação EXP-06 — 2026-12-03
+
+Schema v21 adiciona revisões append-only de afirmações e arquivamento recuperável. A UI permite revisar origem/texto, arquivar com confirmação, abrir revisões, restaurar e navegar ao diálogo fonte; fatos arquivados não entram no retrieval. `cargo test -p kotobaboy-storage --locked` passou 43/43. `npm run check` passou (178 TS, arquitetura 9/9, Angular 160/160, Rust 116 passaram/3 integrações live opcionais ignoradas); `npm run build` passou Angular production/Tauri Release locked, com aviso SCSS 11,16 KiB/8 KiB. Perfis de falante, isolamento por perfil, merge/split, conflitos, branch de save state e QA visual permanecem parciais. Relatório: `KB-EXP-06-context-engine.md`.
 
 ### Revalidação EXP-07 — 2026-12-03
 

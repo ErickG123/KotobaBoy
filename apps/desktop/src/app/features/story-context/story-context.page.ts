@@ -6,9 +6,11 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AppStateService } from '../../core/services/app-state.service';
 import type {
   KnowledgeAssertion,
+  KnowledgeAssertionRevision,
   KnowledgeEntity,
   KnowledgeEntityType,
   KnowledgeOrigin,
@@ -18,6 +20,7 @@ import { StoryContextService } from './services/story-context.service';
 
 @Component({
   selector: 'app-story-context-page',
+  imports: [RouterLink],
   templateUrl: './story-context.page.html',
   styleUrl: './story-context.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,6 +33,11 @@ export class StoryContextPage implements OnInit {
   protected readonly dialogs = signal<StoryDialogSummary[]>([]);
   protected readonly entities = signal<KnowledgeEntity[]>([]);
   protected readonly assertions = signal<KnowledgeAssertion[]>([]);
+  protected readonly assertionRevisions = signal<KnowledgeAssertionRevision[]>([]);
+  protected readonly editingAssertionId = signal(0);
+  protected readonly assertionDraft = signal('');
+  protected readonly assertionDraftOrigin = signal<KnowledgeOrigin>('observation');
+  protected readonly revisionAssertionId = signal(0);
   protected readonly entityType = signal<KnowledgeEntityType>('character');
   protected readonly entityName = signal('');
   protected readonly entityAliases = signal('');
@@ -96,6 +104,92 @@ export class StoryContextPage implements OnInit {
   }
   protected setQuery(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);
+  }
+  protected setAssertionDraft(event: Event): void {
+    this.assertionDraft.set((event.target as HTMLTextAreaElement).value);
+  }
+  protected setAssertionDraftOrigin(event: Event): void {
+    this.assertionDraftOrigin.set((event.target as HTMLSelectElement).value as KnowledgeOrigin);
+  }
+
+  protected beginEdit(assertion: KnowledgeAssertion): void {
+    this.editingAssertionId.set(assertion.id);
+    this.assertionDraft.set(assertion.statement);
+    this.assertionDraftOrigin.set(assertion.origin);
+  }
+
+  protected cancelEdit(): void {
+    this.editingAssertionId.set(0);
+    this.assertionDraft.set('');
+  }
+
+  protected async saveAssertionEdit(assertion: KnowledgeAssertion): Promise<void> {
+    const game = this.selectedGame();
+    const statement = this.assertionDraft().trim();
+    if (!game || !statement || statement.length > 1_000) return;
+    this.busy.set(true);
+    try {
+      await this.story.reviseAssertion(
+        game.sha256,
+        assertion.id,
+        statement,
+        this.assertionDraftOrigin(),
+      );
+      this.cancelEdit();
+      await this.refresh();
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async archiveAssertion(assertion: KnowledgeAssertion): Promise<void> {
+    const game = this.selectedGame();
+    if (!game || assertion.deletedAt !== null) return;
+    if (!window.confirm('Arquivar esta afirmação? O histórico permitirá restaurá-la.')) return;
+    this.busy.set(true);
+    try {
+      await this.story.archiveAssertion(game.sha256, assertion.id);
+      await this.refresh();
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async showAssertionHistory(assertion: KnowledgeAssertion): Promise<void> {
+    const game = this.selectedGame();
+    if (!game) return;
+    this.revisionAssertionId.set(assertion.id);
+    this.busy.set(true);
+    try {
+      this.assertionRevisions.set(await this.story.assertionRevisions(game.sha256, assertion.id));
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async restoreAssertionRevision(
+    assertion: KnowledgeAssertion,
+    revision: KnowledgeAssertionRevision,
+  ): Promise<void> {
+    const game = this.selectedGame();
+    if (!game) return;
+    this.busy.set(true);
+    try {
+      await this.story.restoreAssertionRevision(game.sha256, assertion.id, revision.id);
+      this.revisionAssertionId.set(0);
+      this.assertionRevisions.set([]);
+      await this.refresh();
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async createEntity(): Promise<void> {

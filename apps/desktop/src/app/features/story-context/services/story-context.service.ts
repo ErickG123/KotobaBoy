@@ -3,6 +3,7 @@ import { TauriBridgeService } from '../../../core/services/tauri-bridge.service'
 import type {
   ContextBundle,
   KnowledgeAssertion,
+  KnowledgeAssertionRevision,
   KnowledgeEntity,
   KnowledgeEntityType,
   KnowledgeOrigin,
@@ -24,6 +25,12 @@ export class StoryContextService {
   }
   assertions(gameSha256: string): Promise<KnowledgeAssertion[]> {
     return this.tauri.invoke('list_knowledge_assertions', { gameSha256 });
+  }
+  assertionRevisions(
+    gameSha256: string,
+    assertionId: number,
+  ): Promise<KnowledgeAssertionRevision[]> {
+    return this.tauri.invoke('list_knowledge_assertion_revisions', { gameSha256, assertionId });
   }
   createEntity(
     gameSha256: string,
@@ -51,6 +58,33 @@ export class StoryContextService {
       dialogId,
       statement,
       origin,
+    });
+  }
+  reviseAssertion(
+    gameSha256: string,
+    assertionId: number,
+    statement: string,
+    origin: KnowledgeOrigin,
+  ): Promise<void> {
+    return this.tauri.invoke('revise_knowledge_assertion', {
+      gameSha256,
+      assertionId,
+      statement,
+      origin,
+    });
+  }
+  archiveAssertion(gameSha256: string, assertionId: number): Promise<void> {
+    return this.tauri.invoke('archive_knowledge_assertion', { gameSha256, assertionId });
+  }
+  restoreAssertionRevision(
+    gameSha256: string,
+    assertionId: number,
+    revisionId: number,
+  ): Promise<void> {
+    return this.tauri.invoke('restore_knowledge_assertion_revision', {
+      gameSha256,
+      assertionId,
+      revisionId,
     });
   }
   retrieve(gameSha256: string, cursorDialogId: number, query: string): Promise<ContextBundle> {

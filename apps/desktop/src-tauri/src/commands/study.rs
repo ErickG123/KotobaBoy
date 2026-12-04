@@ -290,6 +290,17 @@ pub(crate) fn list_knowledge_assertions(
 }
 
 #[tauri::command]
+pub(crate) fn list_knowledge_assertion_revisions(
+    game_sha256: String,
+    assertion_id: i64,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::KnowledgeAssertionRevision>, String> {
+    storage
+        .list_knowledge_assertion_revisions(&game_sha256, assertion_id)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub(crate) fn save_knowledge_entity(
     game_sha256: String,
     entity_type: String,
@@ -321,6 +332,42 @@ pub(crate) fn save_knowledge_assertion(
             &statement,
             &origin,
         )
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn revise_knowledge_assertion(
+    game_sha256: String,
+    assertion_id: i64,
+    statement: String,
+    origin: String,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<(), String> {
+    storage
+        .revise_knowledge_assertion(&game_sha256, assertion_id, &statement, &origin)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn archive_knowledge_assertion(
+    game_sha256: String,
+    assertion_id: i64,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<(), String> {
+    storage
+        .archive_knowledge_assertion(&game_sha256, assertion_id)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn restore_knowledge_assertion_revision(
+    game_sha256: String,
+    assertion_id: i64,
+    revision_id: i64,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<(), String> {
+    storage
+        .restore_knowledge_assertion_revision(&game_sha256, assertion_id, revision_id)
         .map_err(|error| error.to_string())
 }
 
