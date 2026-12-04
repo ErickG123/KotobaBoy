@@ -408,6 +408,7 @@ Validação automatizada do link (2026-12-03): `npm run check` e `npm run build`
 - [ ] Compare a game without dialogs, an empty study profile and a game with a sample; zero denominators must appear unavailable without invented percentages.
 - [ ] Correct and delete a captured dialog, refresh the analysis, and verify provenance, period and preference for corrected text.
 - [ ] Compare study profiles and objective/challenge ranges; inspect reasons and sample limits without interpreting coverage as comprehension.
+- [ ] Export a recommendation snapshot with and without a profile. Confirm the warning, then inspect the JSON for schema/algorithm versions, bounded token corpus, matching evidence only, settings and metrics; verify there is no ROM, image, path or raw dialog text and that cancellation creates no download.
 - [ ] Use keyboard/focus and confirm games without data can be hidden and recommendations remain optional.
 
 ### Follow-up manual — EXP-15 Companion

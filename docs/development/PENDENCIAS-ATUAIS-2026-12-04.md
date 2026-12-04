@@ -6,9 +6,9 @@
 ## Estado do workspace
 
 - Branch: `main`.
-- Último commit local observado: `d8b86ac docs: prepare next KotobaBoy work session`.
+- Commit-base local antes da retomada desta fase: `d8b86ac`; confira `git log` para a posição atual.
 - Commits locais da leva incluem metadados/filtro de timeline, backup antes de restaurar slot, histórico Companion opt-in e retorno a snapshots retidos. Não houve push.
-- `npm run check` e `npm run build` passaram para o código da leva: arquitetura 188 arquivos TypeScript/9 regras, Angular 172/172, Rust workspace/Clippy e build Tauri Release. Três testes live opcionais de OCR/Ollama foram ignorados. O build mantém aviso de SCSS do emulador: 11,63 KiB para budget de 8 KiB.
+- A leva Timeline/Companion passou `npm run check` (arquitetura 188 arquivos TypeScript/9 regras, Angular 172/172, Rust workspace/Clippy) e `npm run build` Tauri Release. Na retomada, a EXP-14 passou os mesmos gates com Angular 174/174. Três testes live opcionais de OCR/Ollama foram ignorados. O build mantém aviso de SCSS do emulador: 11,63 KiB para budget de 8 KiB.
 - A validação remota Actions `47318048867` é do SHA `a0dc683` e verifica schema v25. Não comprova a mudança local schema v26; CI remoto, NSIS e instalação/upgrade do estado atual seguem pendentes.
 - Nenhum QA visual, físico ou de instalação foi executado nesta leva. Consulte [matriz de aceitação](acceptance-matrix.md), [status de desenvolvimento](status.md), [roteiro de QA](../qa/KotobaBoy-uso-e-roteiro-de-QA.md), [pendências da expansão](../roadmap/expansao/PENDENCIAS.md) e os relatórios por fase para evidências detalhadas.
 
@@ -32,7 +32,7 @@
 | EXP-12 Exercícios | Parcial | Rubrica humana para interpretação/contexto, fuso/DST no calendário, reprocessamento/export de tentativas, mídia e QA de teclado/Anki/áudio. |
 | EXP-12A Escrita | Parcial | Calibração humana de amostras e QA de toque/caneta, foco e cartões em fluxo visual. |
 | EXP-13 Timeline | Parcial | Branches/linhagem reais após load/rewind, links diretos para mídia, precisão subsegundo e QA manual. Já existem eventos de sessão, filtros/grupos, dez snapshots retidos por slot e retorno validado a snapshot com backup prévio de três gerações. Não há replay por timestamp. |
-| EXP-14 Recomendações | Parcial | Dados licenciados/proveniência para sentido lexical, JLPT e gênero; snapshots reproduzíveis, métricas de jogo inteiro e avaliação pedagógica humana. A amostra atual contém diálogos capturados limitados e não comprova dificuldade/compreensão. |
+| EXP-14 Recomendações | Parcial | Export JSON versionado reprodutível agora cobre corpus limitado, evidências lexicais relevantes do perfil, métricas e versão dos algoritmos; ainda não há retenção interna/import. Faltam dados licenciados/proveniência para sentido lexical, JLPT e gênero, métricas de jogo inteiro, avaliação pedagógica humana e QA do export. A amostra não comprova dificuldade/compreensão. |
 | EXP-15 Companion | Parcial | Provider conversacional exige escolha de provider/escopo e consentimento explícito; faltam política de custo, stream/cancelamento/timeout e avaliação rubricada real. Histórico local opt-in, limitado, exportável e apagável já está implementado. |
 | EXP-16 Developer Studio | Parcial | APIs/fixtures nativas verificadas para memória, tiles/sprites/paletas, hooks, frame/IPC e CER; não apresentar CPU/RSS sem medição real. Faltam perfil de desempenho e QA da UI. |
 | EXP-17 Component Manager | Parcial | Catálogo versionado confiável com origem, integridade/licença e instalação/update/remove transacionais com rollback; inventário completo/cleanup só após política de retenção e QA. |

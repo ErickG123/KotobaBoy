@@ -3,6 +3,7 @@ import type {
   GameCorpusAnalysis,
   GameCorpusMetrics,
   GameRecommendation,
+  GameRecommendationSnapshot,
   LearningObjective,
   RecommendationKnowledgeEstimate,
 } from '../models/game-recommendation.model';
@@ -18,6 +19,10 @@ function isKanji(character: string): boolean {
 
 function isKana(character: string): boolean {
   return /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(character);
+}
+
+function compareStableText(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
 }
 
 export function calculateCorpusMetrics(
@@ -168,4 +173,67 @@ export function rankGameRecommendations(
       return { gameSha256, objective, challenge, score, reasons };
     })
     .sort((a, b) => b.score - a.score || a.gameSha256.localeCompare(b.gameSha256));
+}
+
+export function createGameRecommendationSnapshot(
+  corpus: GameCorpusAnalysis,
+  profileId: string | null,
+  estimates: RecommendationKnowledgeEstimate[] | null,
+  objective: LearningObjective,
+  challenge: ChallengeBand,
+  exportedAt: number,
+): GameRecommendationSnapshot {
+  const relevantEstimates =
+    profileId && estimates ? selectRelevantKnowledgeEstimates(corpus, estimates) : null;
+  const metrics = calculateCorpusMetrics(corpus, relevantEstimates?.estimates ?? null);
+  const recommendation =
+    rankGameRecommendations(
+      [{ gameSha256: corpus.gameSha256, metrics }],
+      objective,
+      challenge,
+    )[0] ?? null;
+
+  return {
+    schemaVersion: 1,
+    analysisAlgorithmVersion: 'game-corpus-v1',
+    recommendationAlgorithmVersion: 'game-recommendation-v1',
+    exportedAt,
+    corpus,
+    knowledge:
+      relevantEstimates && profileId ? { profileId, estimates: relevantEstimates.estimates } : null,
+    settings: { objective, challenge },
+    metrics,
+    recommendation,
+  };
+}
+
+function selectRelevantKnowledgeEstimates(
+  corpus: GameCorpusAnalysis,
+  estimates: RecommendationKnowledgeEstimate[],
+): { estimates: RecommendationKnowledgeEstimate[] } {
+  const corpusItems = new Set(
+    corpus.tokens
+      .filter((token) => isContentToken(token.partOfSpeech) && !!token.lemma?.trim())
+      .map((token) => `${token.lemma?.trim() ?? ''}\u0000${token.reading?.trim() ?? ''}`),
+  );
+  const relevant = estimates
+    .filter(
+      (estimate) =>
+        estimate.item.itemType === 'lexeme' &&
+        estimate.dimension === 'meaning' &&
+        corpusItems.has(`${estimate.item.lemma}\u0000${estimate.item.reading?.trim() ?? ''}`),
+    )
+    .map((estimate) => ({
+      item: { ...estimate.item, reading: estimate.item.reading?.trim() || null },
+      dimension: estimate.dimension,
+      status: estimate.status,
+    }))
+    .sort(
+      (left, right) =>
+        compareStableText(left.item.lemma, right.item.lemma) ||
+        compareStableText(left.item.reading ?? '', right.item.reading ?? '') ||
+        compareStableText(left.item.senseKey ?? '', right.item.senseKey ?? '') ||
+        compareStableText(left.status, right.status),
+    );
+  return { estimates: relevant };
 }

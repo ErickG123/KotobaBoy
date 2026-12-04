@@ -17,7 +17,11 @@ import type {
 } from './models/game-recommendation.model';
 import { GameRecommendationService } from './services/game-recommendation.service';
 import { RecommendationKnowledgeService } from './services/recommendation-knowledge.service';
-import { calculateCorpusMetrics, rankGameRecommendations } from './utils/game-recommendation.util';
+import {
+  calculateCorpusMetrics,
+  createGameRecommendationSnapshot,
+  rankGameRecommendations,
+} from './utils/game-recommendation.util';
 import { KbSectionHeaderComponent } from '../../shared/ui/section-header/kb-section-header.component';
 
 @Component({
@@ -40,6 +44,7 @@ export class GameRecommendationsPage implements OnInit {
   protected readonly hideWithoutData = signal(true);
   protected readonly busyGame = signal('');
   protected readonly error = signal('');
+  protected readonly notice = signal('');
   protected readonly metrics = computed(() => {
     const estimateSet = this.estimates();
     return Object.fromEntries(
@@ -105,6 +110,7 @@ export class GameRecommendationsPage implements OnInit {
     if (this.busyGame()) return;
     this.busyGame.set(gameSha256);
     this.error.set('');
+    this.notice.set('');
     try {
       const result = await this.analyzer.analyze(gameSha256);
       this.analyses.update((current) => ({ ...current, [gameSha256]: result }));
@@ -113,6 +119,35 @@ export class GameRecommendationsPage implements OnInit {
     } finally {
       this.busyGame.set('');
     }
+  }
+
+  protected exportSnapshot(gameSha256: string): void {
+    const corpus = this.corpusFor(gameSha256);
+    if (!corpus || this.busyGame()) return;
+    const profileId = this.selectedProfileId() || null;
+    const estimates = this.estimates();
+    if (profileId && estimates === null) {
+      this.showError(new Error('Carregue as evidências do perfil antes de exportar o snapshot.'));
+      return;
+    }
+    if (
+      !window.confirm(
+        'O arquivo inclui tokens japoneses reconhecidos e metadados do corpus, o SHA-256 do jogo e, se selecionado, evidências lexicais do perfil. Ele pode revelar trechos de diálogo. Não inclui ROM, imagens ou texto bruto dos diálogos. Salvar este arquivo localmente?',
+      )
+    ) {
+      return;
+    }
+    const snapshot = createGameRecommendationSnapshot(
+      corpus,
+      profileId,
+      estimates,
+      this.objective(),
+      this.challenge(),
+      Date.now(),
+    );
+    this.analyzer.downloadSnapshot(snapshot);
+    this.notice.set('Snapshot JSON exportado. Guarde o arquivo em local protegido.');
+    this.error.set('');
   }
 
   protected corpusFor(sha256: string): GameCorpusAnalysis | null {

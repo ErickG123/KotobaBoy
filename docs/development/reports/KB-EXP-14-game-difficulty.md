@@ -35,7 +35,7 @@
 - O número de pares lema-leitura não equivale a sentidos do dicionário. SenseKey e frequência exata por sentido não são fornecidos pelo tokenizador atual; nenhum sense count é inventado.
 - JLPT, gênero de fala, lista de nomes próprios/blacklist, intervalos de confiança e estatística de todo o jogo permanecem indisponíveis. A análise é apenas uma amostra dos diálogos capturados e contém possível viés de OCR/captura.
 - O ranking é uma ordenação heurística local, opcional e explicável, não uma medida validada de dificuldade pedagógica. A cobertura mede evidência registrada de reconhecimento/consolidação; não comprova compreensão.
-- Não há snapshot persistido/versionado de corpus e conhecimento, import de agregados licenciados, recompute automático por evento nem retenção de histórico de análises.
+- O snapshot reprodutível agora pode ser exportado em JSON versionado por ação explícita; o app não mantém arquivo interno, histórico ou importação desses snapshots. Não há import de agregados licenciados nem recompute automático por evento.
 - Usuário fará QA manual no fim: biblioteca real local, perfil vazio versus perfil existente, revisão OCR, atualização após correção/exclusão, objetvos/faixas, filtros de jogos sem dados, teclado/foco e comportamento da janela durante análise. Sem ROMs comerciais de teste, CI remoto ou verificação em outro hardware.
 
 ## Revalidação na retomada — 2026-12-03
@@ -47,3 +47,9 @@ EXP-14 permanece **PARCIAL**. Não confundir frequência por lema/leitura com se
 ## Rollback e segurança
 
 Não houve migração SQLite nem dependência externa nesta fase. Remover a rota `/recommendations`, o comando registrado e os módulos `features/recommendations` reverte a funcionalidade. O sampler é somente leitura; dados de ROM permanecem locais e não são abertos pelo comando.
+
+## Follow-up — snapshot reprodutível exportado
+
+Cada análise agora oferece exportação JSON com schema e versões do algoritmo de corpus/recomendação, corpus tokenizado limitado, métricas, objetivo/faixa e resultado calculado. Quando há perfil selecionado, o arquivo inclui somente evidências lexicais de significado que correspondem aos lema-leitura da amostra; não inclui outras evidências do perfil. A exportação exige confirmação porque tokens e hash podem identificar trechos/jogo. ROM, imagem, caminho de arquivo e texto bruto dos diálogos ficam fora do snapshot. A ordenação de evidências usa comparação Unicode independente do locale.
+
+Testes unitários cobrem versão, escopo das evidências, métricas e ausência de evidência quando nenhum perfil é selecionado. `npm run check` passou: arquitetura 188 TypeScript/9 regras, Angular 174/174, lint/formato, rustfmt, Clippy e workspace Rust; três integrações live opcionais foram ignoradas. `npm run build` passou com Angular production e Tauri Release locked. Permanece o aviso SCSS do emulador (11,63 KiB/8 KiB). Exportação manual/abertura do JSON na aplicação instalada ainda requer QA. Este incremento não implementa retenção interna, import/replay de snapshots, dados JLPT/senseKey licenciados, métricas do jogo inteiro ou avaliação pedagógica; EXP-14 continua **PARCIAL**.

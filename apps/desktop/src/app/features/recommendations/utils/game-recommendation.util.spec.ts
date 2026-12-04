@@ -4,7 +4,11 @@ import type {
   GameCorpusMetrics,
   RecommendationKnowledgeEstimate,
 } from '../models/game-recommendation.model';
-import { calculateCorpusMetrics, rankGameRecommendations } from './game-recommendation.util';
+import {
+  calculateCorpusMetrics,
+  createGameRecommendationSnapshot,
+  rankGameRecommendations,
+} from './game-recommendation.util';
 
 function corpus(tokens: GameCorpusAnalysis['tokens']): GameCorpusAnalysis {
   return {
@@ -115,5 +119,58 @@ describe('game recommendation metrics', () => {
       'balanced',
     );
     expect(result.map((item) => item.gameSha256)).toEqual(['a'.repeat(64), 'b'.repeat(64)]);
+  });
+
+  it('creates a versioned corpus and knowledge snapshot with only matching profile evidence', () => {
+    const source = corpus([
+      token('橋', '橋', 'ハシ'),
+      token('歩く', '歩く', 'アルク', '動詞,自立'),
+    ]);
+    const snapshot = createGameRecommendationSnapshot(
+      source,
+      'profile-1',
+      [
+        estimate('橋', 'ハシ', null, 'recognized'),
+        estimate('別語', 'ベツゴ', null, 'recognized'),
+        {
+          item: { itemType: 'lexeme', lemma: '歩く', reading: 'アルク', senseKey: 'sense-a' },
+          dimension: 'meaning',
+          status: 'unknown',
+        },
+        {
+          item: { itemType: 'kanji', lemma: '橋', reading: 'ハシ', senseKey: null },
+          dimension: 'writing',
+          status: 'recognized',
+        },
+      ],
+      'verbs',
+      'stretch',
+      1234,
+    );
+
+    expect(snapshot.schemaVersion).toBe(1);
+    expect(snapshot.analysisAlgorithmVersion).toBe('game-corpus-v1');
+    expect(snapshot.recommendationAlgorithmVersion).toBe('game-recommendation-v1');
+    expect(snapshot.corpus).toEqual(source);
+    expect(snapshot.knowledge?.profileId).toBe('profile-1');
+    expect(snapshot.knowledge?.estimates.map((item) => item.item.lemma)).toEqual(['橋', '歩く']);
+    expect(snapshot.settings).toEqual({ objective: 'verbs', challenge: 'stretch' });
+    expect(snapshot.exportedAt).toBe(1234);
+    expect(snapshot.metrics.knownTokenCoverage).toBe(0.5);
+    expect(snapshot.recommendation?.gameSha256).toBe(source.gameSha256);
+    expect(JSON.stringify(snapshot)).not.toContain('別語');
+  });
+
+  it('keeps profile evidence absent when no profile was selected', () => {
+    const snapshot = createGameRecommendationSnapshot(
+      corpus([token('橋', '橋', 'ハシ')]),
+      null,
+      [estimate('橋', 'ハシ', null, 'recognized')],
+      'vocabulary',
+      'balanced',
+      1234,
+    );
+    expect(snapshot.knowledge).toBeNull();
+    expect(snapshot.metrics.knownTokenCoverage).toBeNull();
   });
 });

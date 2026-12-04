@@ -75,3 +75,18 @@ export interface GameRecommendation {
   score: number;
   reasons: string[];
 }
+
+export interface GameRecommendationSnapshot {
+  schemaVersion: 1;
+  analysisAlgorithmVersion: 'game-corpus-v1';
+  recommendationAlgorithmVersion: 'game-recommendation-v1';
+  exportedAt: number;
+  corpus: GameCorpusAnalysis;
+  knowledge: {
+    profileId: string;
+    estimates: RecommendationKnowledgeEstimate[];
+  } | null;
+  settings: { objective: LearningObjective; challenge: ChallengeBand };
+  metrics: GameCorpusMetrics;
+  recommendation: GameRecommendation | null;
+}
