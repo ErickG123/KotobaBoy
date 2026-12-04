@@ -98,6 +98,13 @@ fn load_rom_path(
             "ROM carregou e foi pausada, mas não foi possível registrar na biblioteca local: {error}"
         ));
     }
+    let session = app.state::<super::study::AppSession>();
+    if let Err(error) = session.start_game_session(storage, &identity.sha256) {
+        let _ = runtime.pause();
+        return Err(format!(
+            "ROM carregou e foi pausada, mas não foi possível registrar a sessão local: {error}"
+        ));
+    }
     Ok(identity)
 }
 

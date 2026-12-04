@@ -456,3 +456,11 @@ Validação automatizada do link (2026-12-03): `npm run check` e `npm run build`
 - [ ] In Tauri WebView, verify PDF/EPUB workers and local assets under CSP; test OCR, card persistence, TTS stop/voice and explicit translation consent.
 - [ ] Inspect card source opt-in and confirm temporary files are not retained or sent remotely.
 - [ ] Keep SNES/DS support labeled unavailable until legal review, reproducible adapters and authorized homebrew/device fixtures pass their gates.
+
+### Follow-up manual — EXP-13 session lifecycle
+
+- [ ] Load an authorized homebrew ROM and verify one `Início de sessão` event with a unique session ID; save a dialogue and verify it uses that ID.
+- [ ] Switch ROM and verify the previous session gets `ROM trocada` and a new start event; close the main window and verify `app-closed` for the active session.
+- [ ] Cancel ROM selection and verify it creates no session event. Force-exit only in a disposable test profile and confirm the interrupted session remains without a fabricated end.
+- [ ] Remove a game from the library and confirm historical session events remain with no ROM hash.
+- [ ] Verify tie ordering when start/end events share a second; confirm there is no screenshot/save-state/rewind or replay control falsely offered.

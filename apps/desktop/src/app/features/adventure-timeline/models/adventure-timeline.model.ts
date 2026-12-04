@@ -1,4 +1,5 @@
-export type AdventureEventType = 'dialog' | 'vocabulary' | 'review' | 'note' | 'bookmark';
+export type AdventureEventType =
+  'sessionStarted' | 'sessionEnded' | 'dialog' | 'vocabulary' | 'review' | 'note' | 'bookmark';
 
 export interface AdventureEvent {
   eventId: string;

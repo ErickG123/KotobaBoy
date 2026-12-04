@@ -44,3 +44,14 @@ As fases existentes EXP-13 a EXP-21A foram auditadas e revalidadas após schema 
 `docs/roadmap/expansao/prompts/RETOMADA-EXP-05-E-FASES-RESTANTES.md`, usando este relatório e o estado atual de `docs/development/status.md`, `docs/development/acceptance-matrix.md`, `docs/roadmap/expansao/PENDENCIAS.md` e `docs/qa/KotobaBoy-uso-e-roteiro-de-QA.md`. O diretório de trabalho deve estar limpo; verificar `git status` antes de continuar.
 
 Sem push, tag, release ou instalador publicado nesta retomada.
+
+## Continuação — EXP-13 sessões e revalidação — 2026-12-03
+
+A EXP-13 agora persiste início/fim de sessão por carregamento de ROM (schema v24→v25), fecha a sessão anterior ao trocar ROM e encerra a sessão ativa ao fechar a janela principal. Diálogos e contexto da história usam o ID de sessão de jogo; remoção do item da biblioteca preserva a linha do tempo e desvincula só o hash. O script de smoke NSIS foi atualizado para schema v25.
+
+- `npm run check`: PASS — arquitetura 182 TypeScript/9 regras; Angular 164/164; lint, Prettier, rustfmt, Clippy e testes Rust do workspace. Dois testes live Ollama foram ignorados por dependerem de serviço/modelo local.
+- `npm run build`: PASS — Angular production e `cargo build -p kotobaboy-desktop --release --locked`. `target/third-party-resources` existia durante o build e o erro de recurso do log original não se repetiu. Aviso SCSS: 11,63 KiB/8 KiB.
+- Testes focalizados: storage 48/48; desktop Tauri 26/26; `cargo check -p kotobaboy-desktop --locked` PASS; parser PowerShell do smoke NSIS PASS; `git diff --check` PASS.
+- CI remoto segue sem validação após a alteração; smoke NSIS instalado, instalação limpa/upgrade e QA de ciclo de sessão permanecem pendentes. EXP-13 PARTIAL; EXP-22 PARTIAL; EXP-23 BLOCKED.
+
+As outras fases revalidadas continuam como descrito acima. EXP-21B/21C dependem de licença, ABI/firmware e fixtures autorizadas; gates de instalação, dispositivo, revisão legal e Actions dependem de runner/credenciais e execução humana. Não houve push, pacote publicado, tag ou release.

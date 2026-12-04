@@ -98,6 +98,9 @@ fn main() {
                     .app_handle()
                     .state::<emulator_runtime::EmulatorRuntime>();
                 let _ = commands::emulator::flush_sram_to_disk(window.app_handle(), &runtime);
+                let session = window.app_handle().state::<commands::study::AppSession>();
+                let storage = window.app_handle().state::<kotobaboy_storage::AppStorage>();
+                let _ = session.end_game_session(&storage, "app-closed");
                 if let Some(companion) = window.app_handle().get_webview_window("companion") {
                     let _ = companion.destroy();
                 }
@@ -105,9 +108,7 @@ fn main() {
             }
         })
         .setup(|app| {
-            app.manage(commands::study::AppSession(
-                commands::study::new_app_session(),
-            ));
+            app.manage(commands::study::new_app_session());
             let database = app.path().app_data_dir()?.join("kotobaboy.sqlite3");
             let storage = kotobaboy_storage::AppStorage::open(database)
                 .map_err(|error| std::io::Error::other(error.to_string()))?;

@@ -243,6 +243,8 @@ export class AdventureTimelinePage implements OnInit {
 
   protected eventLabel(type: AdventureEventType): string {
     const labels: Record<AdventureEventType, string> = {
+      sessionStarted: 'Início de sessão',
+      sessionEnded: 'Fim de sessão',
       dialog: 'Diálogo',
       vocabulary: 'Vocabulário',
       review: 'Revisão',

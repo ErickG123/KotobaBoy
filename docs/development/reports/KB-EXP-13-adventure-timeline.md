@@ -46,3 +46,18 @@ Rollback: código e rota podem ser revertidos preservando o schema v10 e as tabe
 A auditoria do prompt confirmou que a consulta existente agrega somente entidades já persistidas (diálogo, vocabulário, revisão, nota e bookmark). Ela não cria eventos `session-start/end`, análise, screenshot, save state ou rewind; a sessão do emulador é apenas um contador em memória da UI. Não existe vínculo entre cursor da timeline e save state validado/compatível nem criação de branch após carregar estado. Por isso não foi adicionada uma ação de replay nem eventos derivados de timestamp. Os dados existentes permanecem navegáveis sem a ROM porque a consulta usa o banco local.
 
 Após a migration v23→v24 da EXP-12A, `npm run check` (182 TS, arquitetura 9/9, Angular 164/164 e workspace Rust) e `npm run build` (Angular production/Tauri Release locked) passaram; ambos incluem regressão da timeline no workspace. O teste `timeline_paginates_stable_ties_and_keeps_notes_and_bookmarks_profile_scoped` está na suíte completa. QA manual de timezone, busca, paginação, edição/exclusão e exports continua pendente. EXP-13 permanece **PARCIAL**.
+
+## Follow-up EXP-13 — sessões observáveis
+
+A timeline agora registra sessões de jogo com IDs distintos por carregamento de ROM. A troca de ROM encerra a sessão anterior e cria a próxima em uma transação SQLite; fechar a janela principal encerra a ativa com motivo explícito. `save_dialog`, recuperação de contexto da história e afirmações usam o ID de sessão ativo. O CTE da timeline lista eventos de início/fim, mesmo sem ROM conectada; remover o jogo preserva os eventos e limpa apenas o hash (FK `ON DELETE SET NULL`).
+
+A migration v24→v25 cria `adventure_sessions` e índice. Sessões sem evento de encerramento (por exemplo, queda de processo) permanecem abertas no histórico; não são encerradas retrospectivamente por suposição. Não há eventos de screenshot/save state/rewind, branches ou replay/restauração. A exportação continua sem mídia.
+
+- `cargo test -p kotobaboy-storage --locked`: 48/48 passou, incluindo migration v24→v25, rotação atômica, encerramento idempotente, eventos na timeline e retenção ao remover jogo.
+- `cargo test -p kotobaboy-desktop --locked`: 26/26 passou, incluindo coordenação do ID de sessão no adapter Tauri.
+- `cargo check -p kotobaboy-desktop --locked`: passou.
+- `npm run check`: passou (182 arquivos TypeScript, arquitetura 9/9, Angular 164/164, lint, Prettier, rustfmt, Clippy e workspace Rust). Dois testes live Ollama foram ignorados por dependerem de serviço/modelo local.
+- `npm run build`: passou (Angular production e Tauri/Cargo desktop Release locked). O diretório `target/third-party-resources` existia; permaneceu o aviso de SCSS do emulador, 11,63 KiB para budget de 8 KiB.
+- O smoke NSIS foi elevado para schema v25 e valida a tabela de sessões; o parser PowerShell passou. Instalação real continua dependente de runner/QA.
+
+EXP-13 permanece **PARCIAL** por precisão subsegundo, agrupamento/filtragem dedicada por sessão, screenshots, snapshots de save/rewind, branches e retorno seguro. O leitor não simula replay.
