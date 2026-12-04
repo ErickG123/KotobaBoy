@@ -52,8 +52,8 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-03 | OCR Lab, providers, qualidade e perfis de texto | Não iniciada; gate EXP-00 |
 | EXP-04 | Perfis avançados de jogos | Parcial; aplicação manual de perfis OCR no OCR Lab implementada, memória/tiles e fixture runner pendentes |
 | EXP-05 | Memória de tradução e glossários | Parcial por QA visual; variantes e rollback append-only, sugestões aproximadas manuais e filtro de exercícios já implementados. Provider remoto não aprovado. |
-| EXP-06 | Contexto e conhecimento por jogo | Não iniciada; gate EXP-00 |
-| EXP-07 | Assistência progressiva | Não iniciada; gate EXP-00 |
+| EXP-06 | Contexto e conhecimento por jogo | Parcial: contexto local limitado por jogo/sessão/cursor; revisão de afirmações, perfis de falante e QA pendentes. |
+| EXP-07 | Assistência progressiva | Parcial: níveis 0–4, imersão, furigana por token, escala japonesa e histórico local opt-in; modos/perfil/frase/adaptação e QA pendentes. Ver KB-EXP-07. |
 | EXP-08 | Mecanismo de conhecimento e progresso | Não iniciada; gate EXP-00 |
 | EXP-09 | Gramática avançada | Parcial: Grammar Lab e caderno local/export; faltam cobertura ampliada e QA manual. Ver KB-EXP-09. |
 | EXP-10 | Overlay de tradução | Parcial: legenda DOM bilíngue opt-in; tooltip/furigana/arraste e QA visual pendentes. Ver KB-EXP-10. |
@@ -161,6 +161,10 @@ Import/export CSV adicionado ao glossário existente, com prévia e importação
 ### EXP-07 em execução — 2026-12-03
 
 A preferência de ajuda 0–4 foi ligada ao painel: conteúdo de níveis superiores não é renderizado antes do nível selecionado; teste Angular verifica texto original sem furigana/detalhes/tradução no nível 0. A fase está parcial; aguardam eventos de revelação, política por perfil/jogo, controles de fonte, seleção por frase, mais validações e QA visual no final.
+
+### Revalidação EXP-07 — 2026-12-03
+
+Furigana seletiva pode ser ocultada/revelada por token; desafio de escuta remove resposta do DOM enquanto oculta; escala da fonte japonesa persiste. Histórico local de revelações é opt-in, guarda somente metadados, deduplica por captura/tipo/alvo/nível, limita 1.000 eventos e permite exclusão. `npm run check` passou (178 TS, arquitetura 9/9, Angular 160/160, Rust 115 passaram/3 testes live opcionais ignorados); `npm run build` passou Angular production e Tauri Release locked, com aviso SCSS 11,16 KiB/8 KiB. Perfil/jogo, seleção por frase, pausa/restauração, adaptação de conhecimento e QA visual/manual seguem pendentes. Relatório: `KB-EXP-07-progressive-assistance.md`.
 
 ### EXP-08 em execução — 2026-12-03
 

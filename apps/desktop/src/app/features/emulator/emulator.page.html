@@ -1023,6 +1023,7 @@
     @if (showLearningPanel()) {
       <kb-japanese-learning-panel
         [rom]="state.activeRom()"
+        [captureId]="assistanceCaptureId()"
         [ocrText]="ocrText()"
         [ocrRevision]="ocrRevision()"
         [dialogSaving]="dialogSaving()"

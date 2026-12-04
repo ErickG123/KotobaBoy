@@ -3,6 +3,7 @@ import {
   Component,
   OnDestroy,
   computed,
+  effect,
   inject,
   input,
   output,
@@ -21,6 +22,11 @@ import { KbEmptyStateComponent } from '../../shared/ui/empty-state/kb-empty-stat
 import { KbIconComponent } from '../../shared/ui/icon/kb-icon.component';
 import type { MixerPreferences, ShadowingSession, TtsRequest } from './models/japanese-audio.model';
 import { JapaneseTtsService } from './services/japanese-tts.service';
+import { AssistanceRevealService } from './services/assistance-reveal.service';
+import type {
+  AssistanceRevealKind,
+  AssistanceRevealReason,
+} from './models/assistance-reveal.model';
 import { isKanaReading } from './utils/japanese-audio.util';
 
 type PosCategory = 'noun' | 'verb' | 'adj' | 'particle' | 'adverb' | 'other';
@@ -76,8 +82,11 @@ export function hasKanji(text: string): boolean {
 export class JapaneseLearningPanelComponent implements OnDestroy {
   protected readonly prefs = inject(PreferencesService);
   protected readonly japaneseTts = inject(JapaneseTtsService);
+  protected readonly revealHistory = inject(AssistanceRevealService);
+  protected readonly revealCount = computed(() => this.revealHistory.events().length);
 
   readonly rom = input<RomIdentity | null>(null);
+  readonly captureId = input<string | null>(null);
   readonly ocrText = input<string | null>(null);
   readonly ocrRevision = input<string>('');
   readonly dialogSaving = input<boolean>(false);
@@ -115,6 +124,7 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
   protected readonly editing = signal(false);
   protected readonly copied = signal(false);
   protected readonly selectedTokenIndex = signal<number | null>(null);
+  protected readonly hiddenTokenIndexes = signal<ReadonlySet<number>>(new Set());
   protected readonly readingOverride = signal('');
   protected readonly selectedVoiceId = signal('');
   protected readonly speechRate = signal(1);
@@ -135,9 +145,18 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
   private shadowingUrl: string | null = null;
   private recordingStartedAt = 0;
   private recordingLimitTimer: ReturnType<typeof setTimeout> | null = null;
+  private previousCaptureId: string | null = null;
 
   constructor() {
     this.japaneseTts.refreshVoices();
+    effect(() => {
+      const captureId = this.captureId();
+      if (captureId === this.previousCaptureId) return;
+      this.previousCaptureId = captureId;
+      this.selectedTokenIndex.set(null);
+      this.hiddenTokenIndexes.set(new Set());
+      this.readingOverride.set('');
+    });
   }
 
   ngOnDestroy(): void {
@@ -162,29 +181,61 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
 
   protected setAssistanceLevel(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
+    const previous = this.prefs.assistanceLevel();
     switch (value) {
       case '0':
         this.prefs.setAssistanceLevel(0);
         break;
       case '1':
         this.prefs.setAssistanceLevel(1);
+        this.recordLevelReveal(1, previous);
         break;
       case '2':
         this.prefs.setAssistanceLevel(2);
+        this.recordLevelReveal(2, previous);
         break;
       case '3':
         this.prefs.setAssistanceLevel(3);
+        this.recordLevelReveal(3, previous);
         break;
       case '4':
         this.prefs.setAssistanceLevel(4);
+        this.recordLevelReveal(4, previous);
         break;
     }
   }
 
   protected selectToken(index: number, token: JapaneseTokenSummary): void {
-    this.selectedTokenIndex.set(index);
-    this.readingOverride.set(token.reading ?? '');
-    this.lookupWordRequested.emit(token.lemma || token.surface);
+    const wasSelected = this.selectedTokenIndex() === index;
+    if (wasSelected) {
+      this.selectedTokenIndex.set(null);
+      this.readingOverride.set('');
+    } else {
+      this.selectedTokenIndex.set(index);
+      this.readingOverride.set(token.reading ?? '');
+    }
+    const canReveal =
+      this.prefs.assistanceLevel() >= 1 && this.prefs.showFurigana() && !!token.reading;
+    const hidden = new Set(this.hiddenTokenIndexes());
+    if (canReveal && hidden.has(index)) {
+      hidden.delete(index);
+      this.hiddenTokenIndexes.set(hidden);
+      this.recordReveal('furigana', `token-${index}`, 'token-selection');
+    } else if (canReveal && this.prefs.assistanceLevel() >= 2) {
+      hidden.add(index);
+      this.hiddenTokenIndexes.set(hidden);
+    } else if (canReveal && !wasSelected) {
+      this.recordReveal('furigana', `token-${index}`, 'token-selection');
+    }
+    if (this.selectedTokenIndex() === index)
+      this.lookupWordRequested.emit(token.lemma || token.surface);
+  }
+
+  protected isTokenReadingVisible(index: number, token: JapaneseTokenSummary): boolean {
+    if (!token.reading || !this.prefs.showFurigana() || this.prefs.assistanceLevel() < 1)
+      return false;
+    if (this.hiddenTokenIndexes().has(index)) return false;
+    return this.prefs.assistanceLevel() >= 2 || this.selectedTokenIndex() === index;
   }
 
   protected setReadingOverride(event: Event): void {
@@ -253,7 +304,52 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
   }
 
   protected revealChallenge(): void {
+    if (this.challengeHidden()) {
+      this.recordReveal('listening-answer', 'listening-challenge', 'challenge-answer');
+    }
     this.challengeHidden.set(false);
+  }
+
+  protected setRevealHistoryOptIn(event: Event): void {
+    this.prefs.setRevealHistoryOptIn((event.target as HTMLInputElement).checked);
+  }
+
+  protected clearRevealHistory(): void {
+    if (!window.confirm('Apagar o histórico local de revelações deste dispositivo?')) return;
+    this.revealHistory.clear();
+  }
+
+  protected setJapaneseFontScale(event: Event): void {
+    this.prefs.setJpFontScale(Number((event.target as HTMLInputElement).value));
+  }
+
+  private recordLevelReveal(level: number, previous: number): void {
+    if (level <= previous) return;
+    const hasAvailableContent =
+      (level === 1 && this.tokens().some((token) => token.reading)) ||
+      (level === 2 && this.tokens().length > 0) ||
+      (level === 3 && this.tokens().some((token) => token.grammarHints.length > 0)) ||
+      (level === 4 && this.translation() !== null);
+    if (!hasAvailableContent) return;
+    const kind: AssistanceRevealKind =
+      level === 1
+        ? 'furigana'
+        : level === 2
+          ? 'vocabulary'
+          : level === 3
+            ? 'grammar'
+            : 'translation';
+    this.recordReveal(kind, `level-${level}`, 'level-change');
+  }
+
+  private recordReveal(
+    kind: AssistanceRevealKind,
+    targetKey: string,
+    reason: AssistanceRevealReason,
+  ): void {
+    const captureId = this.captureId();
+    if (!this.prefs.revealHistoryOptIn() || !captureId) return;
+    this.revealHistory.record(captureId, kind, targetKey, this.prefs.assistanceLevel(), reason);
   }
 
   protected cancelSpeech(): void {
@@ -372,9 +468,18 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
   }
 
   protected toggleImmersion(): void {
+    if (this.prefs.immersionMode()) {
+      this.recordReveal('translation', 'whole-dialogue', 'immersion-toggle');
+    }
     this.prefs.setImmersionMode(!this.prefs.immersionMode());
   }
 
+  protected setImmersionMode(enabled: boolean): void {
+    const wasImmersed = this.prefs.immersionMode();
+    if (wasImmersed && !enabled)
+      this.recordReveal('translation', 'whole-dialogue', 'immersion-toggle');
+    this.prefs.setImmersionMode(enabled);
+  }
   protected formatKanjiReadings(readings: Array<{ value: string }>): string {
     return readings.map((r) => r.value).join(' / ');
   }

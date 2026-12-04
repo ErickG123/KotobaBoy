@@ -460,3 +460,28 @@
   color: var(--kb-danger, #ff9b9b);
   font-size: 12px;
 }
+
+.reveal-history-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kb-space-2);
+  font-size: 11px;
+}
+
+.reveal-history-controls .check-row {
+  flex: 1 1 220px;
+}
+
+.japanese-font-control {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--kb-space-2);
+  color: var(--kb-text-muted);
+  font-size: 11px;
+}
+
+.japanese-font-control input {
+  width: 120px;
+}

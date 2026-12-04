@@ -5,22 +5,31 @@
 
 ## Implementado
 
-- Preferência local e persistente de nível 0–4 no seletor do painel de estudo.
-- Nível 0 mostra o texto original e não renderiza furigana, detalhes de vocabulário ou saída de tradução; o comportamento foi coberto por teste Angular mesmo com um resultado de tradução presente no estado do componente.
-- Nível 1 revela leitura apenas do token selecionado. Nível 2 mostra tokens e leituras; nível 3 acrescenta dicas gramaticais; nível 4 libera controles e resultado de tradução/contexto.
-- Leitura só aparece quando o analisador fornece reading; conteúdo desconhecido permanece ausente. OCR base e correção continuam separados.
+- Preferência local de ajuda 0–4. O nível 0 apresenta somente o texto base; níveis seguintes liberam leituras/furigana disponível, vocabulário, dicas gramaticais e tradução/contexto conforme dados existentes. Conteúdo ausente permanece desconhecido, sem classificação JLPT inventada.
+- Furigana pode ser revelada seletivamente no nível 1 e ocultada/revelada por token nos níveis 2–4. A ação é acessível por botão e mantém seleção de token/detalhes separada do texto original corrigível.
+- Tradução permanece indisponível nos níveis abaixo de 4 e é escondida durante imersão. O texto do desafio de escuta sai do DOM enquanto está oculto e só volta após ação explícita de revelar.
+- Escala da leitura japonesa de 85% a 140% persiste na preferência existente.
+- Registro local de revelações é desativado por padrão e só grava após consentimento explícito. Armazena tipo, alvo opaco, nível, instante, captura, motivo e consentimento, sem texto do diálogo; deduplica por captura/tipo/alvo/nível, limita a 1.000 eventos e permite apagar com confirmação.
+- A captura usa SHA-256 da ROM mais geração local de captura. Os eventos não são enviados para inferência nem tratados como evidência de aprendizagem. A EXP-08 mantém a fonte de evidência explícita e ignora exposição passiva.
 
 ## Evidência
 
-- `npm test -- --watch=false`: PASS, 39 testes; o teste novo valida ausência de furigana/detalhes/tradução no nível zero.
-- `npm run check`: PASS — arquitetura 67 arquivos/9 testes; Angular 39/39; Rust 69 passaram e 3 integrações locais opcionais foram ignoradas; lint, formatação, rustfmt e Clippy passaram.
-- `npm run build`: PASS — Angular production e Tauri Release locked. Aviso existente em `emulator.page.scss`: 9,64 KiB/8 KiB.
-- A UI foi validada por build de template e teste de componente; inspeção visual/manual segue para QA final.
+- `npm run check`: PASS. Doctor sem requisitos obrigatórios ausentes; arquitetura 178 arquivos TypeScript; testes arquiteturais 9/9; Prettier, ESLint, Angular 160/160, rustfmt, Clippy e Rust workspace 115 passaram. Três integrações opcionais locais (OCR/Ollama) foram ignoradas.
+- `npm run build`: PASS. Angular production e `cargo build -p kotobaboy-desktop --release --locked` passaram. Aviso de orçamento existente: `emulator.page.scss` 11,16 KiB/8 KiB.
+- Testes novos cobrem ocultar/revelar token, consentimento e ausência de texto privado no histórico; teste preexistente cobre ausência de furigana/detalhes/tradução no nível zero.
+- Revisão visual/manual fica reservada para a rodada final do usuário; nenhum screenshot ou QA instalado é declarado.
 
-## Pendências
+## Limitações e pendências
 
-Não há modos completos manual/assistido/imersão/estudo/JLPT, escolha por perfil/jogo, controles de fonte japonesa, eventos de revelação deduplicados, reversão de eventos, ajuda por palavra/frase, furigana selecionável por faixa ou adaptação apoiada em conhecimento da EXP-08. A UI ainda aguarda inspeção visual e QA manual ao final.
+- Continua sem política separada por perfil/jogo: não há contrato ativo de perfil linguístico conectado ao painel. A preferência atual é local ao dispositivo.
+- Modos manuais/assistidos/JLPT e adaptação automática por conhecimento não estão completos. A EXP-08 oferece evidência explícita, mas falta contrato de consulta apropriado e validação de comportamento; não inferir aprendizado pela ausência de clique.
+- A seleção é por token, não por trecho/frase independente. Atalhos dedicados e pausa de estudo com restauração contextual ainda não estão implementados.
+- Capturas 1024×768/1920×1080 e fluxos de teclado, troca de captura/perfil e reload dependem de QA visual/manual final.
 
-## Recuperação
+## Recuperação e privacidade
 
-O nível é salvo em `localStorage` sob a chave versionada `kotobaboy.study.assistance-level.v1`. Limpar a preferência restaura o nível 0; o texto OCR e o resultado do emulador não são alterados pelo nível.
+O nível, escala e consentimento usam chaves versionadas de `localStorage`. O histórico pode ser removido pelo botão **Apagar histórico**; desativar consentimento interrompe novas gravações, sem apagar entradas existentes. Se o armazenamento local falhar, novas entradas não são mantidas. O histórico não contém texto OCR/tradução nem caminho de arquivo; o `captureId` é derivado do SHA-256 da ROM e do contador de captura local.
+
+## Próximos passos
+
+Concluir os contratos de modo/perfil e consulta à EXP-08, trecho/frase e pausa/restauração antes de declarar EXP-07 completa. Depois, realizar a inspeção visual e manual final. EXP-08 pode prosseguir em paralelo somente nas partes que não assumem esses contratos; não integrar adaptação automática sem um contrato explícito.

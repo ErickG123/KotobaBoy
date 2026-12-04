@@ -43,6 +43,27 @@
           {{ prefs.immersionMode() ? 'Imersão' : 'Tradução' }}
         </button>
       }
+      <div class="reveal-history-controls">
+        <label class="check-row">
+          <input
+            type="checkbox"
+            [checked]="prefs.revealHistoryOptIn()"
+            (change)="setRevealHistoryOptIn($event)"
+          />
+          <span>Registrar revelações localmente neste dispositivo</span>
+        </label>
+        @if (prefs.revealHistoryOptIn()) {
+          <span class="kb-mono">{{ revealCount() }} evento(s)</span>
+          <button
+            type="button"
+            class="kb-btn kb-btn-ghost kb-btn-sm"
+            [disabled]="revealCount() === 0"
+            (click)="clearRevealHistory()"
+          >
+            Apagar histórico
+          </button>
+        }
+      </div>
     </div>
   </div>
 
@@ -76,21 +97,35 @@
             </button>
           </div>
         </div>
+        <label class="japanese-font-control">
+          <span>Tamanho do japonês {{ (prefs.jpFontScale() * 100).toFixed(0) }}%</span>
+          <input
+            type="range"
+            min="0.85"
+            max="1.4"
+            step="0.05"
+            [value]="prefs.jpFontScale()"
+            (input)="setJapaneseFontScale($event)"
+            aria-label="Tamanho da fonte japonesa"
+          />
+        </label>
 
         @if (
           !editing() && tokens().length && prefs.showFurigana() && prefs.assistanceLevel() >= 1
         ) {
           <div class="japanese-reading kb-jp" aria-label="Texto com furigana">
             @for (token of tokens(); track $index) {
-              @if (
-                token.reading &&
-                hasKanji(token.surface) &&
-                (prefs.assistanceLevel() >= 2 || selectedTokenIndex() === $index)
-              ) {
+              @if (isTokenReadingVisible($index, token) && hasKanji(token.surface)) {
                 <button
                   type="button"
                   class="ruby-token"
                   [class.is-selected]="selectedTokenIndex() === $index"
+                  [attr.aria-pressed]="selectedTokenIndex() === $index"
+                  [attr.aria-label]="
+                    (hiddenTokenIndexes().has($index)
+                      ? 'Revelar leitura de '
+                      : 'Ocultar leitura de ') + token.surface
+                  "
                   (click)="selectToken($index, token)"
                 >
                   <ruby
@@ -102,6 +137,14 @@
                   type="button"
                   class="plain-token"
                   [class.is-selected]="selectedTokenIndex() === $index"
+                  [attr.aria-pressed]="selectedTokenIndex() === $index"
+                  [attr.aria-label]="
+                    hasKanji(token.surface) && token.reading
+                      ? (isTokenReadingVisible($index, token)
+                          ? 'Ocultar leitura de '
+                          : 'Revelar leitura de ') + token.surface
+                      : 'Selecionar token ' + token.surface
+                  "
                   (click)="selectToken($index, token)"
                 >
                   {{ token.surface }}
@@ -162,6 +205,7 @@
                 class="token-chip"
                 [attr.data-pos]="classifyPos(token.partOfSpeech)"
                 [class.is-selected]="selectedTokenIndex() === $index"
+                [attr.aria-pressed]="selectedTokenIndex() === $index"
                 (click)="selectToken($index, token)"
               >
                 <strong class="kb-jp">{{ token.surface }}</strong>
@@ -394,14 +438,18 @@
 
           <details class="audio-challenge">
             <summary>Desafio de escuta</summary>
-            <textarea
-              class="kb-textarea kb-jp"
-              rows="2"
-              maxlength="2000"
-              [value]="challengeText()"
-              (input)="setChallengeText($event)"
-              aria-label="Texto do desafio de escuta"
-            ></textarea>
+            @if (challengeHidden()) {
+              <p class="muted-copy" role="status">Texto oculto até você pedir para revelar.</p>
+            } @else {
+              <textarea
+                class="kb-textarea kb-jp"
+                rows="2"
+                maxlength="2000"
+                [value]="challengeText()"
+                (input)="setChallengeText($event)"
+                aria-label="Texto do desafio de escuta"
+              ></textarea>
+            }
             <div class="audio-controls-row">
               <button type="button" class="kb-btn kb-btn-sm" (click)="playListeningChallenge()">
                 Ouvir sem revelar

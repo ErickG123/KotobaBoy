@@ -12,6 +12,7 @@ import {
 } from './core/utils/input-mapping';
 import { parsePcmPacket } from './features/emulator/utils/pcm-audio.util';
 import { EmulatorAudioService } from './features/emulator/services/emulator-audio.service';
+import { AssistanceRevealService } from './features/emulator/services/assistance-reveal.service';
 import { TauriBridgeService } from './core/services/tauri-bridge.service';
 import { AppStateService } from './core/services/app-state.service';
 import type { RomIdentity } from './shared/models/game.model';
@@ -292,6 +293,83 @@ describe('JapaneseLearningPanelComponent', () => {
     expect(fixture.nativeElement.querySelector('.token-detail')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('猫を見る');
     expect(fixture.nativeElement.textContent).not.toContain('gato');
+  });
+
+  it('can hide and reveal a token reading again and records reveals only after opt-in', () => {
+    const fixture = TestBed.createComponent(JapaneseLearningPanelComponent);
+    const prefs = TestBed.inject(PreferencesService);
+    const revealHistory = TestBed.inject(AssistanceRevealService);
+    prefs.setAssistanceLevel(2);
+    prefs.setRevealHistoryOptIn(true);
+    fixture.componentRef.setInput('captureId', 'rom-sha:4');
+    fixture.componentRef.setInput('ocrText', '猫');
+    fixture.componentRef.setInput('tokens', [
+      {
+        surface: '猫',
+        dictionaryVersion: 'ipadic',
+        startByte: 0,
+        endByte: 3,
+        startUtf16: 0,
+        endUtf16: 1,
+        lemma: '猫',
+        reading: 'ねこ',
+        partOfSpeech: '名詞-一般',
+        conjugationType: null,
+        conjugationForm: null,
+        grammarHints: [],
+        estimatedJlpt: null,
+      },
+    ]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('ruby')).not.toBeNull();
+    const visibleToken = fixture.nativeElement.querySelector('.ruby-token') as HTMLButtonElement;
+    visibleToken.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ruby')).toBeNull();
+
+    const hiddenToken = fixture.nativeElement.querySelector('.plain-token') as HTMLButtonElement;
+    hiddenToken.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ruby rt')?.textContent).toBe('ねこ');
+    expect(revealHistory.events()).toHaveLength(1);
+    expect(revealHistory.events()[0]?.consented).toBe(true);
+    expect(JSON.stringify(revealHistory.events())).not.toContain('猫');
+
+    fixture.componentRef.setInput('captureId', 'rom-sha:5');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ruby rt')?.textContent).toBe('ねこ');
+  });
+
+  it('does not retain reveal events when local history consent is disabled', () => {
+    const fixture = TestBed.createComponent(JapaneseLearningPanelComponent);
+    const prefs = TestBed.inject(PreferencesService);
+    const revealHistory = TestBed.inject(AssistanceRevealService);
+    prefs.setAssistanceLevel(1);
+    prefs.setRevealHistoryOptIn(false);
+    fixture.componentRef.setInput('captureId', 'rom-sha:5');
+    fixture.componentRef.setInput('ocrText', '猫');
+    fixture.componentRef.setInput('tokens', [
+      {
+        surface: '猫',
+        dictionaryVersion: 'ipadic',
+        startByte: 0,
+        endByte: 3,
+        startUtf16: 0,
+        endUtf16: 1,
+        lemma: '猫',
+        reading: 'ねこ',
+        partOfSpeech: '名詞-一般',
+        conjugationType: null,
+        conjugationForm: null,
+        grammarHints: [],
+        estimatedJlpt: null,
+      },
+    ]);
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.plain-token') as HTMLButtonElement).click();
+    expect(revealHistory.events()).toEqual([]);
+    expect(localStorage.getItem('kotobaboy.study.reveal-history.v1')).toBeNull();
   });
 });
 

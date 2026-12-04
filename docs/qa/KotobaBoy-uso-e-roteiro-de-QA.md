@@ -330,3 +330,13 @@ Validação automatizada da integração Game Profile → OCR Lab (2026-12-03): 
 4. Tente cabeçalho ou aspas malformadas, aliases JSON inválidos, SHA malformado, mais de 1.000 entradas e arquivo acima de 1 MiB. A importação deve mostrar erro e não persistir parcialmente.
 
 Validação automatizada CSV (2026-12-03): ver resultados em `KB-EXP-05-translation-memory.md`; QA visual de planilha e janela instalada continua pendente.
+
+### Assistência progressiva e histórico de revelações (EXP-07)
+
+1. Com diálogo analisado e leitura disponível, percorra os níveis 0–4. No nível 0, confirme que não há ruby, detalhes de token ou tradução no DOM; leituras ausentes devem continuar ausentes. No nível 1, selecione e desselecione tokens para revelar e ocultar furigana. Nos níveis 2–4, o botão de cada token deve ocultar e revelar sua leitura sem alterar o texto OCR.
+2. Ative **Registrar revelações localmente neste dispositivo**. Revele a mesma leitura mais de uma vez na mesma captura e confira que o contador não duplica. Troque a captura e repita: o novo captureId pode gerar um evento separado. Desative a opção e confirme que ações seguintes não aumentam o contador.
+3. Reabra o painel para confirmar a preferência local e o histórico consentido. Use **Apagar histórico** e confirme a ação; a contagem deve zerar. Recuse a confirmação uma vez e confira que o histórico permanece.
+4. Em nível 4, ative o desafio de escuta e use **Ouvir sem revelar**. Enquanto oculto, confirme que resposta não está no DOM/acessibilidade. Use **Revelar texto** e confira que ela volta e que, com consentimento ativo, o evento fica registrado. Teste também resposta vazia e voz indisponível.
+5. Ajuste o tamanho do japonês entre 85% e 140%, navegue para outra captura e recarregue o app; confira valor e legibilidade. Repita a tela em 1024×768 e 1920×1080, teclado e mouse.
+
+Validação automatizada EXP-07 (2026-12-03): `npm run check` passou (178 arquivos TypeScript, arquitetura 9/9, Angular 160/160 e workspace Rust 115/115, com 3 integrações live opcionais ignoradas); `npm run build` passou Angular production e Tauri Release. QA interativo permanece para a rodada final; ver `KB-EXP-07-progressive-assistance.md`.

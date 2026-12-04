@@ -259,6 +259,10 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   protected readonly temporaryOverlay = signal(false);
   protected readonly overlaySuppressed = signal(false);
   private readonly captureGeneration = signal(0);
+  protected readonly assistanceCaptureId = computed(() => {
+    const rom = this.state.activeRom();
+    return rom ? rom.sha256 + ':' + this.captureGeneration() : null;
+  });
   private readonly overlayPayload = signal<OverlayPayload | null>(null);
   private overlayExpiryTimer: ReturnType<typeof setTimeout> | null = null;
   private ttsPlaybackActive = false;
