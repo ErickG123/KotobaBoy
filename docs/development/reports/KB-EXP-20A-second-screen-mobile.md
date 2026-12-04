@@ -84,3 +84,9 @@ Validação observada nesta etapa:
 - `npm run package`: passou; NSIS x64 unsigned, 29,47 MiB (30.904.378 bytes), SHA-256 `CC7C9A47E6FEF620096B70E599B78C76BF5F1FD7155FA0123A100DA27F72679E`, Authenticode `NotSigned`, não instalado/publicado.
 - O build gerou service worker com shell de seis arquivos, chunks lazy e zero data groups; isso não comprova instalação ou operação offline em um aparelho real.
 - `git diff --check`: passou. QA de dispositivo/host HTTPS/modo avião/leitor de tela ainda fica para o usuário. A fase continua PARCIAL; não há importação do histórico para o desktop nem pareamento/rede.
+
+## Revalidação na retomada — 2026-12-03
+
+Após schema v24, `npm run check` passou (182 TypeScript, arquitetura 9/9, Angular 164/164 e workspace Rust) e `npm run build` passou (Angular production e Tauri Release locked). Os pacotes unsigned previamente relatados são checkpoints históricos; não foram regenerados nesta revalidação. Artefatos PWA/service worker são gerados, mas isso não prova instalação HTTPS, operação em modo avião ou comportamento num dispositivo.
+
+O companion mantém transferência manual de arquivos versionados, filtros de conteúdo e merge causal linear; ramos concorrentes são recusados sem mutação. Texto de origem requer opt-in e pacote de histórico selecionado é separado do backup causal. EXP-20A permanece **PARCIAL**: sem pareamento/transporte autenticado, merge desktop, importação de histórico ao desktop e QA mobile/segunda tela real.

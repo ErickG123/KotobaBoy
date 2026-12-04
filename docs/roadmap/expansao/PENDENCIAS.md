@@ -270,3 +270,5 @@ EXP-18 re-audit: internal/declarative provider catalog is present and optional O
 EXP-19 re-audit: recorded-event aggregates/goals remain deterministic; full check/build passed after schema v24. Active time, local timezone/DST and comprehension are not inferred; export and timezone QA remain. See KB-EXP-19.
 
 EXP-20 re-audit: SQLite Online Backup, verified preview, staged migration and pre-restore rollback remain; check/build passed after schema v24. Backup excludes external game files and its SHA-256 is not authentication. Crash recovery, external files, Portable/Offline Mode, retention and manual restore QA remain. See KB-EXP-20.
+
+EXP-20A re-audit: bounded manual card/vocabulary/history packages and causal mobile review backup remain implemented; check/build passed after schema v24. Existing package/hash evidence is historical, not regenerated. No authenticated pairing/network, desktop review merge or device/HTTPS/offline/accessibility QA. See KB-EXP-20A.
