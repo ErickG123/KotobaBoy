@@ -107,3 +107,9 @@ Também corrigi o comando Tauri de tradução para executar descoberta de modelo
 - `npm run build`: passou Angular production e Tauri Release locked. Aviso conhecido: SCSS do emulador 10,90 KiB para orçamento de 8 KiB.
 - `npm run package`: passou; preview NSIS x64 29,49 MiB (30.925.205 bytes), SHA-256 `4C4D56C5C86605EC234DF1BE5F8ED6F9DD9DEAAAF583EE706B0C3722FBC41538`, Authenticode `NotSigned`; não instalado nem publicado.
 - O teste de UI valida opt-in, flags sem contexto de jogo e apresentação do retorno via serviço controlado; não comprova Ollama real, latência em uso, acessibilidade nem persistência em WebView instalada. QA manual continua pendente.
+
+## Revalidação na retomada — 2026-12-03
+
+`npm run check` passou após schema v24 (182 TypeScript, arquitetura 9/9, Angular 164/164 e workspace Rust) e `npm run build` passou (Angular production e Tauri Release locked). Isso revalida integração/compilação, mas não a WebView/CSP, renderizadores reais PDF/CBZ/EPUB, OCR, workers em produção, áudio, instalação ou acessibilidade física.
+
+O escopo continua local e limitado: arquivos do usuário são voláteis; import EPUB é textual, sem renderizar/baixar recursos; PDF/CBZ têm limites de tamanho/quantidade; cartão exige ação explícita e frase-fonte é opt-in. EXP-21A permanece **PARCIAL** até QA manual desktop/mobile e instalação.

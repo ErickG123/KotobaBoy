@@ -15,3 +15,7 @@ Revisão de licença, firmware legalmente fornecido/importado, build Windows rep
 ## Auditoria adicional da retomada — 2026-12-03
 
 A licença oficial atual contém GNU GPL versão 3: https://github.com/melonDS-emu/melonDS/blob/master/LICENSE. Não há análise de distribuição aprovada, revisão fixada com build Windows, ABI ou firmware DS legal disponível para teste. Nenhum core/firmware/jogo foi baixado ou integrado. As provas obrigatórias de duas telas, touch, áudio, OCR por tela, save/restore e regressão GBA permanecem sem evidência. **BLOQUEADO**, condicionado a revisão legal, requisitos e import explícitos de firmware autorizado, build reproduzível e fixtures homebrew.
+
+## Revalidação de gate — 2026-12-03
+
+O check/build completo atual passou (schema v24, Angular 164/164, workspace Rust e Tauri Release), sem adicionar dependência de SNES. Isso não reduz o bloqueio: licença/autorização, ABI, build Windows e fixture homebrew continuam necessários antes de suporte anunciado.

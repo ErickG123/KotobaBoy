@@ -449,3 +449,10 @@ Validação automatizada do link (2026-12-03): `npm run check` e `npm run build`
 - [ ] Test corrupt/truncated and older supported backup files; ensure failed restore leaves active data intact.
 - [ ] Record recovery from forced process termination only in an isolated test copy; never test interruption against the user's active database.
 - [ ] Verify permission/path errors are recoverable and backups are not encrypted/authenticated unless the UI says otherwise.
+
+### Follow-up manual — EXP-21 readers and console gates
+
+- [ ] Import local TXT, PNG, PDF, CBZ and EPUB files and verify limits/errors, chapter/page order, RTL/LTR, cancel, position, OCR regions, Japanese/ruby text and responsive layout.
+- [ ] In Tauri WebView, verify PDF/EPUB workers and local assets under CSP; test OCR, card persistence, TTS stop/voice and explicit translation consent.
+- [ ] Inspect card source opt-in and confirm temporary files are not retained or sent remotely.
+- [ ] Keep SNES/DS support labeled unavailable until legal review, reproducible adapters and authorized homebrew/device fixtures pass their gates.

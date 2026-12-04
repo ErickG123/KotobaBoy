@@ -77,3 +77,6 @@ EXP-12A writing — **PARTIAL**: local KanjiVG practice and optional profile att
 | EXP-19 analytics | PARTIAL | Profile/game/date aggregates are sourced from recorded learning events and goals; explicit CSV/JSON/Markdown export. Full check/build pass after schema v24. Active play/study time and comprehension remain unobserved, local timezone/DST is not implemented, and report/export QA remains. |
 
 | EXP-20 backup/portability | PARTIAL | SQLite Online Backup snapshot, read-only integrity/schema preview, staged migration and pre-restore rollback snapshot are implemented; full check/build pass after schema v24. Package is database-only (no ROM/BIOS/saves/states/screenshots/cache/model); no crash/power-loss or external-file restore test. Portable/Offline Mode, retention and desktop recovery QA remain. |
+
+| EXP-21A reading sources | PARTIAL | Bounded local TXT/PNG/PDF/CBZ/EPUB, OCR/regions, explicit cards, local TTS and opt-in local translation compile and pass full check/build after schema v24. Real WebView/CSP/worker, media, OCR/audio, install and accessibility QA remain. |
+| EXP-21B/21C additional consoles | BLOCKED | No SNES/DS adapter or firmware added; license review, ABI/build and authorized homebrew/device fixtures remain mandatory. Current workspace check/build does not change this gate. |
