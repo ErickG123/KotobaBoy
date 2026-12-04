@@ -239,6 +239,21 @@ pub struct LearningEvidence {
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct LearningEvidenceRecord {
+    pub event_id: String,
+    pub profile_id: String,
+    pub item: LearningItemKey,
+    pub dimension: KnowledgeDimension,
+    pub event_type: String,
+    pub correct: Option<bool>,
+    pub game_sha256: Option<String>,
+    pub dialog_id: Option<i64>,
+    pub occurred_at: i64,
+    pub excluded_at: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DailyLearningAggregate {
     pub utc_day: String,
     pub exposures: u32,
@@ -1926,6 +1941,76 @@ impl AppStorage {
         Ok(inserted)
     }
 
+    pub fn list_learning_evidence(
+        &self,
+        profile_id: &str,
+        limit: usize,
+    ) -> Result<Vec<LearningEvidenceRecord>, StorageError> {
+        if profile_id.is_empty() || profile_id.len() > 64 {
+            return Err(StorageError::InvalidInput("perfil invÃ¡lido"));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare(
+            "SELECT e.event_id,e.profile_id,i.item_type,i.lemma,NULLIF(i.reading,''),NULLIF(i.sense_key,''),e.dimension,e.event_type,e.correct,e.game_sha256,e.dialog_id,e.occurred_at,e.excluded_at FROM learning_events e JOIN learning_items i ON i.id=e.item_id WHERE e.profile_id=?1 ORDER BY e.occurred_at DESC,e.event_id DESC LIMIT ?2",
+        )?;
+        let rows = statement.query_map(
+            params![
+                profile_id,
+                i64::try_from(limit.clamp(1, 500)).unwrap_or(500)
+            ],
+            |row| {
+                let dimension: String = row.get(6)?;
+                let dimension = parse_knowledge_dimension(&dimension).ok_or_else(|| {
+                    rusqlite::Error::FromSqlConversionFailure(
+                        6,
+                        rusqlite::types::Type::Text,
+                        Box::new(std::io::Error::other("dimensÃ£o de conhecimento invÃ¡lida")),
+                    )
+                })?;
+                let correct: Option<i64> = row.get(8)?;
+                Ok(LearningEvidenceRecord {
+                    event_id: row.get(0)?,
+                    profile_id: row.get(1)?,
+                    item: LearningItemKey {
+                        item_type: row.get(2)?,
+                        lemma: row.get(3)?,
+                        reading: row.get(4)?,
+                        sense_key: row.get(5)?,
+                    },
+                    dimension,
+                    event_type: row.get(7)?,
+                    correct: correct.map(|value| value == 1),
+                    game_sha256: row.get(9)?,
+                    dialog_id: row.get(10)?,
+                    occurred_at: row.get(11)?,
+                    excluded_at: row.get(12)?,
+                })
+            },
+        )?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn set_learning_evidence_excluded(
+        &self,
+        profile_id: &str,
+        event_id: &str,
+        excluded: bool,
+    ) -> Result<bool, StorageError> {
+        if profile_id.is_empty()
+            || profile_id.len() > 64
+            || event_id.is_empty()
+            || event_id.len() > 128
+        {
+            return Err(StorageError::InvalidInput("evidÃªncia invÃ¡lida"));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let changed = connection.execute(
+            "UPDATE learning_events SET excluded_at=CASE WHEN ?1 THEN COALESCE(excluded_at,unixepoch()) ELSE NULL END WHERE event_id=?2 AND profile_id=?3",
+            params![excluded, event_id, profile_id],
+        )?;
+        Ok(changed == 1)
+    }
+
     pub fn daily_learning_analytics(
         &self,
         profile_id: &str,
@@ -1950,7 +2035,7 @@ impl AppStorage {
                     SUM(event_type IN ('answer','review') AND correct=1),
                     SUM(event_type='selfAssessment')
              FROM learning_events
-             WHERE profile_id=?1 AND occurred_at>=?2 AND occurred_at<?3
+             WHERE profile_id=?1 AND excluded_at IS NULL AND occurred_at>=?2 AND occurred_at<?3
                AND (?4 IS NULL OR game_sha256=?4)
              GROUP BY utc_day ORDER BY utc_day",
         )?;
@@ -2074,7 +2159,7 @@ impl AppStorage {
         for (item_id, item) in items {
             for dimension in dimensions {
                 let (evidence_count, correct_count): (i64, i64) = connection.query_row(
-                    "SELECT COUNT(*), COALESCE(SUM(CASE WHEN correct=1 THEN 1 ELSE 0 END),0) FROM learning_events WHERE item_id=?1 AND dimension=?2 AND event_type IN ('answer','review','selfAssessment') AND correct IS NOT NULL",
+                    "SELECT COUNT(*), COALESCE(SUM(CASE WHEN correct=1 THEN 1 ELSE 0 END),0) FROM learning_events WHERE item_id=?1 AND dimension=?2 AND excluded_at IS NULL AND event_type IN ('answer','review','selfAssessment') AND correct IS NOT NULL",
                     params![item_id, dimension_name(dimension)], |row| Ok((row.get(0)?, row.get(1)?)),
                 )?;
                 let status = if evidence_count == 0 {
@@ -3133,7 +3218,7 @@ fn validate_translation_variants(
 }
 fn migrate(connection: &Connection) -> Result<(), StorageError> {
     let mut version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 21 {
+    if version > 22 {
         return Err(StorageError::UnsupportedSchema(version));
     }
     if version == 0 {
@@ -3632,6 +3717,36 @@ fn migrate(connection: &Connection) -> Result<(), StorageError> {
         }
         transaction.commit()?;
     }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version == 21 {
+        let transaction = connection.unchecked_transaction()?;
+        let has_events: bool = transaction.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='learning_events')",
+            [],
+            |row| row.get(0),
+        )?;
+        let event_columns = if has_events {
+            let mut columns = transaction.prepare("PRAGMA table_info(learning_events)")?;
+            columns
+                .query_map([], |row| row.get::<_, String>(1))?
+                .collect::<Result<Vec<_>, _>>()?
+        } else {
+            Vec::new()
+        };
+        let has_excluded_at = event_columns.iter().any(|name| name == "excluded_at");
+        if has_events && !has_excluded_at {
+            transaction
+                .execute_batch("ALTER TABLE learning_events ADD COLUMN excluded_at INTEGER;")?;
+        }
+        let can_index_projection = ["profile_id", "item_id", "dimension", "occurred_at"]
+            .iter()
+            .all(|column| event_columns.iter().any(|name| name == column));
+        if can_index_projection {
+            transaction.execute_batch("CREATE INDEX IF NOT EXISTS learning_events_active_projection_idx ON learning_events(profile_id,item_id,dimension,occurred_at) WHERE excluded_at IS NULL;")?;
+        }
+        transaction.execute_batch("PRAGMA user_version=22;")?;
+        transaction.commit()?;
+    }
     Ok(())
 }
 
@@ -3709,6 +3824,17 @@ fn dimension_name(dimension: KnowledgeDimension) -> &'static str {
         KnowledgeDimension::Reading => "reading",
         KnowledgeDimension::SentenceUse => "sentenceUse",
         KnowledgeDimension::Retention => "retention",
+    }
+}
+
+fn parse_knowledge_dimension(value: &str) -> Option<KnowledgeDimension> {
+    match value {
+        "recognition" => Some(KnowledgeDimension::Recognition),
+        "meaning" => Some(KnowledgeDimension::Meaning),
+        "reading" => Some(KnowledgeDimension::Reading),
+        "sentenceUse" => Some(KnowledgeDimension::SentenceUse),
+        "retention" => Some(KnowledgeDimension::Retention),
+        _ => None,
     }
 }
 
@@ -4152,7 +4278,7 @@ mod tests {
         assert_eq!(games.len(), 1);
         assert_eq!(games[0].path, PathBuf::from("D:/moved/one.gb"));
         assert_eq!(games[0].platform, Platform::Gb);
-        assert_eq!(storage.schema_version().unwrap(), 21);
+        assert_eq!(storage.schema_version().unwrap(), 22);
         let attempts_table: bool = storage
             .connection
             .lock()
@@ -4203,7 +4329,7 @@ mod tests {
         drop(storage);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 21);
+        assert_eq!(migrated.schema_version().unwrap(), 22);
         assert!(
             migrated
                 .list_study_attempts(&existing.profile_id, 20)
@@ -4261,7 +4387,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 21);
+        assert_eq!(version, 22);
         assert!(table_sql.contains("audio-listening"));
         assert!(table_sql.contains("sentence-builder"));
     }
@@ -4324,7 +4450,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 21);
+        assert_eq!(version, 22);
         assert!(table_sql.contains("sentence-builder"));
         let preserved_objective: String = connection
             .query_row(
@@ -4696,7 +4822,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 21);
+        assert_eq!(version, 22);
         assert!(has_roi);
         let has_correction_confirmation: bool = connection
             .query_row(
@@ -5205,13 +5331,13 @@ mod tests {
             )
             .unwrap();
         assert_eq!(integrity, "ok");
-        assert_eq!(schema, 21);
+        assert_eq!(schema, 22);
         assert_eq!(created_at, 1_704_240_000);
         assert_eq!(format, 1);
 
-        let preview = AppStorage::inspect_database_backup(&backup_path, 21).unwrap();
-        assert_eq!(preview.schema_version, 21);
-        assert_eq!(preview.supported_schema_version, 21);
+        let preview = AppStorage::inspect_database_backup(&backup_path, 22).unwrap();
+        assert_eq!(preview.schema_version, 22);
+        assert_eq!(preview.supported_schema_version, 22);
         assert_eq!(preview.format_version, 1);
         assert_eq!(preview.created_at, 1_704_240_000);
         assert!(!preview.requires_migration);
@@ -5222,19 +5348,19 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let corrupt_path = directory.path().join("corrupt.kbbackup");
         std::fs::write(&corrupt_path, b"not a sqlite database").unwrap();
-        assert!(AppStorage::inspect_database_backup(&corrupt_path, 21).is_err());
+        assert!(AppStorage::inspect_database_backup(&corrupt_path, 22).is_err());
 
         let newer_path = directory.path().join("newer.kbbackup");
         let newer = Connection::open(&newer_path).unwrap();
         newer.execute_batch(
             "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
-             INSERT INTO kotobaboy_backup_manifest VALUES (22, 1, 1);
-             PRAGMA user_version=22;",
+             INSERT INTO kotobaboy_backup_manifest VALUES (23, 1, 1);
+             PRAGMA user_version=23;",
         ).unwrap();
         drop(newer);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&newer_path, 21),
-            Err(StorageError::UnsupportedSchema(22))
+            AppStorage::inspect_database_backup(&newer_path, 22),
+            Err(StorageError::UnsupportedSchema(23))
         ));
 
         let incomplete_path = directory.path().join("incomplete.kbbackup");
@@ -5246,7 +5372,7 @@ mod tests {
         ).unwrap();
         drop(incomplete);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&incomplete_path, 21),
+            AppStorage::inspect_database_backup(&incomplete_path, 22),
             Err(StorageError::InvalidInput(_))
         ));
     }
@@ -5286,8 +5412,8 @@ mod tests {
             .query_row("PRAGMA journal_mode", [], |row| row.get(0))
             .unwrap();
         assert_eq!(journal_mode, "wal");
-        let rollback = AppStorage::inspect_database_backup(&rollback_path, 21).unwrap();
-        assert_eq!(rollback.schema_version, 21);
+        let rollback = AppStorage::inspect_database_backup(&rollback_path, 22).unwrap();
+        assert_eq!(rollback.schema_version, 22);
         let rollback_db = Connection::open(rollback_path).unwrap();
         let old_profile_exists: i64 = rollback_db
             .query_row(
@@ -5312,14 +5438,14 @@ mod tests {
         let backup_path = directory.path().join("schema-sixteen.kbbackup");
         source.backup_database(&backup_path, 1_704_240_000).unwrap();
         assert!(
-            AppStorage::inspect_database_backup(&backup_path, 21)
+            AppStorage::inspect_database_backup(&backup_path, 22)
                 .unwrap()
                 .requires_migration
         );
 
         let active = AppStorage::open(directory.path().join("active.sqlite3")).unwrap();
         active.restore_database_backup(&backup_path).unwrap();
-        assert_eq!(active.schema_version().unwrap(), 21);
+        assert_eq!(active.schema_version().unwrap(), 22);
         let restored_table_exists: i64 = active
             .connection
             .lock()
@@ -5389,6 +5515,43 @@ mod tests {
         assert_eq!(
             storage
                 .daily_learning_analytics(&other.id, 30, None, 1_704_240_000)
+                .unwrap()[0]
+                .answers,
+            1
+        );
+        let history = storage.list_learning_evidence(&profile.id, 200).unwrap();
+        assert_eq!(history.len(), 1);
+        assert_eq!(history[0].item.lemma, item.lemma);
+        assert_eq!(history[0].excluded_at, None);
+        assert!(
+            storage
+                .set_learning_evidence_excluded(&profile.id, &evidence.event_id, true)
+                .unwrap()
+        );
+        assert!(
+            !storage
+                .set_learning_evidence_excluded(&other.id, &evidence.event_id, true)
+                .unwrap()
+        );
+        assert!(
+            storage
+                .daily_learning_analytics(&profile.id, 30, None, 1_704_240_000)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            storage.list_learning_evidence(&profile.id, 200).unwrap()[0]
+                .excluded_at
+                .is_some()
+        );
+        assert!(
+            storage
+                .set_learning_evidence_excluded(&profile.id, &evidence.event_id, false)
+                .unwrap()
+        );
+        assert_eq!(
+            storage
+                .daily_learning_analytics(&profile.id, 30, None, 1_704_240_000)
                 .unwrap()[0]
                 .answers,
             1
@@ -5493,6 +5656,28 @@ mod tests {
                 .status,
             "consolidated"
         );
+        assert!(
+            storage
+                .set_learning_evidence_excluded(&profile.id, "answer-0", true)
+                .unwrap()
+        );
+        let recomputed = storage.learning_estimates(&profile.id).unwrap();
+        assert_eq!(
+            recomputed
+                .iter()
+                .find(
+                    |estimate| estimate.item.sense_key.as_deref() == Some("bridge")
+                        && estimate.dimension == KnowledgeDimension::Meaning
+                )
+                .unwrap()
+                .status,
+            "studying"
+        );
+        assert!(
+            storage
+                .set_learning_evidence_excluded(&profile.id, "answer-0", false)
+                .unwrap()
+        );
         assert_eq!(
             estimates
                 .iter()
@@ -5554,7 +5739,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 21);
+        assert_eq!(version, 22);
         assert_eq!(objective, "sentence-builder");
         assert!(table_sql.contains("vocabulary-meaning"));
     }
@@ -5658,7 +5843,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 21);
+        assert_eq!(version, 22);
         assert!(table_exists);
         assert!(captures_table_exists);
     }
@@ -5782,7 +5967,7 @@ mod tests {
             [],
             |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 21);
+        assert_eq!(version, 22);
         assert!(table_exists);
     }
 
@@ -5804,7 +5989,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 21);
+        assert_eq!(version, 22);
         assert!(table_exists);
     }
 

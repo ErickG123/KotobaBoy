@@ -47,3 +47,6 @@ Nova prévia após companion PWA (2026-12-03): `npm run package` passou e gerou 
 ## Prévia local após transferência seletiva de histórico mobile — 2026-12-03
 
 `npm run package` passou após a atualização mobile: preview NSIS x64 `target/release/bundle/nsis/KotobaBoy_0.1.0_x64-setup.exe`, 29,47 MiB (30.904.378 bytes), SHA-256 `CC7C9A47E6FEF620096B70E599B78C76BF5F1FD7155FA0123A100DA27F72679E`, Authenticode `NotSigned`. O artefato permanece local e não foi instalado, enviado ou publicado. A validação de código associada (`npm run check`) passou, mas isso não supre CI Actions verde, smoke de instalação do runner, máquina limpa/upgrade, QA de dispositivo/áudio/acessibilidade, benchmark pareado, assinatura nem revisão legal. EXP-23 continua **BLOQUEADA**; não criar release ou tag.
+### Retomada de evidências EXP-08 e CI (2026-12-03)
+
+O schema local avançou para v22 e o smoke NSIS foi atualizado para conferir `learning_events.excluded_at`. `npm run build` passou após a alteração, incluindo Tauri Release locked. A correção do caminho `target/third-party-resources` no workflow está presente, mas não houve execução remota de Actions; o smoke de instalação também não foi executado nesta rodada. Portanto, o gate remoto continua pendente.

@@ -164,6 +164,8 @@ fn main() {
             commands::study::delete_learner_profile,
             commands::study::record_learning_evidence,
             commands::study::learning_estimates,
+            commands::study::list_learning_evidence,
+            commands::study::set_learning_evidence_excluded,
             commands::study::daily_learning_analytics,
             commands::study::daily_review_goal,
             commands::study::set_daily_review_goal,

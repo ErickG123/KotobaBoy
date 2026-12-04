@@ -10,6 +10,7 @@ import { AppStateService } from '../../core/services/app-state.service';
 import type {
   KnowledgeDimension,
   KnowledgeEstimate,
+  KnowledgeEvidenceRecord,
   KnowledgeEventType,
   KnowledgeItemType,
   LearnerProfile,
@@ -27,6 +28,7 @@ export class KnowledgeMapPage implements OnInit {
   private readonly knowledge = inject(KnowledgeMapService);
   protected readonly profiles = signal<LearnerProfile[]>([]);
   protected readonly estimates = signal<KnowledgeEstimate[]>([]);
+  protected readonly evidenceRecords = signal<KnowledgeEvidenceRecord[]>([]);
   protected readonly selectedProfileId = signal('');
   protected readonly selectedGameSha256 = signal('');
   protected readonly profileName = signal('Meu perfil');
@@ -171,6 +173,33 @@ export class KnowledgeMapPage implements OnInit {
     }
   }
 
+  protected async setEvidenceExcluded(
+    evidence: KnowledgeEvidenceRecord,
+    excluded: boolean,
+  ): Promise<void> {
+    const profileId = this.selectedProfileId();
+    if (!profileId) return;
+    this.busy.set(true);
+    try {
+      await this.knowledge.setEvidenceExcluded(profileId, evidence.eventId, excluded);
+      await this.refresh();
+      this.error.set('');
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected eventResult(evidence: KnowledgeEvidenceRecord): string {
+    if (evidence.correct === null) return 'sem resultado';
+    return evidence.correct ? 'correto' : 'incorreto';
+  }
+
+  protected formatEvidenceDate(timestamp: number): string {
+    return new Date(timestamp * 1000).toLocaleString('pt-BR');
+  }
+
   protected statusLabel(status: KnowledgeEstimate['status']): string {
     switch (status) {
       case 'unknown':
@@ -206,10 +235,16 @@ export class KnowledgeMapPage implements OnInit {
   private async refresh(): Promise<void> {
     if (!this.selectedProfileId()) {
       this.estimates.set([]);
+      this.evidenceRecords.set([]);
       return;
     }
     try {
-      this.estimates.set(await this.knowledge.estimates(this.selectedProfileId()));
+      const [estimates, evidence] = await Promise.all([
+        this.knowledge.estimates(this.selectedProfileId()),
+        this.knowledge.evidence(this.selectedProfileId()),
+      ]);
+      this.estimates.set(estimates);
+      this.evidenceRecords.set(evidence);
     } catch (error) {
       this.setError(error);
     }

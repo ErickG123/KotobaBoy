@@ -134,6 +134,32 @@
 .empty p {
   color: var(--kb-text-muted);
 }
+.evidence-history {
+  display: grid;
+  gap: 0.6rem;
+}
+.evidence-card.is-excluded {
+  opacity: 0.72;
+}
+.evidence-card header,
+.evidence-card footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.evidence-card header > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+.evidence-result,
+.evidence-card footer {
+  color: var(--kb-text-muted);
+  font-size: 0.82rem;
+}
 .knowledge-error {
   padding: 0.75rem;
   border: 1px solid var(--kb-danger);

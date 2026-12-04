@@ -203,5 +203,68 @@
         </div>
       }
     </section>
+
+    <section class="knowledge-section evidence-history" aria-label="Histórico de evidências">
+      <header class="section-heading">
+        <div>
+          <h2>Evidências deste perfil</h2>
+          <p>
+            Últimos {{ evidenceRecords().length }} eventos locais. Se um resultado estiver errado,
+            registre a avaliação corrigida e desconsidere o evento antigo; ele fica no histórico e
+            as estimativas são recalculadas.
+          </p>
+        </div>
+      </header>
+      @for (evidence of evidenceRecords(); track evidence.eventId) {
+        <article
+          class="knowledge-card evidence-card"
+          [class.is-excluded]="evidence.excludedAt !== null"
+        >
+          <header>
+            <div>
+              <strong class="kb-jp">{{ evidence.item.lemma }}</strong>
+              @if (evidence.item.reading) {
+                <span class="kb-jp reading">{{ evidence.item.reading }}</span>
+              }
+              <span class="sense"
+                >{{ evidence.item.itemType }} · {{ dimensionLabel(evidence.dimension) }} ·
+                {{ evidence.eventType }}</span
+              >
+            </div>
+            <span class="evidence-result">{{ eventResult(evidence) }}</span>
+          </header>
+          <footer>
+            <span>{{ formatEvidenceDate(evidence.occurredAt) }}</span>
+            @if (evidence.dialogId) {
+              <span>captura #{{ evidence.dialogId }}</span>
+            }
+            @if (evidence.excludedAt !== null) {
+              <span>Desconsiderada em {{ formatEvidenceDate(evidence.excludedAt) }}</span>
+              <button
+                type="button"
+                class="kb-btn kb-btn-sm"
+                [disabled]="busy()"
+                (click)="setEvidenceExcluded(evidence, false)"
+              >
+                Reincluir
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="kb-btn kb-btn-sm"
+                [disabled]="busy()"
+                (click)="setEvidenceExcluded(evidence, true)"
+              >
+                Desconsiderar
+              </button>
+            }
+          </footer>
+        </article>
+      } @empty {
+        <div class="knowledge-card empty">
+          <p>Nenhuma evidência foi registrada neste perfil.</p>
+        </div>
+      }
+    </section>
   }
 </main>

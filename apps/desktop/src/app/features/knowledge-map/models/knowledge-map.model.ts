@@ -37,3 +37,7 @@ export interface LearningEvidence {
   dialogId: number | null;
   occurredAt: number;
 }
+
+export interface KnowledgeEvidenceRecord extends LearningEvidence {
+  excludedAt: number | null;
+}

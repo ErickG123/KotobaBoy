@@ -350,3 +350,12 @@ Validação automatizada EXP-07 (2026-12-03): `npm run check` passou (178 arquiv
 5. Use **Abrir diálogo de origem** para verificar que o histórico navega à captura correta. Repita por teclado, recuse uma confirmação de arquivamento e confirme que nada muda.
 
 Validação automatizada de revisões EXP-06 (2026-12-03): storage 43/43; `npm run check` e `npm run build` passaram. Schema v21 exige migration/backup; o smoke efêmero de NSIS foi atualizado, mas não executado localmente.
+
+### Revisão de evidências do mapa de conhecimento (EXP-08)
+
+1. Crie dois perfis e registre respostas para o mesmo item em cada perfil. Confirme que estimativas e histórico ficam isolados por perfil.
+2. No primeiro perfil, abra o histórico recente, desconsidere uma evidência e confira que ela permanece visível como excluída, mas deixa de influenciar a dimensão e os agregados diários; reinclua-a e confirme o recálculo.
+3. Registre uma avaliação substituta antes de desconsiderar a evidência antiga. Confirme que a ação é reversível e não apaga o evento original.
+4. Remova um perfil somente após ler a confirmação; a exclusão do perfil e seus dados é destrutiva. Para esta rodada, não faça QA visual/físico; execute estes passos na rodada final.
+
+Validação automatizada EXP-08 (2026-12-03): storage 43/43, `npm run check` e `npm run build` passaram; schema v22. Export/import, timezone, integração automática de exposição/revelação e SRS, e QA visual/manual permanecem pendentes.

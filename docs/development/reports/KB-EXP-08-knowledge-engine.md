@@ -24,3 +24,12 @@ Eventos não podem ser corrigidos/apagados individualmente e a UI não mostra am
 ## Recuperação
 
 Schema v8 migra aditivamente. Excluir um perfil é destrutivo e pede confirmação na UI; restaure backup do banco para recuperar. Builds antigos não entendem v8 e requerem restauração pré-migração para rollback.
+
+## Follow-up — revisão de evidências (2026-12-03)
+
+- Schema v22 adiciona `learning_events.excluded_at` e índice parcial, preservando eventos para auditoria. A projeção qualitativa e os agregados diários ignoram eventos desconsiderados.
+- O mapa lista até 200 evidências recentes do perfil atual. **Desconsiderar** e **Reincluir** alteram somente a participação da evidência nos cálculos; para corrigir, registre a avaliação substituta e desconsidere a anterior.
+- Comprovação local: `cargo test -p kotobaboy-storage --locked` passou 43/43; `npm run check` passou (arquitetura 178 arquivos/9 regras, Angular 160/160 e Rust workspace, 3 integrações live opcionais ignoradas); `npm run build` foi reexecutado após a alteração e concluiu Angular production e Tauri Release locked. Aviso de orçamento SCSS do emulador: 11,16 KiB/8 KiB.
+- O smoke NSIS agora verifica schema v22 e `excluded_at`; o parser PowerShell ainda precisa ser executado para esta atualização e o smoke do instalador não foi executado nesta rodada.
+
+Limitações restantes: exportação/importação de perfil e fuso configurável; política versionada e ligação automática de exposição/revelação aos fluxos EXP-07/SRS; correção requer nova avaliação e exclusão lógica manual. Exclusão de perfil continua destrutiva. Revisão visual/manual aguarda a rodada final.

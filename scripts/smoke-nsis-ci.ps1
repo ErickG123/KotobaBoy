@@ -30,10 +30,10 @@ try {
     if (-not (Test-Path -LiteralPath $database)) { throw "App database was not initialized: $database" }
 
     $env:KOTOBA_SMOKE_DATABASE = $database
-      $verifyDatabase = "import os,sqlite3,pathlib; p=pathlib.Path(os.environ['KOTOBA_SMOKE_DATABASE']); assert p.is_file(); c=sqlite3.connect(str(p), timeout=5); v=c.execute('PRAGMA user_version').fetchone()[0]; d={r[1] for r in c.execute('PRAGMA table_info(dialogs)')}; t={r[1] for r in c.execute('PRAGMA table_info(translations)')}; tables={r[0] for r in c.execute('SELECT name FROM sqlite_master WHERE type=?', ('table',))}; print('user_version='+str(v)+'; session_id='+str('session_id' in d)+'; translation_context='+str('context' in t)+'; reading_captures='+str('reading_captures' in tables)+'; reading_positions='+str('reading_positions' in tables)+'; assertion_revisions='+str('knowledge_assertion_revisions' in tables)); assert v == 21 and 'session_id' in d and 'context' in t and 'reading_captures' in tables and 'reading_positions' in tables and 'knowledge_assertion_revisions' in tables"
+      $verifyDatabase = "import os,sqlite3,pathlib; p=pathlib.Path(os.environ['KOTOBA_SMOKE_DATABASE']); assert p.is_file(); c=sqlite3.connect(str(p), timeout=5); v=c.execute('PRAGMA user_version').fetchone()[0]; d={r[1] for r in c.execute('PRAGMA table_info(dialogs)')}; t={r[1] for r in c.execute('PRAGMA table_info(translations)')}; l={r[1] for r in c.execute('PRAGMA table_info(learning_events)')}; tables={r[0] for r in c.execute('SELECT name FROM sqlite_master WHERE type=?', ('table',))}; print('user_version='+str(v)+'; session_id='+str('session_id' in d)+'; translation_context='+str('context' in t)+'; reading_captures='+str('reading_captures' in tables)+'; reading_positions='+str('reading_positions' in tables)+'; assertion_revisions='+str('knowledge_assertion_revisions' in tables)+'; evidence_exclusion='+str('excluded_at' in l)); assert v == 22 and 'session_id' in d and 'context' in t and 'reading_captures' in tables and 'reading_positions' in tables and 'knowledge_assertion_revisions' in tables and 'excluded_at' in l"
     & python -c $verifyDatabase
     if ($LASTEXITCODE -ne 0) { throw 'Installed database schema smoke failed.' }
-    Write-Host 'NSIS installation, x64 app startup, legal resources, and schema v21 smoke passed.'
+    Write-Host 'NSIS installation, x64 app startup, legal resources, and schema v22 smoke passed.'
 }
 finally {
     Remove-Item Env:\KOTOBA_SMOKE_DATABASE -ErrorAction SilentlyContinue

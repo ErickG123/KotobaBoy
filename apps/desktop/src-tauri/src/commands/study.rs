@@ -492,6 +492,29 @@ pub(crate) fn learning_estimates(
 }
 
 #[tauri::command]
+pub(crate) fn list_learning_evidence(
+    profile_id: String,
+    limit: Option<usize>,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::LearningEvidenceRecord>, String> {
+    storage
+        .list_learning_evidence(&profile_id, limit.unwrap_or(200))
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn set_learning_evidence_excluded(
+    profile_id: String,
+    event_id: String,
+    excluded: bool,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<bool, String> {
+    storage
+        .set_learning_evidence_excluded(&profile_id, &event_id, excluded)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub(crate) fn daily_learning_analytics(
     profile_id: String,
     days: u16,

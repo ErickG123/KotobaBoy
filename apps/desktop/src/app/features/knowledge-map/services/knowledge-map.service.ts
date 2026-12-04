@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { TauriBridgeService } from '../../../core/services/tauri-bridge.service';
 import type {
   KnowledgeEstimate,
+  KnowledgeEvidenceRecord,
   LearnerProfile,
   LearningEvidence,
 } from '../models/knowledge-map.model';
@@ -24,5 +25,15 @@ export class KnowledgeMapService {
   }
   estimates(profileId: string): Promise<KnowledgeEstimate[]> {
     return this.tauri.invoke('learning_estimates', { profileId });
+  }
+  evidence(profileId: string): Promise<KnowledgeEvidenceRecord[]> {
+    return this.tauri.invoke('list_learning_evidence', { profileId, limit: 200 });
+  }
+  setEvidenceExcluded(profileId: string, eventId: string, excluded: boolean): Promise<boolean> {
+    return this.tauri.invoke('set_learning_evidence_excluded', {
+      profileId,
+      eventId,
+      excluded,
+    });
   }
 }
