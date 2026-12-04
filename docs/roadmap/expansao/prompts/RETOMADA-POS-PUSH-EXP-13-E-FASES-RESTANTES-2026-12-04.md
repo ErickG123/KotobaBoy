@@ -1,11 +1,13 @@
 # Prompt de retomada — pós-push, EXP-13 e fases restantes
 
+> Prompt histórico supersedido por `RETOMADA-APOS-LEVA-TIMELINE-COMPANION-2026-12-04.md`. Use o novo arquivo como ponto de entrada; os commits descritos abaixo foram concluídos localmente.
+
 Retome o desenvolvimento KotobaBoy a partir do estado deste workspace. Antes de editar, leia AGENTS.md, este prompt, docs/development/reports/KB-RETOMADA-POS-PUSH-2026-12-04.md, docs/development/status.md, docs/development/acceptance-matrix.md, docs/roadmap/expansao/PENDENCIAS.md, o roteiro docs/qa/KotobaBoy-uso-e-roteiro-de-QA.md e os prompts/relatórios das fases abertas. Confira git status e histórico; preserve alterações locais. Não use reset/clean destrutivo.
 
 ## Estado conhecido em 2026-12-04
 
 - O último commit publicado é 2b94936. O Windows Actions run 47318048867 passou para o SHA a0dc683, mas essa evidência é anterior ao commit documental e às alterações locais seguintes; o smoke automatizado verificou schema v25.
-- Commits locais desta retomada: `032f338` (metadados timeline), `8a330a4` (filtro e agrupamento por sessão), `b4e1754` (backup pré-restore de slot) e `ccbdd6b` (histórico local opt-in do Companion). Retorno por snapshot está implementado e validado no workspace, ainda sem commit no momento desta retomada.
+- Commits locais desta retomada à época da escrita: `032f338` (metadados timeline), `8a330a4` (filtro e agrupamento por sessão), `b4e1754` (backup pré-restore de slot) e `ccbdd6b` (histórico local opt-in do Companion). Depois, `7b6a33b` concluiu e commitou o retorno por snapshot; `c7179dd` sincronizou a documentação do Companion.
 - A timeline recebeu a migration SQLite v25→v26 e eventos de metadados vinculados à sessão ativa para captura de tela, slot salvo e retrocesso em memória. Imagens e bytes de save state não entram no banco. Slots retêm os dez snapshots exatos mais recentes. A timeline pode restaurar snapshot referenciado após conferir ROM, arquivo regular/tamanho e identidade KBST2; o estado atual é salvo em backup recovery com três gerações antes de aplicar. Isso não implementa branches ou replay.
 - Após retorno por snapshot, `npm run check` passa (arquitetura 9/9, Angular 172/172, lint/formato, rustfmt, Clippy e workspace Rust); três testes live opcionais de OCR/Ollama foram ignorados. `npm run build` passa (Angular e Tauri Release locked). Persiste aviso SCSS do emulador de 11,63 KiB para budget de 8 KiB.
 - Não há CI remoto nem smoke NSIS de schema v26. O smoke local foi atualizado para exigir v26 e emulator_timeline_events.
