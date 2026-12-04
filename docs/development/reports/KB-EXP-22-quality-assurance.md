@@ -110,3 +110,13 @@ Os gates manuais e CI remoto continuam pendentes, então esta revalidação não
 - `git diff --check`: exit 0 antes da atualização documental.
 
 EXP-22 continua **PARCIAL**. Permanecem sem evidência desta build: QA visual e de interação desktop/WebView, confirmação auditiva e controles em dispositivo, acessibilidade com leitor de tela/teclado, teste de HTTPS/instalação/mode avião Android/iOS, instalação limpa/upgrade e recuperação real, benchmark pareado por hardware/build e CI remoto verde. As últimas execuções remotas registradas falharam no release Rust e seus logs continuam sem acesso autenticado; este checkpoint local não altera esse estado. EXP-23 permanece BLOQUEADA e nenhum artefato foi instalado ou publicado.
+
+## Revalidação da retomada — build desktop Windows Release — 2026-12-03
+
+O erro reportado (`resource path ..\\..\\..\\target\\third-party-resources doesn't exist`) é reproduzido pela configuração Tauri: `apps/desktop/src-tauri/tauri.conf.json` declara `../../../target/third-party-resources/` como recurso. O workflow agora executa `New-Item -ItemType Directory -Force -Path target/third-party-resources` imediatamente antes de `cargo build -p kotobaboy-desktop --release --locked`, depois do build Angular. Assim, o caminho da raiz existe mesmo quando o Cargo Release standalone roda sem ter ocorrido o empacotamento que normalmente gera os recursos.
+
+Evidência local nesta revisão: `Test-Path target/third-party-resources` retornou True; o workflow foi inspecionado e a etapa está na ordem correta; `npm run check` passou (182 TypeScript, arquitetura 9/9, Angular 164/164 e Rust) e `npm run build` passou incluindo Tauri/Cargo Release locked em Windows x64. O erro inicial de recurso ausente não reapareceu localmente. O ajuste não resolve falhas diferentes que ainda possam aparecer depois do build-script Tauri.
+
+CI remoto continua **não verificado**: nenhum run Actions deste estado/commit foi executado ou observado. Os runs históricos documentados falharam em Cargo Release antes deste diagnóstico; não devem ser descritos como verdes. O próximo run deve confirmar no Actions que o passo `Rust desktop release build` passa. `scripts/smoke-nsis-ci.ps1` exige schema 24 e dimensão `writing`; seu parser PowerShell passou, mas instalação/smoke NSIS não foi executado nesta rodada.
+
+EXP-22 permanece **PARCIAL** pelos gates manuais, benchmark pareado, instalação/upgrade e CI remoto verde pendentes.

@@ -274,3 +274,5 @@ EXP-20 re-audit: SQLite Online Backup, verified preview, staged migration and pr
 EXP-20A re-audit: bounded manual card/vocabulary/history packages and causal mobile review backup remain implemented; check/build passed after schema v24. Existing package/hash evidence is historical, not regenerated. No authenticated pairing/network, desktop review merge or device/HTTPS/offline/accessibility QA. See KB-EXP-20A.
 
 EXP-21A re-audit: reading sources and explicit local study integration pass full check/build after schema v24; physical WebView/OCR/audio/install QA remains. EXP-21B/21C remain blocked with no adapter or proprietary firmware/core added; legal, ABI and authorized fixture gates still apply.
+
+EXP-22 Windows CI follow-up: resource source creation is ordered before standalone Cargo Release and local Tauri Release succeeds; CI remote remains unverified. Full check/build pass at schema v24. See KB-EXP-22; NSIS smoke and manual release gates remain.

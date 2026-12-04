@@ -80,3 +80,5 @@ EXP-12A writing — **PARTIAL**: local KanjiVG practice and optional profile att
 
 | EXP-21A reading sources | PARTIAL | Bounded local TXT/PNG/PDF/CBZ/EPUB, OCR/regions, explicit cards, local TTS and opt-in local translation compile and pass full check/build after schema v24. Real WebView/CSP/worker, media, OCR/audio, install and accessibility QA remain. |
 | EXP-21B/21C additional consoles | BLOCKED | No SNES/DS adapter or firmware added; license review, ABI/build and authorized homebrew/device fixtures remain mandatory. Current workspace check/build does not change this gate. |
+
+| EXP-22 current Windows CI/build | PARTIAL | Workflow creates `target/third-party-resources` before standalone Cargo Release, matching `tauri.conf.json`. Local check/build pass (182 TS, Angular 164/164, architecture 9/9, Tauri Release); the reported missing-resource error did not recur locally. No remote run after this state; do not claim CI green. NSIS install smoke, clean install/upgrade, manual desktop QA and benchmark remain. |
