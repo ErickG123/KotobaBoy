@@ -246,3 +246,8 @@ Validação: `npm run check` PASS (180 arquivos TS, arquitetura 9/9, Angular 162
 ### Auditoria EXP-11 — áudio japonês
 
 A auditoria confirmou os fluxos já implementados de TTS local, shadowing consentido e ducking reversível. A API Web Speech não entrega waveform; export/cache depende de seleção e revisão de motor que forneça samples, licença e empacotamento, então nenhum provider novo foi adicionado nesta retomada. `npm run check` (180 TS, Angular 162/162, arquitetura 9/9, Rust) e `npm run build` (Angular/Tauri Release locked) passaram. QA auditivo/físico de voz, microfone e ducking permanece para a rodada final; EXP-11 continua PARCIAL.
+
+
+### Auditoria EXP-12 — exercícios e revisão
+
+Reconfirmados os exercícios existentes de fonte confirmada, tentativas imutáveis e projeção EXP-08, além de cartões SRS e intercâmbio de cartões sem histórico/mídia. Permanecem sem implementação rubrica semântica revisável para interpretação/compreensão contextual, política de estudo local com DST, reprocessamento/export de tentativas e export de mídia. Não avaliar paráfrases automaticamente sem rubrica validada. `npm run check` (180 TS, Angular 162/162, arquitetura 9/9 e Rust) e `npm run build` (Angular/Tauri Release) passaram. QA visual/teclado/Anki fica para rodada final. EXP-12 segue PARCIAL.

@@ -102,3 +102,12 @@ Rollback: não rebaixar `user_version` nem remover colunas/tabelas após migraç
 - QA manual: criar entrada de glossario para termo de dialogo confirmado, testar traducao preferida, alias e resposta livre diferente; confirmar historico, evidencia Meaning e rejeicao de snapshot se a entrada for alterada antes de salvar.
 
 **Decisao:** EXP-12 permanece **PARCIAL**. Rubricas semanticas, compreensao contextual, exportacao de tentativas/midia e calendario local com fuso/DST seguem pendentes.
+
+
+## Auditoria de retomada — 2026-12-03
+
+O código atual confirma os follow-ups já registrados: `/study` tem cartões SRS, import/export de cartão, exercícios de cloze/leitura/listening/sentence builder/significado exato do glossário, tentativas com snapshot imutável e projeção atômica EXP-08 para leitura/uso da frase/significado. Texto de OCR precisa estar confirmado/corrigido para gerar exercício. Revisão funciona sem TTS/LLM.
+
+A auditoria identificou lacunas que não devem ser mascaradas: interpretação livre e compreensão contextual não têm rubrica semântica aprovada; respostas não podem ser avaliadas por igualdade exata como se isso aceitasse paráfrases. O agendador usa intervalos de 86.400 segundos em UTC, sem calendário local/DST. Tentativas/rubricas não têm reprocessamento ou export próprio, e mídia não é empacotada. Nenhuma avaliação semântica automática será acrescentada sem rubrica/fonte revisável que evite afirmar correção indevida.
+
+Validação do workspace atual: `npm run check` PASS (180 TypeScript, 9/9 regras de arquitetura, lint/format, 162 testes Angular e Rust fmt/Clippy/workspace tests; dois testes live Ollama ignorados); `npm run build` PASS (Angular production e Tauri Release locked). Aviso não bloqueante do SCSS: 11,63/8 KiB. QA visual de criação/revisão, teclado/screen reader e import real no Anki permanece reservado para a rodada manual final. EXP-12 permanece PARCIAL.

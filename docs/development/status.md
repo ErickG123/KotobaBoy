@@ -192,3 +192,6 @@ Validação do follow-up EXP-10 (2026-12-03): `npm run check` PASS (180 TS, arqu
 
 
 EXP-11 audit (2026-12-03): no replacement TTS engine was introduced because the existing local Web Speech API does not expose generated samples for reusable waveform export/cache; choosing a bundled engine requires license, size, voice-quality and Windows availability review. Current `npm run check` and `npm run build` pass (Angular 162/162, architecture 180 TS/9 rules, Rust workspace and Tauri Release). Physical voice/device/microphone/ducking QA remains deferred; EXP-11 stays PARTIAL.
+
+
+EXP-12 audit (2026-12-03): current implementation includes local cloze/kanji-reading/listening/sentence-builder/glossary-meaning exercises, immutable attempt/rubric snapshots and atomic EXP-08 projection. Full `npm run check` and Tauri Release build pass (Angular 162/162, architecture 180 TS/9 rules). Free interpretation/context comprehension lack an approved semantic rubric; SRS remains UTC interval based without local study-day/DST; attempt reprocessing/export and media are not implemented. Visual/keyboard/Anki QA remains deferred; phase PARTIAL.
