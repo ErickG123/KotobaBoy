@@ -434,3 +434,10 @@ Validação automatizada do link (2026-12-03): `npm run check` e `npm run build`
 - [ ] Check internal/declarative provider versions, capabilities and health states against local reality.
 - [ ] Confirm no UI action enables or executes third-party code, and imports remain data-only/validated.
 - [ ] Confirm Ollama discovery stays on loopback and inspect errors for secrets or personal text.
+
+### Follow-up manual — EXP-19 analytics
+
+- [ ] Compare profile/game/date filters and daily aggregates against known local review events; empty periods should remain zero/empty without inferred comprehension.
+- [ ] Verify the daily goal belongs to the selected profile and the count reflects the documented UTC day.
+- [ ] Export CSV, JSON and Markdown, open each locally, and verify period, timezone, algorithm/version, denominator and privacy scope.
+- [ ] Exercise keyboard/focus and switch date windows; verify graphs/totals remain responsive and clearly distinguish observations from estimates.

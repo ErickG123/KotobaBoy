@@ -73,3 +73,5 @@ EXP-12A writing — **PARTIAL**: local KanjiVG practice and optional profile att
 | EXP-17 component/resource manager | PARTIAL | Read-only component status and bounded shallow resource usage scan; fixed roots, no symlink traversal, no deletion. Full check/build pass after schema v24. Install/update/remove/cleanup await a trusted versioned integrity/licensing catalog and staged rollback; clean Windows profile QA remains. |
 
 | EXP-18 extensions/providers | PARTIAL | Internal/declarative providers are cataloged; optional Ollama health check is explicit/loopback-only. Full check/build pass after schema v24. Third-party executables stay blocked until Windows sandbox, host mediation, resource limits and revocation are verified; manual QA pending. |
+
+| EXP-19 analytics | PARTIAL | Profile/game/date aggregates are sourced from recorded learning events and goals; explicit CSV/JSON/Markdown export. Full check/build pass after schema v24. Active play/study time and comprehension remain unobserved, local timezone/DST is not implemented, and report/export QA remains. |

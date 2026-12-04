@@ -34,3 +34,8 @@ Sem materialização; consulta SQLite direta é a fonte determinística, então 
 ## Follow-up de qualidade
 
 O painel mostra progresso da meta diária com contagem de revisões do dia UTC e redefine o alvo para 10 ao trocar para perfil sem meta salva. Export mantém o Blob por 1 s para permitir início do download no WebView. A versão de schema do manifesto é lida do snapshot, sem número hardcoded. Contagens agregadas saturam em `u32::MAX`, sem wrap.
+## Revalidação na retomada — 2026-12-03
+
+A EXP-19 foi revalidada pelo gate completo já executado após schema v24: `npm run check` passou (182 TypeScript, arquitetura 9/9, Angular 164/164 e Rust workspace) e `npm run build` passou (Angular production e Tauri Release locked). A agregação segue baseada em eventos observados e metas; tempo ativo, fusos/DST locais e métricas de compreensão não são coletados e ficam ausentes. A atualização de escrita EXP-08 não é convertida em resposta correta.
+
+EXP-19 permanece **PARCIAL** por falta de métricas de tempo/sessão, calendário local/DST e QA de export/fuso. Nenhuma materialização foi criada sem benchmark que justifique.

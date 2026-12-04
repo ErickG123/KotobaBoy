@@ -266,3 +266,5 @@ EXP-16 re-audit: opt-in runtime/audio/OCR diagnostics are bounded and exports re
 EXP-17 re-audit: read-only bounded inventory/resource scan remains valid; full check/build passed after schema v24. Trusted signed/versioned catalog, staging/rollback, cleanup policy and clean-profile install evidence are missing, so package installation and removal are not exposed. See KB-EXP-17.
 
 EXP-18 re-audit: internal/declarative provider catalog is present and optional Ollama probing is explicit/loopback-only. Full check/build passed after schema v24. Third-party executable extensions remain blocked pending a verifiable Windows sandbox, mediated permissions, limits and revocation. See KB-EXP-18.
+
+EXP-19 re-audit: recorded-event aggregates/goals remain deterministic; full check/build passed after schema v24. Active time, local timezone/DST and comprehension are not inferred; export and timezone QA remain. See KB-EXP-19.
