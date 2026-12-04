@@ -54,3 +54,9 @@ O schema local avançou para v22 e o smoke NSIS foi atualizado para conferir `le
 ### EXP-06 perfis de fala e schema v23 (2026-12-03)
 
 O banco migra aditivamente para schema v23; `scripts/smoke-nsis-ci.ps1` exige `speaker_profiles` e `dialog_speaker_assignments` além dos schemas anteriores. Seu parser PowerShell passou nesta rodada. `npm run check` e `npm run build` passaram localmente. Isso não verifica o smoke do runner NSIS nem o workflow remoto, que seguem pendentes.
+
+## Revalidação final da retomada — 2026-12-03
+
+O estado atual em schema v24 passou `npm run check` e `npm run build`, incluindo o desktop Tauri Release locked. A falha específica de origem de recurso está mitigada no workflow pelo `New-Item` antes do Cargo standalone; o diretório existe localmente. O smoke PowerShell atualizado para schema v24/dimensão `writing` teve seu parser validado anteriormente, mas NSIS não foi instalado nem smoke-testado nesta execução. Nenhum pacote foi regenerado nesta revalidação, portanto hashes de previews anteriores não descrevem este estado.
+
+EXP-23 continua **BLOQUEADA**: EXP-22 não tem CI remoto verde após a correção, QA físico/instalação limpa/upgrade/assinatura/revisão legal e recuperação de backup ainda faltam. Nenhuma release, tag ou publicação foi criada. Próximo gate: executar Actions em um push autorizado e revisar o log sanitizado de `Rust desktop release build`; se passar, concluir smoke NSIS e gates manuais de máquina limpa antes de considerar release candidate.

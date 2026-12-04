@@ -82,3 +82,5 @@ EXP-12A writing — **PARTIAL**: local KanjiVG practice and optional profile att
 | EXP-21B/21C additional consoles | BLOCKED | No SNES/DS adapter or firmware added; license review, ABI/build and authorized homebrew/device fixtures remain mandatory. Current workspace check/build does not change this gate. |
 
 | EXP-22 current Windows CI/build | PARTIAL | Workflow creates `target/third-party-resources` before standalone Cargo Release, matching `tauri.conf.json`. Local check/build pass (182 TS, Angular 164/164, architecture 9/9, Tauri Release); the reported missing-resource error did not recur locally. No remote run after this state; do not claim CI green. NSIS install smoke, clean install/upgrade, manual desktop QA and benchmark remain. |
+
+| EXP-23 release preparation | BLOCKED | Current schema v24 check/build pass locally; CI workflow now creates the configured Tauri resource source before standalone Cargo Release. No remote run after the fix and no current package/install smoke. Clean install/upgrade, signature, legal review and manual EXP-22 gates remain. No release/tag published. |
