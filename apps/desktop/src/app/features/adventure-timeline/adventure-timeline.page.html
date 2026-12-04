@@ -36,6 +36,17 @@
           }
         </select>
       </label>
+      <label for="timeline-session"
+        >Sessão
+        <select id="timeline-session" [value]="selectedSessionId()" (change)="setSession($event)">
+          <option value="">Todas as sessões</option>
+          @for (session of sessions(); track session.sessionId) {
+            <option [value]="session.sessionId">
+              {{ session.sessionId.slice(-8) }} · {{ session.startedAt * 1000 | date: 'short' }}
+            </option>
+          }
+        </select>
+      </label>
       <label for="timeline-search"
         >Buscar japonês/português
         <input

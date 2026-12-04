@@ -34,7 +34,7 @@ Validações observadas nesta continuação:
 - Parser PowerShell de scripts/smoke-nsis-ci.ps1: passou; o smoke agora exige schema v26.
 - git diff --check: passou após a atualização dos documentos.
 
-O run Actions 47318048867 continua válido para o SHA a0dc683 e schema v25; não cobre esta alteração v26. Ela ainda não foi enviada ao remoto nem tem smoke NSIS remoto. QA visual/físico, instalação limpa/upgrade, agrupamento dedicado por sessão, branches, snapshots/restauração segura e EXP-14 a EXP-21A continuam pendentes. EXP-21B/21C continuam bloqueadas; EXP-22 parcial e EXP-23 bloqueada.
+O run Actions 47318048867 continua válido para o SHA a0dc683 e schema v25; não cobre esta alteração v26. Ela ainda não foi enviada ao remoto nem tem smoke NSIS remoto. O filtro e agrupamento por sessão foram implementados em etapa subsequente; QA visual/físico, instalação limpa/upgrade, branches, snapshots/restauração segura e EXP-14 a EXP-21A continuam pendentes. EXP-21B/21C continuam bloqueadas; EXP-22 parcial e EXP-23 bloqueada.
 
 Os arquivos de implementação e documentos desta continuação permanecem modificados localmente, sem commit. O prompt preparado para a próxima sessão é docs/roadmap/expansao/prompts/RETOMADA-POS-PUSH-EXP-13-E-FASES-RESTANTES-2026-12-04.md.
 

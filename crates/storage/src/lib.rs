@@ -501,6 +501,34 @@ pub struct AdventureEvent {
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct TimelineCursor {
+    pub occurred_at: i64,
+    pub event_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AdventureTimelineQuery {
+    pub game_sha256: Option<String>,
+    pub profile_id: Option<String>,
+    pub session_id: Option<String>,
+    pub search: Option<String>,
+    pub cursor: Option<TimelineCursor>,
+    pub limit: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AdventureSessionSummary {
+    pub session_id: String,
+    pub game_sha256: Option<String>,
+    pub started_at: i64,
+    pub ended_at: Option<i64>,
+    pub end_reason: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct EmulatorTimelineEventInput {
     pub event_id: String,
     pub event_type: String,
@@ -2385,17 +2413,26 @@ impl AppStorage {
 
     pub fn list_adventure_timeline(
         &self,
-        game_sha256: Option<&str>,
-        profile_id: Option<&str>,
-        search: Option<&str>,
-        before_at: Option<i64>,
-        before_id: Option<&str>,
-        limit: usize,
+        query: &AdventureTimelineQuery,
     ) -> Result<Vec<AdventureEvent>, StorageError> {
-        if game_sha256.is_some_and(|hash| hash.len() != 64)
-            || profile_id.is_some_and(|profile| profile.is_empty() || profile.len() > 64)
-            || search.is_some_and(|text| text.chars().count() > 200)
-            || before_id.is_some_and(|id| id.len() > 128)
+        if query.game_sha256.as_deref().is_some_and(|hash| {
+            hash.len() != 64 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit())
+        }) || query
+            .profile_id
+            .as_deref()
+            .is_some_and(|profile| profile.is_empty() || profile.len() > 64)
+            || query
+                .session_id
+                .as_deref()
+                .is_some_and(|session| session.is_empty() || session.len() > 128)
+            || query
+                .search
+                .as_deref()
+                .is_some_and(|text| text.chars().count() > 200)
+            || query
+                .cursor
+                .as_ref()
+                .is_some_and(|value| value.event_id.len() > 128)
         {
             return Err(StorageError::InvalidInput(
                 "filtro de linha do tempo inválido",
@@ -2422,20 +2459,25 @@ impl AppStorage {
              )
              SELECT event_id, event_type, game_sha256, session_id, profile_id, dialog_id, title, detail, occurred_at
              FROM timeline_events
-             WHERE (?1 IS NULL OR game_sha256=?1 OR game_sha256 IS NULL)
+             WHERE (?1 IS NULL OR game_sha256=?1 OR (game_sha256 IS NULL AND session_id IS NULL))
                AND (?2 IS NULL OR profile_id=?2 OR profile_id IS NULL)
-               AND (?3='' OR title LIKE '%' || ?3 || '%' OR detail LIKE '%' || ?3 || '%')
-               AND (?4 IS NULL OR occurred_at<?4 OR (occurred_at=?4 AND event_id<?5))
-             ORDER BY occurred_at DESC, event_id DESC LIMIT ?6",
+               AND (?3 IS NULL OR session_id=?3)
+               AND (?4='' OR title LIKE '%' || ?4 || '%' OR detail LIKE '%' || ?4 || '%')
+               AND (?5 IS NULL OR occurred_at<?5 OR (occurred_at=?5 AND event_id<?6))
+             ORDER BY occurred_at DESC, event_id DESC LIMIT ?7",
         )?;
         let rows = statement.query_map(
             params![
-                game_sha256,
-                profile_id,
-                search.unwrap_or(""),
-                before_at,
-                before_id.unwrap_or(""),
-                i64::try_from(limit.clamp(1, 100)).unwrap_or(100)
+                query.game_sha256.as_deref(),
+                query.profile_id.as_deref(),
+                query.session_id.as_deref(),
+                query.search.as_deref().unwrap_or(""),
+                query.cursor.as_ref().map(|value| value.occurred_at),
+                query
+                    .cursor
+                    .as_ref()
+                    .map_or("", |value| value.event_id.as_str()),
+                i64::try_from(query.limit.clamp(1, 100)).unwrap_or(100)
             ],
             |row| {
                 Ok(AdventureEvent {
@@ -2448,6 +2490,41 @@ impl AppStorage {
                     title: row.get(6)?,
                     detail: row.get(7)?,
                     occurred_at: row.get(8)?,
+                })
+            },
+        )?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn list_adventure_sessions(
+        &self,
+        game_sha256: Option<&str>,
+        limit: usize,
+    ) -> Result<Vec<AdventureSessionSummary>, StorageError> {
+        if game_sha256.is_some_and(|hash| {
+            hash.len() != 64 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit())
+        }) {
+            return Err(StorageError::InvalidInput("filtro de jogo inválido"));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare(
+            "SELECT session_id,game_sha256,started_at,ended_at,end_reason
+             FROM adventure_sessions
+             WHERE (?1 IS NULL OR game_sha256=?1)
+             ORDER BY started_at DESC,session_id DESC LIMIT ?2",
+        )?;
+        let rows = statement.query_map(
+            params![
+                game_sha256,
+                i64::try_from(limit.clamp(1, 500)).unwrap_or(500)
+            ],
+            |row| {
+                Ok(AdventureSessionSummary {
+                    session_id: row.get(0)?,
+                    game_sha256: row.get(1)?,
+                    started_at: row.get(2)?,
+                    ended_at: row.get(3)?,
+                    end_reason: row.get(4)?,
                 })
             },
         )?;
@@ -4798,6 +4875,24 @@ mod tests {
             sha256: "a".repeat(64),
             platform: Platform::Gb,
             size_bytes: 32768,
+        }
+    }
+
+    fn timeline_query(
+        game_sha256: Option<&str>,
+        profile_id: Option<&str>,
+        session_id: Option<&str>,
+        search: Option<&str>,
+        cursor: Option<TimelineCursor>,
+        limit: usize,
+    ) -> AdventureTimelineQuery {
+        AdventureTimelineQuery {
+            game_sha256: game_sha256.map(str::to_owned),
+            profile_id: profile_id.map(str::to_owned),
+            session_id: session_id.map(str::to_owned),
+            search: search.map(str::to_owned),
+            cursor,
+            limit,
         }
     }
 
@@ -7265,22 +7360,24 @@ mod tests {
                 )
                 .unwrap();
         }
-        let first = storage
-            .list_adventure_timeline(Some(&rom.sha256), Some(&profile.id), None, None, None, 2)
-            .unwrap();
+        let first_query = timeline_query(Some(&rom.sha256), Some(&profile.id), None, None, None, 2);
+        let first = storage.list_adventure_timeline(&first_query).unwrap();
         assert_eq!(first.len(), 2);
         assert!(first[0].event_id > first[1].event_id);
         let last = first.last().unwrap();
-        let second = storage
-            .list_adventure_timeline(
-                Some(&rom.sha256),
-                Some(&profile.id),
-                None,
-                Some(last.occurred_at),
-                Some(&last.event_id),
-                10,
-            )
-            .unwrap();
+        let cursor = TimelineCursor {
+            occurred_at: last.occurred_at,
+            event_id: last.event_id.clone(),
+        };
+        let second_query = timeline_query(
+            Some(&rom.sha256),
+            Some(&profile.id),
+            None,
+            None,
+            Some(cursor),
+            10,
+        );
+        let second = storage.list_adventure_timeline(&second_query).unwrap();
         assert!(
             !second
                 .iter()
@@ -7298,16 +7395,15 @@ mod tests {
                 .iter()
                 .any(|event| event.title == "別プロフィール")
         );
-        let japanese_search = storage
-            .list_adventure_timeline(
-                Some(&rom.sha256),
-                Some(&profile.id),
-                Some("冒険"),
-                None,
-                None,
-                100,
-            )
-            .unwrap();
+        let japanese_query = timeline_query(
+            Some(&rom.sha256),
+            Some(&profile.id),
+            None,
+            Some("冒険"),
+            None,
+            100,
+        );
+        let japanese_search = storage.list_adventure_timeline(&japanese_query).unwrap();
         assert!(
             japanese_search
                 .iter()
@@ -7355,9 +7451,28 @@ mod tests {
                 .unwrap();
         }
 
-        let events = storage
-            .list_adventure_timeline(Some(&rom.sha256), None, None, None, None, 100)
+        let events_query = timeline_query(Some(&rom.sha256), None, None, None, None, 100);
+        let events = storage.list_adventure_timeline(&events_query).unwrap();
+        let session_query = timeline_query(
+            Some(&rom.sha256),
+            None,
+            Some("app-1-game-1"),
+            None,
+            None,
+            100,
+        );
+        let session_events = storage.list_adventure_timeline(&session_query).unwrap();
+        assert!(
+            session_events
+                .iter()
+                .all(|event| event.session_id.as_deref() == Some("app-1-game-1"))
+        );
+        let sessions = storage
+            .list_adventure_sessions(Some(&rom.sha256), 500)
             .unwrap();
+        assert_eq!(sessions.len(), 2);
+        assert_eq!(sessions[0].session_id, "app-1-game-2");
+        assert_eq!(sessions[0].end_reason.as_deref(), Some("app-closed"));
         let starts = events
             .iter()
             .filter(|event| event.event_type == "sessionStarted")
@@ -7400,9 +7515,26 @@ mod tests {
         );
 
         storage.remove_game_with_captures(&rom.sha256).unwrap();
-        let retained = storage
-            .list_adventure_timeline(None, None, None, None, None, 100)
+        let mut other_rom = identity();
+        other_rom.sha256 = "b".repeat(64);
+        storage
+            .register_game(&other_rom, Path::new("other-homebrew.gb"))
             .unwrap();
+        let other_game_query = timeline_query(Some(&other_rom.sha256), None, None, None, None, 100);
+        let other_game_events = storage.list_adventure_timeline(&other_game_query).unwrap();
+        assert!(
+            !other_game_events
+                .iter()
+                .any(|event| event.event_type.starts_with("session"))
+        );
+        assert!(
+            storage
+                .list_adventure_sessions(Some(&other_rom.sha256), 500)
+                .unwrap()
+                .is_empty()
+        );
+        let retained_query = timeline_query(None, None, None, None, None, 100);
+        let retained = storage.list_adventure_timeline(&retained_query).unwrap();
         assert_eq!(
             retained
                 .iter()
@@ -7456,9 +7588,8 @@ mod tests {
                 .unwrap();
         }
 
-        let events = storage
-            .list_adventure_timeline(Some(&rom.sha256), None, None, None, None, 100)
-            .unwrap();
+        let events_query = timeline_query(Some(&rom.sha256), None, None, None, None, 100);
+        let events = storage.list_adventure_timeline(&events_query).unwrap();
         let emulator_events = events
             .iter()
             .filter(|event| {

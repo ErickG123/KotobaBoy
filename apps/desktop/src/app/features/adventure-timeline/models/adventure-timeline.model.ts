@@ -28,6 +28,19 @@ export interface AdventureProfile {
   createdAt: number;
 }
 
+export interface AdventureSessionSummary {
+  sessionId: string;
+  gameSha256: string | null;
+  startedAt: number;
+  endedAt: number | null;
+  endReason: string | null;
+}
+
+export interface TimelineCursor {
+  occurredAt: number;
+  eventId: string;
+}
+
 export interface PersonalNoteInput {
   id: number | null;
   profileId: string;

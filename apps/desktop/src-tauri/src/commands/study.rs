@@ -720,23 +720,22 @@ pub(crate) fn review_study_card(
 
 #[tauri::command]
 pub(crate) fn list_adventure_timeline(
-    game_sha256: Option<String>,
-    profile_id: Option<String>,
-    search: Option<String>,
-    before_at: Option<i64>,
-    before_id: Option<String>,
-    limit: usize,
+    query: kotobaboy_storage::AdventureTimelineQuery,
     storage: State<'_, kotobaboy_storage::AppStorage>,
 ) -> Result<Vec<kotobaboy_storage::AdventureEvent>, String> {
     storage
-        .list_adventure_timeline(
-            game_sha256.as_deref(),
-            profile_id.as_deref(),
-            search.as_deref(),
-            before_at,
-            before_id.as_deref(),
-            limit,
-        )
+        .list_adventure_timeline(&query)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn list_adventure_sessions(
+    game_sha256: Option<String>,
+    limit: usize,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::AdventureSessionSummary>, String> {
+    storage
+        .list_adventure_sessions(game_sha256.as_deref(), limit)
         .map_err(|error| error.to_string())
 }
 
@@ -1714,7 +1713,14 @@ mod adventure_session_tests {
         assert_eq!(session.current_session_id().unwrap(), app_id);
 
         let events = storage
-            .list_adventure_timeline(Some(&game.sha256), None, None, None, None, 100)
+            .list_adventure_timeline(&kotobaboy_storage::AdventureTimelineQuery {
+                game_sha256: Some(game.sha256.clone()),
+                profile_id: None,
+                session_id: None,
+                search: None,
+                cursor: None,
+                limit: 100,
+            })
             .unwrap();
         assert_eq!(
             events

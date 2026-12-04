@@ -66,8 +66,14 @@ A migration v25→v26 adiciona `emulator_timeline_events`. Captura registra dime
 
 A UI da timeline reconhece os três novos tipos. Exclusão da imagem não apaga o registro histórico, que não promete abrir mídia nem restaurar estado. Branches após carregar um estado, snapshots navegáveis, restauração com backup/compatibilidade e QA manual continuam pendentes.
 
-Validação local desta continuação: `cargo fmt --all`; testes focados de gravação session-scoped e migration v24→v26 passaram (2/2); `cargo check -p kotobaboy-desktop --locked` passou; `npm run check` passou (arquitetura 9/9, Angular 164/164, Clippy e workspace Rust, com 49 testes storage e 3 integrações live opcionais ignoradas); `npm run build` passou com Angular production e Cargo/Tauri Release locked. O parser PowerShell do smoke passou. O smoke NSIS agora exige schema v26 e a tabela nova, mas ainda não foi executado no runner para este código. O build conserva o aviso SCSS do emulador (11,63 KiB para budget de 8 KiB).
+Validação local desta continuação: `cargo fmt --all`; testes focados de gravação vinculada à sessão e migration v24→v26 passaram; `cargo check -p kotobaboy-desktop --locked` passou; `npm run check` passou (arquitetura 9/9, Angular 165/165, Clippy e workspace Rust, com 3 integrações live opcionais ignoradas); `npm run build` passou com Angular production e Cargo/Tauri Release locked. O parser PowerShell do smoke passou. O smoke NSIS agora exige schema v26 e a tabela nova, mas ainda não foi executado no runner para este código. O build conserva o aviso SCSS do emulador (11,63 KiB para budget de 8 KiB).
+
+## Follow-up — filtro e agrupamento por sessão
+
+A consulta aceita filtro exato por ID de sessão e paginação pelo cursor composto `(occurredAt,eventId)`, tipado em `TimelineCursor` dentro de `AdventureTimelineQuery`. A tela lista sessões, permite filtrar uma e agrupa os eventos carregados por sessão e dia local. Consultar uma ROM não inclui sessões órfãs de outro jogo após a remoção da entrada da biblioteca; o histórico sem filtro mantém esses registros.
+
+Regressões cobrem paginação/cursor, filtro por sessão e ausência de cruzamento após remoção do jogo. A utilidade de agrupamento tem teste para duas sessões e eventos sem sessão no mesmo dia. Validação completa: `npm run check` passou (9 regras arquiteturais, 165 testes Angular, Clippy e workspace Rust; 3 integrações live opcionais ignoradas); `cargo check -p kotobaboy-desktop --locked` e `npm run build` passaram, incluindo Angular production e Tauri Release locked. O build mantém o aviso de orçamento SCSS do emulador (11,63 KiB para 8 KiB).
 
 EXP-13 permanece **PARCIAL**.
 
-EXP-13 permanece **PARCIAL** por precisão subsegundo, agrupamento/filtragem dedicada por sessão, screenshots, snapshots de save/rewind, branches e retorno seguro. O leitor não simula replay.
+EXP-13 permanece **PARCIAL**: agrupamento e filtro por sessão estão implementados, mas precisão subsegundo, links diretos para abrir capturas e saves, branches após load/rewind, snapshots históricos navegáveis, retorno seguro com backup e QA manual ainda faltam. O leitor não simula replay.

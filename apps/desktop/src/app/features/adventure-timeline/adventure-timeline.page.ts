@@ -13,9 +13,10 @@ import type {
   AdventureEvent,
   AdventureEventType,
   AdventureProfile,
-  AdventureTimelineGroup,
+  AdventureSessionSummary,
 } from './models/adventure-timeline.model';
 import { AdventureTimelineService } from './services/adventure-timeline.service';
+import { groupAdventureEventsBySessionAndDay } from './utils/adventure-timeline.util';
 
 @Component({
   selector: 'app-adventure-timeline-page',
@@ -30,6 +31,8 @@ export class AdventureTimelinePage implements OnInit {
   protected readonly profiles = signal<AdventureProfile[]>([]);
   protected readonly selectedGameSha256 = signal('');
   protected readonly selectedProfileId = signal('');
+  protected readonly sessions = signal<AdventureSessionSummary[]>([]);
+  protected readonly selectedSessionId = signal('');
   protected readonly search = signal('');
   protected readonly events = signal<AdventureEvent[]>([]);
   protected readonly selectedEventId = signal('');
@@ -43,20 +46,28 @@ export class AdventureTimelinePage implements OnInit {
   protected readonly selectedEvent = computed(
     () => this.events().find((event) => event.eventId === this.selectedEventId()) ?? null,
   );
-  protected readonly groups = computed(() => this.groupByLocalDay(this.events()));
+  protected readonly groups = computed(() => groupAdventureEventsBySessionAndDay(this.events()));
 
   async ngOnInit(): Promise<void> {
     try {
       this.profiles.set(await this.timeline.profiles());
       this.selectedProfileId.set(this.profiles()[0]?.id ?? '');
+      await this.refreshSessions();
       await this.refresh();
     } catch (error) {
       this.setError(error);
     }
   }
 
-  protected setGame(event: Event): void {
+  protected async setGame(event: Event): Promise<void> {
     this.selectedGameSha256.set((event.target as HTMLSelectElement).value);
+    this.selectedSessionId.set('');
+    await this.refreshSessions();
+    await this.refresh();
+  }
+
+  protected setSession(event: Event): void {
+    this.selectedSessionId.set((event.target as HTMLSelectElement).value);
     void this.refresh();
   }
 
@@ -88,9 +99,9 @@ export class AdventureTimelinePage implements OnInit {
         await this.timeline.list({
           gameSha256: this.selectedGameSha256() || null,
           profileId: this.selectedProfileId() || null,
+          sessionId: this.selectedSessionId() || null,
           search: this.search().trim(),
-          beforeAt: null,
-          beforeId: null,
+          cursor: null,
         }),
       );
       this.error.set('');
@@ -113,9 +124,9 @@ export class AdventureTimelinePage implements OnInit {
       const page = await this.timeline.list({
         gameSha256: this.selectedGameSha256() || null,
         profileId: this.selectedProfileId() || null,
+        sessionId: this.selectedSessionId() || null,
         search: this.search().trim(),
-        beforeAt: last.occurredAt,
-        beforeId: last.eventId,
+        cursor: { occurredAt: last.occurredAt, eventId: last.eventId },
       });
       this.events.update((events) => [...events, ...page]);
     } catch (error) {
@@ -263,22 +274,12 @@ export class AdventureTimelinePage implements OnInit {
     );
   }
 
-  private groupByLocalDay(events: AdventureEvent[]): AdventureTimelineGroup[] {
-    const groups = new Map<string, AdventureEvent[]>();
-    for (const event of events) {
-      const date = new Date(event.occurredAt * 1000);
-      const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-      const list = groups.get(key) ?? [];
-      list.push(event);
-      groups.set(key, list);
+  private async refreshSessions(): Promise<void> {
+    try {
+      this.sessions.set(await this.timeline.sessions(this.selectedGameSha256() || null));
+    } catch (error) {
+      this.setError(error);
     }
-    return [...groups.entries()].map(([key, items]) => ({
-      key,
-      label: new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(
-        (items[0]?.occurredAt ?? 0) * 1000,
-      ),
-      events: items,
-    }));
   }
 
   private eventNumericId(event: AdventureEvent): number {

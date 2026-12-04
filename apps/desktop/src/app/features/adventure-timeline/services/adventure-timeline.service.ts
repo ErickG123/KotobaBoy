@@ -3,8 +3,10 @@ import { TauriBridgeService } from '../../../core/services/tauri-bridge.service'
 import type {
   AdventureEvent,
   AdventureProfile,
+  AdventureSessionSummary,
   ContextBookmarkInput,
   PersonalNoteInput,
+  TimelineCursor,
 } from '../models/adventure-timeline.model';
 
 @Injectable({ providedIn: 'root' })
@@ -18,11 +20,17 @@ export class AdventureTimelineService {
   list(args: {
     gameSha256: string | null;
     profileId: string | null;
+    sessionId: string | null;
     search: string;
-    beforeAt: number | null;
-    beforeId: string | null;
+    cursor: TimelineCursor | null;
   }): Promise<AdventureEvent[]> {
-    return this.tauri.invoke('list_adventure_timeline', { ...args, limit: 100 });
+    return this.tauri.invoke('list_adventure_timeline', {
+      query: { ...args, limit: 100 },
+    });
+  }
+
+  sessions(gameSha256: string | null): Promise<AdventureSessionSummary[]> {
+    return this.tauri.invoke('list_adventure_sessions', { gameSha256, limit: 500 });
   }
 
   saveNote(note: PersonalNoteInput): Promise<number> {
