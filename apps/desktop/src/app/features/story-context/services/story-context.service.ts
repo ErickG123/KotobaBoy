@@ -7,6 +7,9 @@ import type {
   KnowledgeEntity,
   KnowledgeEntityType,
   KnowledgeOrigin,
+  SpeakerProfile,
+  SpeakerProfileDraft,
+  DialogSpeakerAssignment,
   StoryDialogSummary,
 } from '../models/story-context.model';
 
@@ -25,6 +28,22 @@ export class StoryContextService {
   }
   assertions(gameSha256: string): Promise<KnowledgeAssertion[]> {
     return this.tauri.invoke('list_knowledge_assertions', { gameSha256 });
+  }
+  speakerProfiles(gameSha256: string): Promise<SpeakerProfile[]> {
+    return this.tauri.invoke('list_speaker_profiles', { gameSha256 });
+  }
+  saveSpeakerProfile(gameSha256: string, profile: SpeakerProfileDraft): Promise<number> {
+    return this.tauri.invoke('save_speaker_profile', { gameSha256, draft: profile });
+  }
+  speakerAssignments(gameSha256: string): Promise<DialogSpeakerAssignment[]> {
+    return this.tauri.invoke('list_dialog_speaker_assignments', { gameSha256 });
+  }
+  assignSpeaker(
+    gameSha256: string,
+    dialogId: number,
+    speakerProfileId: number | null,
+  ): Promise<void> {
+    return this.tauri.invoke('assign_dialog_speaker', { gameSha256, dialogId, speakerProfileId });
   }
   assertionRevisions(
     gameSha256: string,

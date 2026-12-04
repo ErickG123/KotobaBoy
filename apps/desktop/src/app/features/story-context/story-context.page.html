@@ -142,6 +142,138 @@
       </section>
     </div>
 
+    <section class="story-card speaker-card">
+      <h2>Perfil de fala e atribuição manual</h2>
+      <p class="scope-note">
+        Registre apenas padrões observados. Pronomes e dialeto são anotações, não uma identificação
+        automática da pessoa. Cada atribuição abaixo é explícita e pode ser removida.
+      </p>
+      <div class="speaker-columns">
+        <div>
+          <h3>Perfil linguístico por personagem</h3>
+          <label class="field"
+            ><span>Personagem</span>
+            <select
+              class="kb-select"
+              [value]="speakerEntityId()"
+              (change)="setSpeakerEntity($event)"
+            >
+              <option [value]="0">Selecione personagem</option>
+              @for (entity of characterEntities(); track entity.id) {
+                <option [value]="entity.id">{{ entity.canonicalName }}</option>
+              }
+            </select>
+          </label>
+          <label class="field"
+            ><span>Pronomes observados (opcional)</span
+            ><input
+              class="kb-input"
+              maxlength="240"
+              [value]="speakerPronouns()"
+              (input)="setSpeakerPronouns($event)"
+          /></label>
+          <label class="field"
+            ><span>Honoríficos e tratamento (opcional)</span
+            ><input
+              class="kb-input"
+              maxlength="240"
+              [value]="speakerHonorifics()"
+              (input)="setSpeakerHonorifics($event)"
+          /></label>
+          <label class="field"
+            ><span>Formalidade (observação)</span
+            ><input
+              class="kb-input"
+              maxlength="240"
+              [value]="speakerFormality()"
+              (input)="setSpeakerFormality($event)"
+              placeholder="ex.: geralmente polida; varia com o interlocutor"
+          /></label>
+          <label class="field"
+            ><span>Contrações observadas</span
+            ><input
+              class="kb-input"
+              maxlength="240"
+              [value]="speakerContractions()"
+              (input)="setSpeakerContractions($event)"
+          /></label>
+          <label class="field"
+            ><span>Dialeto ou variedade (se observável)</span
+            ><input
+              class="kb-input"
+              maxlength="240"
+              [value]="speakerDialect()"
+              (input)="setSpeakerDialect($event)"
+          /></label>
+          <label class="field"
+            ><span>Expressões recorrentes — uma por linha</span
+            ><textarea
+              class="kb-input"
+              maxlength="4000"
+              [value]="speakerExpressions()"
+              (input)="setSpeakerExpressions($event)"
+            ></textarea>
+          </label>
+          <button
+            type="button"
+            class="kb-btn kb-btn-primary"
+            [disabled]="busy() || !speakerEntityId()"
+            (click)="saveSpeakerProfile()"
+          >
+            Salvar perfil de fala
+          </button>
+          <ul class="entity-list">
+            @for (profile of speakerProfiles(); track profile.id) {
+              <li>
+                <strong>{{ speakerName(profile.id) }}</strong><span
+                  >{{ profile.formality || 'Formalidade não registrada' }} ·
+                  {{ profile.dialect || 'variedade não registrada' }}</span
+                >
+              </li>
+            } @empty {
+              <li class="muted">Ainda não há perfis de fala neste jogo.</li>
+            }
+          </ul>
+        </div>
+        <div>
+          <h3>Quem fala neste diálogo?</h3>
+          <label class="field"
+            ><span>Diálogo da sessão atual</span>
+            <select class="kb-select" [value]="selectedDialogId()" (change)="setDialog($event)">
+              <option [value]="0">Selecione uma captura</option>
+              @for (dialog of activeSessionDialogs(); track dialog.id) {
+                <option [value]="dialog.id">
+                  #{{ dialog.id }} · {{ assignedSpeaker(dialog.id) }} ·
+                  {{ (dialog.correctedText || dialog.rawText).slice(0, 70) }}
+                </option>
+              }
+            </select>
+          </label>
+          <label class="field"
+            ><span>Atribuição (pode permanecer desconhecida)</span>
+            <select
+              class="kb-select"
+              [value]="selectedSpeakerProfileId()"
+              (change)="setSpeakerProfile($event)"
+            >
+              <option [value]="0">Falante não identificado</option>
+              @for (profile of speakerProfiles(); track profile.id) {
+                <option [value]="profile.id">{{ speakerName(profile.id) }}</option>
+              }
+            </select>
+          </label>
+          <button
+            type="button"
+            class="kb-btn"
+            [disabled]="busy() || !selectedDialogId()"
+            (click)="assignSpeaker()"
+          >
+            Salvar atribuição manual
+          </button>
+        </div>
+      </div>
+    </section>
+
     <section class="story-card retrieval-card">
       <h2>Prévia de contexto antisspoiler</h2>
       <div class="retrieval-controls">

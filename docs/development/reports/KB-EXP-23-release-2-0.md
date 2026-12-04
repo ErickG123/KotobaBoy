@@ -50,3 +50,7 @@ Nova prévia após companion PWA (2026-12-03): `npm run package` passou e gerou 
 ### Retomada de evidências EXP-08 e CI (2026-12-03)
 
 O schema local avançou para v22 e o smoke NSIS foi atualizado para conferir `learning_events.excluded_at`. `npm run build` passou após a alteração, incluindo Tauri Release locked. A correção do caminho `target/third-party-resources` no workflow está presente, mas não houve execução remota de Actions; o smoke de instalação também não foi executado nesta rodada. Portanto, o gate remoto continua pendente.
+
+### EXP-06 perfis de fala e schema v23 (2026-12-03)
+
+O banco migra aditivamente para schema v23; `scripts/smoke-nsis-ci.ps1` exige `speaker_profiles` e `dialog_speaker_assignments` além dos schemas anteriores. Seu parser PowerShell passou nesta rodada. `npm run check` e `npm run build` passaram localmente. Isso não verifica o smoke do runner NSIS nem o workflow remoto, que seguem pendentes.

@@ -26,6 +26,22 @@
   border-radius: var(--kb-radius-lg);
   background: var(--kb-bg-secondary);
 }
+
+.speaker-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.speaker-columns > div {
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .speaker-columns {
+    grid-template-columns: 1fr;
+  }
+}
 .story-card h2,
 .assertion-list h2 {
   margin: 0;

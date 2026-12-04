@@ -14,6 +14,8 @@ import type {
   KnowledgeEntity,
   KnowledgeEntityType,
   KnowledgeOrigin,
+  SpeakerProfile,
+  DialogSpeakerAssignment,
   StoryDialogSummary,
 } from './models/story-context.model';
 import { StoryContextService } from './services/story-context.service';
@@ -33,6 +35,16 @@ export class StoryContextPage implements OnInit {
   protected readonly dialogs = signal<StoryDialogSummary[]>([]);
   protected readonly entities = signal<KnowledgeEntity[]>([]);
   protected readonly assertions = signal<KnowledgeAssertion[]>([]);
+  protected readonly speakerProfiles = signal<SpeakerProfile[]>([]);
+  protected readonly speakerAssignments = signal<DialogSpeakerAssignment[]>([]);
+  protected readonly speakerEntityId = signal(0);
+  protected readonly speakerPronouns = signal('');
+  protected readonly speakerHonorifics = signal('');
+  protected readonly speakerFormality = signal('');
+  protected readonly speakerContractions = signal('');
+  protected readonly speakerDialect = signal('');
+  protected readonly speakerExpressions = signal('');
+  protected readonly selectedSpeakerProfileId = signal(0);
   protected readonly assertionRevisions = signal<KnowledgeAssertionRevision[]>([]);
   protected readonly editingAssertionId = signal(0);
   protected readonly assertionDraft = signal('');
@@ -59,6 +71,9 @@ export class StoryContextPage implements OnInit {
     () =>
       this.activeSessionDialogs().find((dialog) => dialog.id === this.selectedDialogId()) ?? null,
   );
+  protected readonly characterEntities = computed(() =>
+    this.entities().filter((entity) => entity.entityType === 'character'),
+  );
 
   async ngOnInit(): Promise<void> {
     try {
@@ -78,6 +93,7 @@ export class StoryContextPage implements OnInit {
     this.selectedEntityId.set(0);
     this.selectedDialogId.set(0);
     this.contextText.set('');
+    this.selectedSpeakerProfileId.set(0);
     await this.refresh();
   }
 
@@ -93,8 +109,111 @@ export class StoryContextPage implements OnInit {
   protected setEntity(event: Event): void {
     this.selectedEntityId.set(Number((event.target as HTMLSelectElement).value));
   }
+  protected setSpeakerEntity(event: Event): void {
+    const entityId = Number((event.target as HTMLSelectElement).value);
+    const existing = this.speakerProfiles().find((profile) => profile.entityId === entityId);
+    this.speakerEntityId.set(entityId);
+    this.speakerPronouns.set(existing?.pronouns ?? '');
+    this.speakerHonorifics.set(existing?.honorifics ?? '');
+    this.speakerFormality.set(existing?.formality ?? '');
+    this.speakerContractions.set(existing?.contractions ?? '');
+    this.speakerDialect.set(existing?.dialect ?? '');
+    this.speakerExpressions.set(existing?.recurringExpressions.join('\n') ?? '');
+  }
+  protected setSpeakerPronouns(event: Event): void {
+    this.speakerPronouns.set((event.target as HTMLInputElement).value);
+  }
+  protected setSpeakerHonorifics(event: Event): void {
+    this.speakerHonorifics.set((event.target as HTMLInputElement).value);
+  }
+  protected setSpeakerFormality(event: Event): void {
+    this.speakerFormality.set((event.target as HTMLInputElement).value);
+  }
+  protected setSpeakerContractions(event: Event): void {
+    this.speakerContractions.set((event.target as HTMLInputElement).value);
+  }
+  protected setSpeakerDialect(event: Event): void {
+    this.speakerDialect.set((event.target as HTMLInputElement).value);
+  }
+  protected setSpeakerExpressions(event: Event): void {
+    this.speakerExpressions.set((event.target as HTMLTextAreaElement).value);
+  }
+  protected setSpeakerProfile(event: Event): void {
+    this.selectedSpeakerProfileId.set(Number((event.target as HTMLSelectElement).value));
+  }
+
+  protected async saveSpeakerProfile(): Promise<void> {
+    const game = this.selectedGame();
+    const entityId = this.speakerEntityId();
+    if (!game || !entityId) return;
+    this.busy.set(true);
+    try {
+      await this.story.saveSpeakerProfile(game.sha256, {
+        entityId,
+        pronouns: this.speakerPronouns().trim() || null,
+        honorifics: this.speakerHonorifics().trim() || null,
+        formality: this.speakerFormality().trim() || null,
+        contractions: this.speakerContractions().trim() || null,
+        dialect: this.speakerDialect().trim() || null,
+        recurringExpressions: this.speakerExpressions()
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .slice(0, 32),
+      });
+      this.speakerPronouns.set('');
+      this.speakerHonorifics.set('');
+      this.speakerFormality.set('');
+      this.speakerContractions.set('');
+      this.speakerDialect.set('');
+      this.speakerExpressions.set('');
+      await this.refresh();
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async assignSpeaker(): Promise<void> {
+    const game = this.selectedGame();
+    const dialogId = this.selectedDialogId();
+    if (!game || !dialogId) return;
+    this.busy.set(true);
+    try {
+      await this.story.assignSpeaker(
+        game.sha256,
+        dialogId,
+        this.selectedSpeakerProfileId() || null,
+      );
+      await this.refresh();
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected speakerName(profileId: number): string {
+    const profile = this.speakerProfiles().find((item) => item.id === profileId);
+    return (
+      this.characterEntities().find((entity) => entity.id === profile?.entityId)?.canonicalName ??
+      'Personagem removido'
+    );
+  }
+  protected assignedSpeaker(dialogId: number): string {
+    const profileId = this.speakerAssignments().find(
+      (item) => item.dialogId === dialogId,
+    )?.speakerProfileId;
+    return profileId ? this.speakerName(profileId) : 'Falante não identificado';
+  }
   protected setDialog(event: Event): void {
-    this.selectedDialogId.set(Number((event.target as HTMLSelectElement).value));
+    const dialogId = Number((event.target as HTMLSelectElement).value);
+    this.selectedDialogId.set(dialogId);
+    const assigned = this.speakerAssignments().find(
+      (item) => item.dialogId === dialogId,
+    )?.speakerProfileId;
+    this.selectedSpeakerProfileId.set(assigned ?? 0);
   }
   protected setStatement(event: Event): void {
     this.statement.set((event.target as HTMLTextAreaElement).value);
@@ -271,6 +390,8 @@ export class StoryContextPage implements OnInit {
       this.dialogs.set([]);
       this.entities.set([]);
       this.assertions.set([]);
+      this.speakerProfiles.set([]);
+      this.speakerAssignments.set([]);
       return;
     }
     try {
@@ -282,9 +403,19 @@ export class StoryContextPage implements OnInit {
       this.dialogs.set(dialogs);
       this.entities.set(entities);
       this.assertions.set(assertions);
+      const [profiles, assignments] = await Promise.all([
+        this.story.speakerProfiles(hash),
+        this.story.speakerAssignments(hash),
+      ]);
+      this.speakerProfiles.set(profiles);
+      this.speakerAssignments.set(assignments);
       const current = dialogs.filter((dialog) => dialog.sessionId === this.sessionId());
       if (!current.some((dialog) => dialog.id === this.selectedDialogId()))
         this.selectedDialogId.set(current[0]?.id ?? 0);
+      const assignedSpeakerId = this.speakerAssignments().find(
+        (item) => item.dialogId === this.selectedDialogId(),
+      )?.speakerProfileId;
+      this.selectedSpeakerProfileId.set(assignedSpeakerId ?? 0);
       this.error.set('');
     } catch (error) {
       this.setError(error);

@@ -290,6 +290,49 @@ pub(crate) fn list_knowledge_assertions(
 }
 
 #[tauri::command]
+pub(crate) fn list_speaker_profiles(
+    game_sha256: String,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::SpeakerProfile>, String> {
+    storage
+        .list_speaker_profiles(&game_sha256)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn save_speaker_profile(
+    game_sha256: String,
+    draft: kotobaboy_storage::SpeakerProfileDraft,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<i64, String> {
+    storage
+        .save_speaker_profile(&game_sha256, &draft)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn list_dialog_speaker_assignments(
+    game_sha256: String,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::DialogSpeakerAssignment>, String> {
+    storage
+        .list_dialog_speaker_assignments(&game_sha256)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn assign_dialog_speaker(
+    game_sha256: String,
+    dialog_id: i64,
+    speaker_profile_id: Option<i64>,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<(), String> {
+    storage
+        .assign_dialog_speaker(&game_sha256, dialog_id, speaker_profile_id)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub(crate) fn list_knowledge_assertion_revisions(
     game_sha256: String,
     assertion_id: i64,

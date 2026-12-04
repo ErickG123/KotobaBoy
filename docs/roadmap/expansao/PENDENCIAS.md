@@ -52,9 +52,9 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-03 | OCR Lab, providers, qualidade e perfis de texto | Não iniciada; gate EXP-00 |
 | EXP-04 | Perfis avançados de jogos | Parcial; aplicação manual de perfis OCR no OCR Lab implementada, memória/tiles e fixture runner pendentes |
 | EXP-05 | Memória de tradução e glossários | Parcial por QA visual; variantes e rollback append-only, sugestões aproximadas manuais e filtro de exercícios já implementados. Provider remoto não aprovado. |
-| EXP-06 | Contexto e conhecimento por jogo | Parcial: contexto local limitado por jogo/sessão/cursor; revisões de afirmações/arquivamento reversíveis entregues no schema v21. Perfis de falante, isolamento por perfil, merge/split/conflitos, branch e QA pendentes. |
+| EXP-06 | Contexto e conhecimento por jogo | Parcial: contexto local limitado por jogo/sessão/cursor, revisões reversíveis e perfis de fala por personagem com atribuição manual de diálogo (schema v23). Isolamento por aprendiz, merge/split/conflitos, histórico de atribuição, branch e QA pendentes. |
 | EXP-07 | Assistência progressiva | Parcial: níveis 0–4, imersão, furigana por token, escala japonesa e histórico local opt-in; modos/perfil/frase/adaptação e QA pendentes. Ver KB-EXP-07. |
-| EXP-08 | Mecanismo de conhecimento e progresso | Parcial: mapa qualitativo por perfil, schema v22, histórico recente e exclusão/reinclusão reversível de evidências; exportação/importação, fuso/política configuráveis, integração automática EXP-07/SRS e QA manual pendentes. Ver KB-EXP-08. |
+| EXP-08 | Mecanismo de conhecimento e progresso | Parcial: mapa qualitativo por perfil, schema v22, histórico recente e exclusão/reinclusão reversível de evidências; banco atual está no schema v23. Exportação/importação, fuso/política configuráveis, integração automática EXP-07/SRS e QA manual pendentes. Ver KB-EXP-08. |
 | EXP-09 | Gramática avançada | Parcial: Grammar Lab e caderno local/export; faltam cobertura ampliada e QA manual. Ver KB-EXP-09. |
 | EXP-10 | Overlay de tradução | Parcial: legenda DOM bilíngue opt-in; tooltip/furigana/arraste e QA visual pendentes. Ver KB-EXP-10. |
 | EXP-11 | Áudio japonês e listening | Parcial: TTS local, listening, shadowing consentido e ducking; QA com voz/dispositivo real e export/cache pendentes. Ver KB-EXP-11. |
@@ -165,6 +165,10 @@ A preferência de ajuda 0–4 foi ligada ao painel: conteúdo de níveis superio
 ### Revalidação EXP-06 — 2026-12-03
 
 Schema v21 adiciona revisões append-only de afirmações e arquivamento recuperável. A UI permite revisar origem/texto, arquivar com confirmação, abrir revisões, restaurar e navegar ao diálogo fonte; fatos arquivados não entram no retrieval. `cargo test -p kotobaboy-storage --locked` passou 43/43. `npm run check` passou (178 TS, arquitetura 9/9, Angular 160/160, Rust 116 passaram/3 integrações live opcionais ignoradas); `npm run build` passou Angular production/Tauri Release locked, com aviso SCSS 11,16 KiB/8 KiB. Perfis de falante, isolamento por perfil, merge/split, conflitos, branch de save state e QA visual permanecem parciais. Relatório: `KB-EXP-06-context-engine.md`.
+
+### EXP-06 perfis de fala — 2026-12-03
+
+Schema v23 armazena campos linguísticos observados por personagem/jogo e atribuições manuais por diálogo, com restrição contra vínculos entre jogos. Storage passou 45/45; Clippy do storage e `cargo check -p kotobaboy-desktop --locked` passaram. `npm run check` passou com arquitetura 178 TS/9 regras, Angular 160/160 e workspace Rust (3 integrações live opcionais ignoradas); `npm run build` passou Angular production/Tauri Release locked. O smoke NSIS foi atualizado para exigir as novas tabelas, mas ainda não foi executado no runner. Perfil por aprendiz, histórico de atribuição, merge/split, branch e QA manual seguem pendentes.
 
 ### Revalidação EXP-07 — 2026-12-03
 

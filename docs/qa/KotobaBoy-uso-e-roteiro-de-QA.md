@@ -351,6 +351,15 @@ Validação automatizada EXP-07 (2026-12-03): `npm run check` passou (178 arquiv
 
 Validação automatizada de revisões EXP-06 (2026-12-03): storage 43/43; `npm run check` e `npm run build` passaram. Schema v21 exige migration/backup; o smoke efêmero de NSIS foi atualizado, mas não executado localmente.
 
+### Perfil de fala e atribuição manual (EXP-06)
+
+1. Em **Contexto da aventura**, crie um personagem para uma ROM. Registre somente traços observados nas capturas: pronomes, tratamento, formalidade, contrações, variedade e expressões recorrentes; deixe campos incertos vazios.
+2. Atribua um diálogo da sessão ao personagem e confira o nome na lista. Altere para outro personagem ou **Falante não identificado** e confirme que a associação anterior deixa de valer.
+3. Crie a mesma entidade em outra ROM; confirme que o seletor de uma não permite usar o perfil da outra. A atribuição não deve deduzir gênero ou identidade.
+4. Reabra a página e confirme persistência do perfil e da atribuição. Os exemplos precisam ser conferidos nas capturas manualmente; o sistema não calcula um classificador de fala.
+
+Validação automatizada EXP-06 (2026-12-03): storage 45/45, Clippy storage, `cargo check -p kotobaboy-desktop --locked`, `npm run check` e `npm run build` passaram; schema v23. QA visual da tela e fluxos com capturas reais permanece pendente.
+
 ### Revisão de evidências do mapa de conhecimento (EXP-08)
 
 1. Crie dois perfis e registre respostas para o mesmo item em cada perfil. Confirme que estimativas e histórico ficam isolados por perfil.

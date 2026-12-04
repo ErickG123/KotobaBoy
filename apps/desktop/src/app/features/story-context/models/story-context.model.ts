@@ -30,6 +30,25 @@ export interface KnowledgeAssertionRevision {
   createdAt: number;
 }
 
+export interface SpeakerProfile {
+  id: number;
+  gameSha256: string;
+  entityId: number;
+  pronouns: string | null;
+  honorifics: string | null;
+  formality: string | null;
+  contractions: string | null;
+  dialect: string | null;
+  recurringExpressions: string[];
+}
+
+export type SpeakerProfileDraft = Omit<SpeakerProfile, 'id' | 'gameSha256'>;
+
+export interface DialogSpeakerAssignment {
+  dialogId: number;
+  speakerProfileId: number | null;
+}
+
 export interface StoryDialogSummary {
   id: number;
   sessionId: string;

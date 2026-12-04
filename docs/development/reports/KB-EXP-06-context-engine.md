@@ -42,3 +42,10 @@ Schema v7 é aditivo sobre v6. Builds anteriores não entendem o schema novo; pa
 - Antisspoiler limita os dados recuperados até o cursor, mas não pode controlar conhecimento prévio do modelo. Corpus sintético cobre isolamento de jogo/sessão/cursor; prompt injection, contradições, ramo de rewind e QA visual/manual ainda dependem de validação futura.
 
 Schema v21 não é reversível por downgrade in-place. Para voltar a um binário anterior, feche o app e restaure um backup do banco criado antes da migração; revisões de afirmação são mantidas append-only no banco atual.
+
+## Follow-up — perfis de fala e atribuição manual (2026-12-03)
+
+- Schema v23 adiciona perfis de fala associados a entidades do tipo personagem, separados por jogo. Os campos opcionais registram pronomes, honoríficos, formalidade, contrações, variedade/dialeto e expressões observadas; exemplos de uso continuam ligados às capturas atribuídas, sem classificador automático de identidade.
+- A página permite salvar/editar o perfil e atribuir manualmente um diálogo da sessão ao falante. “Falante não identificado” remove a atribuição. Storage e triggers recusam vínculos entre jogos diferentes; apagar uma captura ou personagem remove relações por cascade.
+- Evidências: storage 45/45, `cargo clippy -p kotobaboy-storage --all-targets --locked -- -D warnings`, `cargo check -p kotobaboy-desktop --locked`, `npm run check` (178 arquivos TS, arquitetura 9/9, Angular 160/160, Rust workspace completo; 3 integrações live opcionais ignoradas) e `npm run build` incluindo Tauri Release locked passaram. Aviso SCSS existente: 11,16 KiB/8 KiB.
+- Limitações: perfis e atribuições são por jogo, não por aprendiz; não há histórico de alterações de atribuição, resolução/merge de entidades, navegação por branch de save state nem ligação automática com atribuições editoriais do OCR. QA visual/manual segue para a rodada final. A migração v22→v23 é aditiva; builds antigos exigem restore de backup pré-migração.

@@ -189,6 +189,39 @@ pub struct KnowledgeAssertionRevision {
     pub created_at: i64,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpeakerProfile {
+    pub id: i64,
+    pub game_sha256: String,
+    pub entity_id: i64,
+    pub pronouns: Option<String>,
+    pub honorifics: Option<String>,
+    pub formality: Option<String>,
+    pub contractions: Option<String>,
+    pub dialect: Option<String>,
+    pub recurring_expressions: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpeakerProfileDraft {
+    pub entity_id: i64,
+    pub pronouns: Option<String>,
+    pub honorifics: Option<String>,
+    pub formality: Option<String>,
+    pub contractions: Option<String>,
+    pub dialect: Option<String>,
+    pub recurring_expressions: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DialogSpeakerAssignment {
+    pub dialog_id: i64,
+    pub speaker_profile_id: Option<i64>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ContextBundle {
@@ -778,6 +811,8 @@ impl AppStorage {
             ("reading_positions", 19),
             ("translation_revisions", 20),
             ("knowledge_assertion_revisions", 21),
+            ("speaker_profiles", 23),
+            ("dialog_speaker_assignments", 23),
         ];
         for (table, introduced_in) in required_tables {
             if database_schema < introduced_in {
@@ -1643,6 +1678,157 @@ impl AppStorage {
             })
         })?;
         rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn list_speaker_profiles(
+        &self,
+        game_sha256: &str,
+    ) -> Result<Vec<SpeakerProfile>, StorageError> {
+        validate_game_hash(game_sha256)?;
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare(
+            "SELECT id,game_sha256,entity_id,pronouns,honorifics,formality,contractions,dialect,recurring_expressions FROM speaker_profiles WHERE game_sha256=?1 ORDER BY entity_id LIMIT 500",
+        )?;
+        let rows = statement.query_map([game_sha256], |row| {
+            let expressions_json: String = row.get(8)?;
+            let recurring_expressions =
+                serde_json::from_str(&expressions_json).map_err(|error| {
+                    rusqlite::Error::FromSqlConversionFailure(
+                        8,
+                        rusqlite::types::Type::Text,
+                        Box::new(error),
+                    )
+                })?;
+            Ok(SpeakerProfile {
+                id: row.get(0)?,
+                game_sha256: row.get(1)?,
+                entity_id: row.get(2)?,
+                pronouns: row.get(3)?,
+                honorifics: row.get(4)?,
+                formality: row.get(5)?,
+                contractions: row.get(6)?,
+                dialect: row.get(7)?,
+                recurring_expressions,
+            })
+        })?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn save_speaker_profile(
+        &self,
+        game_sha256: &str,
+        draft: &SpeakerProfileDraft,
+    ) -> Result<i64, StorageError> {
+        validate_game_hash(game_sha256)?;
+        if draft.entity_id <= 0
+            || draft.recurring_expressions.len() > 32
+            || draft
+                .recurring_expressions
+                .iter()
+                .any(|value| value.trim().is_empty() || value.chars().count() > 120)
+        {
+            return Err(StorageError::InvalidInput(
+                "perfil de fala fora dos limites",
+            ));
+        }
+        for value in [
+            &draft.pronouns,
+            &draft.honorifics,
+            &draft.formality,
+            &draft.contractions,
+            &draft.dialect,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            if value.chars().count() > 240 {
+                return Err(StorageError::InvalidInput(
+                    "perfil de fala fora dos limites",
+                ));
+            }
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let character_matches: bool = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM knowledge_entities WHERE id=?1 AND game_sha256=?2 AND entity_type='character')",
+            params![draft.entity_id, game_sha256], |row| row.get(0),
+        )?;
+        if !character_matches {
+            return Err(StorageError::InvalidInput(
+                "o perfil de fala deve pertencer a um personagem do mesmo jogo",
+            ));
+        }
+        let expressions_json = serde_json::to_string(&draft.recurring_expressions)
+            .map_err(|_| StorageError::InvalidInput("expressões recorrentes inválidas"))?;
+        connection.execute(
+            "INSERT INTO speaker_profiles(game_sha256,entity_id,pronouns,honorifics,formality,contractions,dialect,recurring_expressions,updated_at) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,unixepoch()) ON CONFLICT(game_sha256,entity_id) DO UPDATE SET pronouns=excluded.pronouns,honorifics=excluded.honorifics,formality=excluded.formality,contractions=excluded.contractions,dialect=excluded.dialect,recurring_expressions=excluded.recurring_expressions,updated_at=excluded.updated_at",
+            params![game_sha256, draft.entity_id, draft.pronouns, draft.honorifics, draft.formality, draft.contractions, draft.dialect, expressions_json],
+        )?;
+        let id = connection.query_row(
+            "SELECT id FROM speaker_profiles WHERE game_sha256=?1 AND entity_id=?2",
+            params![game_sha256, draft.entity_id],
+            |row| row.get(0),
+        )?;
+        Ok(id)
+    }
+
+    pub fn list_dialog_speaker_assignments(
+        &self,
+        game_sha256: &str,
+    ) -> Result<Vec<DialogSpeakerAssignment>, StorageError> {
+        validate_game_hash(game_sha256)?;
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare(
+            "SELECT a.dialog_id,a.speaker_profile_id FROM dialog_speaker_assignments a JOIN dialogs d ON d.id=a.dialog_id WHERE d.game_sha256=?1 ORDER BY a.dialog_id DESC LIMIT 1000",
+        )?;
+        let rows = statement.query_map([game_sha256], |row| {
+            Ok(DialogSpeakerAssignment {
+                dialog_id: row.get(0)?,
+                speaker_profile_id: row.get(1)?,
+            })
+        })?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn assign_dialog_speaker(
+        &self,
+        game_sha256: &str,
+        dialog_id: i64,
+        speaker_profile_id: Option<i64>,
+    ) -> Result<(), StorageError> {
+        validate_game_hash(game_sha256)?;
+        if dialog_id <= 0 || speaker_profile_id.is_some_and(|id| id <= 0) {
+            return Err(StorageError::InvalidInput("atribuição de falante inválida"));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let dialog_matches: bool = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM dialogs WHERE id=?1 AND game_sha256=?2)",
+            params![dialog_id, game_sha256],
+            |row| row.get(0),
+        )?;
+        if !dialog_matches {
+            return Err(StorageError::InvalidInput(
+                "o diálogo não pertence a este jogo",
+            ));
+        }
+        if let Some(profile_id) = speaker_profile_id {
+            let profile_matches: bool = connection.query_row(
+                "SELECT EXISTS(SELECT 1 FROM speaker_profiles WHERE id=?1 AND game_sha256=?2)",
+                params![profile_id, game_sha256],
+                |row| row.get(0),
+            )?;
+            if !profile_matches {
+                return Err(StorageError::InvalidInput(
+                    "o perfil de fala não pertence a este jogo",
+                ));
+            }
+            connection.execute("INSERT INTO dialog_speaker_assignments(dialog_id,speaker_profile_id,assigned_at) VALUES(?1,?2,unixepoch()) ON CONFLICT(dialog_id) DO UPDATE SET speaker_profile_id=excluded.speaker_profile_id,assigned_at=excluded.assigned_at", params![dialog_id,profile_id])?;
+        } else {
+            connection.execute(
+                "DELETE FROM dialog_speaker_assignments WHERE dialog_id=?1",
+                [dialog_id],
+            )?;
+        }
+        Ok(())
     }
 
     pub fn revise_knowledge_assertion(
@@ -3218,7 +3404,7 @@ fn validate_translation_variants(
 }
 fn migrate(connection: &Connection) -> Result<(), StorageError> {
     let mut version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 22 {
+    if version > 23 {
         return Err(StorageError::UnsupportedSchema(version));
     }
     if version == 0 {
@@ -3745,6 +3931,39 @@ fn migrate(connection: &Connection) -> Result<(), StorageError> {
             transaction.execute_batch("CREATE INDEX IF NOT EXISTS learning_events_active_projection_idx ON learning_events(profile_id,item_id,dimension,occurred_at) WHERE excluded_at IS NULL;")?;
         }
         transaction.execute_batch("PRAGMA user_version=22;")?;
+        transaction.commit()?;
+    }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version == 22 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE speaker_profiles (
+                id INTEGER PRIMARY KEY,
+                game_sha256 TEXT NOT NULL REFERENCES games(sha256) ON DELETE CASCADE,
+                entity_id INTEGER NOT NULL UNIQUE REFERENCES knowledge_entities(id) ON DELETE CASCADE,
+                pronouns TEXT CHECK(pronouns IS NULL OR length(pronouns)<=240),
+                honorifics TEXT CHECK(honorifics IS NULL OR length(honorifics)<=240),
+                formality TEXT CHECK(formality IS NULL OR length(formality)<=240),
+                contractions TEXT CHECK(contractions IS NULL OR length(contractions)<=240),
+                dialect TEXT CHECK(dialect IS NULL OR length(dialect)<=240),
+                recurring_expressions TEXT NOT NULL DEFAULT '[]' CHECK(length(recurring_expressions)<=8192),
+                updated_at INTEGER NOT NULL CHECK(updated_at>0),
+                UNIQUE(game_sha256,entity_id)
+             );
+             CREATE TABLE dialog_speaker_assignments (
+                dialog_id INTEGER PRIMARY KEY REFERENCES dialogs(id) ON DELETE CASCADE,
+                speaker_profile_id INTEGER NOT NULL REFERENCES speaker_profiles(id) ON DELETE CASCADE,
+                assigned_at INTEGER NOT NULL CHECK(assigned_at>0)
+             );
+             CREATE INDEX speaker_assignment_profile_idx ON dialog_speaker_assignments(speaker_profile_id,dialog_id);
+             CREATE TRIGGER speaker_assignment_same_game_insert BEFORE INSERT ON dialog_speaker_assignments
+             WHEN (SELECT game_sha256 FROM dialogs WHERE id=NEW.dialog_id) != (SELECT game_sha256 FROM speaker_profiles WHERE id=NEW.speaker_profile_id)
+             BEGIN SELECT RAISE(ABORT,'speaker assignment must stay within one game'); END;
+             CREATE TRIGGER speaker_assignment_same_game_update BEFORE UPDATE ON dialog_speaker_assignments
+             WHEN (SELECT game_sha256 FROM dialogs WHERE id=NEW.dialog_id) != (SELECT game_sha256 FROM speaker_profiles WHERE id=NEW.speaker_profile_id)
+             BEGIN SELECT RAISE(ABORT,'speaker assignment must stay within one game'); END;
+             PRAGMA user_version=23;",
+        )?;
         transaction.commit()?;
     }
     Ok(())
@@ -4278,7 +4497,7 @@ mod tests {
         assert_eq!(games.len(), 1);
         assert_eq!(games[0].path, PathBuf::from("D:/moved/one.gb"));
         assert_eq!(games[0].platform, Platform::Gb);
-        assert_eq!(storage.schema_version().unwrap(), 22);
+        assert_eq!(storage.schema_version().unwrap(), 23);
         let attempts_table: bool = storage
             .connection
             .lock()
@@ -4323,13 +4542,13 @@ mod tests {
         {
             let connection = storage.connection.lock().unwrap();
             connection
-                .execute_batch("DROP TABLE study_attempts; DROP TABLE kanji_handwriting_attempts; DROP TABLE reading_captures; DROP TABLE reading_positions; DROP TABLE translation_revisions; PRAGMA user_version=12;")
+                .execute_batch("DROP TRIGGER speaker_assignment_same_game_insert; DROP TRIGGER speaker_assignment_same_game_update; DROP TABLE dialog_speaker_assignments; DROP TABLE speaker_profiles; DROP TABLE study_attempts; DROP TABLE kanji_handwriting_attempts; DROP TABLE reading_captures; DROP TABLE reading_positions; DROP TABLE translation_revisions; PRAGMA user_version=12;")
                 .unwrap();
         }
         drop(storage);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 22);
+        assert_eq!(migrated.schema_version().unwrap(), 23);
         assert!(
             migrated
                 .list_study_attempts(&existing.profile_id, 20)
@@ -4387,7 +4606,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 22);
+        assert_eq!(version, 23);
         assert!(table_sql.contains("audio-listening"));
         assert!(table_sql.contains("sentence-builder"));
     }
@@ -4450,7 +4669,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 22);
+        assert_eq!(version, 23);
         assert!(table_sql.contains("sentence-builder"));
         let preserved_objective: String = connection
             .query_row(
@@ -4822,7 +5041,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 22);
+        assert_eq!(version, 23);
         assert!(has_roi);
         let has_correction_confirmation: bool = connection
             .query_row(
@@ -5312,6 +5531,178 @@ mod tests {
     }
 
     #[test]
+    fn speaker_profiles_and_manual_dialog_assignments_are_game_scoped() {
+        let storage = AppStorage::in_memory().unwrap();
+        let first_game = identity();
+        let mut second_game = identity();
+        second_game.sha256 = "c".repeat(64);
+        storage
+            .register_game(&first_game, Path::new("C:/games/speaker-one.gb"))
+            .unwrap();
+        storage
+            .register_game(&second_game, Path::new("C:/games/speaker-two.gb"))
+            .unwrap();
+        let character = storage
+            .save_knowledge_entity(&first_game.sha256, "character", "Mika", &[])
+            .unwrap();
+        let other_character = storage
+            .save_knowledge_entity(&second_game.sha256, "character", "Mika", &[])
+            .unwrap();
+        let first_dialog = storage
+            .save_dialog_in_session(
+                &first_game.sha256,
+                "うち、行くわ",
+                "うち、行くわ",
+                "fixture",
+                None,
+                "speaker-session",
+            )
+            .unwrap();
+        let other_dialog = storage
+            .save_dialog_in_session(
+                &second_game.sha256,
+                "私は行きます",
+                "私は行きます",
+                "fixture",
+                None,
+                "speaker-session",
+            )
+            .unwrap();
+        let profile_id = storage
+            .save_speaker_profile(
+                &first_game.sha256,
+                &SpeakerProfileDraft {
+                    entity_id: character,
+                    pronouns: Some("うち (observado; sujeito incerto)".into()),
+                    honorifics: Some("さん usado em uma captura".into()),
+                    formality: Some("coloquial nesta amostra".into()),
+                    contractions: Some("contrações observadas em duas capturas".into()),
+                    dialect: None,
+                    recurring_expressions: vec!["うち".into(), "わ".into()],
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            storage.list_speaker_profiles(&first_game.sha256).unwrap()[0].recurring_expressions,
+            vec!["うち", "わ"]
+        );
+        assert!(
+            storage
+                .save_speaker_profile(
+                    &first_game.sha256,
+                    &SpeakerProfileDraft {
+                        entity_id: other_character,
+                        pronouns: None,
+                        honorifics: None,
+                        formality: None,
+                        contractions: None,
+                        dialect: None,
+                        recurring_expressions: vec![],
+                    }
+                )
+                .is_err()
+        );
+        storage
+            .assign_dialog_speaker(&first_game.sha256, first_dialog, Some(profile_id))
+            .unwrap();
+        assert_eq!(
+            storage
+                .list_dialog_speaker_assignments(&first_game.sha256)
+                .unwrap(),
+            vec![DialogSpeakerAssignment {
+                dialog_id: first_dialog,
+                speaker_profile_id: Some(profile_id)
+            }]
+        );
+        assert!(
+            storage
+                .assign_dialog_speaker(&first_game.sha256, other_dialog, Some(profile_id))
+                .is_err()
+        );
+        storage
+            .assign_dialog_speaker(&first_game.sha256, first_dialog, None)
+            .unwrap();
+        assert!(
+            storage
+                .list_dialog_speaker_assignments(&first_game.sha256)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn schema_twenty_two_migrates_to_speaker_profiles_without_losing_dialogs() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("story-v22.sqlite3");
+        let storage = AppStorage::open(&path).unwrap();
+        let game = identity();
+        storage
+            .register_game(&game, Path::new("C:/games/story-v22.gb"))
+            .unwrap();
+        let entity_id = storage
+            .save_knowledge_entity(&game.sha256, "character", "Mika", &[])
+            .unwrap();
+        let dialog_id = storage
+            .save_dialog_in_session(
+                &game.sha256,
+                "私はミカです",
+                "私はミカです",
+                "fixture",
+                None,
+                "migration-session",
+            )
+            .unwrap();
+        {
+            let connection = storage.connection.lock().unwrap();
+            connection
+                .execute_batch(
+                    "DROP TRIGGER speaker_assignment_same_game_insert;
+                 DROP TRIGGER speaker_assignment_same_game_update;
+                 DROP TABLE dialog_speaker_assignments;
+                 DROP TABLE speaker_profiles;
+                 PRAGMA user_version=22;",
+                )
+                .unwrap();
+        }
+        drop(storage);
+
+        let migrated = AppStorage::open(&path).unwrap();
+        assert_eq!(migrated.schema_version().unwrap(), 23);
+        assert_eq!(
+            migrated
+                .list_knowledge_entities(&game.sha256)
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(migrated.list_dialogs(&game.sha256).unwrap().len(), 1);
+        let profile_id = migrated
+            .save_speaker_profile(
+                &game.sha256,
+                &SpeakerProfileDraft {
+                    entity_id,
+                    pronouns: None,
+                    honorifics: None,
+                    formality: Some("formal".into()),
+                    contractions: None,
+                    dialect: None,
+                    recurring_expressions: vec![],
+                },
+            )
+            .unwrap();
+        migrated
+            .assign_dialog_speaker(&game.sha256, dialog_id, Some(profile_id))
+            .unwrap();
+        assert_eq!(
+            migrated
+                .list_dialog_speaker_assignments(&game.sha256)
+                .unwrap()
+                .len(),
+            1
+        );
+    }
+
+    #[test]
     fn database_backup_uses_sqlite_snapshot_and_embeds_versioned_manifest() {
         let storage = AppStorage::in_memory().unwrap();
         let directory = tempfile::tempdir().unwrap();
@@ -5331,13 +5722,13 @@ mod tests {
             )
             .unwrap();
         assert_eq!(integrity, "ok");
-        assert_eq!(schema, 22);
+        assert_eq!(schema, 23);
         assert_eq!(created_at, 1_704_240_000);
         assert_eq!(format, 1);
 
-        let preview = AppStorage::inspect_database_backup(&backup_path, 22).unwrap();
-        assert_eq!(preview.schema_version, 22);
-        assert_eq!(preview.supported_schema_version, 22);
+        let preview = AppStorage::inspect_database_backup(&backup_path, 23).unwrap();
+        assert_eq!(preview.schema_version, 23);
+        assert_eq!(preview.supported_schema_version, 23);
         assert_eq!(preview.format_version, 1);
         assert_eq!(preview.created_at, 1_704_240_000);
         assert!(!preview.requires_migration);
@@ -5348,19 +5739,19 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let corrupt_path = directory.path().join("corrupt.kbbackup");
         std::fs::write(&corrupt_path, b"not a sqlite database").unwrap();
-        assert!(AppStorage::inspect_database_backup(&corrupt_path, 22).is_err());
+        assert!(AppStorage::inspect_database_backup(&corrupt_path, 23).is_err());
 
         let newer_path = directory.path().join("newer.kbbackup");
         let newer = Connection::open(&newer_path).unwrap();
         newer.execute_batch(
             "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
-             INSERT INTO kotobaboy_backup_manifest VALUES (23, 1, 1);
-             PRAGMA user_version=23;",
+             INSERT INTO kotobaboy_backup_manifest VALUES (24, 1, 1);
+             PRAGMA user_version=24;",
         ).unwrap();
         drop(newer);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&newer_path, 22),
-            Err(StorageError::UnsupportedSchema(23))
+            AppStorage::inspect_database_backup(&newer_path, 23),
+            Err(StorageError::UnsupportedSchema(24))
         ));
 
         let incomplete_path = directory.path().join("incomplete.kbbackup");
@@ -5372,7 +5763,7 @@ mod tests {
         ).unwrap();
         drop(incomplete);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&incomplete_path, 22),
+            AppStorage::inspect_database_backup(&incomplete_path, 23),
             Err(StorageError::InvalidInput(_))
         ));
     }
@@ -5412,8 +5803,8 @@ mod tests {
             .query_row("PRAGMA journal_mode", [], |row| row.get(0))
             .unwrap();
         assert_eq!(journal_mode, "wal");
-        let rollback = AppStorage::inspect_database_backup(&rollback_path, 22).unwrap();
-        assert_eq!(rollback.schema_version, 22);
+        let rollback = AppStorage::inspect_database_backup(&rollback_path, 23).unwrap();
+        assert_eq!(rollback.schema_version, 23);
         let rollback_db = Connection::open(rollback_path).unwrap();
         let old_profile_exists: i64 = rollback_db
             .query_row(
@@ -5432,20 +5823,20 @@ mod tests {
         {
             let connection = source.connection.lock().unwrap();
             connection
-                .execute_batch("DROP TABLE kanji_handwriting_attempts; DROP TABLE reading_captures; DROP TABLE reading_positions; DROP TABLE translation_revisions; PRAGMA user_version=16;")
+                .execute_batch("DROP TRIGGER speaker_assignment_same_game_insert; DROP TRIGGER speaker_assignment_same_game_update; DROP TABLE dialog_speaker_assignments; DROP TABLE speaker_profiles; DROP TABLE kanji_handwriting_attempts; DROP TABLE reading_captures; DROP TABLE reading_positions; DROP TABLE translation_revisions; PRAGMA user_version=16;")
                 .unwrap();
         }
         let backup_path = directory.path().join("schema-sixteen.kbbackup");
         source.backup_database(&backup_path, 1_704_240_000).unwrap();
         assert!(
-            AppStorage::inspect_database_backup(&backup_path, 22)
+            AppStorage::inspect_database_backup(&backup_path, 23)
                 .unwrap()
                 .requires_migration
         );
 
         let active = AppStorage::open(directory.path().join("active.sqlite3")).unwrap();
         active.restore_database_backup(&backup_path).unwrap();
-        assert_eq!(active.schema_version().unwrap(), 22);
+        assert_eq!(active.schema_version().unwrap(), 23);
         let restored_table_exists: i64 = active
             .connection
             .lock()
@@ -5739,7 +6130,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 22);
+        assert_eq!(version, 23);
         assert_eq!(objective, "sentence-builder");
         assert!(table_sql.contains("vocabulary-meaning"));
     }
@@ -5843,7 +6234,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 22);
+        assert_eq!(version, 23);
         assert!(table_exists);
         assert!(captures_table_exists);
     }
@@ -5967,7 +6358,7 @@ mod tests {
             [],
             |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 22);
+        assert_eq!(version, 23);
         assert!(table_exists);
     }
 
@@ -5989,7 +6380,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 22);
+        assert_eq!(version, 23);
         assert!(table_exists);
     }
 
