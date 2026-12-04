@@ -104,7 +104,7 @@
           @if (selectedEventId() === event.eventId) {
             <div class="event-details">
               @if (event.detail) {
-                <p class="event-text" lang="ja">{{ event.detail }}</p>
+                <p class="event-text" lang="ja">{{ eventDetailText(event) }}</p>
               }
               <dl class="event-meta">
                 @if (event.sessionId) {
@@ -133,6 +133,16 @@
                   [queryParams]="{ gameSha256: event.gameSha256, dialogId: event.dialogId }"
                   >Abrir este diálogo no histórico</a
                 >
+              }
+              @if (canRestoreSnapshot(event)) {
+                <button
+                  class="restore-snapshot"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="restoreSnapshot(event)"
+                >
+                  Voltar a este estado salvo
+                </button>
               }
               @if (event.eventType === 'note' || event.eventType === 'bookmark') {
                 <button

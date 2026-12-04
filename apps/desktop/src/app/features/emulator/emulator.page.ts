@@ -1375,7 +1375,7 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
       await this.recordAdventureEvent(
         'saveState',
         `Estado salvo: ${slot.name}`,
-        `Slot ${slot.id}`,
+        JSON.stringify({ action: 'saved', slotId: slot.id, savedAt: slot.savedAt }),
         romSha256,
       );
       await this.refreshSaveSlots(romSha256);

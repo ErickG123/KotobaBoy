@@ -234,6 +234,7 @@ fn main() {
             commands::emulator::save_state_slot,
             commands::emulator::rename_state_slot,
             commands::emulator::load_state_slot,
+            commands::emulator::load_adventure_snapshot,
             commands::emulator::flush_sram,
             commands::emulator::set_emulator_cheats,
             commands::emulator::export_cheat_package,

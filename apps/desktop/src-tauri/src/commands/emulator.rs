@@ -13,6 +13,7 @@ use tauri_plugin_dialog::DialogExt;
 const SAVE_STATE_CORE_TAG: &[u8] = b"mgba-0.10.5";
 const SAVE_STATE_V2_HEADER_LEN: usize = 5 + 64 + SAVE_STATE_CORE_TAG.len();
 const MAX_SAVE_STATE_BYTES: u64 = 64 * 1024 * 1024 + SAVE_STATE_V2_HEADER_LEN as u64;
+const MAX_SLOT_SNAPSHOTS: usize = 10;
 const MAX_RECORDING_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_RECORDING_CHUNK_BYTES: usize = 1024 * 1024;
 
@@ -534,11 +535,6 @@ pub(crate) fn save_state_slot(
         state_file,
     };
     let metadata_path = directory.join(format!("{slot_id}.json"));
-    let previous_state_file = fs::read(&metadata_path)
-        .ok()
-        .and_then(|bytes| serde_json::from_slice::<SaveSlotFile>(&bytes).ok())
-        .map(|previous| previous.state_file)
-        .filter(|file_name| valid_slot_state_file(&slot_id, file_name));
     let metadata_payload = match serde_json::to_vec(&metadata) {
         Ok(payload) => payload,
         Err(error) => {
@@ -554,10 +550,7 @@ pub(crate) fn save_state_slot(
     }
     let metadata_backup = directory.join(format!("{slot_id}.json.bak1"));
     let _ = fs::remove_file(metadata_backup);
-    if let Some(previous) = previous_state_file.filter(|previous| previous != &metadata.state_file)
-    {
-        let _ = fs::remove_file(directory.join(previous));
-    }
+    let _ = prune_slot_state_history(&directory, &slot_id, MAX_SLOT_SNAPSHOTS);
     Ok(slot)
 }
 
@@ -664,6 +657,90 @@ pub(crate) fn load_state_slot(
     runtime
         .load_state(state.to_vec())
         .map_err(|error| format!("{error:?}"))
+}
+
+#[tauri::command]
+pub(crate) fn load_adventure_snapshot(
+    app: tauri::AppHandle,
+    game_sha256: String,
+    slot_id: String,
+    saved_at: String,
+    runtime: State<'_, emulator_runtime::EmulatorRuntime>,
+) -> Result<(), String> {
+    if !valid_slot_id(&slot_id)
+        || saved_at.is_empty()
+        || saved_at.len() > 39
+        || !saved_at.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return Err("Referência de snapshot inválida.".into());
+    }
+    let identity = runtime
+        .status()
+        .rom
+        .ok_or_else(|| "Carregue a mesma ROM para restaurar este snapshot.".to_owned())?;
+    if identity.sha256 != game_sha256 {
+        return Err("O snapshot pertence a outra ROM.".into());
+    }
+    let directory = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?
+        .join("states")
+        .join(&identity.sha256);
+    let state_file = format!("{slot_id}-{saved_at}.state");
+    if !valid_slot_state_file(&slot_id, &state_file) {
+        return Err("Referência de snapshot inválida.".into());
+    }
+    let snapshot_path = directory.join(state_file);
+    let metadata = fs::symlink_metadata(&snapshot_path)
+        .map_err(|_| "Este snapshot não está mais disponível.".to_owned())?;
+    if !metadata.file_type().is_file() || metadata.len() > MAX_SAVE_STATE_BYTES {
+        return Err("O arquivo do snapshot excede o limite permitido.".into());
+    }
+    let payload = fs::read(snapshot_path).map_err(|error| error.to_string())?;
+    let state = decode_save_state(&payload, &identity.sha256, false)?;
+    let current_state = runtime
+        .save_state()
+        .map_err(|error| format!("Não foi possível proteger o estado atual: {error:?}"))?;
+    let recovery_directory = directory.join("recovery");
+    let recovery_target = recovery_directory.join("before-timeline-restore.state");
+    let recovery_payload = encode_save_state(&identity.sha256, &current_state);
+    write_with_rotating_backups(&recovery_directory, &recovery_target, &recovery_payload, 3)
+        .map_err(|error| format!("Não foi possível criar backup antes da restauração: {error}"))?;
+    runtime
+        .load_state(state.to_vec())
+        .map_err(|error| format!("{error:?}"))
+}
+
+fn prune_slot_state_history(
+    directory: &std::path::Path,
+    slot_id: &str,
+    retain: usize,
+) -> Result<(), String> {
+    let prefix = format!("{slot_id}-");
+    let mut snapshots = fs::read_dir(directory)
+        .map_err(|error| error.to_string())?
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let file_type = entry.file_type().ok()?;
+            if !file_type.is_file() {
+                return None;
+            }
+            let name = entry.file_name();
+            let name = name.to_str()?;
+            let timestamp = name
+                .strip_prefix(&prefix)?
+                .strip_suffix(".state")?
+                .parse::<u128>()
+                .ok()?;
+            Some((timestamp, entry.path()))
+        })
+        .collect::<Vec<_>>();
+    snapshots.sort_by_key(|snapshot| std::cmp::Reverse(snapshot.0));
+    for (_, path) in snapshots.into_iter().skip(retain) {
+        fs::remove_file(path).map_err(|error| error.to_string())?;
+    }
+    Ok(())
 }
 
 fn encode_save_state(rom_sha256: &str, state: &[u8]) -> Vec<u8> {
@@ -1068,8 +1145,8 @@ pub(crate) fn detect_platform(
 mod tests {
     use super::{
         SaveSlotFile, decode_save_state, encode_save_state, export_atomically, is_kbc_path,
-        is_kbst_path, read_slot_metadata, rename_slot_metadata, valid_slot_id,
-        valid_slot_state_file, validate_cheat_package_entries, validated_slot_name,
+        is_kbst_path, prune_slot_state_history, read_slot_metadata, rename_slot_metadata,
+        valid_slot_id, valid_slot_state_file, validate_cheat_package_entries, validated_slot_name,
         write_with_rotating_backups,
     };
     use emulator_contracts::{Platform, SaveSlot};
@@ -1144,6 +1221,48 @@ mod tests {
         );
 
         fs::remove_dir_all(directory).expect("remove temporary save directory");
+    }
+
+    #[test]
+    fn slot_history_retention_keeps_the_latest_ten_exact_snapshots() {
+        let unique = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .expect("system clock after epoch")
+            .as_nanos();
+        let directory = std::env::temp_dir().join(format!(
+            "kotobaboy-slot-history-{}-{unique}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&directory).expect("create temporary state directory");
+        let hash = "b".repeat(64);
+        for timestamp in 1..=12 {
+            fs::write(
+                directory.join(format!("slot-1-{timestamp}.state")),
+                encode_save_state(&hash, format!("state-{timestamp}").as_bytes()),
+            )
+            .expect("write slot snapshot");
+        }
+        fs::write(directory.join("slot-2-1.state"), b"unrelated slot")
+            .expect("write unrelated slot snapshot");
+
+        prune_slot_state_history(&directory, "slot-1", 10).expect("prune old snapshots");
+
+        assert!(!directory.join("slot-1-1.state").exists());
+        assert!(!directory.join("slot-1-2.state").exists());
+        for timestamp in 3..=12 {
+            let snapshot = fs::read(directory.join(format!("slot-1-{timestamp}.state")))
+                .expect("retained exact snapshot");
+            assert_eq!(
+                decode_save_state(&snapshot, &hash, false).expect("pinned snapshot"),
+                format!("state-{timestamp}").as_bytes()
+            );
+        }
+        assert_eq!(
+            fs::read(directory.join("slot-2-1.state")).expect("unrelated slot remains"),
+            b"unrelated slot"
+        );
+
+        fs::remove_dir_all(directory).expect("remove temporary state directory");
     }
 
     #[test]

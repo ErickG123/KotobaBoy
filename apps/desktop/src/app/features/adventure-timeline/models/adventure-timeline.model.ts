@@ -41,6 +41,11 @@ export interface TimelineCursor {
   eventId: string;
 }
 
+export interface AdventureSnapshotReference {
+  slotId: 'slot-1' | 'slot-2' | 'slot-3' | 'slot-4' | 'slot-5';
+  savedAt: string;
+}
+
 export interface PersonalNoteInput {
   id: number | null;
   profileId: string;

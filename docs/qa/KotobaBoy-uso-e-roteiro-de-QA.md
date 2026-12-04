@@ -398,7 +398,10 @@ Validação automatizada do link (2026-12-03): `npm run check` e `npm run build`
 - [ ] Crie eventos com timestamps iguais (ou use fixture de teste), carregue páginas seguidas e confirme ordenação estável sem repetir nem perder itens; repita após mudança de fuso horário.
 - [ ] Crie, edite e remova nota e bookmark em um perfil; confirme que diálogos, vocabulário e evidências de conhecimento continuam intactos e que outro perfil não vê os itens privados.
 - [ ] Exporte a janela carregada em JSON, CSV e Markdown e confira encoding japonês e que não há screenshots, ROM, saves ou mídia embutidos.
-- [ ] Confirme que a UI não oferece replay/voltar ao momento quando não há save state compatível; timeline é histórico, não reconstrução do jogo.
+- [ ] Com uma ROM homebrew autorizada, salve vários estados no mesmo slot e em slots distintos; confirme que a timeline registra referências exatas e que, após mais de dez saves no mesmo slot, somente as dez referências mais novas ainda podem ser restauradas.
+- [ ] Escolha uma referência retida na timeline, confirme o aviso de backup, restaure-a e verifique que a emulação retorna ao estado salvo e que a sessão visual atualiza corretamente. Confirme que a restauração registra um novo evento de save.
+- [ ] Comprove que uma referência de outra ROM, arquivo removido/prunado ou estado inválido é recusado sem alterar o estado corrente; confira o backup rotativo após restauração válida.
+- [ ] Confirme que a UI não oferece replay de momentos arbitrários nem restauração por timestamp sem snapshot compatível; timeline é histórico de eventos e snapshots nomeados, não reconstrução do jogo.
 
 ### Follow-up manual — EXP-14 recommendations
 

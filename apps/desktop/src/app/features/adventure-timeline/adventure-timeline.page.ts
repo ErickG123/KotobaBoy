@@ -17,6 +17,7 @@ import type {
 } from './models/adventure-timeline.model';
 import { AdventureTimelineService } from './services/adventure-timeline.service';
 import { groupAdventureEventsBySessionAndDay } from './utils/adventure-timeline.util';
+import { parseAdventureSnapshotReference } from './utils/adventure-snapshot.util';
 
 @Component({
   selector: 'app-adventure-timeline-page',
@@ -139,7 +140,7 @@ export class AdventureTimelinePage implements OnInit {
   protected selectEvent(event: AdventureEvent): void {
     this.selectedEventId.set(this.selectedEventId() === event.eventId ? '' : event.eventId);
     this.noteTitle.set(event.title.slice(0, 100));
-    this.noteText.set(event.detail.slice(0, 5_000));
+    this.noteText.set(this.eventDetailText(event).slice(0, 5_000));
     this.bookmarkTitle.set(event.title.slice(0, 100));
     this.notice.set('');
   }
@@ -217,6 +218,53 @@ export class AdventureTimelinePage implements OnInit {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  protected canRestoreSnapshot(event: AdventureEvent): boolean {
+    return (
+      event.eventType === 'saveState' &&
+      !!event.gameSha256 &&
+      event.gameSha256 === this.state.activeRom()?.sha256 &&
+      parseAdventureSnapshotReference(event.detail) !== null
+    );
+  }
+
+  protected async restoreSnapshot(event: AdventureEvent): Promise<void> {
+    const gameSha256 = event.gameSha256;
+    const reference = parseAdventureSnapshotReference(event.detail);
+    if (!gameSha256 || !reference || !this.canRestoreSnapshot(event) || this.busy()) return;
+    if (
+      !window.confirm(
+        'Voltar a este estado salvo? O estado atual será protegido em um backup local antes da restauração.',
+      )
+    ) {
+      return;
+    }
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      await this.timeline.restoreSnapshot(gameSha256, reference);
+      this.state.invalidateActiveRomSession();
+      try {
+        await this.timeline.recordSnapshotRestored(gameSha256, reference);
+        this.notice.set('Snapshot restaurado. O estado anterior foi salvo em backup local.');
+      } catch {
+        this.notice.set(
+          'Snapshot restaurado e estado anterior protegido; não foi possível registrar o retorno no histórico.',
+        );
+      }
+      this.busy.set(false);
+      await this.refresh();
+    } catch (error) {
+      this.setError(error);
+      this.busy.set(false);
+    }
+  }
+
+  protected eventDetailText(event: AdventureEvent): string {
+    const reference = parseAdventureSnapshotReference(event.detail);
+    if (!reference) return event.detail;
+    return `Snapshot local do ${reference.slotId} · salvo ${this.snapshotDate(reference.savedAt)}.`;
   }
 
   protected export(format: 'json' | 'csv' | 'markdown'): void {
@@ -309,5 +357,12 @@ export class AdventureTimelinePage implements OnInit {
 
   private setError(error: unknown): void {
     this.error.set(error instanceof Error ? error.message : String(error));
+  }
+
+  private snapshotDate(savedAt: string): string {
+    const timestamp = Number(BigInt(savedAt) / 1_000_000n);
+    return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeStyle: 'short' }).format(
+      timestamp,
+    );
   }
 }

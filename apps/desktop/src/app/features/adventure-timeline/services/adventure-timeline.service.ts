@@ -7,6 +7,7 @@ import type {
   ContextBookmarkInput,
   PersonalNoteInput,
   TimelineCursor,
+  AdventureSnapshotReference,
 } from '../models/adventure-timeline.model';
 
 @Injectable({ providedIn: 'root' })
@@ -31,6 +32,24 @@ export class AdventureTimelineService {
 
   sessions(gameSha256: string | null): Promise<AdventureSessionSummary[]> {
     return this.tauri.invoke('list_adventure_sessions', { gameSha256, limit: 500 });
+  }
+
+  restoreSnapshot(gameSha256: string, reference: AdventureSnapshotReference): Promise<void> {
+    return this.tauri.invoke('load_adventure_snapshot', {
+      gameSha256,
+      slotId: reference.slotId,
+      savedAt: reference.savedAt,
+    });
+  }
+
+  recordSnapshotRestored(gameSha256: string, reference: AdventureSnapshotReference): Promise<void> {
+    return this.tauri.invoke('record_emulator_timeline_event', {
+      eventId: crypto.randomUUID(),
+      eventType: 'saveState',
+      gameSha256,
+      title: `Estado restaurado: ${reference.slotId}`,
+      detail: JSON.stringify({ action: 'restored', ...reference }),
+    });
   }
 
   saveNote(note: PersonalNoteInput): Promise<number> {

@@ -76,10 +76,16 @@ Regressões cobrem paginação/cursor, filtro por sessão e ausência de cruzame
 
 EXP-13 permanece **PARCIAL**.
 
-EXP-13 permanece **PARCIAL**: agrupamento e filtro por sessão estão implementados, mas precisão subsegundo, links diretos para abrir capturas e saves, branches após load/rewind, snapshots históricos navegáveis, retorno seguro pela timeline e QA manual ainda faltam. O leitor não simula replay.
+EXP-13 permanece **PARCIAL**: agrupamento e filtro por sessão estão implementados; ainda faltam precisão subsegundo, links para abrir capturas, branches explícitos após load/rewind e QA manual. Eventos de save state agora podem restaurar snapshots de slots nomeados quando a ROM/core e o arquivo retido forem compatíveis; isso não reconstrói replay nem recupera snapshots já removidos pela retenção.
 
 ## Follow-up — backup antes de carregar slot
 
 `load_state_slot` valida ROM, core/schema e tamanho do arquivo de destino antes de tocar no runtime. Antes de chamar `runtime.load_state`, grava o estado corrente em formato KBST2 no diretório local `states/<sha256>/recovery`, com o estado atual e até três gerações anteriores. Falha ao capturar ou persistir o backup impede a restauração. A confirmação na UI explica que o backup local será criado.
 
 O teste `pre_restore_backup_uses_the_pinned_rom_and_keeps_three_recoverable_generations` passou (1/1); `npm run check` passou (arquitetura 9/9, Angular 165/165, Clippy e workspace Rust; 3 integrações opcionais ignoradas) e `npm run build` passou até Tauri Release locked. O build mantém o aviso SCSS do emulador (11,63 KiB para budget de 8 KiB). Isso protege o estado corrente ao carregar um slot nomeado, mas ainda não implementa retorno a snapshots da timeline, retenção configurável nem backup de importação/quick-resume. EXP-13 permanece **PARCIAL**.
+
+## Follow-up — retorno a snapshot registrado
+
+Novos eventos de save state guardam uma referência estruturada ao slot fixo e ao `savedAt` exato. Cada slot conserva os dez arquivos mais recentes; snapshots mais antigos podem deixar de estar disponíveis enquanto seus eventos históricos permanecem. A timeline só oferece a ação quando a ROM ativa corresponde ao evento; o comando nativo revalida slot, timestamp, arquivo regular, limite de tamanho, SHA-256 da ROM e tag de core/schema. Antes do load, o estado corrente é salvo em `states/<sha256>/recovery/before-timeline-restore.state` com três gerações rotativas. Sucesso gera novo evento de referência ao mesmo snapshot. Não há replay baseado em horário nem branch explícito para todos os eventos.
+
+O teste Rust `slot_history_retention_keeps_the_latest_ten_exact_snapshots` passou; os testes Angular de referência segura passaram (2/2). `npm run check` passou (arquitetura 9/9, Angular 172/172, Clippy e workspace Rust; 3 integrações live opcionais ignoradas). `npm run build` passou com Angular production e Tauri Release locked; o aviso SCSS de 11,63 KiB/8 KiB permanece. QA visual/desktop de retorno e interrupção continua pendente.
