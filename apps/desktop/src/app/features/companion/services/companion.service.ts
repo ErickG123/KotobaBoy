@@ -4,6 +4,9 @@ import type {
   CompanionContextBundle,
   CompanionDialog,
   CompanionDictionaryWord,
+  CompanionLocalChatChunk,
+  CompanionLocalChatResult,
+  CompanionLocalTurn,
   CompanionProfile,
   CompanionToken,
 } from '../models/companion.model';
@@ -18,6 +21,33 @@ export class CompanionService {
 
   profiles(): Promise<CompanionProfile[]> {
     return this.tauri.invoke('list_learner_profiles');
+  }
+
+  localModels(): Promise<string[]> {
+    return this.tauri.invoke('local_ollama_models');
+  }
+
+  async chatLocally(
+    model: string,
+    requestId: string,
+    turns: CompanionLocalTurn[],
+    onChunk: (text: string) => void,
+  ): Promise<CompanionLocalChatResult> {
+    const unlisten = await this.tauri.listen<CompanionLocalChatChunk>(
+      'companion-chat-chunk',
+      (chunk) => {
+        if (chunk.requestId === requestId) onChunk(chunk.text);
+      },
+    );
+    try {
+      return await this.tauri.invoke('companion_chat_locally', { requestId, model, turns });
+    } finally {
+      unlisten();
+    }
+  }
+
+  cancelLocalChat(requestId: string): Promise<boolean> {
+    return this.tauri.invoke('cancel_companion_chat', { requestId });
   }
 
   analyze(text: string): Promise<CompanionToken[]> {

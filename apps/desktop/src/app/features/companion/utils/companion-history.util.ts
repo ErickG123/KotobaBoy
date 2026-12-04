@@ -45,6 +45,14 @@ function isCompanionMessage(value: unknown): value is CompanionMessage {
     (message['role'] === 'user' || message['role'] === 'assistant') &&
     typeof message['text'] === 'string' &&
     message['text'].length <= 20_000 &&
+    (message['provider'] === undefined ||
+      message['provider'] === 'deterministic' ||
+      message['provider'] === 'ollama-local') &&
+    (message['model'] === undefined ||
+      (typeof message['model'] === 'string' && message['model'].length <= 120)) &&
+    (message['providerVersion'] === undefined ||
+      (typeof message['providerVersion'] === 'string' &&
+        message['providerVersion'].length <= 120)) &&
     Array.isArray(message['citations']) &&
     message['citations'].length <= 32 &&
     message['citations'].every(isCompanionCitation) &&

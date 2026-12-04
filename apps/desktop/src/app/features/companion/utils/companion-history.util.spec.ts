@@ -96,6 +96,24 @@ describe('companion history utility', () => {
     expect(readCompanionHistory(storage, key)).toEqual([]);
   });
 
+  it('keeps bounded local-provider metadata and rejects unknown providers', () => {
+    const storage = memoryStorage();
+    const key = companionHistoryKey('learner', 'a'.repeat(64));
+    const localAnswer: CompanionMessage = {
+      ...message(1),
+      role: 'assistant',
+      text: 'resposta local',
+      provider: 'ollama-local',
+      model: 'qwen2.5:3b',
+      providerVersion: 'ollama-api-chat/prompt-v1',
+    };
+    expect(writeCompanionHistory(storage, key, [localAnswer])).toBe(true);
+    expect(readCompanionHistory(storage, key)).toEqual([localAnswer]);
+
+    storage.setItem(key, JSON.stringify([{ ...localAnswer, provider: 'remote-unknown' }]));
+    expect(readCompanionHistory(storage, key)).toEqual([]);
+  });
+
   it('measures the budget in UTF-8 bytes for Japanese history', () => {
     const storage = memoryStorage();
     const key = companionHistoryKey('learner', 'a'.repeat(64));

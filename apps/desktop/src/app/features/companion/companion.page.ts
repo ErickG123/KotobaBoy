@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   inject,
+  OnDestroy,
   OnInit,
   signal,
 } from '@angular/core';
@@ -12,11 +13,13 @@ import { KbSectionHeaderComponent } from '../../shared/ui/section-header/kb-sect
 import type {
   CompanionCitation,
   CompanionDialog,
+  PendingCompanionLocalRequest,
   CompanionMessage,
   CompanionProfile,
   CompanionToken,
 } from './models/companion.model';
 import { CompanionService } from './services/companion.service';
+import { buildCompanionLocalPrompt, buildCompanionLocalTurns } from './utils/companion-chat.util';
 import {
   companionHistoryKey,
   readCompanionHistory,
@@ -30,7 +33,7 @@ import {
   styleUrl: './companion.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CompanionPage implements OnInit {
+export class CompanionPage implements OnInit, OnDestroy {
   protected readonly state = inject(AppStateService);
   private readonly companion = inject(CompanionService);
   protected readonly selectedGameSha256 = signal('');
@@ -44,6 +47,13 @@ export class CompanionPage implements OnInit {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly savedTokens = signal<string[]>([]);
+  protected readonly localProviderEnabled = signal(false);
+  protected readonly includeConversationHistory = signal(false);
+  protected readonly localModels = signal<string[]>([]);
+  protected readonly selectedLocalModel = signal('');
+  protected readonly loadingLocalModels = signal(false);
+  protected readonly pendingLocalRequest = signal<PendingCompanionLocalRequest | null>(null);
+  private activeLocalRequestId: string | null = null;
   protected readonly selectedDialog = computed(
     () => this.dialogs().find((dialog) => dialog.id === this.selectedDialogId()) ?? null,
   );
@@ -68,6 +78,8 @@ export class CompanionPage implements OnInit {
   }
 
   protected async selectGame(event: Event): Promise<void> {
+    this.cancelLocalRequest();
+    this.pendingLocalRequest.set(null);
     const sha256 = (event.target as HTMLSelectElement).value;
     this.selectedGameSha256.set(sha256);
     this.selectedDialogId.set(0);
@@ -77,6 +89,8 @@ export class CompanionPage implements OnInit {
   }
 
   protected selectProfile(event: Event): void {
+    this.cancelLocalRequest();
+    this.pendingLocalRequest.set(null);
     this.selectedProfileId.set((event.target as HTMLSelectElement).value);
     this.messages.set([]);
     this.loadPersistedHistory();
@@ -95,7 +109,43 @@ export class CompanionPage implements OnInit {
   }
 
   protected selectDialog(event: Event): void {
+    this.pendingLocalRequest.set(null);
     this.selectedDialogId.set(Number((event.target as HTMLSelectElement).value));
+  }
+
+  protected setLocalProviderEnabled(event: Event): void {
+    const enabled = (event.target as HTMLInputElement).checked;
+    this.localProviderEnabled.set(enabled);
+    this.pendingLocalRequest.set(null);
+    if (!enabled) this.cancelLocalRequest();
+  }
+
+  protected setIncludeConversationHistory(event: Event): void {
+    this.includeConversationHistory.set((event.target as HTMLInputElement).checked);
+    this.pendingLocalRequest.set(null);
+  }
+
+  protected setLocalModel(event: Event): void {
+    this.selectedLocalModel.set((event.target as HTMLSelectElement).value);
+    this.pendingLocalRequest.set(null);
+  }
+
+  protected async loadLocalModels(): Promise<void> {
+    if (this.loadingLocalModels() || !this.localProviderEnabled()) return;
+    this.loadingLocalModels.set(true);
+    this.error.set('');
+    try {
+      const models = await this.companion.localModels();
+      this.localModels.set(models);
+      if (!models.includes(this.selectedLocalModel())) {
+        this.selectedLocalModel.set(models[0] ?? '');
+      }
+      if (!models.length) this.error.set('Nenhum modelo local do Ollama foi encontrado.');
+    } catch (error) {
+      this.showError(error);
+    } finally {
+      this.loadingLocalModels.set(false);
+    }
   }
 
   protected setQuestion(event: Event): void {
@@ -107,6 +157,10 @@ export class CompanionPage implements OnInit {
     const dialog = this.selectedDialog();
     const gameSha256 = this.selectedGameSha256();
     if (!query || query.length > 300 || !dialog || this.busy()) return;
+    if (this.localProviderEnabled()) {
+      await this.prepareLocalChat(query, dialog, gameSha256);
+      return;
+    }
     this.busy.set(true);
     this.error.set('');
     const userMessage: CompanionMessage = {
@@ -213,6 +267,7 @@ export class CompanionPage implements OnInit {
         id: crypto.randomUUID(),
         role: 'assistant',
         text: answer,
+        provider: 'deterministic',
         citations,
         suggestions: uniqueContentTokens.slice(0, 8),
       };
@@ -224,6 +279,108 @@ export class CompanionPage implements OnInit {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  protected async sendLocalChat(): Promise<void> {
+    const request = this.pendingLocalRequest();
+    if (
+      !request ||
+      this.busy() ||
+      !this.localProviderEnabled() ||
+      request.gameSha256 !== this.selectedGameSha256() ||
+      request.profileId !== (this.selectedProfileId() || null) ||
+      request.dialogId !== this.selectedDialogId()
+    ) {
+      this.pendingLocalRequest.set(null);
+      return;
+    }
+    if (
+      !window.confirm(
+        `Enviar a prévia exibida ao modelo local “${request.model}” em 127.0.0.1? O envio inclui a pergunta, o diálogo #${request.dialogId}, notas compatíveis e ${request.turns.length - 1} turnos anteriores${this.includeConversationHistory() ? ' (histórico autorizado nesta tela)' : ''}. Nenhum servidor remoto será chamado.`,
+      )
+    ) {
+      return;
+    }
+
+    this.pendingLocalRequest.set(null);
+    this.question.set('');
+    this.error.set('');
+    this.busy.set(true);
+    this.activeLocalRequestId = request.requestId;
+    const userMessage: CompanionMessage = {
+      id: crypto.randomUUID(),
+      role: 'user',
+      text: request.question,
+      citations: [],
+      suggestions: [],
+    };
+    const assistantId = crypto.randomUUID();
+    const assistantMessage: CompanionMessage = {
+      id: assistantId,
+      role: 'assistant',
+      text: '',
+      provider: 'ollama-local',
+      model: request.model,
+      citations: request.citations,
+      suggestions: [],
+    };
+    this.messages.update((current) => [...current, userMessage, assistantMessage].slice(-50));
+    this.persistHistory();
+    try {
+      const result = await this.companion.chatLocally(
+        request.model,
+        request.requestId,
+        request.turns,
+        (chunk) => {
+          if (this.activeLocalRequestId !== request.requestId) return;
+          this.messages.update((current) =>
+            current.map((message) =>
+              message.id === assistantId ? { ...message, text: message.text + chunk } : message,
+            ),
+          );
+        },
+      );
+      if (this.activeLocalRequestId === request.requestId) {
+        this.messages.update((current) =>
+          current.map((message) =>
+            message.id === assistantId
+              ? {
+                  ...message,
+                  text: result.text,
+                  model: result.model,
+                  providerVersion: result.providerVersion,
+                }
+              : message,
+          ),
+        );
+      }
+    } catch (error) {
+      if (this.activeLocalRequestId === request.requestId) this.showError(error);
+    } finally {
+      if (this.activeLocalRequestId === request.requestId) {
+        this.activeLocalRequestId = null;
+        this.busy.set(false);
+        this.persistHistory();
+      }
+    }
+  }
+
+  protected cancelLocalChat(): void {
+    this.cancelLocalRequest();
+  }
+
+  protected cancelLocalPreview(): void {
+    this.pendingLocalRequest.set(null);
+  }
+
+  protected assistantLabel(message: CompanionMessage): string {
+    return message.provider === 'ollama-local'
+      ? `Ollama local · ${message.model ?? 'resposta'}`
+      : 'Consulta local';
+  }
+
+  ngOnDestroy(): void {
+    this.cancelLocalRequest();
   }
 
   protected async saveSuggestion(token: CompanionToken): Promise<void> {
@@ -247,6 +404,8 @@ export class CompanionPage implements OnInit {
   }
 
   protected clearHistory(): void {
+    this.cancelLocalRequest();
+    this.pendingLocalRequest.set(null);
     this.messages.set([]);
     this.removePersistedHistory();
     this.error.set('');
@@ -288,6 +447,75 @@ export class CompanionPage implements OnInit {
     } catch {
       this.error.set('O armazenamento local do histórico não está disponível.');
     }
+  }
+
+  private async prepareLocalChat(
+    query: string,
+    dialog: CompanionDialog,
+    gameSha256: string,
+  ): Promise<void> {
+    const model = this.selectedLocalModel();
+    if (!model || !this.localModels().includes(model)) {
+      this.error.set('Carregue e selecione um modelo local antes de preparar a consulta.');
+      return;
+    }
+    this.busy.set(true);
+    this.error.set('');
+    this.pendingLocalRequest.set(null);
+    try {
+      const context = await this.companion.context(gameSha256, dialog.id, query).catch(() => null);
+      const currentPrompt = buildCompanionLocalPrompt(
+        query,
+        dialog.id,
+        this.sourceText(),
+        context?.dialogIds ?? [],
+        context?.text ?? '',
+      );
+      const turns = buildCompanionLocalTurns(
+        this.messages(),
+        currentPrompt,
+        this.includeConversationHistory(),
+      );
+      const citations: CompanionCitation[] = [
+        {
+          label: `Diálogo #${dialog.id}`,
+          route: '/analysis',
+          queryParams: { gameSha256, dialogId: dialog.id },
+          sourceType: 'dialog',
+        },
+        ...(context?.dialogIds ?? [])
+          .filter((id) => id !== dialog.id)
+          .slice(0, 8)
+          .map((id) => ({
+            label: `Contexto local · diálogo #${id}`,
+            route: '/analysis',
+            queryParams: { gameSha256, dialogId: id },
+            sourceType: 'story-context' as const,
+          })),
+      ];
+      this.pendingLocalRequest.set({
+        requestId: crypto.randomUUID(),
+        model,
+        gameSha256,
+        profileId: this.selectedProfileId() || null,
+        dialogId: dialog.id,
+        question: query,
+        turns,
+        citations,
+      });
+    } catch (error) {
+      this.showError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private cancelLocalRequest(): void {
+    const requestId = this.activeLocalRequestId;
+    if (!requestId) return;
+    this.activeLocalRequestId = null;
+    this.busy.set(false);
+    void this.companion.cancelLocalChat(requestId).catch(() => undefined);
   }
 
   private persistHistory(): void {

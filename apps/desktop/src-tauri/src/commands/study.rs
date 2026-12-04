@@ -8,7 +8,7 @@ use std::{
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
 };
-use tauri::{Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1061,6 +1061,89 @@ pub(crate) async fn translate_locally(
             .remove(&request_id_for_cleanup);
     }
     result.map_err(|error| error.to_string())?
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CompanionChatChunkPayload {
+    request_id: String,
+    text: String,
+}
+
+#[tauri::command]
+pub(crate) async fn companion_chat_locally(
+    window: WebviewWindow,
+    app: AppHandle,
+    request_id: String,
+    model: String,
+    turns: Vec<kotobaboy_translation_runtime::ConversationTurn>,
+) -> Result<kotobaboy_translation_runtime::LocalChatResult, String> {
+    if window.label() != "main" {
+        return Err("A conversa local só pode ser iniciada pela janela principal.".into());
+    }
+    if !valid_translation_request_id(&request_id) {
+        return Err("Identificador da conversa local inválido.".into());
+    }
+    let jobs = app.state::<TranslationJobs>().inner().clone();
+    let cancellation = Arc::new(AtomicBool::new(false));
+    {
+        let mut registry = jobs
+            .0
+            .lock()
+            .map_err(|_| "Estado de conversa local indisponível.".to_owned())?;
+        if registry.active.contains_key(&request_id) {
+            return Err("Já existe uma tarefa com este identificador.".into());
+        }
+        if registry.cancelled_before_start.remove(&request_id) {
+            cancellation.store(true, Ordering::Release);
+        }
+        registry
+            .active
+            .insert(request_id.clone(), Arc::clone(&cancellation));
+    }
+    let request_id_for_cleanup = request_id.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        kotobaboy_translation_runtime::chat_with_ollama(
+            &model,
+            &turns,
+            &cancellation,
+            &mut |text| {
+                app.emit_to(
+                    "main",
+                    "companion-chat-chunk",
+                    CompanionChatChunkPayload {
+                        request_id: request_id.clone(),
+                        text: text.to_owned(),
+                    },
+                )
+                .map_err(|_| "Não foi possível atualizar o fluxo da conversa local.".to_owned())
+            },
+        )
+    })
+    .await
+    .map_err(|error| error.to_string());
+    if let Ok(mut registry) = jobs.0.lock() {
+        registry.active.remove(&request_id_for_cleanup);
+        registry
+            .cancelled_before_start
+            .remove(&request_id_for_cleanup);
+    }
+    result?
+}
+
+#[tauri::command]
+pub(crate) fn cancel_companion_chat(
+    request_id: String,
+    jobs: State<'_, TranslationJobs>,
+) -> Result<bool, String> {
+    if !valid_translation_request_id(&request_id) {
+        return Err("Identificador da conversa local inválido.".into());
+    }
+    let mut registry = jobs
+        .0
+        .lock()
+        .map_err(|_| "Estado de conversa local indisponível.".to_owned())?;
+    Ok(request_translation_cancellation(&mut registry, request_id))
 }
 
 #[tauri::command]

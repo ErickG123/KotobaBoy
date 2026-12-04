@@ -209,6 +209,8 @@ fn main() {
             commands::study::lookup_kanji,
             commands::study::lookup_kanji_strokes,
             commands::study::local_ollama_models,
+            commands::study::companion_chat_locally,
+            commands::study::cancel_companion_chat,
             commands::study::translate_locally,
             commands::study::cancel_translation,
             commands::components::resource_usage,

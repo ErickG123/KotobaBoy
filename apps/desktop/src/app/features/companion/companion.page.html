@@ -2,15 +2,23 @@
   <kb-section-header
     kicker="CONSULTA LOCAL"
     title="Kotoba Companion"
-    subtitle="Explore um diálogo capturado com fontes locais. Nenhuma conversa é enviada a um serviço externo. O histórico não é salvo, a menos que você habilite essa opção."
+    subtitle="Consulte fontes locais ou, se ativar, prepare uma consulta ao Ollama local e confirme o contexto antes do envio. O histórico só é salvo se você habilitar essa opção."
   />
 
   <div class="privacy-note" role="status">
-    <strong>Modo determinístico</strong>
-    <span
-      >Não há modelo de conversa configurado. O app consulta o dicionário, o catálogo gramatical e
-      as notas do jogo sem gerar afirmações de IA.</span
-    >
+    @if (localProviderEnabled()) {
+      <strong>Ollama local opt-in</strong>
+      <span
+        >Nenhum texto é enviado até você revisar a prévia e confirmar. A conexão usa apenas
+        127.0.0.1; não há endpoint remoto nem envio automático.</span
+      >
+    } @else {
+      <strong>Modo determinístico</strong>
+      <span
+        >O app consulta o dicionário, o catálogo gramatical e as notas do jogo sem gerar afirmações
+        de IA.</span
+      >
+    }
   </div>
 
   @if (error()) {
@@ -20,7 +28,12 @@
   <section class="kb-card context-controls" aria-label="Escopo da consulta">
     <label
       >Jogo da biblioteca
-      <select class="kb-select" [value]="selectedGameSha256()" (change)="selectGame($event)">
+      <select
+        class="kb-select"
+        [value]="selectedGameSha256()"
+        (change)="selectGame($event)"
+        [disabled]="busy()"
+      >
         @for (game of state.games(); track game.sha256) {
           <option [value]="game.sha256">{{ game.fileName }}</option>
         }
@@ -32,7 +45,7 @@
         class="kb-select"
         [value]="selectedProfileId()"
         (change)="selectProfile($event)"
-        [disabled]="!profiles().length"
+        [disabled]="!profiles().length || busy()"
       >
         @for (profile of profiles(); track profile.id) {
           <option [value]="profile.id">{{ profile.name }}</option>
@@ -45,7 +58,7 @@
         class="kb-select"
         [value]="selectedDialogId()"
         (change)="selectDialog($event)"
-        [disabled]="!dialogs().length"
+        [disabled]="!dialogs().length || busy()"
       >
         @for (dialog of dialogs(); track dialog.id) {
           <option [value]="dialog.id">
@@ -55,9 +68,61 @@
       </select>
     </label>
     <label class="history-consent">
-      <input type="checkbox" [checked]="historyEnabled()" (change)="setHistoryEnabled($event)" />
+      <input
+        type="checkbox"
+        [checked]="historyEnabled()"
+        (change)="setHistoryEnabled($event)"
+        [disabled]="busy()"
+      />
       Salvar automaticamente até 50 mensagens ou 512 KiB neste dispositivo para este perfil e jogo
     </label>
+    <label class="history-consent">
+      <input
+        type="checkbox"
+        [checked]="localProviderEnabled()"
+        (change)="setLocalProviderEnabled($event)"
+        [disabled]="busy()"
+      />
+      Habilitar respostas generativas pelo Ollama local (desativado por padrão)
+    </label>
+    @if (localProviderEnabled()) {
+      <div class="local-provider-controls">
+        <button
+          type="button"
+          class="kb-btn"
+          [disabled]="loadingLocalModels() || busy()"
+          (click)="loadLocalModels()"
+        >
+          {{ loadingLocalModels() ? 'Verificando Ollama local…' : 'Carregar modelos locais' }}
+        </button>
+        <label
+          >Modelo local
+          <select
+            class="kb-select"
+            [value]="selectedLocalModel()"
+            (change)="setLocalModel($event)"
+            [disabled]="!localModels().length || busy()"
+          >
+            @for (model of localModels(); track model) {
+              <option [value]="model">{{ model }}</option>
+            }
+          </select>
+        </label>
+        <label class="history-consent">
+          <input
+            type="checkbox"
+            [checked]="includeConversationHistory()"
+            (change)="setIncludeConversationHistory($event)"
+            [disabled]="busy()"
+          />
+          Incluir até duas trocas anteriores na prévia (opt-in separado)
+        </label>
+      </div>
+      <span class="history-storage-note"
+        >Cada consulta usa o diálogo selecionado, até oito notas locais compatíveis e, se marcado,
+        até duas trocas anteriores. O prompt tem limite de contexto e geração.</span
+      >
+    }
     <span class="history-storage-note"
       >Ao desmarcar, novas mensagens deixam de ser salvas; o histórico existente só é removido ao
       apagar ou limpar os dados deste app.</span
@@ -75,7 +140,7 @@
         type="button"
         class="kb-btn"
         (click)="clearHistory()"
-        [disabled]="!selectedProfileId() || !selectedGameSha256()"
+        [disabled]="!selectedProfileId() || !selectedGameSha256() || busy()"
       >
         Apagar histórico salvo
       </button>
@@ -103,7 +168,7 @@
           [class.user-message]="message.role === 'user'"
           [class.assistant-message]="message.role === 'assistant'"
         >
-          <strong>{{ message.role === 'user' ? 'Você' : 'Consulta local' }}</strong>
+          <strong>{{ message.role === 'user' ? 'Você' : assistantLabel(message) }}</strong>
           <p>{{ message.text }}</p>
           @if (message.citations.length) {
             <div class="citations" aria-label="Fontes da resposta">
@@ -153,12 +218,46 @@
           <button
             type="submit"
             class="kb-btn kb-btn-primary"
-            [disabled]="busy() || !question().trim()"
+            [disabled]="busy() || !question().trim() || pendingLocalRequest() !== null"
           >
-            {{ busy() ? 'Consultando…' : 'Consultar fontes locais' }}
+            {{
+              busy()
+                ? 'Preparando consulta…'
+                : localProviderEnabled()
+                  ? 'Preparar envio ao Ollama local'
+                  : 'Consultar fontes locais'
+            }}
           </button>
         </div>
       </form>
+      @if (pendingLocalRequest(); as request) {
+        <section class="local-preview" aria-label="Prévia do contexto enviado ao modelo local">
+          <h2>Prévia antes do envio</h2>
+          <p>
+            Destino: Ollama local em 127.0.0.1 · modelo {{ request.model }} ·
+            {{ request.turns.length - 1 }} turnos anteriores
+          </p>
+          @for (turn of request.turns; track $index) {
+            <article class="preview-turn">
+              <strong>{{ turn.role === 'user' ? 'Mensagem enviada' : 'Resposta anterior' }}</strong>
+              <pre>{{ turn.content }}</pre>
+            </article>
+          }
+          <div class="history-actions">
+            <button type="button" class="kb-btn kb-btn-primary" (click)="sendLocalChat()">
+              Confirmar e enviar ao Ollama local
+            </button>
+            <button type="button" class="kb-btn" (click)="cancelLocalPreview()">
+              Cancelar envio
+            </button>
+          </div>
+        </section>
+      }
+      @if (busy() && localProviderEnabled()) {
+        <button type="button" class="kb-btn" (click)="cancelLocalChat()">
+          Cancelar resposta local
+        </button>
+      }
     </section>
   } @else {
     <div class="empty-source">
