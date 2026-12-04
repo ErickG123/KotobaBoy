@@ -32,3 +32,9 @@
 ## Rollback
 
 Não houve migração nem dependência nova. Remova a rota, navegação e `features/developer-studio`; os comandos nativos já existiam. O único novo contrato de backend é o sampler de métricas pelo frontend usando comandos existentes.
+
+## Revalidação na retomada — 2026-12-03
+
+`npm run check` passou após schema v24 (182 TypeScript, arquitetura 9/9, Angular 164/164 e workspace Rust) e `npm run build` passou (Angular production e Tauri Release locked). O Developer Studio continua opt-in, limitado a uma amostra por segundo/60 itens e export redigido; capacidades sem API nativa permanecem indisponíveis, sem simulação. A auditoria não alterou código nesta fase.
+
+EXP-16 permanece **PARCIAL** até existirem APIs de inspeção seguras e verificadas no adapter mGBA, fixtures autorizadas para renderização e QA de desempenho/layout.

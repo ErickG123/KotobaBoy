@@ -413,3 +413,10 @@ Validação automatizada do link (2026-12-03): `npm run check` e `npm run build`
 - [ ] Try empty context and long questions; verify the bounded local lookup explains its limits and does not invent a generative answer.
 - [ ] Add a vocabulary suggestion only by explicit action, then clear the volatile conversation and confirm no persistent chat history is implied.
 - [ ] Keep emulation running while using the panel; inspect keyboard/focus and narrow-window layout.
+
+### Follow-up manual — EXP-16 Developer Studio
+
+- [ ] Confirm inspection starts disabled; enable it and verify the 1 Hz/60-sample bound, then disable/navigate away and confirm collection stops.
+- [ ] Inspect real runtime/audio/OCR diagnostics with a permitted homebrew fixture; confirm unavailable capabilities are labeled unavailable.
+- [ ] Export diagnostics and check the JSON omits ROM identity, path/device names, detailed errors, and personal text.
+- [ ] Compare emulator responsiveness with inspection disabled/enabled and review keyboard/focus/layout.

@@ -260,3 +260,5 @@ A tentativa salva agora projeta evento `writing/exposure` no EXP-08 sem `correct
 EXP-14 re-audit: local corpus analysis is limited to 100 dialogs/20,000 characters and prefers corrected text; profile coverage/ranking remains cautious. Full check/build passed after schema v24. Persisted reproducible snapshots, licensed sense/JLPT/gender data, whole-game inference and manual QA remain. See KB-EXP-14.
 
 EXP-15 re-audit: bounded deterministic Companion lookup and explicit vocabulary actions remain offline. Full check/build passed after schema v24. No provider/consent/streaming, persistent exportable per-profile conversations, branch selection or manual QA; no LLM or network behavior was simulated. See KB-EXP-15.
+
+EXP-16 re-audit: opt-in runtime/audio/OCR diagnostics are bounded and exports redact identifying data. Full check/build passed after schema v24. Memory inspection/rendering, hooks, frame/IPC/process profiling and CER remain unavailable until safe native APIs and licensed fixtures exist; physical/performance QA remains. See KB-EXP-16.
