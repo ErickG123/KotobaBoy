@@ -1,6 +1,6 @@
 # Pendências atuais — KotobaBoy
 
-**Atualizado em:** 2026-12-04  
+**Atualizado em:** 2026-12-04
 **Escopo:** situação do workspace local após a leva Timeline/Companion. Este arquivo resume o que ainda exige código, decisão, dados, ambiente ou validação; não declara concluído o que só foi coberto por testes automatizados.
 
 ## Estado do workspace
