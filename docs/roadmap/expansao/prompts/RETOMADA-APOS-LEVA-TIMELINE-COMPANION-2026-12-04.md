@@ -4,6 +4,8 @@ Retome o desenvolvimento do KotobaBoy a partir do estado atual deste workspace. 
 
 ## Estado ao pausar — 2026-12-04
 
+Atualização final desta retomada: a EXP-14 exporta snapshot versionado de recomendações e a EXP-15 já possui chat Ollama local opt-in, streaming e cancelamento. `npm run check` passou (190 TypeScript, Angular 177/177, arquitetura 9/9, Rust fmt/Clippy/workspace; três integrações live opcionais ignoradas), assim como `npm run build` com Tauri Release. O aviso SCSS permanece em 11,63 KiB/8 KiB. Ver `docs/development/PENDENCIAS-ATUAIS-2026-12-04.md` para o estado final, commits publicados e gates restantes. O usuário pediu para pausar desenvolvimento após esta leva; retome apenas quando houver novo pedido.
+
 - Branch `main`; a leva atual foi commitada localmente. Não houve push. Commits mais recentes, em ordem:
   - `032f338 feat(timeline): record emulator history metadata`
   - `8a330a4 feat(timeline): filter and group events by session`
@@ -21,7 +23,7 @@ Retome o desenvolvimento do KotobaBoy a partir do estado atual deste workspace. 
 
 1. Continue pelas fases EXP-14 a EXP-21A, consultando o prompt e relatório de cada fase antes de alterar código. Faça uma auditoria objetiva do estado atual e implemente somente trabalho local sustentado por APIs, dados, licenças e permissões disponíveis. Se uma fase não tiver alteração segura possível, atualize evidência e registre a condição concreta que a desbloqueia antes de seguir para a próxima fase independente.
 2. EXP-14 continua parcial: a recomendação usa amostras limitadas de diálogos capturados, conhecimento do perfil, lema/leitura, objetivo e faixa. Snapshot JSON versionado com corpus tokenizado e evidências relevantes do perfil agora pode ser exportado sob confirmação; não há histórico interno/import. Não invente senseKey, frequência por sentido, JLPT ou gênero de fala sem dados licenciados/proveniência. Métricas de jogo inteiro, validação pedagógica e QA do export faltam; ranking não comprova dificuldade nem compreensão.
-3. EXP-15 continua parcial: consulta local estruturada e histórico opcional estão feitos. Provider conversacional requer decisão explícita de provider/escopo/consentimento e política de dados, além de streaming/cancelamento/timeout/custo e fixtures rubricadas. Não envie diálogo/contexto ao modelo sem opt-in explícito.
+3. EXP-15 continua parcial: além da consulta local estruturada e histórico opcional, há chat Ollama opt-in somente em loopback. A pessoa escolhe modelo, inspeciona prompt/contexto e confirma envio; a conversa anterior é opt-in separado. Faltam QA instalado com modelo real, revisão do fluxo de privacidade/consentimento e avaliação rubricada. Não habilite envio de diálogo/contexto sem opt-in explícito.
 4. EXP-16/17/18 continuam parciais: não invente Memory Explorer, tiles/sprites/paletas, hooks, CPU/RSS ou CER sem API nativa/medição verificável; não habilite instalação/remoção de componentes sem catálogo confiável e transação segura; não execute plugins de terceiros sem sandbox Windows, host mediation, limites e revogação verificáveis.
 5. EXP-19 continua baseada em eventos observados em UTC. Tempo ativo, compreensão e calendário por fuso/DST não têm fonte de verdade atual; implemente somente após identificar sinal e política corretos, sem deduzir compreensão por ausência de erro.
 6. EXP-20 continua com backup/restore do SQLite somente. Arquivos externos, Portable Mode, retenção e Offline Mode global exigem inventário, política e recuperação testada. EXP-20A tem export/import manual e PWA local com merge causal linear; desktop SRS merge, import de histórico mobile, pareamento/transporte seguro e QA de dispositivo permanecem.
@@ -31,6 +33,6 @@ Retome o desenvolvimento do KotobaBoy a partir do estado atual deste workspace. 
 
 ## Processo e encerramento
 
-- O usuário autorizou commits locais por etapa, sem push. Faça commits pequenos após cada incremento validado. Não descarte alterações preexistentes.
+- O usuário autorizou commits locais por etapa e, ao fechar esta leva, commit/push dos arquivos. Confira o remoto antes de novos commits; não descarte alterações preexistentes.
 - Para comportamento novo, crie testes. Antes de concluir alterações integradas, execute os comandos aplicáveis de `AGENTS.md`, incluindo `npm run check` e `npm run build`; registre comandos/resultados reais, limitações e próximos passos no relatório `KB-XX.md` e atualize `status.md`, `acceptance-matrix.md`, `PENDENCIAS.md` e QA quando afetados.
-- A inspeção visual, instalada, física, de acessibilidade, hardware, WebView sob carga, upgrade e benchmark foi adiada pelo usuário para a rodada final. Não alegue aprovação sem evidência observada. Faça todo o trabalho de código/docs local que seja viável antes de parar; então liste os gates externos restantes e gere um prompt de retomada atualizado. Não faça push.
+- A inspeção visual, instalada, física, de acessibilidade, hardware, WebView sob carga, upgrade e benchmark foi adiada pelo usuário para a rodada final. Não alegue aprovação sem evidência observada. O escopo autorizado nesta retomada terminou após atualizar pendências e publicar os commits; aguarde novo pedido antes de continuar o desenvolvimento.

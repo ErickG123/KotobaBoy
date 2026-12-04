@@ -1,14 +1,14 @@
 # Pendências atuais — KotobaBoy
 
 **Atualizado em:** 2026-12-04
-**Escopo:** situação do workspace local após a leva Timeline/Companion. Este arquivo resume o que ainda exige código, decisão, dados, ambiente ou validação; não declara concluído o que só foi coberto por testes automatizados.
+**Escopo:** situação do workspace após o incremento atual de Timeline, Companion e recomendações. Este arquivo resume o que ainda exige código, decisão, dados, ambiente ou validação; não declara concluído o que só foi coberto por testes automatizados.
 
 ## Estado do workspace
 
 - Branch: `main`.
-- Commit-base local antes da retomada desta fase: `d8b86ac`; confira `git log` para a posição atual.
-- Commits locais da leva incluem metadados/filtro de timeline, backup antes de restaurar slot, histórico Companion opt-in e retorno a snapshots retidos. Não houve push.
-- A leva Timeline/Companion passou `npm run check` (arquitetura 188 arquivos TypeScript/9 regras, Angular 172/172, Rust workspace/Clippy) e `npm run build` Tauri Release. Na retomada, a EXP-14 passou os mesmos gates com Angular 174/174. Três testes live opcionais de OCR/Ollama foram ignorados. O build mantém aviso de SCSS do emulador: 11,63 KiB para budget de 8 KiB.
+- Branch: `main`; os commits e estado de publicação desta retomada são registrados ao final após o push.
+- Commits desta leva incluem metadados/filtros de timeline, backup antes de restaurar slot, histórico Companion opt-in, retorno a snapshots retidos, export de snapshot da EXP-14 e conversa local opcional Ollama da EXP-15.
+- `npm run check` passou (190 arquivos TypeScript, arquitetura 9/9, Angular 177/177, Rust fmt/Clippy/workspace); três integrações opcionais live foram ignoradas. `npm run build` passou Angular production e Tauri Release. O build mantém aviso de SCSS do emulador: 11,63 KiB para budget de 8 KiB.
 - A validação remota Actions `47318048867` é do SHA `a0dc683` e verifica schema v25. Não comprova a mudança local schema v26; CI remoto, NSIS e instalação/upgrade do estado atual seguem pendentes.
 - Nenhum QA visual, físico ou de instalação foi executado nesta leva. Consulte [matriz de aceitação](acceptance-matrix.md), [status de desenvolvimento](status.md), [roteiro de QA](../qa/KotobaBoy-uso-e-roteiro-de-QA.md), [pendências da expansão](../roadmap/expansao/PENDENCIAS.md) e os relatórios por fase para evidências detalhadas.
 
@@ -33,7 +33,7 @@
 | EXP-12A Escrita | Parcial | Calibração humana de amostras e QA de toque/caneta, foco e cartões em fluxo visual. |
 | EXP-13 Timeline | Parcial | Branches/linhagem reais após load/rewind, links diretos para mídia, precisão subsegundo e QA manual. Já existem eventos de sessão, filtros/grupos, dez snapshots retidos por slot e retorno validado a snapshot com backup prévio de três gerações. Não há replay por timestamp. |
 | EXP-14 Recomendações | Parcial | Export JSON versionado reprodutível agora cobre corpus limitado, evidências lexicais relevantes do perfil, métricas e versão dos algoritmos; ainda não há retenção interna/import. Faltam dados licenciados/proveniência para sentido lexical, JLPT e gênero, métricas de jogo inteiro, avaliação pedagógica humana e QA do export. A amostra não comprova dificuldade/compreensão. |
-| EXP-15 Companion | Parcial | Provider conversacional exige escolha de provider/escopo e consentimento explícito; faltam política de custo, stream/cancelamento/timeout e avaliação rubricada real. Histórico local opt-in, limitado, exportável e apagável já está implementado. |
+| EXP-15 Companion | Parcial | Chat Ollama opt-in somente em loopback, modelo e contexto revistos antes do envio; consentimento separado para incluir conversa anterior e para salvar histórico local. Stream/cancelamento/timeout e limites de tokens estão implementados. Faltam QA instalado com servidor/modelo real, revisão de privacidade/fluxo de consentimento e avaliação rubricada das respostas. Histórico local continua limitado, exportável e apagável. |
 | EXP-16 Developer Studio | Parcial | APIs/fixtures nativas verificadas para memória, tiles/sprites/paletas, hooks, frame/IPC e CER; não apresentar CPU/RSS sem medição real. Faltam perfil de desempenho e QA da UI. |
 | EXP-17 Component Manager | Parcial | Catálogo versionado confiável com origem, integridade/licença e instalação/update/remove transacionais com rollback; inventário completo/cleanup só após política de retenção e QA. |
 | EXP-18 Extensões | Parcial | Plugins externos permanecem bloqueados até sandbox Windows, host mediation, limites e grants revogáveis comprovados. Faltam SDK/manifestos executáveis e testes de isolamento. |

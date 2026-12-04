@@ -415,9 +415,13 @@ Validação automatizada do link (2026-12-03): `npm run check` e `npm run build`
 
 - [ ] Ask about a selected captured dialogue and verify citations open the matching history entries; switch game/session and verify stale context is cleared.
 - [ ] Try empty context and long questions; verify the bounded local lookup explains its limits and does not invent a generative answer.
+- [ ] Confirm local chat is disabled by default; explicitly load models and verify discovery stays on loopback. Select a model and inspect the full prompt/context preview before confirming send.
+- [ ] With an authorized local Ollama model, verify the answer streams before completion, cancel stops generation, timeout/error states recover, and no answer causes vocabulary or study data to change automatically.
+- [ ] Verify previous conversation is excluded by default; enable its separate checkbox and confirm only the bounded prior exchanges appear in the preview. Check a malicious instruction in quoted game/dialog text is treated as untrusted context.
+- [ ] Confirm chat messages are not saved when local history is off; when enabled, verify profile/game isolation, export and deletion, and verify saved messages record the local provider/model metadata.
 - [ ] Confirm history saving is off by default. Enable it, ask questions, switch profile/game, and verify each history remains isolated; turn saving off and confirm future messages stop persisting without deleting existing history.
 - [ ] Export history as JSON, inspect that export is user-triggered, then use “Apagar histórico salvo” and verify deletion for the selected profile/game. Test malformed/oversized local data recovery if practical.
-- [ ] Add a vocabulary suggestion only by explicit action; verify no provider/network is used and no conversation is sent externally.
+- [ ] Add a vocabulary suggestion only by explicit action; verify it remains a separate action from local chat.
 - [ ] Keep emulation running while using the panel; inspect keyboard/focus and narrow-window layout.
 
 ### Follow-up manual — EXP-16 Developer Studio
