@@ -4,20 +4,9 @@ Retome o desenvolvimento do KotobaBoy a partir do estado atual deste workspace. 
 
 ## Estado ao pausar — 2026-12-04
 
-Atualização final desta retomada: a EXP-14 exporta snapshot versionado de recomendações e a EXP-15 já possui chat Ollama local opt-in, streaming e cancelamento. `npm run check` passou (190 TypeScript, Angular 177/177, arquitetura 9/9, Rust fmt/Clippy/workspace; três integrações live opcionais ignoradas), assim como `npm run build` com Tauri Release. O aviso SCSS permanece em 11,63 KiB/8 KiB. Ver `docs/development/PENDENCIAS-ATUAIS-2026-12-04.md` para o estado final, commits publicados e gates restantes. O usuário pediu para pausar desenvolvimento após esta leva; retome apenas quando houver novo pedido.
+Atualização final desta retomada: a EXP-14 exporta snapshot versionado de recomendações e a EXP-15 já possui chat Ollama local opt-in, streaming e cancelamento. `npm run check` passou (190 TypeScript, Angular 177/177, arquitetura 9/9, Rust fmt/Clippy/workspace; três integrações live opcionais ignoradas), assim como `npm run build` com Tauri Release. O aviso SCSS permanece em 11,63 KiB/8 KiB. Os commits `646c763`, `3981743` e `1000270` e as atualizações finais de documentação foram publicados em `origin/main`. Ver `docs/development/PENDENCIAS-ATUAIS-2026-12-04.md` para os gates restantes. O usuário pediu para pausar desenvolvimento após esta leva; retome apenas quando houver novo pedido.
 
-- Branch `main`; a leva atual foi commitada localmente. Não houve push. Commits mais recentes, em ordem:
-  - `032f338 feat(timeline): record emulator history metadata`
-  - `8a330a4 feat(timeline): filter and group events by session`
-  - `b4e1754 fix(emulator): back up state before slot restore`
-  - `ccbdd6b feat(companion): add opt-in local conversation history`
-  - `7b6a33b feat(timeline): restore retained save snapshots`
-  - `c7179dd docs(companion): update local history status`
-- A documentação restante desta pausa pode estar em um commit de documentação subsequente a este prompt. Sempre confira o histórico e a árvore antes de assumir um SHA.
-- EXP-13: schema v25→v26 adiciona eventos de início/fim de sessão e metadados de screenshot, save slot e rewind em memória. A timeline filtra por sessão, agrupa por sessão/dia, preserva ordenação estável e não mistura sessões órfãs em filtro por ROM. Os dez snapshots mais recentes de cada slot são mantidos. A ação da timeline restaura apenas referência nomeada retida, depois de verificar ROM, arquivo regular/limite e identidade KBST2; o estado atual é salvo em recovery com três gerações antes do load. Não existe replay por timestamp nem branch explícito de eventos. Imagens e bytes de estado ficam fora do SQLite.
-- EXP-15: histórico Companion opt-in, desligado por padrão, armazenado localmente e isolado por perfil + SHA de jogo; máximo 50 mensagens/512 KiB, exportação JSON explícita, exclusão e validação da estrutura/citações. Não foi adicionado provider generativo nem envio de dados.
-- Validação de código da leva: `npm run check` passou com arquitetura 188 arquivos TypeScript/9 regras, Angular 172/172, lint/formato, rustfmt, Clippy e workspace Rust; três integrações OCR/Ollama opcionais foram ignoradas. `npm run build` passou com Angular production e Tauri Release locked. Aviso conhecido: SCSS do emulador 11,63 KiB contra budget 8 KiB. `git diff --check` passou antes dos últimos ajustes documentais.
-- Evidência remota existente (`47318048867`, SHA `a0dc683`) é anterior a schema v26; não trate como validação remota da leva atual. Não houve push, NSIS de v26, instalação nem QA visual/físico nesta leva.
+Confira `git status`, `git log` e a seção **Publicação desta leva** em `docs/development/PENDENCIAS-ATUAIS-2026-12-04.md`; o texto detalhado acima é o estado vigente e substitui o checkpoint histórico abaixo. Os detalhes técnicos e evidências ficam nos relatórios EXP-13, EXP-14 e EXP-15 e na matriz de aceitação. A run Actions `47318048867` ainda antecede schema v26 e chat Ollama, portanto não é evidência de CI para o estado atual.
 
 ## Próximo trabalho
 

@@ -5,8 +5,7 @@
 
 ## Estado do workspace
 
-- Branch: `main`.
-- Branch: `main`; os commits e estado de publicação desta retomada são registrados ao final após o push.
+- Branch: `main`, sincronizada com `origin/main` após publicação. Commits desta retomada: `646c763` (snapshot EXP-14), `3981743` (chat local EXP-15), `1000270` (documentação EXP-15).
 - Commits desta leva incluem metadados/filtros de timeline, backup antes de restaurar slot, histórico Companion opt-in, retorno a snapshots retidos, export de snapshot da EXP-14 e conversa local opcional Ollama da EXP-15.
 - `npm run check` passou (190 arquivos TypeScript, arquitetura 9/9, Angular 177/177, Rust fmt/Clippy/workspace); três integrações opcionais live foram ignoradas. `npm run build` passou Angular production e Tauri Release. O build mantém aviso de SCSS do emulador: 11,63 KiB para budget de 8 KiB.
 - A validação remota Actions `47318048867` é do SHA `a0dc683` e verifica schema v25. Não comprova a mudança local schema v26; CI remoto, NSIS e instalação/upgrade do estado atual seguem pendentes.
@@ -62,3 +61,7 @@ Os itens abaixo exigem app instalado, hardware, conteúdo autorizado ou observa�
 ## Próxima retomada
 
 Ao retomar, siga [RETOMADA-APOS-LEVA-TIMELINE-COMPANION-2026-12-04.md](../roadmap/expansao/prompts/RETOMADA-APOS-LEVA-TIMELINE-COMPANION-2026-12-04.md). Antes de agir, confira branch, status e commits; este documento é um resumo e os relatórios de cada fase são a evidência detalhada.
+
+## Publicação desta leva
+
+Em 2026-12-04, os commits `646c763`, `3981743` e `1000270` e os commits finais de documentação foram enviados para `origin/main`; o primeiro push avançou `main` de `48e1d98` para `1000270`. O workspace ficou limpo após a publicação final. O usuário pediu para pausar as atualizações e melhorias depois desta leva; não retome desenvolvimento sem nova solicitação.
