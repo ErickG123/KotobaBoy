@@ -60,7 +60,7 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-11 | Áudio japonês e listening | Parcial: TTS local, listening, shadowing consentido e ducking; QA com voz/dispositivo real e export/cache pendentes. Ver KB-EXP-11. |
 | EXP-12 | Exercícios interativos e flashcards | Parcial; detalhes e pendências atualizados acima |
 | EXP-12A | Escrita manual de kanji | Parcial: desenho/guia/feedback aproximado, export local SVG/PNG, tentativas locais explícitas por perfil com exclusão sincronizada de evidência EXP-08 `writing`, e criação explícita de flashcard editável. Calibração/revisão humana e QA físico/visual pendentes. |
-| EXP-13 | Timeline de aventura | Parcial: timeline, notas/bookmarks por perfil e export; eventos de runtime/save/rewind e replay pendentes. Ver KB-EXP-13. |
+| EXP-13 | Timeline de aventura | Parcial: agrega diálogos, vocabulário, revisões, notas/bookmarks por perfil; paginação estável e export. Revalidada com check/build após schema v24. Eventos de início/fim de sessão, screenshots, save/rewind, branches e retorno seguro ao momento não estão implementados; QA manual pendente. Ver KB-EXP-13. |
 | EXP-14 | Dificuldade e recomendações | Parcial: ranking explicável pelo corpus local corrigido; snapshots, senses/JLPT e QA pendentes. Ver KB-EXP-14. |
 | EXP-15 | Kotoba Companion | Parcial: consulta local determinística; modelo conversacional, streaming e histórico persistido pendentes. Ver KB-EXP-15. |
 | EXP-16 | Ferramentas de desenvolvimento | Parcial: status/runtime/audio/OCR e export redigido; memória/tiles/IPC/profilers indisponíveis no adapter atual. Ver KB-EXP-16. |

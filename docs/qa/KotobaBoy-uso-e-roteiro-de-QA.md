@@ -390,3 +390,12 @@ Validação automatizada do link (2026-12-03): `npm run check` e `npm run build`
 - [ ] Apague a tentativa e confirme que sua evidência deixa de aparecer; repita com outro perfil e confira o isolamento.
 - [ ] Edite o verso sugerido e crie o cartão de kanji; abra `/study`, revise o cartão e confira frente, verso e perfil sem anexo automático do desenho.
 - [ ] Teste entrada por mouse/caneta/toque, guia, desfazer, cancelar gesto, resize/DPI, demo com movimento reduzido e exports SVG/PNG.
+
+
+### Follow-up manual — EXP-13 timeline
+
+- [ ] Abra `/adventure-timeline` sem ROM ativa e confirme que o histórico salvo continua acessível; filtre jogo/perfil e pesquise texto em japonês e português.
+- [ ] Crie eventos com timestamps iguais (ou use fixture de teste), carregue páginas seguidas e confirme ordenação estável sem repetir nem perder itens; repita após mudança de fuso horário.
+- [ ] Crie, edite e remova nota e bookmark em um perfil; confirme que diálogos, vocabulário e evidências de conhecimento continuam intactos e que outro perfil não vê os itens privados.
+- [ ] Exporte a janela carregada em JSON, CSV e Markdown e confira encoding japonês e que não há screenshots, ROM, saves ou mídia embutidos.
+- [ ] Confirme que a UI não oferece replay/voltar ao momento quando não há save state compatível; timeline é histórico, não reconstrução do jogo.

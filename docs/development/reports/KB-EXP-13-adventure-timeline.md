@@ -40,3 +40,9 @@ Rollback: código e rota podem ser revertidos preservando o schema v10 e as tabe
 ## Decisão
 
 **PARCIAL.** Histórico existente, filtros, paginação estável, anotações e marcadores estão integrados. Eventos da sessão/emulador, branches e restauração confirmada com backup continuam pendentes; a página não promete replay.
+
+## Revalidação na retomada — 2026-12-03
+
+A auditoria do prompt confirmou que a consulta existente agrega somente entidades já persistidas (diálogo, vocabulário, revisão, nota e bookmark). Ela não cria eventos `session-start/end`, análise, screenshot, save state ou rewind; a sessão do emulador é apenas um contador em memória da UI. Não existe vínculo entre cursor da timeline e save state validado/compatível nem criação de branch após carregar estado. Por isso não foi adicionada uma ação de replay nem eventos derivados de timestamp. Os dados existentes permanecem navegáveis sem a ROM porque a consulta usa o banco local.
+
+Após a migration v23→v24 da EXP-12A, `npm run check` (182 TS, arquitetura 9/9, Angular 164/164 e workspace Rust) e `npm run build` (Angular production/Tauri Release locked) passaram; ambos incluem regressão da timeline no workspace. O teste `timeline_paginates_stable_ties_and_keeps_notes_and_bookmarks_profile_scoped` está na suíte completa. QA manual de timezone, busca, paginação, edição/exclusão e exports continua pendente. EXP-13 permanece **PARCIAL**.
