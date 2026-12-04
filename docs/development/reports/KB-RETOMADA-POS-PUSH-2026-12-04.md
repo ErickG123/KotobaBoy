@@ -21,6 +21,23 @@ Na próxima rodada, seguir as condições de desbloqueio em `docs/roadmap/expans
 
 ## Follow-up pós-push — 2026-12-04
 
+## Continuação local — eventos de emulação EXP-13 (2026-12-04)
+
+Após o follow-up remoto, foi fechada uma lacuna independente da EXP-13: screenshot, save slot e rewind passam a registrar metadados locais na timeline vinculados à sessão ativa. A migration v25→v26 cria a tabela emulator_timeline_events; a timeline exibe e exporta os novos eventos. Imagens e bytes de save state permanecem nos armazenamentos existentes, sem links de mídia, branches, snapshots navegáveis ou replay.
+
+Validações observadas nesta continuação:
+
+- cargo test -p kotobaboy-storage --locked: 49/49.
+- cargo check -p kotobaboy-desktop --locked: passou.
+- npm run check: passou; arquitetura 9/9, Angular 164/164, lint/formato, rustfmt, Clippy e testes workspace. Três integrações opcionais live de OCR/Ollama foram ignoradas.
+- npm run build: passou com Angular production e Cargo/Tauri Release locked. Aviso conhecido de SCSS do emulador: 11,63 KiB para budget de 8 KiB.
+- Parser PowerShell de scripts/smoke-nsis-ci.ps1: passou; o smoke agora exige schema v26.
+- git diff --check: passou após a atualização dos documentos.
+
+O run Actions 47318048867 continua válido para o SHA a0dc683 e schema v25; não cobre esta alteração v26. Ela ainda não foi enviada ao remoto nem tem smoke NSIS remoto. QA visual/físico, instalação limpa/upgrade, agrupamento dedicado por sessão, branches, snapshots/restauração segura e EXP-14 a EXP-21A continuam pendentes. EXP-21B/21C continuam bloqueadas; EXP-22 parcial e EXP-23 bloqueada.
+
+Os arquivos de implementação e documentos desta continuação permanecem modificados localmente, sem commit. O prompt preparado para a próxima sessão é docs/roadmap/expansao/prompts/RETOMADA-POS-PUSH-EXP-13-E-FASES-RESTANTES-2026-12-04.md.
+
 No início deste follow-up, o worktree estava limpo e `main`/`origin/main` apontavam para `a0dc683` (`git rev-list --left-right --count origin/main...main` = `0 0`). O GitHub Actions [Windows validation run 47318048867](https://github.com/ErickG123/KotobaBoy/actions/runs/47318048867) concluiu `success` para esse SHA.
 
 Evidências inspecionadas no job `validate`:

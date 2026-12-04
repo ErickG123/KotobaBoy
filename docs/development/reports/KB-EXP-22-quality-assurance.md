@@ -128,3 +128,7 @@ GitHub Actions [Windows validation run 47318048867](https://github.com/ErickG123
 O passo **Install package and smoke-test desktop startup** instalou o NSIS x64 em diretório temporário isolado, iniciou o aplicativo e confirmou recursos legais e `user_version=25`, incluindo `adventure_sessions`, `evidence_exclusion` e dimensão `writing`. O log reporta: instalação NSIS, startup x64, recursos legais e smoke schema v25 aprovados. Isso valida o erro anterior de `target/third-party-resources` nesse workflow/SHA e o smoke automatizado do runner.
 
 Este resultado não cobre upgrade sobre instalação anterior, recuperação de backup em falha real, interação visual local, áudio audível, OCR/WebView sob carga, DPI/múltiplos monitores, acessibilidade ou benchmark pareado. EXP-22 permanece **PARCIAL**; EXP-23 segue bloqueada até os demais gates de instalação, QA, assinatura e revisão legal. O run exibiu também aviso de depreciação do runtime Node 20 nas actions fixadas; não afetou o resultado.
+
+## Alteração local pós-CI — schema v26 EXP-13 (2026-12-04)
+
+Depois do run, a timeline ganhou eventos de metadados de captura/save/retrocesso e a migration v25→v26. `npm run check` e `npm run build` passaram localmente; o PowerShell do smoke fez parse e agora exige a tabela nova/schema v26. O run 47318048867 é anterior e valida schema v25, portanto esta alteração ainda precisa de CI/smoke remoto após a próxima publicação autorizada. EXP-22 continua **PARCIAL**.

@@ -741,6 +741,29 @@ pub(crate) fn list_adventure_timeline(
 }
 
 #[tauri::command]
+pub(crate) fn record_emulator_timeline_event(
+    event_id: String,
+    event_type: String,
+    game_sha256: String,
+    title: String,
+    detail: String,
+    app: tauri::AppHandle,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<(), String> {
+    let event = kotobaboy_storage::EmulatorTimelineEventInput {
+        event_id,
+        event_type,
+        game_sha256,
+        session_id: app.state::<AppSession>().current_session_id()?,
+        title,
+        detail,
+    };
+    storage
+        .record_emulator_timeline_event(&event)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub(crate) fn save_personal_note(
     note: kotobaboy_storage::PersonalNoteInput,
     storage: State<'_, kotobaboy_storage::AppStorage>,

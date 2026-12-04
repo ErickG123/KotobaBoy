@@ -1,5 +1,14 @@
 export type AdventureEventType =
-  'sessionStarted' | 'sessionEnded' | 'dialog' | 'vocabulary' | 'review' | 'note' | 'bookmark';
+  | 'sessionStarted'
+  | 'sessionEnded'
+  | 'dialog'
+  | 'vocabulary'
+  | 'review'
+  | 'note'
+  | 'bookmark'
+  | 'screenshot'
+  | 'saveState'
+  | 'rewind';
 
 export interface AdventureEvent {
   eventId: string;

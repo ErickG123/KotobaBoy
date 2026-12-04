@@ -66,3 +66,7 @@ EXP-23 continua **BLOQUEADA**: EXP-22 não tem CI remoto verde após a correçã
 O GitHub Actions [Windows validation run 47318048867](https://github.com/ErickG123/KotobaBoy/actions/runs/47318048867) para `a0dc683dee1a0a66b3053246515e46cdcc6e0ce8` passou, incluindo `Rust desktop release build`, build do pacote e instalação/smoke NSIS em diretório isolado do runner. O smoke validou startup x64, recursos legais e schema SQLite v25.
 
 Isso fecha os gates de CI remoto e smoke automatizado do runner que estavam pendentes neste relatório. EXP-23 continua **BLOQUEADA**: instalação limpa/upgrade em máquina dedicada, QA desktop/WebView/áudio/acessibilidade/backup, benchmark pareado, assinatura e revisão legal ainda não foram aprovados. Nenhuma release/tag foi criada ou publicada; pacote do runner não foi baixado para instalação no ambiente local.
+
+### Alteração local posterior — schema v26
+
+A continuação local da EXP-13 adiciona metadados de captura/save/retrocesso à timeline. `npm run check` e `npm run build` passam, mas o Actions e o smoke NSIS disponíveis ainda cobrem somente schema v25. A alteração v26 precisa de novo CI e smoke no runner; os gates de máquina limpa/upgrade, QA manual, benchmark, assinatura e legal continuam. Nenhum artefato ou release foi publicado. EXP-23 permanece **BLOQUEADA**.

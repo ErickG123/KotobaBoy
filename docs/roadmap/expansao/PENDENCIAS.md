@@ -20,6 +20,7 @@ Atualizado em 2026-12-04. Este arquivo registra o que ainda nao foi concluido ou
 - EXP-18 segue PARCIAL: `/extensions` lista e mede saúde dos providers internos/declarativos. Ollama fica em loopback e só é consultado por clique; execução de plugins de terceiros permanece bloqueada até sandbox Windows, limites e host mediation verificáveis; sem SDK/manifestos executáveis ou permissões revogáveis; ver `KB-EXP-18-extension-system.md`.
 - `npm run check` passou (arquitetura 55 arquivos/9 testes; Angular 34; Rust 64, 3 integrações opcionais ignoradas); `npm run build` passou com aviso de orçamento SCSS 9,64/8 KiB; mGBA CTest 1/1; Python 3/3.
 - A pedido do usuário, inspeção manual, visual e física fica para o fim da implementação. Esses gates continuam PARCIAIS e não são considerados aprovados.
+- EXP-13 recebeu eventos de metadados de captura, slot salvo e retrocesso vinculados à sessão ativa; schema local passou a v26. `npm run check`, `npm run build`, parser PowerShell do smoke e testes storage (49/49) passaram. Imagens/bytes de save não entram na timeline; branches, snapshots navegáveis, retorno seguro e QA continuam pendentes. A evidência de Actions ainda cobre apenas v25.
 
 ## Gate atual: EXP-00 — runtime
 
@@ -54,13 +55,13 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-05 | Memória de tradução e glossários | Parcial por QA visual; variantes e rollback append-only, sugestões aproximadas manuais e filtro de exercícios já implementados. Provider remoto não aprovado. |
 | EXP-06 | Contexto e conhecimento por jogo | Parcial: contexto local limitado por jogo/sessão/cursor, revisões reversíveis e perfis de fala por personagem com atribuição manual de diálogo (schema v23). Isolamento por aprendiz, merge/split/conflitos, histórico de atribuição, branch e QA pendentes. |
 | EXP-07 | Assistência progressiva | Parcial: níveis 0–4, imersão, furigana por token, escala japonesa e histórico local opt-in; modos/perfil/frase/adaptação e QA pendentes. Ver KB-EXP-07. |
-| EXP-08 | Mecanismo de conhecimento e progresso | Parcial: mapa qualitativo por perfil, histórico recente e exclusão/reinclusão reversível de evidências; banco atual no schema v25, incluindo exposição `writing` e sessões EXP-13. Exportação/importação, fuso/política configuráveis, integração automática EXP-07/SRS e QA manual pendentes. Ver KB-EXP-08. |
+| EXP-08 | Mecanismo de conhecimento e progresso | Parcial: mapa qualitativo por perfil, histórico recente e exclusão/reinclusão reversível de evidências; banco atual no schema v26, incluindo exposição `writing`, sessões EXP-13 e metadados de emulação. Exportação/importação, fuso/política configuráveis, integração automática EXP-07/SRS e QA manual pendentes. Ver KB-EXP-08. |
 | EXP-09 | Gramática avançada | Parcial: regras versionadas/morfológicas, comparações curadas, caderno local/export e link para perfis de fala da ROM ativa; faltam cobertura linguística, corpus revisado e QA manual. Ver KB-EXP-09. |
 | EXP-10 | Overlay de tradução | Parcial: legenda DOM bilíngue opt-in; tooltip/furigana/arraste e QA visual pendentes. Ver KB-EXP-10. |
 | EXP-11 | Áudio japonês e listening | Parcial: TTS local, listening, shadowing consentido e ducking; QA com voz/dispositivo real e export/cache pendentes. Ver KB-EXP-11. |
 | EXP-12 | Exercícios interativos e flashcards | Parcial; detalhes e pendências atualizados acima |
 | EXP-12A | Escrita manual de kanji | Parcial: desenho/guia/feedback aproximado, export local SVG/PNG, tentativas locais explícitas por perfil com exclusão sincronizada de evidência EXP-08 `writing`, e criação explícita de flashcard editável. Calibração/revisão humana e QA físico/visual pendentes. |
-| EXP-13 | Timeline de aventura | Parcial: agrega início/fim de sessão, diálogos, vocabulário, revisões, notas/bookmarks por perfil; paginação estável e export. Schema v25, rotação e encerramento explícito são cobertos por testes; screenshots, save/rewind, branches e retorno seguro ao momento não estão implementados; QA manual pendente. Ver KB-EXP-13. |
+| EXP-13 | Timeline de aventura | Parcial: agrega início/fim de sessão, diálogos, vocabulário, revisões, notas/bookmarks por perfil e metadados de captura/save/retrocesso; paginação estável e export. Schema v26 e eventos vinculados à sessão têm testes focados. Imagens e bytes de save não são copiados; branches, snapshots navegáveis, retorno seguro e QA manual continuam pendentes. Ver KB-EXP-13. |
 | EXP-14 | Dificuldade e recomendações | Parcial: ranking explicável pelo corpus local corrigido; snapshots, senses/JLPT e QA pendentes. Ver KB-EXP-14. |
 | EXP-15 | Kotoba Companion | Parcial: consulta local determinística; modelo conversacional, streaming e histórico persistido pendentes. Ver KB-EXP-15. |
 | EXP-16 | Ferramentas de desenvolvimento | Parcial: status/runtime/audio/OCR e export redigido; memória/tiles/IPC/profilers indisponíveis no adapter atual. Ver KB-EXP-16. |
@@ -288,3 +289,9 @@ EXP-13 session lifecycle implementation: SQLite v24→v25 now persists game-sess
 EXP-22/23 latest validation after schema v25: `npm run check` and `npm run build` both pass locally, including Cargo/Tauri Release with `target/third-party-resources` present. The original resource-path error did not recur. No GitHub Actions run after the change, NSIS installation smoke, clean install/upgrade, legal/signature review or physical QA is evidenced; EXP-22 remains PARTIAL and EXP-23 BLOCKED.
 
 Checkpoint de retomada 2026-12-04: árvore estava limpa e `main` tinha 25 commits locais à frente de `origin/main`; foi solicitada publicação desses commits. CI remoto e as pendências de QA/produto seguem abertos. Consulte `docs/development/reports/KB-RETOMADA-POS-PUSH-2026-12-04.md`. Nenhum build/validação foi executado nesta retomada.
+
+## Continuação local — eventos de emulação na EXP-13 (2026-12-04)
+
+A timeline passou a registrar metadados de capturas, slots de save state e retrocessos em memória, sempre associados à sessão/jogo corrente. A migration v25→v26 e a rejeição de sessão incompatível passaram nos testes focados; o adapter Tauri compila. Os dados não incluem PNG nem conteúdo de estado. O smoke NSIS exige schema v26, mas a execução remota registrada acima é anterior a esta alteração e validou v25.
+
+Continuam pendentes novo CI sobre schema v26, QA manual, agrupamento por sessão, branches, snapshots navegáveis e restauração segura. EXP-13 permanece PARCIAL.

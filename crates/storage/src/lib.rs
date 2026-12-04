@@ -501,6 +501,17 @@ pub struct AdventureEvent {
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct EmulatorTimelineEventInput {
+    pub event_id: String,
+    pub event_type: String,
+    pub game_sha256: String,
+    pub session_id: String,
+    pub title: String,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PersonalNoteInput {
     pub id: Option<i64>,
     pub profile_id: String,
@@ -2406,6 +2417,8 @@ impl AppStorage {
                 SELECT 'note:' || id, 'note', game_sha256, session_id, profile_id, dialog_id, title, note, updated_at FROM personal_notes
                 UNION ALL
                 SELECT 'bookmark:' || id, 'bookmark', game_sha256, session_id, profile_id, dialog_id, title, context_text, created_at FROM context_bookmarks
+                UNION ALL
+                SELECT 'emulator:' || event_id, event_type, game_sha256, session_id, NULL, NULL, title, detail, occurred_at FROM emulator_timeline_events
              )
              SELECT event_id, event_type, game_sha256, session_id, profile_id, dialog_id, title, detail, occurred_at
              FROM timeline_events
@@ -2439,6 +2452,52 @@ impl AppStorage {
             },
         )?;
         rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn record_emulator_timeline_event(
+        &self,
+        event: &EmulatorTimelineEventInput,
+    ) -> Result<(), StorageError> {
+        let allowed_type = matches!(
+            event.event_type.as_str(),
+            "screenshot" | "saveState" | "rewind"
+        );
+        if event.event_id.is_empty()
+            || event.event_id.len() > 128
+            || !event
+                .event_id
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+            || !allowed_type
+            || event.game_sha256.len() != 64
+            || !event
+                .game_sha256
+                .bytes()
+                .all(|byte| byte.is_ascii_hexdigit())
+            || validate_adventure_session_id(&event.session_id).is_err()
+            || event.title.trim().is_empty()
+            || event.title.chars().count() > 120
+            || event.detail.chars().count() > 500
+            || event.title.chars().any(char::is_control)
+            || event.detail.chars().any(char::is_control)
+        {
+            return Err(StorageError::InvalidInput("evento de emulação inválido"));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let session_matches: bool = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM adventure_sessions WHERE session_id=?1 AND game_sha256=?2)",
+            params![event.session_id, event.game_sha256],
+            |row| row.get(0),
+        )?;
+        if !session_matches {
+            return Err(StorageError::InvalidInput("sessão não corresponde ao jogo"));
+        }
+        connection.execute(
+            "INSERT OR IGNORE INTO emulator_timeline_events(event_id,event_type,game_sha256,session_id,title,detail,occurred_at)
+             VALUES (?1,?2,?3,?4,?5,?6,unixepoch())",
+            params![event.event_id, event.event_type, event.game_sha256, event.session_id, event.title.trim(), event.detail.trim()],
+        )?;
+        Ok(())
     }
 
     pub fn rotate_adventure_session(
@@ -3493,7 +3552,7 @@ fn validate_translation_variants(
 }
 fn migrate(connection: &Connection) -> Result<(), StorageError> {
     let mut version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 25 {
+    if version > 26 {
         return Err(StorageError::UnsupportedSchema(version));
     }
     if version == 0 {
@@ -4192,6 +4251,24 @@ fn migrate(connection: &Connection) -> Result<(), StorageError> {
         )?;
         transaction.commit()?;
     }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version < 26 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS emulator_timeline_events (
+                event_id TEXT PRIMARY KEY NOT NULL CHECK(length(event_id) BETWEEN 1 AND 128),
+                event_type TEXT NOT NULL CHECK(event_type IN ('screenshot','saveState','rewind')),
+                game_sha256 TEXT REFERENCES games(sha256) ON DELETE SET NULL CHECK(game_sha256 IS NULL OR length(game_sha256)=64),
+                session_id TEXT NOT NULL CHECK(length(session_id) BETWEEN 1 AND 128),
+                title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 120),
+                detail TEXT NOT NULL CHECK(length(detail)<=500),
+                occurred_at INTEGER NOT NULL
+             );
+             CREATE INDEX IF NOT EXISTS emulator_timeline_events_game_time_idx ON emulator_timeline_events(game_sha256,occurred_at DESC,event_id DESC);
+             PRAGMA user_version=26;",
+        )?;
+        transaction.commit()?;
+    }
     Ok(())
 }
 
@@ -4737,7 +4814,7 @@ mod tests {
         assert_eq!(games.len(), 1);
         assert_eq!(games[0].path, PathBuf::from("D:/moved/one.gb"));
         assert_eq!(games[0].platform, Platform::Gb);
-        assert_eq!(storage.schema_version().unwrap(), 25);
+        assert_eq!(storage.schema_version().unwrap(), 26);
         let attempts_table: bool = storage
             .connection
             .lock()
@@ -4788,7 +4865,7 @@ mod tests {
         drop(storage);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 25);
+        assert_eq!(migrated.schema_version().unwrap(), 26);
         assert!(
             migrated
                 .list_study_attempts(&existing.profile_id, 20)
@@ -4846,7 +4923,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 25);
+        assert_eq!(version, 26);
         assert!(table_sql.contains("audio-listening"));
         assert!(table_sql.contains("sentence-builder"));
     }
@@ -4909,7 +4986,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 25);
+        assert_eq!(version, 26);
         assert!(table_sql.contains("sentence-builder"));
         let preserved_objective: String = connection
             .query_row(
@@ -5281,7 +5358,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 25);
+        assert_eq!(version, 26);
         assert!(has_roi);
         let has_correction_confirmation: bool = connection
             .query_row(
@@ -5907,7 +5984,7 @@ mod tests {
         drop(storage);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 25);
+        assert_eq!(migrated.schema_version().unwrap(), 26);
         assert_eq!(
             migrated
                 .list_knowledge_entities(&game.sha256)
@@ -6018,7 +6095,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 25);
+        assert_eq!(version, 26);
         assert_eq!(event_count, 1);
         assert_eq!(attempt_count, 1);
         assert!(writing_allowed);
@@ -6052,13 +6129,13 @@ mod tests {
             )
             .unwrap();
         assert_eq!(integrity, "ok");
-        assert_eq!(schema, 25);
+        assert_eq!(schema, 26);
         assert_eq!(created_at, 1_704_240_000);
         assert_eq!(format, 1);
 
-        let preview = AppStorage::inspect_database_backup(&backup_path, 25).unwrap();
-        assert_eq!(preview.schema_version, 25);
-        assert_eq!(preview.supported_schema_version, 25);
+        let preview = AppStorage::inspect_database_backup(&backup_path, 26).unwrap();
+        assert_eq!(preview.schema_version, 26);
+        assert_eq!(preview.supported_schema_version, 26);
         assert_eq!(preview.format_version, 1);
         assert_eq!(preview.created_at, 1_704_240_000);
         assert!(!preview.requires_migration);
@@ -6069,19 +6146,19 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let corrupt_path = directory.path().join("corrupt.kbbackup");
         std::fs::write(&corrupt_path, b"not a sqlite database").unwrap();
-        assert!(AppStorage::inspect_database_backup(&corrupt_path, 25).is_err());
+        assert!(AppStorage::inspect_database_backup(&corrupt_path, 26).is_err());
 
         let newer_path = directory.path().join("newer.kbbackup");
         let newer = Connection::open(&newer_path).unwrap();
         newer.execute_batch(
             "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
-             INSERT INTO kotobaboy_backup_manifest VALUES (26, 1, 1);
-             PRAGMA user_version=26;",
+             INSERT INTO kotobaboy_backup_manifest VALUES (27, 1, 1);
+             PRAGMA user_version=27;",
         ).unwrap();
         drop(newer);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&newer_path, 25),
-            Err(StorageError::UnsupportedSchema(26))
+            AppStorage::inspect_database_backup(&newer_path, 26),
+            Err(StorageError::UnsupportedSchema(27))
         ));
 
         let incomplete_path = directory.path().join("incomplete.kbbackup");
@@ -6093,7 +6170,7 @@ mod tests {
         ).unwrap();
         drop(incomplete);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&incomplete_path, 25),
+            AppStorage::inspect_database_backup(&incomplete_path, 26),
             Err(StorageError::InvalidInput(_))
         ));
     }
@@ -6133,8 +6210,8 @@ mod tests {
             .query_row("PRAGMA journal_mode", [], |row| row.get(0))
             .unwrap();
         assert_eq!(journal_mode, "wal");
-        let rollback = AppStorage::inspect_database_backup(&rollback_path, 25).unwrap();
-        assert_eq!(rollback.schema_version, 25);
+        let rollback = AppStorage::inspect_database_backup(&rollback_path, 26).unwrap();
+        assert_eq!(rollback.schema_version, 26);
         let rollback_db = Connection::open(rollback_path).unwrap();
         let old_profile_exists: i64 = rollback_db
             .query_row(
@@ -6159,14 +6236,14 @@ mod tests {
         let backup_path = directory.path().join("schema-sixteen.kbbackup");
         source.backup_database(&backup_path, 1_704_240_000).unwrap();
         assert!(
-            AppStorage::inspect_database_backup(&backup_path, 25)
+            AppStorage::inspect_database_backup(&backup_path, 26)
                 .unwrap()
                 .requires_migration
         );
 
         let active = AppStorage::open(directory.path().join("active.sqlite3")).unwrap();
         active.restore_database_backup(&backup_path).unwrap();
-        assert_eq!(active.schema_version().unwrap(), 25);
+        assert_eq!(active.schema_version().unwrap(), 26);
         let restored_table_exists: i64 = active
             .connection
             .lock()
@@ -6460,7 +6537,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 25);
+        assert_eq!(version, 26);
         assert_eq!(objective, "sentence-builder");
         assert!(table_sql.contains("vocabulary-meaning"));
     }
@@ -6589,7 +6666,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 25);
+        assert_eq!(version, 26);
         assert!(table_exists);
         assert!(captures_table_exists);
     }
@@ -6713,7 +6790,7 @@ mod tests {
             [],
             |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 25);
+        assert_eq!(version, 26);
         assert!(table_exists);
     }
 
@@ -6735,7 +6812,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 25);
+        assert_eq!(version, 26);
         assert!(table_exists);
     }
 
@@ -7342,7 +7419,74 @@ mod tests {
     }
 
     #[test]
-    fn schema_twenty_four_adds_adventure_sessions() {
+    fn emulator_events_are_session_scoped_and_omit_media_payloads() {
+        let storage = AppStorage::in_memory().unwrap();
+        let rom = identity();
+        storage
+            .register_game(&rom, Path::new("homebrew.gb"))
+            .unwrap();
+        storage
+            .rotate_adventure_session(None, "app-1-game-1", &rom.sha256)
+            .unwrap();
+
+        for (event_id, event_type, title, detail) in [
+            ("capture-1", "screenshot", "Captura de tela", "160 × 144 px"),
+            (
+                "save-1",
+                "saveState",
+                "Estado salvo: Ponto 1",
+                "Slot slot-1",
+            ),
+            (
+                "rewind-1",
+                "rewind",
+                "Estado anterior restaurado",
+                "Snapshot em memória",
+            ),
+        ] {
+            storage
+                .record_emulator_timeline_event(&EmulatorTimelineEventInput {
+                    event_id: event_id.into(),
+                    event_type: event_type.into(),
+                    game_sha256: rom.sha256.clone(),
+                    session_id: "app-1-game-1".into(),
+                    title: title.into(),
+                    detail: detail.into(),
+                })
+                .unwrap();
+        }
+
+        let events = storage
+            .list_adventure_timeline(Some(&rom.sha256), None, None, None, None, 100)
+            .unwrap();
+        let emulator_events = events
+            .iter()
+            .filter(|event| {
+                ["screenshot", "saveState", "rewind"].contains(&event.event_type.as_str())
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(emulator_events.len(), 3);
+        assert!(emulator_events.iter().all(|event| {
+            event.session_id.as_deref() == Some("app-1-game-1")
+                && event.profile_id.is_none()
+                && event.dialog_id.is_none()
+        }));
+        assert!(
+            storage
+                .record_emulator_timeline_event(&EmulatorTimelineEventInput {
+                    event_id: "wrong-session".into(),
+                    event_type: "rewind".into(),
+                    game_sha256: rom.sha256,
+                    session_id: "other-session".into(),
+                    title: "Retrocesso".into(),
+                    detail: String::new(),
+                })
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn schema_twenty_four_migrates_to_adventure_and_emulator_timeline_events() {
         let connection = Connection::open_in_memory().unwrap();
         connection
             .execute_batch(
@@ -7361,8 +7505,15 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 25);
-        assert!(table_exists);
+        let emulator_events_exist: bool = connection
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='emulator_timeline_events')",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(version, 26);
+        assert!(table_exists && emulator_events_exist);
     }
 
     #[test]

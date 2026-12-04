@@ -250,6 +250,9 @@ export class AdventureTimelinePage implements OnInit {
       review: 'Revisão',
       note: 'Anotação',
       bookmark: 'Marcador',
+      screenshot: 'Captura',
+      saveState: 'Estado salvo',
+      rewind: 'Retrocesso',
     };
     return labels[type];
   }

@@ -1,0 +1,22 @@
+# Prompt de retomada — pós-push, EXP-13 e fases restantes
+
+Retome o desenvolvimento KotobaBoy a partir do estado deste workspace. Antes de editar, leia AGENTS.md, este prompt, docs/development/reports/KB-RETOMADA-POS-PUSH-2026-12-04.md, docs/development/status.md, docs/development/acceptance-matrix.md, docs/roadmap/expansao/PENDENCIAS.md, o roteiro docs/qa/KotobaBoy-uso-e-roteiro-de-QA.md e os prompts/relatórios das fases abertas. Confira git status e histórico; preserve alterações locais. Não use reset/clean destrutivo.
+
+## Estado conhecido em 2026-12-04
+
+- O último commit publicado é 2b94936. O Windows Actions run 47318048867 passou para o SHA a0dc683, mas essa evidência é anterior ao commit documental e às alterações locais seguintes; o smoke automatizado verificou schema v25.
+- O worktree contém alterações locais não commitadas da continuação EXP-13, além de atualizações dos relatórios/status/matriz/pendências e do smoke NSIS. Revise o diff e mantenha todo o trabalho útil.
+- A timeline recebeu a migration SQLite v25→v26 e eventos de metadados vinculados à sessão ativa para captura de tela, slot salvo e retrocesso em memória. Imagens e bytes de save state não entram no banco da timeline. A UI exibe/exporta os tipos novos; não há links de mídia, branch, snapshot navegável ou replay.
+- Validações já passadas neste estado local: cargo test -p kotobaboy-storage --locked (49/49); cargo check -p kotobaboy-desktop --locked; npm run check (arquitetura 9/9, Angular 164/164, lint/formato, rustfmt, Clippy e workspace Rust); npm run build (Angular e Tauri Release locked); parser PowerShell do smoke. Três testes live opcionais dependentes de OCR/Ollama foram ignorados. Permanece aviso SCSS do emulador de 11,63 KiB para budget de 8 KiB.
+- Não há CI remoto nem smoke NSIS de schema v26. O smoke local foi atualizado para exigir v26 e emulator_timeline_events.
+- QA manual/instalado, instalação limpa/upgrade e benchmark pareado continuam pendentes. EXP-13 ainda carece agrupamento/filtro dedicado por sessão, branches, snapshots navegáveis e restauração segura. EXP-14 a EXP-21A conservam as pendências descritas nos relatórios individuais. EXP-21B/21C continuam bloqueadas por licenciamento, ABI/firmware e fixtures autorizadas; EXP-22 é PARCIAL e EXP-23 BLOQUEADA.
+
+## Trabalho a fazer
+
+1. Audite primeiro as alterações locais e a migration v26, incluindo backup/restore, remoção de jogo, retenção de eventos e comportamento quando a sessão muda durante uma captura. Corrija problemas encontrados sem perder trabalho existente. Não alegue que metadados de timeline restauram estado ou reabrem mídia.
+2. Termine critérios implementáveis da EXP-13: sessão/filtro agrupado, relações seguras com eventos e uma estratégia explícita para branches/restauração. Só ofereça retorno a snapshot se identidade da ROM/core/schema, disponibilidade íntegra do arquivo e backup prévio forem validados; caso contrário mantenha a ação indisponível e documente o gate. Não implemente replay por timestamp.
+3. Siga as fases EXP-14 a EXP-21A em ordem e conforme dependências dos prompts. Implemente apenas requisitos sustentados por APIs, dados e permissões presentes. Dados japoneses licenciados, providers externos não aprovados, instalação de componentes sem catálogo confiável, sandbox ausente e resultados humanos não podem ser inventados. Mantenha EXP-21B/21C bloqueadas até os gates documentados.
+4. Preserve inspeção manual/visual/física para a rodada final, como solicitado. Não declare aprovados áudio audível, gamepad físico, acessibilidade, backup/restore real, WebView sob carga, DPI, instalação/upgrade em máquina limpa nem benchmark pareado sem execução observada.
+5. Para comportamento novo, atualize testes. Execute as validações aplicáveis definidas em AGENTS.md, inclusive npm run check e npm run build ao concluir mudanças integradas. Registre comandos, resultados, avisos, limitações e próximos passos em relatórios KB-XX; atualize docs/development/status.md, acceptance-matrix.md, PENDENCIAS.md e QA quando afetados.
+6. Não publique release/tag/instalador. O pedido anterior de push cobria os commits já enviados, não estas alterações posteriores; não faça commit/push delas sem solicitação explícita. Não baixe ROMs comerciais, BIOS ou fixtures não autorizadas.
+7. Ao concluir a leva autorizada, pause o desenvolvimento, marque claramente o que foi feito e falta nos documentos e gere um novo prompt de retomada para as pendências remanescentes.

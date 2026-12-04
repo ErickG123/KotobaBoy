@@ -1257,6 +1257,12 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
         image,
       };
       await this.screenshotGallery.add(screenshot);
+      await this.recordAdventureEvent(
+        'screenshot',
+        'Captura de tela',
+        `${canvas.width} × ${canvas.height} px`,
+        romSha256,
+      );
       await this.refreshScreenshots(romSha256);
       this.statusNotice.set('Captura salva na galeria local deste jogo.');
     } catch (error) {
@@ -1361,11 +1367,17 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     try {
       const image = await canvasToPng(canvas);
       const thumbnailPng = Array.from(new Uint8Array(await image.arrayBuffer()));
-      await this.tauri.invoke<SaveSlot>('save_state_slot', {
+      const slot = await this.tauri.invoke<SaveSlot>('save_state_slot', {
         slotId,
         name: `Ponto ${slotId.slice(-1)}`,
         thumbnailPng,
       });
+      await this.recordAdventureEvent(
+        'saveState',
+        `Estado salvo: ${slot.name}`,
+        `Slot ${slot.id}`,
+        romSha256,
+      );
       await this.refreshSaveSlots(romSha256);
       this.showNotice('Slot salvo com miniatura local.');
     } catch (error) {
@@ -2252,6 +2264,15 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     if (this.ocrBusy()) void this.cancelOcr();
     try {
       await this.tauri.invoke('rewind_emulator');
+      const romSha256 = this.state.activeRom()?.sha256;
+      if (romSha256) {
+        await this.recordAdventureEvent(
+          'rewind',
+          'Estado anterior restaurado',
+          'Retrocesso de um snapshot em memória.',
+          romSha256,
+        );
+      }
       this.state.invalidateActiveRomSession();
       this.state.emulatorPaused.set(true);
       this.clearCaptureReview();
@@ -2261,6 +2282,21 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : String(error));
     }
+  }
+
+  private async recordAdventureEvent(
+    eventType: 'screenshot' | 'saveState' | 'rewind',
+    title: string,
+    detail: string,
+    gameSha256: string,
+  ): Promise<void> {
+    await this.tauri.invoke('record_emulator_timeline_event', {
+      eventId: crypto.randomUUID(),
+      eventType,
+      gameSha256,
+      title,
+      detail,
+    });
   }
 
   private async applyEmulatorSpeed(): Promise<void> {

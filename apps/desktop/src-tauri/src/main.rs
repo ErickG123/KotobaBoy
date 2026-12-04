@@ -186,6 +186,7 @@ fn main() {
             commands::study::delete_kanji_handwriting_attempt,
             commands::study::review_study_card,
             commands::study::list_adventure_timeline,
+            commands::study::record_emulator_timeline_event,
             commands::study::save_personal_note,
             commands::study::remove_personal_note,
             commands::study::save_context_bookmark,
