@@ -278,3 +278,7 @@ EXP-21A re-audit: reading sources and explicit local study integration pass full
 EXP-22 Windows CI follow-up: resource source creation is ordered before standalone Cargo Release and local Tauri Release succeeds; CI remote remains unverified. Full check/build pass at schema v24. See KB-EXP-22; NSIS smoke and manual release gates remain.
 
 EXP-23 gate re-audit: current schema v24 check/build pass and the missing-resource workflow step is present. CI remote, current installer smoke, clean install/upgrade, legal/signature/manual QA are not evidenced; release remains blocked and unpublished.
+
+## Checkpoint de retomada — 2026-12-03
+
+A EXP-12A foi integrada ao EXP-08 (schema v24), e EXP-13 a EXP-21A foram revalidadas; EXP-21B/21C continuam bloqueadas. O build local passou e o workflow prepara `target/third-party-resources` antes do Cargo Release standalone, mas não houve CI remoto após a correção. EXP-22 é PARCIAL e EXP-23 BLOQUEADA até Actions, smoke/instalação e QA manual. Commits, evidências e próximo prompt: `docs/development/reports/KB-RETOMADA-EXP-05-E-FASES-RESTANTES.md`.
