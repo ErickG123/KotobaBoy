@@ -420,3 +420,10 @@ Validação automatizada do link (2026-12-03): `npm run check` e `npm run build`
 - [ ] Inspect real runtime/audio/OCR diagnostics with a permitted homebrew fixture; confirm unavailable capabilities are labeled unavailable.
 - [ ] Export diagnostics and check the JSON omits ROM identity, path/device names, detailed errors, and personal text.
 - [ ] Compare emulator responsiveness with inspection disabled/enabled and review keyboard/focus/layout.
+
+### Follow-up manual — EXP-17 component manager
+
+- [ ] Refresh inventory and confirm installed component status matches available local diagnostics; check scan bounds and partial totals.
+- [ ] Confirm refresh does not modify files, follow symlinks, scan arbitrary paths or remove user data.
+- [ ] If Ollama is available, verify model discovery only occurs after explicit click and only targets the configured loopback provider.
+- [ ] On a clean Windows profile, verify optional component absence does not prevent emulator startup and record real disk usage.

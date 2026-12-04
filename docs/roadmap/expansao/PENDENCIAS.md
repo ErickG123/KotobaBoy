@@ -262,3 +262,5 @@ EXP-14 re-audit: local corpus analysis is limited to 100 dialogs/20,000 characte
 EXP-15 re-audit: bounded deterministic Companion lookup and explicit vocabulary actions remain offline. Full check/build passed after schema v24. No provider/consent/streaming, persistent exportable per-profile conversations, branch selection or manual QA; no LLM or network behavior was simulated. See KB-EXP-15.
 
 EXP-16 re-audit: opt-in runtime/audio/OCR diagnostics are bounded and exports redact identifying data. Full check/build passed after schema v24. Memory inspection/rendering, hooks, frame/IPC/process profiling and CER remain unavailable until safe native APIs and licensed fixtures exist; physical/performance QA remains. See KB-EXP-16.
+
+EXP-17 re-audit: read-only bounded inventory/resource scan remains valid; full check/build passed after schema v24. Trusted signed/versioned catalog, staging/rollback, cleanup policy and clean-profile install evidence are missing, so package installation and removal are not exposed. See KB-EXP-17.

@@ -28,3 +28,9 @@
 ## Rollback
 
 Não há migration nem dependência nova. Remova `commands::components`, o comando `resource_usage`, a rota `/component-manager` e a feature `component-manager`. Dados de usuário nunca são modificados nesta fase.
+
+## Revalidação na retomada — 2026-12-03
+
+`npm run check` passou após schema v24 (182 TypeScript, arquitetura 9/9, Angular 164/164 e workspace Rust) e `npm run build` passou (Angular production e Tauri Release locked). O inventário continua read-only: usa raízes de dados fixas, varredura rasa limitada e não segue symlinks. Não há catálogo assinado/confiável; por isso download, instalação, atualização, remoção e cleanup continuam indisponíveis, sem transação fictícia.
+
+EXP-17 permanece **PARCIAL**. Desbloqueio exige catálogo de release versionado com origem/integridade/licença e desenho de transação com staging/rollback, além de teste em perfil Windows limpo.
