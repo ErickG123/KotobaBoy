@@ -12,6 +12,7 @@ use tauri_plugin_dialog::DialogExt;
 
 const SAVE_STATE_CORE_TAG: &[u8] = b"mgba-0.10.5";
 const SAVE_STATE_V2_HEADER_LEN: usize = 5 + 64 + SAVE_STATE_CORE_TAG.len();
+const MAX_SAVE_STATE_BYTES: u64 = 64 * 1024 * 1024 + SAVE_STATE_V2_HEADER_LEN as u64;
 const MAX_RECORDING_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_RECORDING_CHUNK_BYTES: usize = 1024 * 1024;
 
@@ -645,9 +646,21 @@ pub(crate) fn load_state_slot(
         .join(&identity.sha256);
     let metadata = read_slot_metadata(&directory, &slot_id, &identity.sha256)?
         .ok_or_else(|| "Slot incompatível ou ainda não salvo para a ROM atual.".to_owned())?;
-    let payload =
-        fs::read(directory.join(metadata.state_file)).map_err(|error| error.to_string())?;
+    let slot_path = directory.join(metadata.state_file);
+    let slot_file = fs::metadata(&slot_path).map_err(|error| error.to_string())?;
+    if !slot_file.is_file() || slot_file.len() > MAX_SAVE_STATE_BYTES {
+        return Err("O arquivo do slot excede o limite permitido.".into());
+    }
+    let payload = fs::read(slot_path).map_err(|error| error.to_string())?;
     let state = decode_save_state(&payload, &identity.sha256, false)?;
+    let current_state = runtime
+        .save_state()
+        .map_err(|error| format!("Não foi possível proteger o estado atual: {error:?}"))?;
+    let recovery_directory = directory.join("recovery");
+    let recovery_target = recovery_directory.join("before-slot-restore.state");
+    let recovery_payload = encode_save_state(&identity.sha256, &current_state);
+    write_with_rotating_backups(&recovery_directory, &recovery_target, &recovery_payload, 3)
+        .map_err(|error| format!("Não foi possível criar backup antes da restauração: {error}"))?;
     runtime
         .load_state(state.to_vec())
         .map_err(|error| format!("{error:?}"))
@@ -1088,6 +1101,48 @@ mod tests {
             b"two"
         );
         assert!(!directory.join("fixture.sram.tmp").exists());
+        fs::remove_dir_all(directory).expect("remove temporary save directory");
+    }
+
+    #[test]
+    fn pre_restore_backup_uses_the_pinned_rom_and_keeps_three_recoverable_generations() {
+        let unique = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .expect("system clock after epoch")
+            .as_nanos();
+        let directory = std::env::temp_dir().join(format!(
+            "kotobaboy-pre-restore-{}-{unique}",
+            std::process::id()
+        ));
+        let recovery_directory = directory.join("recovery");
+        let target = recovery_directory.join("before-slot-restore.state");
+        let hash = "a".repeat(64);
+
+        for generation in 1..=5 {
+            let current = encode_save_state(&hash, format!("state-{generation}").as_bytes());
+            write_with_rotating_backups(&recovery_directory, &target, &current, 3)
+                .expect("write pre-restore backup");
+        }
+
+        assert_eq!(
+            decode_save_state(&fs::read(&target).expect("latest backup"), &hash, false)
+                .expect("latest schema"),
+            b"state-5"
+        );
+        for (generation, backup) in [(4, "bak1"), (3, "bak2"), (2, "bak3")] {
+            let path = recovery_directory.join(format!("before-slot-restore.state.{backup}"));
+            assert_eq!(
+                decode_save_state(&fs::read(path).expect("retained backup"), &hash, false)
+                    .expect("backup schema"),
+                format!("state-{generation}").as_bytes()
+            );
+        }
+        assert!(
+            !recovery_directory
+                .join("before-slot-restore.state.bak4")
+                .exists()
+        );
+
         fs::remove_dir_all(directory).expect("remove temporary save directory");
     }
 

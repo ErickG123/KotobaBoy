@@ -20,7 +20,7 @@ Atualizado em 2026-12-04. Este arquivo registra o que ainda nao foi concluido ou
 - EXP-18 segue PARCIAL: `/extensions` lista e mede saúde dos providers internos/declarativos. Ollama fica em loopback e só é consultado por clique; execução de plugins de terceiros permanece bloqueada até sandbox Windows, limites e host mediation verificáveis; sem SDK/manifestos executáveis ou permissões revogáveis; ver `KB-EXP-18-extension-system.md`.
 - `npm run check` passou (arquitetura 55 arquivos/9 testes; Angular 34; Rust 64, 3 integrações opcionais ignoradas); `npm run build` passou com aviso de orçamento SCSS 9,64/8 KiB; mGBA CTest 1/1; Python 3/3.
 - A pedido do usuário, inspeção manual, visual e física fica para o fim da implementação. Esses gates continuam PARCIAIS e não são considerados aprovados.
-- EXP-13 recebeu metadados de captura, slot salvo e retrocesso (schema v26), filtro de sessão e grupos por sessão/dia. `npm run check`, `npm run build`, parser PowerShell do smoke e testes de storage passam. Imagens/bytes de save não entram na timeline; branches, snapshots navegáveis, retorno seguro e QA continuam pendentes. A evidência de Actions ainda cobre apenas v25.
+- EXP-13 recebeu metadados de captura, slot salvo e retrocesso (schema v26), filtro por sessão e grupos sessão/dia. Carregar slot valida o destino e salva o estado corrente antes da restauração, com três gerações rotativas; teste focado, `npm run check` e `npm run build` passaram. Imagens/bytes de save não entram na timeline; branches, snapshots históricos navegáveis, retorno pela timeline, links de mídia e QA continuam pendentes. Actions ainda cobre v25.
 
 ## Gate atual: EXP-00 — runtime
 

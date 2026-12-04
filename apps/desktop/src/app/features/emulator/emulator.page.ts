@@ -1389,7 +1389,9 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     const slot = this.saveSlotFor(slotId);
     if (
       !slot ||
-      !window.confirm(`Carregar ${slot.name}? O estado atual do jogo será substituído.`)
+      !window.confirm(
+        `Carregar ${slot.name}? O estado atual será protegido em um backup local antes da restauração.`,
+      )
     ) {
       return;
     }
