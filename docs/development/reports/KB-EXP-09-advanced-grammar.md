@@ -51,3 +51,10 @@
 - npm run build: passou, incluindo bundle Angular e Tauri Release locked. Aviso existente: emulator.page.scss 10,72 KiB versus budget de 8 KiB. QA visual e revisão linguística independente ficam para o usuário.
 
 Status segue PARCIAL. Ainda faltam cobertura de flexões/dialetos/arcaico mais ampla, comparações adicionais, corpus rotulado revisado e validação humana dos candidatos e do Grammar Lab. Reverter grammar.rs, o contrato do comando e a seção de comparação do template restaura a versão anterior; não há migração de dados.
+
+## Follow-up — link para perfis de fala EXP-06 (2026-12-03)
+
+- O Grammar Lab oferece link para os perfis de fala em **Contexto da aventura** e encaminha o SHA da ROM ativa como filtro. A rota de destino respeita esse parâmetro se ainda corresponder a um jogo local; sem hash válido, mantém o fallback do jogo ativo.
+- A integração é navegacional: não associa automaticamente o texto analisado a uma pessoa nem infere gênero, falante ou estilo. A atribuição continua manual na tela EXP-06.
+- `npm run check` passou (178 TypeScript, arquitetura 9/9, Angular 160/160, Rust workspace; três integrações live opcionais ignoradas). `npm run build` passou com Angular production e Tauri Release locked. Aviso existente do SCSS do emulador: 11,16 KiB/8 KiB.
+- A fase continua PARCIAL por lacunas de formas linguísticas, comparação/curadoria, corpus independente rotulado e revisão humana; QA visual fica para a rodada final. Nenhuma migração foi necessária.

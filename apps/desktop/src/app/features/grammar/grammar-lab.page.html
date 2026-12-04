@@ -6,6 +6,13 @@
       Analise construções com apoio de morfologia e regras locais. As correspondências são
       candidatas e o contexto pode mudar a interpretação.
     </p>
+    <a
+      class="speaker-profile-link"
+      [routerLink]="['/story-context']"
+      [queryParams]="speakerProfileQueryParams()"
+    >
+      Abrir perfis de fala do jogo ativo
+    </a>
   </section>
 
   @if (error()) {

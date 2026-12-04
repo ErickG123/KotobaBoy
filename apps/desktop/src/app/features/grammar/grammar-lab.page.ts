@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AppStateService } from '../../core/services/app-state.service';
 import { GrammarService } from './services/grammar.service';
 import type {
   GrammarAnalysis,
@@ -11,11 +13,13 @@ import { buildGrammarDisplaySegments } from './utils/grammar-highlight.util';
 
 @Component({
   selector: 'app-grammar-lab-page',
+  imports: [RouterLink],
   templateUrl: './grammar-lab.page.html',
   styleUrl: './grammar-lab.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GrammarLabPage {
+  protected readonly state = inject(AppStateService);
   private readonly grammar = inject(GrammarService);
   protected readonly sourceText = signal('明日までに準備しとく。');
   protected readonly analysis = signal<GrammarAnalysis | null>(null);
@@ -45,6 +49,10 @@ export class GrammarLabPage {
       this.analysis()?.patterns.find((pattern) => pattern.id === this.selectedPatternId()) ?? null,
   );
   protected readonly displaySegments = computed(() => this.buildSegments());
+  protected readonly speakerProfileQueryParams = computed(() => {
+    const gameSha256 = this.state.activeGame()?.sha256;
+    return gameSha256 ? { gameSha256 } : {};
+  });
 
   constructor() {
     this.notes.set(this.grammar.notes());

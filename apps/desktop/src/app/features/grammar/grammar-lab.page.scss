@@ -29,6 +29,12 @@
   color: var(--kb-text-muted, #aab4be);
 }
 
+.speaker-profile-link {
+  color: var(--kb-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .eyebrow,
 .version-label {
   color: var(--kb-accent, #9fc5ff);

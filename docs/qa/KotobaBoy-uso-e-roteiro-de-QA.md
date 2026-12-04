@@ -368,3 +368,12 @@ Validação automatizada EXP-06 (2026-12-03): storage 45/45, Clippy storage, `ca
 4. Remova um perfil somente após ler a confirmação; a exclusão do perfil e seus dados é destrutiva. Para esta rodada, não faça QA visual/físico; execute estes passos na rodada final.
 
 Validação automatizada EXP-08 (2026-12-03): storage 43/43, `npm run check` e `npm run build` passaram; schema v22. Export/import, timezone, integração automática de exposição/revelação e SRS, e QA visual/manual permanecem pendentes.
+
+### Link Grammar Lab → perfil de fala (EXP-09/06)
+
+1. Ative uma ROM e abra **Gramática**. Use **Abrir perfis de fala do jogo ativo**.
+2. Confirme que **Contexto da aventura** abre com a mesma ROM selecionada. Consulte ou edite o perfil de personagem e retorne à Gramática.
+3. Troque a ROM ativa e repita. Sem jogo ativo, o link deve abrir a tela e permitir escolher o jogo.
+4. Confirme que nenhuma atribuição de falante é criada automaticamente a partir do texto do Grammar Lab; qualquer associação continua manual.
+
+Validação automatizada do link (2026-12-03): `npm run check` e `npm run build` passaram. Verificação visual do percurso permanece pendente.

@@ -55,7 +55,7 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-06 | Contexto e conhecimento por jogo | Parcial: contexto local limitado por jogo/sessão/cursor, revisões reversíveis e perfis de fala por personagem com atribuição manual de diálogo (schema v23). Isolamento por aprendiz, merge/split/conflitos, histórico de atribuição, branch e QA pendentes. |
 | EXP-07 | Assistência progressiva | Parcial: níveis 0–4, imersão, furigana por token, escala japonesa e histórico local opt-in; modos/perfil/frase/adaptação e QA pendentes. Ver KB-EXP-07. |
 | EXP-08 | Mecanismo de conhecimento e progresso | Parcial: mapa qualitativo por perfil, schema v22, histórico recente e exclusão/reinclusão reversível de evidências; banco atual está no schema v23. Exportação/importação, fuso/política configuráveis, integração automática EXP-07/SRS e QA manual pendentes. Ver KB-EXP-08. |
-| EXP-09 | Gramática avançada | Parcial: Grammar Lab e caderno local/export; faltam cobertura ampliada e QA manual. Ver KB-EXP-09. |
+| EXP-09 | Gramática avançada | Parcial: regras versionadas/morfológicas, comparações curadas, caderno local/export e link para perfis de fala da ROM ativa; faltam cobertura linguística, corpus revisado e QA manual. Ver KB-EXP-09. |
 | EXP-10 | Overlay de tradução | Parcial: legenda DOM bilíngue opt-in; tooltip/furigana/arraste e QA visual pendentes. Ver KB-EXP-10. |
 | EXP-11 | Áudio japonês e listening | Parcial: TTS local, listening, shadowing consentido e ducking; QA com voz/dispositivo real e export/cache pendentes. Ver KB-EXP-11. |
 | EXP-12 | Exercícios interativos e flashcards | Parcial; detalhes e pendências atualizados acima |
@@ -182,6 +182,10 @@ SQLite v8 e tela de Mapa de conhecimento implementados com múltiplos perfis, se
 ## Revalidação EXP-09 — 2026-12-03
 
 A cobertura do Grammar Lab foi ampliada com candidatos morfológicos para ば/たら/なら/と, volitiva, causativa, contração de ている, intenção つもり e expectativa べき, além de comparações curadas apresentadas na UI. Testes NLP 12/12, lint/arquitetura/Angular e workspace Rust passaram (npm run check; 89 testes Rust, 3 integrações opcionais ignoradas). Consulte KB-EXP-09-advanced-grammar.md; a fase continua PARCIAL até cobertura/corpus e revisão humana.
+
+#### Link do Grammar Lab para perfil de fala — 2026-12-03
+
+O link abre `/story-context` com a ROM ativa como parâmetro, permitindo consultar perfis de fala específicos do jogo sem atribuir automaticamente o texto estudado. `npm run check` passou (178 TS, arquitetura 9/9, Angular 160/160 e Rust workspace; três integrações live opcionais ignoradas); `npm run build` passou Angular production/Tauri Release locked. Continua faltando validar visualmente o percurso e ampliar cobertura/corpus linguístico independente.
 
 
 ## Revalidação EXP-10 — 2026-12-03

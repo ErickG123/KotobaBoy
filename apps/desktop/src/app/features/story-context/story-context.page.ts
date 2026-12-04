@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AppStateService } from '../../core/services/app-state.service';
 import type {
   KnowledgeAssertion,
@@ -29,6 +29,7 @@ import { StoryContextService } from './services/story-context.service';
 })
 export class StoryContextPage implements OnInit {
   protected readonly state = inject(AppStateService);
+  private readonly route = inject(ActivatedRoute);
   private readonly story = inject(StoryContextService);
   protected readonly sessionId = signal('');
   protected readonly selectedGameSha256 = signal('');
@@ -81,7 +82,11 @@ export class StoryContextPage implements OnInit {
     } catch (error) {
       this.setError(error);
     }
-    const game = this.state.activeGame() ?? this.state.games()[0];
+    const requestedHash = this.route.snapshot.queryParamMap.get('gameSha256');
+    const game =
+      this.state.games().find((candidate) => candidate.sha256 === requestedHash) ??
+      this.state.activeGame() ??
+      this.state.games()[0];
     if (game) {
       this.selectedGameSha256.set(game.sha256);
       await this.refresh();
