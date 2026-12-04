@@ -189,3 +189,6 @@ A legenda ganhou seletor de alto contraste e ação de restaurar preferências p
 EXP-10 follow-up (2026-12-03): a legenda bilíngue agora associa tokens por spans UTF-16 validados contra a origem OCR. Tokens compatíveis podem mostrar tooltip por mouse/foco; furigana é opt-in por ROM e só aparece com leitura disponível. Testes cobrem caracteres suplementares, texto integral e spans inválidos/desatualizados. Arraste, frame nativo, export composto e QA desktop seguem pendentes.
 
 Validação do follow-up EXP-10 (2026-12-03): `npm run check` PASS (180 TS, arquitetura 9/9, lint, 162 testes Angular e Rust format/Clippy/workspace tests; 2 integrações Ollama ignoradas). `npm run build` PASS, incluindo Cargo desktop Release locked; `target/third-party-resources` existe. Aviso SCSS: 11,63/8 KiB. GitHub Actions remoto e QA visual não foram executados.
+
+
+EXP-11 audit (2026-12-03): no replacement TTS engine was introduced because the existing local Web Speech API does not expose generated samples for reusable waveform export/cache; choosing a bundled engine requires license, size, voice-quality and Windows availability review. Current `npm run check` and `npm run build` pass (Angular 162/162, architecture 180 TS/9 rules, Rust workspace and Tauri Release). Physical voice/device/microphone/ducking QA remains deferred; EXP-11 stays PARTIAL.

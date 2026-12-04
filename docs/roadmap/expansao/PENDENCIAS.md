@@ -241,3 +241,8 @@ CI: os logs enviados pelo usuário apontam que o build Cargo standalone requer o
 Tooltip de token acessível por mouse e foco e furigana opcional para tokens com leitura agora aparecem na legenda bilíngue. A associação usa os spans UTF-16 do resultado NLP e só enriquece quando a fatia ainda corresponde exatamente ao texto OCR atual. A preferência é local por ROM. Arraste, identificação exata de frame, export de screenshot composto e QA visual permanecem pendentes.
 
 Validação: `npm run check` PASS (180 arquivos TS, arquitetura 9/9, Angular 162/162 e validações/testes Rust; dois testes live Ollama ignorados). `npm run build` PASS, inclusive Cargo Release locked com `target/third-party-resources` presente; aviso Angular SCSS 11,63/8 KiB. CI remoto e QA desktop continuam pendentes.
+
+
+### Auditoria EXP-11 — áudio japonês
+
+A auditoria confirmou os fluxos já implementados de TTS local, shadowing consentido e ducking reversível. A API Web Speech não entrega waveform; export/cache depende de seleção e revisão de motor que forneça samples, licença e empacotamento, então nenhum provider novo foi adicionado nesta retomada. `npm run check` (180 TS, Angular 162/162, arquitetura 9/9, Rust) e `npm run build` (Angular/Tauri Release locked) passaram. QA auditivo/físico de voz, microfone e ducking permanece para a rodada final; EXP-11 continua PARCIAL.

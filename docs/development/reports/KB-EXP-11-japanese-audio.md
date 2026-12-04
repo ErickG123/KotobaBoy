@@ -52,3 +52,12 @@ Rollback: remover `japanese-tts.service.ts`, modelo/utilitários de áudio, cont
 - Sem evidência de CI remoto nesta revisão. Não há export/cache de waveform: `SpeechSynthesis` não expõe o PCM produzido por fala para esse fluxo.
 
 **Decisão:** permanece **PARCIAL** até QA físico de voz/dispositivo/microfone e requisitos não implementados explicitamente acima.
+
+
+## Auditoria de retomada — 2026-12-03
+
+O código atual confirma os limites descritos acima: `JapaneseTtsService` filtra `ja*` e `localService`, cancela falas anteriores por geração, limita texto/repetição/intervalo e mantém mixer local. Ducking altera apenas o ganho efetivo do áudio nativo com transição e restauração; shadowing usa consentimento, gravação em memória da sessão e revoga URL ao encerrar. Não foi introduzido outro backend: `SpeechSynthesis` não expõe o waveform gerado, então export/cache reutilizável exige selecionar e revisar um motor que forneça samples, sua licença/distribuição e disponibilidade Windows. Nenhum motor novo foi escolhido nesta retomada.
+
+- `npm run check`: PASS (180 TypeScript, arquitetura 9/9, lint/format, Angular 162/162, Rust fmt/Clippy/workspace tests). Dois testes live Ollama foram ignorados por dependerem de servidor/modelo local; testes com mocks de Web Speech não comprovam som audível.
+- `npm run build`: PASS, Angular production e Tauri desktop Release locked. Aviso SCSS do emulador: 11,63 KiB/8 KiB. `target/third-party-resources` existe nesta máquina.
+- QA físico de voz japonesa, saída desmutada, microfone concedido/negado, ducking com jogo e restauração continuam pendentes para a rodada manual final. Fase PARCIAL.
