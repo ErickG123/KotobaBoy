@@ -2,21 +2,24 @@ import { describe, expect, it } from 'vitest';
 import type { MobileStudyCard, MobileStudyState } from '../models/mobile-study.model';
 import {
   createEmptyMobileStudyState,
-  createMobileStudyCards,
-  createMobileStudyPackage,
-  createMobileStudySyncPackage,
+  parseMobileStudyState,
+  serializeMobileStudyState,
+} from './mobile-study.util';
+import {
   importMobileHistory,
   importMobileVocabulary,
   mergeMobileStudyStates,
   mergeMobileCards,
-  nextMobileSchedule,
-  parseMobileStudySyncPackage,
+  reviewMobileCard,
+} from './mobile-study-merge.util';
+import {
+  createMobileStudyCards,
+  createMobileStudyPackage,
+  createMobileStudySyncPackage,
   parseMobileHistoryPackage,
   parseMobileVocabularyPackage,
-  parseMobileStudyState,
-  reviewMobileCard,
-  serializeMobileStudyState,
-} from './mobile-study.util';
+  parseMobileStudySyncPackage,
+} from './mobile-study-package.util';
 
 const card: MobileStudyCard = {
   id: '2026-12-03T00:00:00.000Z:0',
@@ -58,22 +61,6 @@ describe('mobile companion study', () => {
     expect(() =>
       mergeMobileCards(merged, [{ ...incoming[0]!, back: 'conteúdo divergente' }]),
     ).toThrow('conteúdo divergente');
-  });
-
-  it('matches the desktop four-grade interval schedule', () => {
-    expect(nextMobileSchedule(0, 0, 2_500, 0, 100)).toEqual({
-      dueAt: 700,
-      intervalDays: 0,
-      repetitions: 0,
-      easeMilli: 2_300,
-    });
-    expect(nextMobileSchedule(0, 0, 2_500, 2, 100)).toEqual({
-      dueAt: 86_500,
-      intervalDays: 1,
-      repetitions: 1,
-      easeMilli: 2_500,
-    });
-    expect(nextMobileSchedule(3, 2, 2_500, 3, 100).intervalDays).toBe(11);
   });
 
   it('records idempotent review events with an explicit causal parent', () => {

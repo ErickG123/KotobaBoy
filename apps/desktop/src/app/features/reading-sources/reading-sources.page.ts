@@ -185,25 +185,14 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
         if (generation !== this.generation) return;
         pages.push({ source: pageSource, bytes, objectUrl: URL.createObjectURL(file) });
       }
-      const editionHash = await readingEditionHash(pages.map((page) => page.source.contentHash));
-      if (generation !== this.generation) return;
-      const savedPosition = await this.loadReadingPosition(this.selectedProfileId(), editionHash);
-      if (generation !== this.generation) return;
-      const restoredIndex =
-        savedPosition && savedPosition.pageIndex < pages.length ? savedPosition.pageIndex : 0;
-      this.editionHash.set(editionHash);
-      this.imagePages.set(pages);
+      const initialPage = await this.restoreImageEdition(pages, generation);
+      if (!initialPage) return;
       pagesAdopted = true;
-      this.imagePageIndex.set(restoredIndex);
-      this.readingDirection.set(savedPosition?.direction ?? 'rtl');
-      this.pageZoom.set((savedPosition?.zoomPercent ?? 100) / 100);
-      this.source.set(pages[restoredIndex].source);
-      this.ocrRunning.set(true);
-      const result = await this.reader.recognizePng(pages[restoredIndex].bytes);
-      if (generation !== this.generation) return;
-      this.text.set(normalizeReadingText(result.text));
-      this.ocrElapsedMs.set(result.elapsedMs);
-      if (!this.text()) this.error.set('O OCR não reconheceu texto nesta imagem.');
+      await this.recognizeInitialImagePage(
+        initialPage,
+        generation,
+        'O OCR não reconheceu texto nesta imagem.',
+      );
     } catch (error) {
       if (generation === this.generation)
         this.error.set(error instanceof Error ? error.message : String(error));
@@ -280,26 +269,14 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
         throw new Error(`A leitura de ${documentType} requer o aplicativo desktop.`);
       pages = await renderPages(file, abortController.signal);
       if (generation !== this.generation) return;
-      const editionHash = await readingEditionHash(pages.map((page) => page.source.contentHash));
-      if (generation !== this.generation) return;
-      const savedPosition = await this.loadReadingPosition(this.selectedProfileId(), editionHash);
-      if (generation !== this.generation) return;
-      const restoredIndex =
-        savedPosition && savedPosition.pageIndex < pages.length ? savedPosition.pageIndex : 0;
-      this.editionHash.set(editionHash);
-      this.imagePages.set(pages);
+      const initialPage = await this.restoreImageEdition(pages, generation);
+      if (!initialPage) return;
       pagesAdopted = true;
-      this.imagePageIndex.set(restoredIndex);
-      this.readingDirection.set(savedPosition?.direction ?? 'rtl');
-      this.pageZoom.set((savedPosition?.zoomPercent ?? 100) / 100);
-      this.source.set(pages[restoredIndex].source);
-      this.ocrRunning.set(true);
-      const result = await this.reader.recognizePng(pages[restoredIndex].bytes);
-      if (generation !== this.generation) return;
-      this.text.set(normalizeReadingText(result.text));
-      this.ocrElapsedMs.set(result.elapsedMs);
-      if (!this.text())
-        this.error.set(`O OCR não reconheceu texto nesta página do ${documentType}.`);
+      await this.recognizeInitialImagePage(
+        initialPage,
+        generation,
+        `O OCR não reconheceu texto nesta página do ${documentType}.`,
+      );
     } catch (error) {
       if (generation === this.generation)
         this.error.set(error instanceof Error ? error.message : String(error));
@@ -315,6 +292,39 @@ export class ReadingSourcesPage implements OnInit, OnDestroy {
         this.sourceImportAbortController = null;
       input.value = '';
     }
+  }
+
+  private async restoreImageEdition(
+    pages: ReadingImagePage[],
+    generation: number,
+  ): Promise<ReadingImagePage | null> {
+    const editionHash = await readingEditionHash(pages.map((page) => page.source.contentHash));
+    if (generation !== this.generation) return null;
+    const savedPosition = await this.loadReadingPosition(this.selectedProfileId(), editionHash);
+    if (generation !== this.generation) return null;
+    const restoredIndex =
+      savedPosition && savedPosition.pageIndex < pages.length ? savedPosition.pageIndex : 0;
+    this.editionHash.set(editionHash);
+    this.imagePages.set(pages);
+    this.imagePageIndex.set(restoredIndex);
+    this.readingDirection.set(savedPosition?.direction ?? 'rtl');
+    this.pageZoom.set((savedPosition?.zoomPercent ?? 100) / 100);
+    const page = pages[restoredIndex];
+    this.source.set(page.source);
+    return page;
+  }
+
+  private async recognizeInitialImagePage(
+    page: ReadingImagePage,
+    generation: number,
+    emptyTextMessage: string,
+  ): Promise<void> {
+    this.ocrRunning.set(true);
+    const result = await this.reader.recognizePng(page.bytes);
+    if (generation !== this.generation) return;
+    this.text.set(normalizeReadingText(result.text));
+    this.ocrElapsedMs.set(result.elapsedMs);
+    if (!this.text()) this.error.set(emptyTextMessage);
   }
 
   protected currentImagePage(): ReadingImagePage | null {

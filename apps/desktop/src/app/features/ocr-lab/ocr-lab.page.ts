@@ -29,7 +29,7 @@ import {
   rectangleFromPoints,
   regionFromSelection,
 } from './utils/ocr-lab.util';
-import { createOcrCanvas, ocrImageOptions } from '../../ocr-image.util';
+import { createOcrCanvas, ocrImageOptions } from '../ocr-processing/public-api';
 
 const PREPROCESSING_OPTIONS: ReadonlyArray<{ value: OcrPreprocessing; label: string }> = [
   { value: 'original', label: 'Original' },

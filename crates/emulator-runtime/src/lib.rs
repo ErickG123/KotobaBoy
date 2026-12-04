@@ -1,5 +1,4 @@
 use std::{
-    collections::VecDeque,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -8,6 +7,9 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
+
+mod rewind;
+use rewind::RewindBuffer;
 
 use audio_engine::{AudioEngine, AudioOutputStatus};
 use emulator_contracts::{
@@ -19,7 +21,6 @@ use emulator_mgba::MgbaCore;
 const COMMAND_QUEUE_CAPACITY: usize = 16;
 const DEFAULT_FRAME_PERIOD: Duration = Duration::from_millis(17);
 const AUDIO_CHANNELS: usize = 2;
-const MAX_REWIND_SNAPSHOT_BYTES: usize = 64 * 1024 * 1024;
 
 #[derive(Default)]
 struct AudioCounters {
@@ -32,62 +33,6 @@ struct FrameSchedule {
     base_period: Duration,
     speed_mode: SpeedMode,
     next_frame: Instant,
-}
-
-struct RewindSnapshot {
-    frame_sequence: u64,
-    state: Vec<u8>,
-}
-
-#[derive(Default)]
-struct RewindBuffer {
-    snapshots: VecDeque<RewindSnapshot>,
-    bytes_used: usize,
-}
-
-impl RewindBuffer {
-    fn clear(&mut self) {
-        self.snapshots.clear();
-        self.bytes_used = 0;
-    }
-
-    fn capture(
-        &mut self,
-        frame_sequence: u64,
-        state: Vec<u8>,
-        max_snapshots: usize,
-        max_bytes: usize,
-    ) {
-        if state.is_empty() || state.len() > max_bytes || state.len() > MAX_REWIND_SNAPSHOT_BYTES {
-            return;
-        }
-        while self.bytes_used + state.len() > max_bytes || self.snapshots.len() >= max_snapshots {
-            let Some(oldest) = self.snapshots.pop_front() else {
-                break;
-            };
-            self.bytes_used = self.bytes_used.saturating_sub(oldest.state.len());
-        }
-        self.bytes_used += state.len();
-        self.snapshots.push_back(RewindSnapshot {
-            frame_sequence,
-            state,
-        });
-    }
-
-    fn take_previous(&mut self, current_frame: u64) -> Option<RewindSnapshot> {
-        while self
-            .snapshots
-            .back()
-            .is_some_and(|snapshot| snapshot.frame_sequence >= current_frame)
-        {
-            if let Some(future) = self.snapshots.pop_back() {
-                self.bytes_used = self.bytes_used.saturating_sub(future.state.len());
-            }
-        }
-        let previous = self.snapshots.pop_back()?;
-        self.bytes_used = self.bytes_used.saturating_sub(previous.state.len());
-        Some(previous)
-    }
 }
 
 #[derive(Default)]
@@ -771,34 +716,6 @@ mod tests {
         assert_eq!(
             frame_period_for_speed(base, SpeedMode::Quadruple),
             Duration::from_millis(4)
-        );
-    }
-
-    #[test]
-    fn rewind_buffer_is_memory_bounded_and_discards_the_future_when_branching() {
-        let mut buffer = RewindBuffer::default();
-        buffer.capture(30, vec![1; 4], 3, 12);
-        buffer.capture(60, vec![2; 4], 3, 12);
-        buffer.capture(90, vec![3; 4], 3, 12);
-        buffer.capture(120, vec![4; 4], 3, 12);
-        assert_eq!(buffer.bytes_used, 12);
-        assert_eq!(buffer.snapshots.len(), 3);
-
-        let restored = buffer
-            .take_previous(150)
-            .expect("snapshot before current frame");
-        assert_eq!(restored.frame_sequence, 120);
-        assert_eq!(restored.state, vec![4; 4]);
-        assert_eq!(buffer.bytes_used, 8);
-
-        let restored = buffer.take_previous(120).expect("older branch snapshot");
-        assert_eq!(restored.frame_sequence, 90);
-        assert_eq!(
-            buffer
-                .snapshots
-                .back()
-                .map(|snapshot| snapshot.frame_sequence),
-            Some(60)
         );
     }
 

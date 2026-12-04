@@ -5,6 +5,7 @@ import type {
   StudyCardImportItem,
   StudyCardType,
 } from '../models/study-card.model';
+import { quoteCsvField } from '../../../shared/utils/csv-field.util';
 
 const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
 const MAX_CARDS = 5_000;
@@ -121,10 +122,6 @@ export function parseStudyCardImport(json: string): StudyCardImportItem[] {
   return cards;
 }
 
-function csvField(value: string): string {
-  return `"${value.replaceAll('"', '""')}"`;
-}
-
 export function studyCardsCsv(cards: StudyCard[], includeSourceText = false): string {
   const rows = [
     ['tipo', 'frente', 'verso', 'frase de origem'],
@@ -137,7 +134,7 @@ export function studyCardsCsv(cards: StudyCard[], includeSourceText = false): st
         includeSourceText ? (card.sourceText ?? '') : '',
       ]),
   ];
-  return `\uFEFF${rows.map((row) => row.map(csvField).join(',')).join('\r\n')}`;
+  return `\uFEFF${rows.map((row) => row.map(quoteCsvField).join(',')).join('\r\n')}`;
 }
 
 export function studyCardsAnkiTsv(cards: StudyCard[]): string {

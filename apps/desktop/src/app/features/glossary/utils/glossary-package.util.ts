@@ -1,4 +1,5 @@
 import type { GlossaryEntry, GlossaryPackage } from '../models/glossary-entry.model';
+import { quoteCsvField } from '../../../shared/utils/csv-field.util';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -126,7 +127,7 @@ export function serializeGlossaryCsv(entries: readonly GlossaryEntry[]): string 
 
 function escapeCsvCell(value: string): string {
   const safe = /^[=+\-@]/.test(value) || value.startsWith("'") ? `'${value}` : value;
-  return `"${safe.replaceAll('"', '""')}"`;
+  return quoteCsvField(safe);
 }
 
 function decodeCsvCell(value: string): string {

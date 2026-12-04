@@ -1,0 +1,9 @@
+export const MAX_PACKAGE_BYTES = 2 * 1024 * 1024;
+export const MAX_CARDS = 1_000;
+export const MAX_EVENTS = 20_000;
+export const MAX_VOCABULARY = 2_000;
+export const MAX_HISTORY_ITEMS = 500;
+export const MAX_STORED_BYTES = 4 * 1024 * 1024;
+export const MAX_SYNC_PACKAGE_BYTES = 2 * 1024 * 1024;
+export const MOBILE_STUDY_STORAGE_KEY = 'kotobaboy.mobile-study.v1';
+export const MOBILE_DEVICE_STORAGE_KEY = 'kotobaboy.mobile-device.v1';

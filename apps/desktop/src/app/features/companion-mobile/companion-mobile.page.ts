@@ -13,13 +13,12 @@ import {
   createMobileStudyCards,
   createMobileStudyPackage,
   createMobileStudySyncPackage,
-  parseMobileVocabularyPackage,
   parseMobileHistoryPackage,
+  parseMobileVocabularyPackage,
   parseMobileStudySyncPackage,
-} from './utils/mobile-study.util';
+} from './utils/mobile-study-package.util';
+import { MAX_PACKAGE_BYTES } from './utils/mobile-study.constant';
 import { parseStudyCardImport } from '../study/public-api';
-
-const MAX_PACKAGE_BYTES = 2 * 1024 * 1024;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

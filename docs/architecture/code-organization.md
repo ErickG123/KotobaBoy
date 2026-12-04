@@ -16,6 +16,18 @@ Interfaces e contratos pertencentes ao app ficam em arquivos semânticos `.model
 
 As únicas exceções do verificador para interfaces são arquivos `.d.ts`, diretórios marcados como gerados e arquivos de teste (`.spec.ts`/`.test.ts`). Tipos utilitários não pertencentes a um contrato podem continuar locais à função. Imports de modelos devem usar `import type` quando aplicável.
 
+### Funções, utilitários e serviços
+
+Mantenha uma função pequena e de uso único privada no arquivo quando ela só esclarecer a implementação local. Extraia uma operação pura quando houver consumidores independentes, regras relevantes que mereçam teste isolado ou uma responsabilidade semântica própria. O tamanho do arquivo ajuda a localizar pontos de investigação, mas nunca determina sozinho uma divisão.
+
+O nível de reutilização acompanha os consumidores: local ao arquivo para helpers locais; dentro de `features/<domínio>` para regras da feature; em `shared` somente para comportamento genérico realmente usado por domínios diferentes. Código específico de emulação, OCR, leitura ou estudo permanece próximo do domínio mesmo quando há mais de um consumidor. Não use `utils.ts`, `helpers.ts` ou agregadores genéricos.
+
+Use `.util.ts` para funções puras, `.mapper.ts` para conversões não triviais, `.validator.ts` para regras de validação, `.factory.ts` para inicialização com defaults/invariantes e `.adapter.ts` para integrar contratos externos. Não crie arquivo por função quando operações do mesmo domínio formarem módulo coeso. `shared` não depende de Angular `core` ou `features`.
+
+Serviços ficam com DI, estado compartilhado e lifecycle, IPC, persistência, APIs e recursos externos. Divida um serviço somente quando existirem responsabilidades independentes e uma fronteira sem ciclos; componentes continuam coordenando apresentação e interação, sem absorver regras de domínio ou contratos de infraestrutura. Stores e facades são opcionais e precisam de consumidores e responsabilidade claros.
+
+Ao extrair ou consolidar função, preserve contratos e semântica assíncrona, concorrência, cancelamento e lifecycle. Teste a operação no módulo de destino com entradas normais, limites e inválidas relevantes, incluindo Unicode/imutabilidade quando fizer parte do contrato. Mantenha os testes de integração e de consumidor existentes.
+
 ### Limites de dependência
 
 | Origem | Pode depender de | Não pode depender de |
@@ -34,6 +46,18 @@ Integrações entre features passam pelo ponto de composição do app ou por con
 O Rust está em um Cargo workspace. `emulator-contracts` define contratos, `emulator-runtime` possui a sessão/thread limitada, `emulator-mgba` é o adapter seguro e `emulator-mgba-sys` declara a fronteira C ABI/build. O core mGBA e seu shim não devem ser acessados diretamente por outras camadas. `unsafe` fica confinado ao adapter que garante ponteiros/lifetimes/threading. Crates de storage, OCR, NLP e tradução preservam fronteiras próprias.
 
 Os comandos Tauri são pontos de entrada, não locais para lógica extensa de domínio. Em mudanças que afetem persistência, tradução, OCR ou emulação, prefira delegar ao crate/serviço dono da responsabilidade e mantenha a API IPC estável.
+
+### Módulos e APIs Rust
+
+Agrupe structs, enums, traits e implementações pela responsabilidade e pelos invariantes compartilhados. Tipos fortemente relacionados podem permanecer juntos; não crie um arquivo para cada struct e não reúna domínios diferentes em `structs.rs`, `enums.rs` ou um `common.rs` global. O tamanho do arquivo é um indicador para investigação, não um critério isolado de divisão.
+
+Mantenha funções e tipos privados por padrão. Use `pub(super)`/`pub(crate)` para colaboração interna e `pub` somente para consumidores externos reais ou contratos deliberados. Reexports em `lib.rs` devem preservar uma API útil e estável, sem exportar indiscriminadamente detalhes internos. Tipos similares em campos não são automaticamente o mesmo contrato; diferencie domínio, persistência, IPC e infraestrutura.
+
+Compartilhamento deve seguir o domínio: privado no módulo quando houver um consumidor, módulo interno quando houver consumidores no crate, crate de contratos quando houver fronteira entre crates, e infraestrutura transversal somente quando independente de domínio. Não crie crate `common` para reunir itens sem relação. Traits precisam representar uma fronteira ou comportamento real; não introduza abstrações especulativas.
+
+Extraia módulos para responsabilidades coesas, como migrations, protocolo de worker ou saída de áudio. Preserve encapsulamento, ownership, lifetimes, transações, formato Serde, ordem de criação/destruição e afinidade de threads; não adicione `clone`, `Arc<Mutex<_>>` ou visibilidade pública apenas para facilitar a reorganização. Mantenha código `unsafe` restrito às fronteiras FFI documentadas e não faça I/O, locks bloqueantes, alocações repetidas ou logging no callback de áudio.
+
+Erros tipados permanecem nas fronteiras de domínio/contrato. Funções auxiliares puras ficam em módulos semânticos e não viram serviços ou traits sem motivo técnico. Testes de regressão e de integração devem acompanhar a responsabilidade extraída; preservar comportamento inclui contratos IPC, esquema e migrations existentes.
 
 ## Runtime de emulação, áudio e OCR
 

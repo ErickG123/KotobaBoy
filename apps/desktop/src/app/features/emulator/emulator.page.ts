@@ -73,7 +73,7 @@ import {
   type GameKeyAction,
   type GamepadAction,
 } from '../../core/utils/input-mapping';
-import { createOcrCanvas } from '../../ocr-image.util';
+import { createOcrCanvas } from '../ocr-processing/public-api';
 import type { OcrPreprocessing } from '../../shared/models/ocr-image.model';
 import { KbBadgeComponent } from '../../shared/ui/badge/kb-badge.component';
 import { KbEmptyStateComponent } from '../../shared/ui/empty-state/kb-empty-state.component';

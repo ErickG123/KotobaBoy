@@ -1,4 +1,4 @@
-import type { OcrImageOptions, OcrPreprocessing } from './shared/models/ocr-image.model';
+import type { OcrImageOptions, OcrPreprocessing } from '../../../shared/models/ocr-image.model';
 
 export function ocrImageOptions(mode: OcrPreprocessing): OcrImageOptions {
   switch (mode) {

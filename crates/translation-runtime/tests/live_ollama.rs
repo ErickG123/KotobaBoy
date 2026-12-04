@@ -24,7 +24,11 @@ fn translates_through_the_local_provider() {
     assert!(!result.text.trim().is_empty());
     assert_eq!(result.provider, "Ollama local (127.0.0.1)");
     assert_eq!(result.model, model);
-    assert_eq!(result.context, context);
+    assert_eq!(
+        result.context,
+        kotobaboy_translation_runtime::translation_context_key(context, &[])
+            .expect("translation cache context key")
+    );
     assert_eq!(
         result.provider_version,
         kotobaboy_translation_runtime::OLLAMA_PROVIDER_VERSION

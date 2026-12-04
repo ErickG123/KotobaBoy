@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { CompanionMobilePage } from './companion-mobile.page';
+import { MOBILE_STUDY_STORAGE_KEY } from './utils/mobile-study.constant';
 import {
-  MOBILE_STUDY_STORAGE_KEY,
-  createEmptyMobileStudyState,
   createMobileStudyCards,
   createMobileStudySyncPackage,
-  reviewMobileCard,
-} from './utils/mobile-study.util';
+} from './utils/mobile-study-package.util';
+import { createEmptyMobileStudyState } from './utils/mobile-study.util';
+import { reviewMobileCard } from './utils/mobile-study-merge.util';
 
 describe('CompanionMobilePage', () => {
   beforeEach(() => localStorage.clear());

@@ -6,17 +6,21 @@ import type {
   MobileVocabularyItem,
 } from '../models/mobile-study.model';
 import {
-  MOBILE_DEVICE_STORAGE_KEY,
-  MOBILE_STUDY_STORAGE_KEY,
-  createEmptyMobileStudyState,
   mergeMobileCards,
   mergeMobileStudyStates,
   importMobileHistory,
   importMobileVocabulary,
-  parseMobileStudyState,
   reviewMobileCard,
+} from '../utils/mobile-study-merge.util';
+import {
+  createEmptyMobileStudyState,
+  parseMobileStudyState,
   serializeMobileStudyState,
 } from '../utils/mobile-study.util';
+import {
+  MOBILE_DEVICE_STORAGE_KEY,
+  MOBILE_STUDY_STORAGE_KEY,
+} from '../utils/mobile-study.constant';
 
 @Injectable({ providedIn: 'root' })
 export class MobileStudyStorageService {
