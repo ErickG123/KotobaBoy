@@ -10,6 +10,13 @@ export interface OverlayPreferences {
   fontScale: number;
   widthPercent: number;
   durationSeconds: number;
+  showFurigana: boolean;
+}
+
+export interface OverlayTextSegment {
+  text: string;
+  reading: string | null;
+  tooltip: string | null;
 }
 
 export interface OverlayPayload {

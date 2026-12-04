@@ -826,7 +826,34 @@
                 aria-label="Legenda de tradução temporária"
               >
                 @if (overlayPreferences().mode === 'bilingual') {
-                  <span class="overlay-source" lang="ja">{{ overlay.sourceText }}</span>
+                  <span class="overlay-source" lang="ja">
+                    @for (segment of overlaySourceSegments(); track $index) {
+                      @if (segment.tooltip) {
+                        <span
+                          class="overlay-token"
+                          [class.overlay-token-furigana]="
+                            overlayPreferences().showFurigana && segment.reading !== null
+                          "
+                          [attr.title]="segment.tooltip"
+                          [attr.aria-label]="segment.tooltip"
+                          tabindex="0"
+                          (pointerdown)="$event.stopPropagation()"
+                          (pointerup)="$event.stopPropagation()"
+                          (pointercancel)="$event.stopPropagation()"
+                        >
+                          @if (overlayPreferences().showFurigana && segment.reading) {
+                            <ruby
+                              >{{ segment.text }}<rt>{{ segment.reading }}</rt></ruby
+                            >
+                          } @else {
+                            {{ segment.text }}
+                          }
+                        </span>
+                      } @else {
+                        {{ segment.text }}
+                      }
+                    }
+                  </span>
                 }
                 <span lang="pt-BR">{{ overlay.translatedText }}</span>
               </div>
@@ -893,6 +920,14 @@
               <option value="standard">Padrão</option>
               <option value="high">Alto contraste</option>
             </select>
+          </label>
+          <label class="overlay-checkbox">
+            <input
+              type="checkbox"
+              [checked]="overlayPreferences().showFurigana"
+              (change)="setOverlayFurigana($event)"
+            />
+            <span>Furigana nos tokens disponíveis</span>
           </label>
           <label>
             <span>Opacidade {{ (overlayPreferences().opacity * 100).toFixed(0) }}%</span>

@@ -19,6 +19,7 @@ describe('OverlayPreferencesService', () => {
       fontScale: 1.25,
       widthPercent: 75,
       durationSeconds: 30,
+      showFurigana: true,
     };
     service.save(firstRom, bilingual);
 
@@ -37,6 +38,7 @@ describe('OverlayPreferencesService', () => {
         fontScale: 0,
         widthPercent: 150,
         durationSeconds: 1,
+        showFurigana: 'yes',
       }),
     );
 
@@ -48,6 +50,7 @@ describe('OverlayPreferencesService', () => {
       fontScale: 0.75,
       widthPercent: 100,
       durationSeconds: 3,
+      showFurigana: false,
     });
   });
 
@@ -61,6 +64,7 @@ describe('OverlayPreferencesService', () => {
       fontScale: 1,
       widthPercent: 100,
       durationSeconds: 15,
+      showFurigana: false,
     });
 
     expect(service.load(firstRom).mode).toBe('off');

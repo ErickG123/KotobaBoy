@@ -377,3 +377,8 @@ Validação automatizada EXP-08 (2026-12-03): storage 43/43, `npm run check` e `
 4. Confirme que nenhuma atribuição de falante é criada automaticamente a partir do texto do Grammar Lab; qualquer associação continua manual.
 
 Validação automatizada do link (2026-12-03): `npm run check` e `npm run build` passaram. Verificação visual do percurso permanece pendente.
+
+### Follow-up de QA manual — overlay bilíngue
+
+- [ ] Em Japonês + tradução, habilite/desabilite furigana e confira que aparece apenas em tokens compatíveis com o texto OCR atual e com leitura disponível.
+- [ ] Use mouse e Tab para consultar dica de leitura/lema/classe; confirme que a interação com a dica não inicia seleção de ROI.

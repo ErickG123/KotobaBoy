@@ -40,6 +40,7 @@ import type {
   OverlayPayload,
   OverlayPosition,
   OverlayPreferences,
+  OverlayTextSegment,
 } from './models/overlay.model';
 import { DialogueDetectionService } from './services/dialogue-detection.service';
 import { EmulatorRecordingService } from './services/emulator-recording.service';
@@ -87,6 +88,7 @@ import {
 import { JapaneseTtsService } from './services/japanese-tts.service';
 import { gameVolumeForSpeech } from './utils/japanese-audio.util';
 import { isOverlayPayloadCurrent } from './utils/overlay-payload.util';
+import { segmentOverlaySource } from './utils/overlay-text-segments.util';
 import { isValidSaveSlotName } from './utils/save-slot-name.util';
 import { JapaneseLearningPanelComponent } from './japanese-learning-panel.component';
 
@@ -288,6 +290,10 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     });
     if (!current) return null;
     return payload;
+  });
+  protected readonly overlaySourceSegments = computed<OverlayTextSegment[]>(() => {
+    const payload = this.visibleOverlayPayload();
+    return payload ? segmentOverlaySource(payload.sourceText, this.tokens()) : [];
   });
   protected readonly savedVocabulary = signal<Record<string, boolean>>({});
 
@@ -2114,6 +2120,11 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
       value === 'standard' || value === 'high' ? value : null;
     if (contrast === null) return;
     this.updateOverlayPreferences({ ...this.overlayPreferences(), contrast });
+  }
+
+  protected setOverlayFurigana(event: Event): void {
+    const showFurigana = (event.target as HTMLInputElement).checked;
+    this.updateOverlayPreferences({ ...this.overlayPreferences(), showFurigana });
   }
 
   protected resetOverlayPreferences(): void {

@@ -9,6 +9,7 @@ export const DEFAULT_OVERLAY_PREFERENCES: OverlayPreferences = {
   fontScale: 1,
   widthPercent: 90,
   durationSeconds: 15,
+  showFurigana: false,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -66,6 +67,7 @@ export class OverlayPreferencesService {
         120,
         DEFAULT_OVERLAY_PREFERENCES.durationSeconds,
       ),
+      showFurigana: value['showFurigana'] === true,
     };
   }
 }

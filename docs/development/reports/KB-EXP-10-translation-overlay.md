@@ -51,3 +51,18 @@
 - Aviso atual de estilo: emulator.page.scss 10,90 KiB versus budget 8 KiB. A build e os testes não substituem QA visual com DPI, fullscreen e leitor de tela; esses itens permanecem no roteiro final.
 
 Status PARCIAL. Tooltip contextual por token, furigana seletivo na camada, arraste livre, ROI/layout confiável, composição de screenshot opt-in e medições pareadas de FPS/latência continuam sem implementação ou evidência. Preferências continuam locais por ROM no perfil do WebView; não houve migração SQLite.
+
+## Follow-up — tooltips e furigana por token
+
+- A legenda bilíngue segmenta a origem com `startUtf16`/`endUtf16` dos tokens analisados. O utilitário valida offsets inteiros, limites, não sobreposição e igualdade exata entre a fatia e `surface`; texto sem associação válida permanece literal.
+- Tokens com metadados mostram dica nativa de leitura, lema e classe gramatical ao passar o mouse ou receber foco. Tab alcança os tokens interativos. Furigana pode ser ativado por checkbox e aparece apenas quando há leitura, nunca inventada para texto sem token/leitura.
+- A preferência `showFurigana` fica no mesmo armazenamento local isolado por SHA da ROM; dados antigos recebem `false` pelo normalizador. Pointer events dos spans interativos não iniciam a seleção de ROI.
+- Testes novos cobrem reconstrução sem perda do texto, caracteres suplementares em índices UTF-16, mismatch de OCR, sobreposição e limites inválidos, além da normalização da preferência.
+- Requisito → evidência: furigana/tooltip ficam implementados no DOM bilíngue; leitura visual, DPI, tela cheia, leitor de tela e efeito sobre seleção de ROI ainda aguardam QA no desktop real.
+
+Status permanece **PARCIAL**: arraste, layout/ROI confiável, frame ID nativo, screenshot com overlay opt-in e medições pareadas de FPS/latência não foram entregues; QA visual final segue reservado.
+### Validação do follow-up — 2026-12-03
+
+- `npm run check`: PASS. Arquitetura em 180 arquivos TypeScript; 9/9 regras arquiteturais; Prettier e lint; 162/162 testes Angular; rustfmt, Clippy com `-D warnings` e testes do workspace Rust passaram. Dois testes live de Ollama foram ignorados por exigirem servidor e modelo local.
+- `npm run build`: PASS. Angular production e `cargo build -p kotobaboy-desktop --release --locked` concluíram. O caminho `target/third-party-resources` existe e a compilação standalone não reproduziu o erro de resource ausente. O build Angular mantém aviso não bloqueante de `emulator.page.scss`: 11,63 KiB para orçamento de 8 KiB.
+- `git diff --check`: PASS. O workflow `.github/workflows/windows.yml` cria o diretório antes do passo Cargo Release. CI remoto não foi executado nesta validação.

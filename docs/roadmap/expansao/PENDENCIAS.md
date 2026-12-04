@@ -235,3 +235,9 @@ O OCR Lab lista perfis locais pelo SHA da ROM ativa e permite escolher/aplicar s
 EXP-05: SQLite v20, variantes/revisão humana recuperável, precedência por chave exata e sugestões aproximadas não aplicadas foram implementadas. `npm run check` passou (arquitetura 175/9, Angular 156/156, Rust 115 ativos; três integrações live opcionais ignoradas) e `npm run build` passou (Angular production e Tauri Release locked). O aviso de SCSS do emulador está em 11,16 KiB/8 KiB. QA visual/manual segue reservado ao usuário.
 
 CI: os logs enviados pelo usuário apontam que o build Cargo standalone requer o diretório configurado como recurso Tauri mesmo antes de `npm run package`. O workflow cria `target/third-party-resources` vazio antes da etapa Rust; o packaging continua gerando e incluindo os avisos/licenças depois. Build local Release passou com esse diretório. A correção ainda requer uma execução remota do GitHub Actions; não foi feito push nem tentativa de CI remoto.
+
+### Follow-up EXP-10 — tokens bilíngues
+
+Tooltip de token acessível por mouse e foco e furigana opcional para tokens com leitura agora aparecem na legenda bilíngue. A associação usa os spans UTF-16 do resultado NLP e só enriquece quando a fatia ainda corresponde exatamente ao texto OCR atual. A preferência é local por ROM. Arraste, identificação exata de frame, export de screenshot composto e QA visual permanecem pendentes.
+
+Validação: `npm run check` PASS (180 arquivos TS, arquitetura 9/9, Angular 162/162 e validações/testes Rust; dois testes live Ollama ignorados). `npm run build` PASS, inclusive Cargo Release locked com `target/third-party-resources` presente; aviso Angular SCSS 11,63/8 KiB. CI remoto e QA desktop continuam pendentes.

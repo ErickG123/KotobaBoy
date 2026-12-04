@@ -545,6 +545,26 @@
   color: #f4e2a7;
 }
 
+.translation-overlay .overlay-token {
+  pointer-events: auto;
+  cursor: help;
+  border-radius: 0.15em;
+}
+
+.translation-overlay .overlay-token:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: 2px;
+}
+
+.translation-overlay .overlay-token-furigana {
+  line-height: 1.8;
+}
+
+.translation-overlay ruby rt {
+  font-size: 0.55em;
+  line-height: 1;
+}
+
 .translation-overlay.contrast-high {
   border: 2px solid #fff;
   background: #000;
@@ -640,6 +660,16 @@
   display: grid;
   gap: 0.25rem;
   min-width: 0;
+}
+
+.overlay-controls label.overlay-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.overlay-controls .overlay-checkbox input {
+  accent-color: var(--kb-accent);
 }
 
 .overlay-controls input[type='range'] {
