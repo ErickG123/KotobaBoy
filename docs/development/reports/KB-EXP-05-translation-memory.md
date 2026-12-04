@@ -38,3 +38,24 @@ Não há comparação de providers externos implementada nem chaves/API remotas.
 ## Recuperação
 
 A migração de schema é aditiva e transacional. Os dados anteriores em schema v5 são preservados. O rollback de aplicação consiste em voltar a versão do executável; a versão anterior não entenderá schema v6, portanto não se deve abrir esse banco com builds antigos sem restaurar backup.
+
+## Retomada — variantes, revisão e sugestões locais (2026-12-03)
+
+- Schema SQLite v20 adiciona `translation_revisions`, com snapshot exato do texto corrigido, contexto, variante natural, literal e explicativa, horário da revisão e vínculo opcional `restored_from_id`. A migração v19→v20 é aditiva; backup/restore valida a tabela v20. Reverter o executável exige restaurar backup antes de abrir o banco com uma versão antiga.
+- Histórico permite editar as três variantes e salvar uma revisão humana. A restauração cria outra revisão apontando para a original; nenhuma versão é substituída. Revisões são reutilizadas automaticamente apenas para jogo/ROM, texto e contexto exatamente iguais e têm precedência sobre Ollama. Correções mudam a chave textual e não reaproveitam a tradução revisada antiga.
+- Busca aproximada é acionada manualmente na tela de Histórico. Compara NFC conservador (não remove pontuação nem espaços), até 200 diálogos/fontes de até 200 code points, sugere até três resultados com similaridade textual mínima de 72% e não preenche nem aplica variantes. O rótulo não representa confiança tradutória.
+- `excludeFromReview` já é consultado pelo gerador de exercícios de vocabulário: itens marcados deixam de ser selecionados para exercícios sem excluir texto/capturas do histórico. O glossário global/por ROM continua local.
+- Sem provider remoto aprovado; comparação remota, armazenamento de credenciais, rate limit, circuit breaker e estimativa de custo são não aplicáveis até aprovação de um provider externo. Ollama permanece local e opt-in.
+
+### Evidências desta retomada
+
+- `cargo test -p kotobaboy-storage --locked`: passou 42/42, incluindo variantes exatas por jogo/contexto, revisão append-only, rollback e invalidade após correção do texto.
+- `npm run check`: passou; arquitetura 175 TypeScript/9 regras, Angular 156/156, lint/formatação, rustfmt, Clippy e workspace Rust (115 testes ativos; 3 integrações live opcionais ignoradas).
+- `npm run build`: passou; Angular production e `cargo build -p kotobaboy-desktop --release --locked`. Aviso já existente: SCSS do emulador 11,16 KiB / 8 KiB.
+- A primeira tentativa de `npm run build` revelou que `@angular/service-worker` estava no lockfile mas ausente de `node_modules`. `npm ci --prefix apps/desktop` restaurou 562 pacotes e reportou zero vulnerabilidades; o build repetido passou.
+- Para o erro do CI, `cargo build -p kotobaboy-desktop --release --locked` passou localmente após criar `target/third-party-resources`, ausente na compilação standalone. `.github/workflows/windows.yml` agora cria o diretório antes do passo Rust Release. O passo posterior `npm run package` continua gerando os avisos/licenças reais. Não foi executado novo GitHub Actions remoto, então a correção remota ainda precisa de uma execução.
+- Não foi executado package/instalação nem QA visual da interface. O usuário reservou QA manual para a rodada final.
+
+## Limitações e pendências
+
+EXP-05 permanece **PARCIAL** até o QA visual/manual em desktop. Revisões e sugestões aproximadas são estritamente locais; sugestões nunca substituem o cache exato. A integração de exclusão é no gerador de exercícios de vocabulário, não apaga texto e não é apresentada como métrica de proficiência. Provider externo segue não aplicável sem aprovação.

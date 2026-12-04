@@ -76,6 +76,9 @@ jobs:
         run: npm test
       - name: Angular production build
         run: npm --prefix apps/desktop run build
+      - name: Prepare Tauri resource source for the standalone release build
+        shell: pwsh
+        run: New-Item -ItemType Directory -Force -Path target/third-party-resources | Out-Null
       - name: Rust desktop release build
         shell: pwsh
         run: |

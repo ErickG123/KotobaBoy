@@ -156,6 +156,116 @@
               </label>
             </div>
 
+            <section
+              class="translation-review"
+              [attr.aria-label]="'Variantes revisadas de ' + formatDate(dialog.capturedAt)"
+            >
+              <h4>Variantes de tradução</h4>
+              <button
+                type="button"
+                class="kb-btn kb-btn-ghost kb-btn-sm"
+                (click)="suggestSimilarTranslations(dialog)"
+              >
+                <kb-icon name="search" [size]="13" />
+                Buscar traduções semelhantes
+              </button>
+              @if (suggestionsFor(dialog).length) {
+                <aside
+                  class="translation-suggestions"
+                  aria-label="Sugestões aproximadas de memória local"
+                >
+                  <p>
+                    Sugestões textuais; confira antes de reutilizar. Nenhuma é aplicada
+                    automaticamente.
+                  </p>
+                  @for (suggestion of suggestionsFor(dialog); track suggestion.revisionId) {
+                    <div>
+                      <small
+                        >Similaridade textual {{ suggestion.similarityPercent }}% ·
+                        {{ suggestion.sourceText }}</small
+                      >
+                      <p>{{ suggestion.naturalText }}</p>
+                    </div>
+                  }
+                </aside>
+              } @else if (hasSearchedSuggestions(dialog)) {
+                <p class="translation-suggestions-empty">
+                  Nenhuma sugestão próxima na memória revisada deste jogo.
+                </p>
+              }
+              <label class="field-block">
+                <span>Chave de contexto exata do cache (opcional)</span>
+                <input
+                  class="kb-input"
+                  [value]="translationDraftFor(dialog).context"
+                  (input)="updateTranslationDraft(dialog.id, 'context', $event)"
+                />
+              </label>
+              <label class="field-block">
+                <span>Tradução natural</span>
+                <textarea
+                  class="kb-textarea"
+                  [value]="translationDraftFor(dialog).naturalText"
+                  (input)="updateTranslationDraft(dialog.id, 'naturalText', $event)"
+                ></textarea>
+              </label>
+              <label class="field-block">
+                <span>Tradução literal (opcional)</span>
+                <textarea
+                  class="kb-textarea"
+                  [value]="translationDraftFor(dialog).literalText"
+                  (input)="updateTranslationDraft(dialog.id, 'literalText', $event)"
+                ></textarea>
+              </label>
+              <label class="field-block">
+                <span>Explicação (opcional)</span>
+                <textarea
+                  class="kb-textarea"
+                  [value]="translationDraftFor(dialog).explanationText"
+                  (input)="updateTranslationDraft(dialog.id, 'explanationText', $event)"
+                ></textarea>
+              </label>
+              <button
+                type="button"
+                class="kb-btn kb-btn-primary kb-btn-sm"
+                [disabled]="!translationDraftFor(dialog).naturalText.trim()"
+                (click)="saveTranslationReview(dialog)"
+              >
+                <kb-icon name="save" [size]="13" />
+                Salvar revisão humana
+              </button>
+              @if (dialog.translationRevisions.length) {
+                <ol class="translation-revisions">
+                  @for (revision of dialog.translationRevisions; track revision.id) {
+                    <li>
+                      <small
+                        >Revisão {{ revision.id }} · {{ formatDate(revision.reviewedAt)
+                        }}{{
+                          revision.restoredFromId
+                            ? ' · restaurada da revisão ' + revision.restoredFromId
+                            : ''
+                        }}</small
+                      >
+                      <p><strong>Natural:</strong> {{ revision.naturalText }}</p>
+                      @if (revision.literalText) {
+                        <p><strong>Literal:</strong> {{ revision.literalText }}</p>
+                      }
+                      @if (revision.explanationText) {
+                        <p><strong>Explicação:</strong> {{ revision.explanationText }}</p>
+                      }
+                      <button
+                        type="button"
+                        class="kb-btn kb-btn-ghost kb-btn-sm"
+                        (click)="restoreTranslationReview(dialog, revision.id)"
+                      >
+                        Restaurar como nova revisão
+                      </button>
+                    </li>
+                  }
+                </ol>
+              }
+            </section>
+
             @if (dialog.translations.length) {
               <div class="translations-block">
                 @for (tr of dialog.translations; track tr.provider + tr.model + tr.createdAt) {

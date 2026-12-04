@@ -79,3 +79,11 @@ npm run package
 ```
 
 Run `npm run dev` for interactive visual validation. Local NSIS installation/startup/schema passed, but screenshot-based UI inspection and remote GitHub Actions remain unverified. No ROM or BIOS was downloaded.
+
+## Follow-up — Tauri standalone Release resource directory (2026-12-03)
+
+O log do job enviado na retomada falhou antes do compilador Rust concluir porque o `tauri.conf.json` referencia `../../../target/third-party-resources/`, que só é preenchido pelo script de preparação do package. O job executa um `cargo build --release` standalone antes do package, portanto esse diretório precisa existir nesse ponto.
+
+`.github/workflows/windows.yml` cria o diretório vazio imediatamente antes de `Rust desktop release build`. O pacote final continua executando `tools/prepare-third-party-bundle.py`, que valida e preenche os avisos, textos SPDX, inventário e fonte mGBA. Evidência local: `cargo build -p kotobaboy-desktop --release --locked` passou após criar o mesmo diretório; em seguida, `npm run build` passou após restaurar a dependência Angular ausente com `npm ci --prefix apps/desktop` (562 pacotes, 0 vulnerabilidades). O aviso SCSS permanece 11,16 KiB/8 KiB.
+
+Nenhum workflow remoto foi executado após a alteração; só uma nova execução no GitHub Actions comprovará a correção do CI remoto.

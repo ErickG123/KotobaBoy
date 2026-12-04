@@ -7,7 +7,8 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import type { DialogRecord } from './models/dialog.model';
+import type { DialogRecord, TranslationMemorySuggestion } from './models/dialog.model';
+import { findTranslationMemorySuggestions } from './utils/translation-memory.util';
 import { AppStateService } from '../../core/services/app-state.service';
 import { TauriBridgeService } from '../../core/services/tauri-bridge.service';
 import { KbBadgeComponent } from '../../shared/ui/badge/kb-badge.component';
@@ -36,6 +37,15 @@ export class HistoryPage implements OnInit {
   protected readonly exportMessage = signal('');
   protected readonly mobileSelectedIds = signal<number[]>([]);
   private readonly edits = signal<Record<number, string>>({});
+  protected readonly translationSuggestions = signal<Record<number, TranslationMemorySuggestion[]>>(
+    {},
+  );
+  private readonly translationDrafts = signal<
+    Record<
+      number,
+      { context: string; naturalText: string; literalText: string; explanationText: string }
+    >
+  >({});
 
   protected readonly filteredDialogs = computed(() => {
     const q = this.query().trim().toLowerCase();
@@ -176,6 +186,91 @@ export class HistoryPage implements OnInit {
     }
   }
 
+  protected hasSearchedSuggestions(dialog: DialogRecord): boolean {
+    return Object.hasOwn(this.translationSuggestions(), dialog.id);
+  }
+  protected suggestionsFor(dialog: DialogRecord): TranslationMemorySuggestion[] {
+    return this.translationSuggestions()[dialog.id] ?? [];
+  }
+
+  protected suggestSimilarTranslations(dialog: DialogRecord): void {
+    const sourceText = dialog.correctedText ?? dialog.rawText;
+    const suggestions = findTranslationMemorySuggestions(sourceText, this.dialogs(), dialog.id);
+    this.translationSuggestions.update((current) => ({ ...current, [dialog.id]: suggestions }));
+  }
+  protected translationDraftFor(dialog: DialogRecord): {
+    context: string;
+    naturalText: string;
+    literalText: string;
+    explanationText: string;
+  } {
+    const saved = this.translationDrafts()[dialog.id];
+    if (saved) return saved;
+    const revision = dialog.translationRevisions[0];
+    const translation = dialog.translations[0];
+    return {
+      context: revision?.context ?? translation?.context ?? '',
+      naturalText: revision?.naturalText ?? translation?.translatedText ?? '',
+      literalText: revision?.literalText ?? '',
+      explanationText: revision?.explanationText ?? '',
+    };
+  }
+
+  protected updateTranslationDraft(
+    dialogId: number,
+    key: 'context' | 'naturalText' | 'literalText' | 'explanationText',
+    event: Event,
+  ): void {
+    const value = (event.target as HTMLTextAreaElement | HTMLInputElement).value;
+    const current = this.translationDrafts()[dialogId] ?? {
+      context: '',
+      naturalText: '',
+      literalText: '',
+      explanationText: '',
+    };
+    this.translationDrafts.update((drafts) => ({
+      ...drafts,
+      [dialogId]: { ...current, [key]: value },
+    }));
+  }
+
+  protected async saveTranslationReview(dialog: DialogRecord): Promise<void> {
+    const draft = this.translationDraftFor(dialog);
+    try {
+      await this.tauri.invoke('save_translation_revision', {
+        dialogId: dialog.id,
+        revision: {
+          context: draft.context,
+          naturalText: draft.naturalText,
+          literalText: draft.literalText.trim() ? draft.literalText : null,
+          explanationText: draft.explanationText.trim() ? draft.explanationText : null,
+        },
+      });
+      await this.refresh();
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  protected async restoreTranslationReview(
+    dialog: DialogRecord,
+    revisionId: number,
+  ): Promise<void> {
+    if (
+      !window.confirm('Restaurar esta revisão como uma nova versão? O histórico será preservado.')
+    ) {
+      return;
+    }
+    try {
+      await this.tauri.invoke('restore_translation_revision', {
+        dialogId: dialog.id,
+        revisionId,
+      });
+      await this.refresh();
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
   protected formatDate(timestamp: number): string {
     return new Date(timestamp * 1000).toLocaleString('pt-BR');
   }

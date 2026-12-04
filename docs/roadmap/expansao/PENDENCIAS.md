@@ -10,7 +10,7 @@ Atualizado em 2026-12-03. Este arquivo registra o que ainda nao foi concluido ou
 - EXP-02 segue PARCIAL: heurística de estabilidade de região e OCR integrado, agora com contadores de candidatos/ignorados/amostras adiadas e latência; sem corpus rotulado ou precisão/recall.
 - EXP-03 segue PARCIAL: OCR Lab com CER por referência manual e export JSON sem imagem; sem corpus holdout autorizado, providers alternativos, benchmark real ou aprendizado de glifos.
 - EXP-04 segue PARCIAL: perfis OCR declarativos locais por SHA podem ser aplicados manualmente ao OCR Lab, com escala de coordenadas nativas e pré-processamento por região. Leitura de memória/tiles/hooks indisponível; sem fixture runner ou catálogo comunitário.
-- EXP-05 segue PARCIAL: glossário local com escopos global/ROM importa/exporta JSON e CSV com prévia/transação; injeção no Ollama é opt-in e cache é exato por contexto/modelo/versão. Sem variantes/revisão humana com rollback, busca aproximada sugestiva ou exclusão do pipeline de revisão/métricas.
+- EXP-05 segue PARCIAL por QA visual: schema v20 guarda variantes natural/literal/explicativa em histórico humano append-only com rollback; precedência humana exige ROM/texto/contexto exatos. Busca aproximada local é apenas sugestão manual, sem autoaplicação. `excludeFromReview` filtra o gerador de exercícios de vocabulário sem apagar diálogos. Provider remoto continua não aplicável sem aprovação.
 - EXP-11 segue PARCIAL: a revalidação corrigiu callbacks de fala tardios e testou limites de repetição/atraso; falta QA manual de voz audível, fluxo de microfone, ducking real e requisitos de export/cache não suportados pela API Web Speech.
 - EXP-12 segue PARCIAL: exporta cartoes JSON/CSV/TSV Anki, importa JSON validado por transacao e gera cloze, leitura de kanji, listening local, sentence builder e significado baseado em glossario local em dialogos confirmados; tentativas imutaveis alimentam EXP-08. Ainda faltam interpretacao livre com rubrica semantica, compreensao contextual, reprocessamento de rubrica, export de historico/midia e calendario de estudo por fuso/DST.
 - EXP-14 segue PARCIAL: análise local do corpus capturado (amostra máxima 100 diálogos/20.000 caracteres), priorizando correções; cobertura por perfil via lema+leitura e ranking explicável por objetivo/faixa. SenseKey/JLPT/gêneros confiáveis, snapshots versionados, métricas do jogo inteiro e QA manual continuam pendentes; ver `KB-EXP-14-game-difficulty.md`.
@@ -51,7 +51,7 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-02 | Detecção de diálogo | Não iniciada; gate EXP-00 |
 | EXP-03 | OCR Lab, providers, qualidade e perfis de texto | Não iniciada; gate EXP-00 |
 | EXP-04 | Perfis avançados de jogos | Parcial; aplicação manual de perfis OCR no OCR Lab implementada, memória/tiles e fixture runner pendentes |
-| EXP-05 | Memória de tradução e glossários | Parcial; JSON/CSV com prévia e integração local Ollama opt-in; variantes, rollback, sugestões e integração da blacklist pendentes |
+| EXP-05 | Memória de tradução e glossários | Parcial por QA visual; variantes e rollback append-only, sugestões aproximadas manuais e filtro de exercícios já implementados. Provider remoto não aprovado. |
 | EXP-06 | Contexto e conhecimento por jogo | Não iniciada; gate EXP-00 |
 | EXP-07 | Assistência progressiva | Não iniciada; gate EXP-00 |
 | EXP-08 | Mecanismo de conhecimento e progresso | Não iniciada; gate EXP-00 |
@@ -213,3 +213,9 @@ Referência digitada por região, CER por code point sem normalização Unicode 
 ### EXP-04 — aplicação explícita de perfis OCR no OCR Lab — 2026-12-03
 
 O OCR Lab lista perfis locais pelo SHA da ROM ativa e permite escolher/aplicar suas regiões após importar uma imagem. A compatibilidade exige hash exato, plataforma suportada e proporção compatível com o quadro nativo; as coordenadas são escaladas para os pixels da imagem. Nome e pré-processamento de cada região acompanham preview, inferência e export. Testes cobrem escala, preservação desses metadados e rejeição de hash/plataforma/proporção divergentes. `npm run check` e `npm run build` desta retomada estão registrados no relatório da fase. EXP-04 segue parcial: leitura segura de memória/tiles/hooks continua indisponível no runtime, e fixture runner, perfil autorizado de memória/tiles, catálogo comunitário e QA instalado/visual não foram implementados ou verificados.
+
+### Atualização EXP-05 e CI desktop Release — 2026-12-03
+
+EXP-05: SQLite v20, variantes/revisão humana recuperável, precedência por chave exata e sugestões aproximadas não aplicadas foram implementadas. `npm run check` passou (arquitetura 175/9, Angular 156/156, Rust 115 ativos; três integrações live opcionais ignoradas) e `npm run build` passou (Angular production e Tauri Release locked). O aviso de SCSS do emulador está em 11,16 KiB/8 KiB. QA visual/manual segue reservado ao usuário.
+
+CI: os logs enviados pelo usuário apontam que o build Cargo standalone requer o diretório configurado como recurso Tauri mesmo antes de `npm run package`. O workflow cria `target/third-party-resources` vazio antes da etapa Rust; o packaging continua gerando e incluindo os avisos/licenças depois. Build local Release passou com esse diretório. A correção ainda requer uma execução remota do GitHub Actions; não foi feito push nem tentativa de CI remoto.

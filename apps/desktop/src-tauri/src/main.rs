@@ -138,6 +138,8 @@ fn main() {
             commands::library::launch_catalog_game,
             commands::study::save_dialog,
             commands::study::save_translation,
+            commands::study::save_translation_revision,
+            commands::study::restore_translation_revision,
             commands::study::list_glossary,
             commands::study::save_glossary_entry,
             commands::study::remove_glossary_entry,

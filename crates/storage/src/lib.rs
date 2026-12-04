@@ -126,6 +126,20 @@ pub struct TranslationRecord {
     pub created_at: i64,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TranslationRevision {
+    pub id: i64,
+    pub game_sha256: String,
+    pub source_text: String,
+    pub context: String,
+    pub natural_text: String,
+    pub literal_text: Option<String>,
+    pub explanation_text: Option<String>,
+    pub restored_from_id: Option<i64>,
+    pub reviewed_at: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GlossaryEntry {
@@ -736,6 +750,7 @@ impl AppStorage {
             ("kanji_handwriting_attempts", 17),
             ("reading_captures", 18),
             ("reading_positions", 19),
+            ("translation_revisions", 20),
         ];
         for (table, introduced_in) in required_tables {
             if database_schema < introduced_in {
@@ -1290,6 +1305,97 @@ impl AppStorage {
             .map_err(Into::into)
     }
 
+    pub fn save_translation_revision(
+        &self,
+        dialog_id: i64,
+        context: &str,
+        natural_text: &str,
+        literal_text: Option<&str>,
+        explanation_text: Option<&str>,
+    ) -> Result<i64, StorageError> {
+        validate_translation_variants(context, natural_text, literal_text, explanation_text)?;
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let (game_sha256, source_text): (String, String) = connection.query_row(
+            "SELECT d.game_sha256,COALESCE(d.corrected_text,d.raw_text) FROM dialogs d WHERE d.id=?1",
+            [dialog_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+        connection.execute(
+            "INSERT INTO translation_revisions(game_sha256,source_text,context,natural_text,literal_text,explanation_text,reviewed_at) VALUES(?1,?2,?3,?4,?5,?6,unixepoch())",
+            params![game_sha256, source_text, context, natural_text, literal_text, explanation_text],
+        )?;
+        Ok(connection.last_insert_rowid())
+    }
+
+    pub fn list_translation_revisions(
+        &self,
+        dialog_id: i64,
+    ) -> Result<Vec<TranslationRevision>, StorageError> {
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let mut statement = connection.prepare(
+            "SELECT id,game_sha256,source_text,context,natural_text,literal_text,explanation_text,restored_from_id,reviewed_at FROM translation_revisions WHERE game_sha256=(SELECT game_sha256 FROM dialogs WHERE id=?1) AND source_text=(SELECT COALESCE(corrected_text,raw_text) FROM dialogs WHERE id=?1) ORDER BY id DESC LIMIT 50",
+        )?;
+        let rows = statement.query_map([dialog_id], |row| {
+            Ok(TranslationRevision {
+                id: row.get(0)?,
+                game_sha256: row.get(1)?,
+                source_text: row.get(2)?,
+                context: row.get(3)?,
+                natural_text: row.get(4)?,
+                literal_text: row.get(5)?,
+                explanation_text: row.get(6)?,
+                restored_from_id: row.get(7)?,
+                reviewed_at: row.get(8)?,
+            })
+        })?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn restore_translation_revision(
+        &self,
+        dialog_id: i64,
+        revision_id: i64,
+    ) -> Result<i64, StorageError> {
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let (game_sha256, source_text): (String, String) = connection.query_row(
+            "SELECT game_sha256,COALESCE(corrected_text,raw_text) FROM dialogs WHERE id=?1",
+            [dialog_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+        let source: (String, String, String, Option<String>, Option<String>) = connection.query_row(
+            "SELECT source_text,context,natural_text,literal_text,explanation_text FROM translation_revisions WHERE id=?1 AND game_sha256=?2",
+            params![revision_id, game_sha256],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?)),
+        )?;
+        if source.0 != source_text {
+            return Err(StorageError::InvalidInput(
+                "a revisão pertence a outro texto corrigido",
+            ));
+        }
+        connection.execute(
+            "INSERT INTO translation_revisions(game_sha256,source_text,context,natural_text,literal_text,explanation_text,restored_from_id,reviewed_at) VALUES(?1,?2,?3,?4,?5,?6,?7,unixepoch())",
+            params![game_sha256, source_text, source.1, source.2, source.3, source.4, revision_id],
+        )?;
+        Ok(connection.last_insert_rowid())
+    }
+
+    pub fn reviewed_translation(
+        &self,
+        game_sha256: &str,
+        source_text: &str,
+        context: &str,
+    ) -> Result<Option<String>, StorageError> {
+        validate_game_hash(game_sha256)?;
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        connection
+            .query_row(
+                "SELECT natural_text FROM translation_revisions WHERE game_sha256=?1 AND source_text=?2 AND context=?3 ORDER BY id DESC LIMIT 1",
+                params![game_sha256, source_text, context],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(Into::into)
+    }
     pub fn list_glossary(
         &self,
         game_sha256: Option<&str>,
@@ -2849,9 +2955,27 @@ fn validate_database_integrity(connection: &Connection) -> Result<(), StorageErr
     Ok(())
 }
 
+fn validate_translation_variants(
+    context: &str,
+    natural_text: &str,
+    literal_text: Option<&str>,
+    explanation_text: Option<&str>,
+) -> Result<(), StorageError> {
+    if context.chars().count() > 1_000
+        || natural_text.trim().is_empty()
+        || natural_text.chars().count() > 4_000
+        || literal_text.is_some_and(|text| text.chars().count() > 4_000)
+        || explanation_text.is_some_and(|text| text.chars().count() > 4_000)
+    {
+        return Err(StorageError::InvalidInput(
+            "variantes de tradução inválidas ou acima do limite",
+        ));
+    }
+    Ok(())
+}
 fn migrate(connection: &Connection) -> Result<(), StorageError> {
     let mut version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 19 {
+    if version > 20 {
         return Err(StorageError::UnsupportedSchema(version));
     }
     if version == 0 {
@@ -3290,6 +3414,26 @@ fn migrate(connection: &Connection) -> Result<(), StorageError> {
                 PRIMARY KEY(profile_id,edition_hash)
              );
              PRAGMA user_version=19;",
+        )?;
+        transaction.commit()?;
+    }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version == 19 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE translation_revisions (
+                id INTEGER PRIMARY KEY,
+                game_sha256 TEXT NOT NULL REFERENCES games(sha256) ON DELETE CASCADE CHECK(length(game_sha256)=64),
+                source_text TEXT NOT NULL CHECK(length(source_text) BETWEEN 1 AND 20000),
+                context TEXT NOT NULL CHECK(length(context)<=1000),
+                natural_text TEXT NOT NULL CHECK(length(natural_text) BETWEEN 1 AND 4000),
+                literal_text TEXT CHECK(literal_text IS NULL OR length(literal_text)<=4000),
+                explanation_text TEXT CHECK(explanation_text IS NULL OR length(explanation_text)<=4000),
+                restored_from_id INTEGER REFERENCES translation_revisions(id) ON DELETE SET NULL,
+                reviewed_at INTEGER NOT NULL CHECK(reviewed_at>0)
+             );
+             CREATE INDEX translation_revision_lookup_idx ON translation_revisions(game_sha256,source_text,context,id DESC);
+             PRAGMA user_version=20;",
         )?;
         transaction.commit()?;
     }
@@ -3813,7 +3957,7 @@ mod tests {
         assert_eq!(games.len(), 1);
         assert_eq!(games[0].path, PathBuf::from("D:/moved/one.gb"));
         assert_eq!(games[0].platform, Platform::Gb);
-        assert_eq!(storage.schema_version().unwrap(), 19);
+        assert_eq!(storage.schema_version().unwrap(), 20);
         let attempts_table: bool = storage
             .connection
             .lock()
@@ -3858,13 +4002,13 @@ mod tests {
         {
             let connection = storage.connection.lock().unwrap();
             connection
-                .execute_batch("DROP TABLE study_attempts; DROP TABLE kanji_handwriting_attempts; DROP TABLE reading_captures; DROP TABLE reading_positions; PRAGMA user_version=12;")
+                .execute_batch("DROP TABLE study_attempts; DROP TABLE kanji_handwriting_attempts; DROP TABLE reading_captures; DROP TABLE reading_positions; DROP TABLE translation_revisions; PRAGMA user_version=12;")
                 .unwrap();
         }
         drop(storage);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 19);
+        assert_eq!(migrated.schema_version().unwrap(), 20);
         assert!(
             migrated
                 .list_study_attempts(&existing.profile_id, 20)
@@ -3922,7 +4066,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 19);
+        assert_eq!(version, 20);
         assert!(table_sql.contains("audio-listening"));
         assert!(table_sql.contains("sentence-builder"));
     }
@@ -3985,7 +4129,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 19);
+        assert_eq!(version, 20);
         assert!(table_sql.contains("sentence-builder"));
         let preserved_objective: String = connection
             .query_row(
@@ -4036,6 +4180,62 @@ mod tests {
         );
     }
 
+    #[test]
+    fn reviewed_translation_variants_are_exact_scoped_and_rollback_is_append_only() {
+        let storage = AppStorage::in_memory().unwrap();
+        let game = identity();
+        storage
+            .register_game(&game, Path::new("C:/game.gb"))
+            .unwrap();
+        let dialog = storage
+            .save_dialog(&game.sha256, "猫", "猫", "fixture")
+            .unwrap();
+        let first = storage
+            .save_translation_revision(dialog, "", "gato", Some("felino"), Some("Substantivo"))
+            .unwrap();
+        assert_eq!(
+            storage
+                .reviewed_translation(&game.sha256, "猫", "")
+                .unwrap()
+                .as_deref(),
+            Some("gato")
+        );
+        storage
+            .save_translation_revision(dialog, "", "gatinho", None, None)
+            .unwrap();
+        let revisions = storage.list_translation_revisions(dialog).unwrap();
+        assert_eq!(revisions.len(), 2);
+        assert_eq!(revisions[0].natural_text, "gatinho");
+        assert_eq!(revisions[1].literal_text.as_deref(), Some("felino"));
+
+        let restored = storage.restore_translation_revision(dialog, first).unwrap();
+        let revisions = storage.list_translation_revisions(dialog).unwrap();
+        assert_eq!(revisions.len(), 3);
+        assert_eq!(revisions[0].id, restored);
+        assert_eq!(revisions[0].restored_from_id, Some(first));
+        assert_eq!(revisions[0].natural_text, "gato");
+        assert_eq!(
+            storage
+                .reviewed_translation(&game.sha256, "猫", "")
+                .unwrap()
+                .as_deref(),
+            Some("gato")
+        );
+
+        assert!(storage.update_dialog_correction(dialog, "猫です").unwrap());
+        assert!(
+            storage
+                .reviewed_translation(&game.sha256, "猫です", "")
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            storage
+                .list_translation_revisions(dialog)
+                .unwrap()
+                .is_empty()
+        );
+    }
     #[test]
     fn study_sources_include_only_explicitly_corrected_dialog_text() {
         let storage = AppStorage::in_memory().unwrap();
@@ -4301,7 +4501,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 19);
+        assert_eq!(version, 20);
         assert!(has_roi);
         let has_correction_confirmation: bool = connection
             .query_row(
@@ -4732,13 +4932,13 @@ mod tests {
             )
             .unwrap();
         assert_eq!(integrity, "ok");
-        assert_eq!(schema, 19);
+        assert_eq!(schema, 20);
         assert_eq!(created_at, 1_704_240_000);
         assert_eq!(format, 1);
 
-        let preview = AppStorage::inspect_database_backup(&backup_path, 19).unwrap();
-        assert_eq!(preview.schema_version, 19);
-        assert_eq!(preview.supported_schema_version, 19);
+        let preview = AppStorage::inspect_database_backup(&backup_path, 20).unwrap();
+        assert_eq!(preview.schema_version, 20);
+        assert_eq!(preview.supported_schema_version, 20);
         assert_eq!(preview.format_version, 1);
         assert_eq!(preview.created_at, 1_704_240_000);
         assert!(!preview.requires_migration);
@@ -4749,19 +4949,19 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let corrupt_path = directory.path().join("corrupt.kbbackup");
         std::fs::write(&corrupt_path, b"not a sqlite database").unwrap();
-        assert!(AppStorage::inspect_database_backup(&corrupt_path, 19).is_err());
+        assert!(AppStorage::inspect_database_backup(&corrupt_path, 20).is_err());
 
         let newer_path = directory.path().join("newer.kbbackup");
         let newer = Connection::open(&newer_path).unwrap();
         newer.execute_batch(
             "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
-             INSERT INTO kotobaboy_backup_manifest VALUES (20, 1, 1);
-             PRAGMA user_version=20;",
+             INSERT INTO kotobaboy_backup_manifest VALUES (21, 1, 1);
+             PRAGMA user_version=21;",
         ).unwrap();
         drop(newer);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&newer_path, 19),
-            Err(StorageError::UnsupportedSchema(20))
+            AppStorage::inspect_database_backup(&newer_path, 20),
+            Err(StorageError::UnsupportedSchema(21))
         ));
 
         let incomplete_path = directory.path().join("incomplete.kbbackup");
@@ -4773,7 +4973,7 @@ mod tests {
         ).unwrap();
         drop(incomplete);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&incomplete_path, 19),
+            AppStorage::inspect_database_backup(&incomplete_path, 20),
             Err(StorageError::InvalidInput(_))
         ));
     }
@@ -4813,8 +5013,8 @@ mod tests {
             .query_row("PRAGMA journal_mode", [], |row| row.get(0))
             .unwrap();
         assert_eq!(journal_mode, "wal");
-        let rollback = AppStorage::inspect_database_backup(&rollback_path, 19).unwrap();
-        assert_eq!(rollback.schema_version, 19);
+        let rollback = AppStorage::inspect_database_backup(&rollback_path, 20).unwrap();
+        assert_eq!(rollback.schema_version, 20);
         let rollback_db = Connection::open(rollback_path).unwrap();
         let old_profile_exists: i64 = rollback_db
             .query_row(
@@ -4833,20 +5033,20 @@ mod tests {
         {
             let connection = source.connection.lock().unwrap();
             connection
-                .execute_batch("DROP TABLE kanji_handwriting_attempts; DROP TABLE reading_captures; DROP TABLE reading_positions; PRAGMA user_version=16;")
+                .execute_batch("DROP TABLE kanji_handwriting_attempts; DROP TABLE reading_captures; DROP TABLE reading_positions; DROP TABLE translation_revisions; PRAGMA user_version=16;")
                 .unwrap();
         }
         let backup_path = directory.path().join("schema-sixteen.kbbackup");
         source.backup_database(&backup_path, 1_704_240_000).unwrap();
         assert!(
-            AppStorage::inspect_database_backup(&backup_path, 19)
+            AppStorage::inspect_database_backup(&backup_path, 20)
                 .unwrap()
                 .requires_migration
         );
 
         let active = AppStorage::open(directory.path().join("active.sqlite3")).unwrap();
         active.restore_database_backup(&backup_path).unwrap();
-        assert_eq!(active.schema_version().unwrap(), 19);
+        assert_eq!(active.schema_version().unwrap(), 20);
         let restored_table_exists: i64 = active
             .connection
             .lock()
@@ -5081,7 +5281,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 19);
+        assert_eq!(version, 20);
         assert_eq!(objective, "sentence-builder");
         assert!(table_sql.contains("vocabulary-meaning"));
     }
@@ -5185,7 +5385,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 19);
+        assert_eq!(version, 20);
         assert!(table_exists);
         assert!(captures_table_exists);
     }
@@ -5309,7 +5509,7 @@ mod tests {
             [],
             |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 19);
+        assert_eq!(version, 20);
         assert!(table_exists);
     }
 
@@ -5331,7 +5531,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 19);
+        assert_eq!(version, 20);
         assert!(table_exists);
     }
 

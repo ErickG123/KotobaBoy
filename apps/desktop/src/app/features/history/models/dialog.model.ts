@@ -7,6 +7,17 @@ export interface DialogTranslationRecord {
   createdAt: number;
 }
 
+export interface DialogTranslationRevision {
+  id: number;
+  sourceText: string;
+  context: string;
+  naturalText: string;
+  literalText: string | null;
+  explanationText: string | null;
+  restoredFromId: number | null;
+  reviewedAt: number;
+}
+
 export interface DialogRecord {
   id: number;
   gameSha256: string;
@@ -25,4 +36,12 @@ export interface DialogRecord {
   ocrElapsedMs: number | null;
   capturedAt: number;
   translations: DialogTranslationRecord[];
+  translationRevisions: DialogTranslationRevision[];
+}
+
+export interface TranslationMemorySuggestion {
+  sourceText: string;
+  naturalText: string;
+  revisionId: number;
+  similarityPercent: number;
 }

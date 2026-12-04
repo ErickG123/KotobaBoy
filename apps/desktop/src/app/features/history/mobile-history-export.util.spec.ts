@@ -29,6 +29,7 @@ const dialog: DialogRecord = {
       createdAt: 1_796_313_600,
     },
   ],
+  translationRevisions: [],
 };
 
 describe('mobile history transfer', () => {

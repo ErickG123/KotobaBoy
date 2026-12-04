@@ -73,6 +73,16 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A,
 9. Troque de perfil e confirme que o historico e isolado. Reabra um item e confirme que o texto retorna, mas a imagem precisa ser importada novamente para novo OCR.
 10. Exclua um item salvo e confirme que ele desaparece. Uma fonte nao salva deve continuar volatil e sumir ao sair da pagina.
 
+
+### Glossário e memória de tradução (EXP-05)
+
+- [ ] No Histórico, salve variantes natural, literal e explicativa para um diálogo e confirme que cada versão fica listada com horário.
+- [ ] Altere o texto corrigido e confirme que a revisão antiga não aparece como tradução compatível; retorne ao texto exato e confirme que o histórico local volta a ser elegível.
+- [ ] Restaure uma revisão antiga e confirme que ela é adicionada como nova versão, mantendo as demais no histórico.
+- [ ] Para uma ROM de teste autorizada, aprove uma variante natural e traduza de novo o mesmo texto/contexto exatos; confirme a precedência humana. Mude ROM, pontuação ou contexto e confirme que a revisão não é reutilizada como exata.
+- [ ] Use **Buscar traduções semelhantes** em texto próximo. Confirme que a sugestão mostra o texto de origem e a similaridade textual, não altera campos e requer decisão manual.
+- [ ] Marque um termo `excludeFromReview`; confirme que ele não é oferecido pelo gerador de exercícios de vocabulário, mas que o diálogo/captura e as consultas continuam no Histórico.
+- [ ] Confira importação/exportação JSON e CSV com prévia, aliases japoneses, aspas, quebra de linha, duplicata e célula iniciada por `=`, `+`, `-` ou `@`.
 ## 3. Checklist de QA manual
 
 ### A. Áudio e controles

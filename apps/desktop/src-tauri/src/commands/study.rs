@@ -30,6 +30,7 @@ pub(crate) struct DialogSummary {
     ocr_elapsed_ms: Option<u64>,
     captured_at: i64,
     translations: Vec<TranslationSummary>,
+    translation_revisions: Vec<TranslationRevisionSummary>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -71,6 +72,28 @@ pub(crate) struct TranslationSummary {
     context: String,
     translated_text: String,
     created_at: i64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct TranslationRevisionSummary {
+    id: i64,
+    source_text: String,
+    context: String,
+    natural_text: String,
+    literal_text: Option<String>,
+    explanation_text: Option<String>,
+    restored_from_id: Option<i64>,
+    reviewed_at: i64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SaveTranslationRevisionInput {
+    context: String,
+    natural_text: String,
+    literal_text: Option<String>,
+    explanation_text: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -789,6 +812,20 @@ pub(crate) async fn translate_locally(
             if cancellation.load(Ordering::Acquire) {
                 return Err("Tradução cancelada.".into());
             }
+            if let Some(game) = runtime.status().rom
+                && let Some(reviewed) = storage
+                    .reviewed_translation(&game.sha256, &text, &cache_context)
+                    .map_err(|error| error.to_string())?
+            {
+                return Ok(kotobaboy_translation_runtime::Translation {
+                    uncertain: false,
+                    text: reviewed,
+                    model: "revisão humana".into(),
+                    provider: "Memória revisada local".into(),
+                    provider_version: "human-review-v1".into(),
+                    context: cache_context,
+                });
+            }
             let provider_name = "Ollama local (127.0.0.1)";
             let provider_version = kotobaboy_translation_runtime::OLLAMA_PROVIDER_VERSION;
             if let Some(cached_text) = storage
@@ -1250,6 +1287,36 @@ pub(crate) fn save_translation(
 }
 
 #[tauri::command]
+pub(crate) fn save_translation_revision(
+    dialog_id: i64,
+    revision: SaveTranslationRevisionInput,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<(), String> {
+    storage
+        .save_translation_revision(
+            dialog_id,
+            &revision.context,
+            &revision.natural_text,
+            revision.literal_text.as_deref(),
+            revision.explanation_text.as_deref(),
+        )
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn restore_translation_revision(
+    dialog_id: i64,
+    revision_id: i64,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<(), String> {
+    storage
+        .restore_translation_revision(dialog_id, revision_id)
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub(crate) fn list_dialogs(
     game_sha256: String,
     storage: State<'_, kotobaboy_storage::AppStorage>,
@@ -1260,6 +1327,21 @@ pub(crate) fn list_dialogs(
     dialogs
         .into_iter()
         .map(|dialog| {
+            let translation_revisions = storage
+                .list_translation_revisions(dialog.id)
+                .map_err(|error| error.to_string())?
+                .into_iter()
+                .map(|item| TranslationRevisionSummary {
+                    id: item.id,
+                    source_text: item.source_text,
+                    context: item.context,
+                    natural_text: item.natural_text,
+                    literal_text: item.literal_text,
+                    explanation_text: item.explanation_text,
+                    restored_from_id: item.restored_from_id,
+                    reviewed_at: item.reviewed_at,
+                })
+                .collect();
             let translations = storage
                 .list_translations(dialog.id)
                 .map_err(|error| error.to_string())?
@@ -1291,6 +1373,7 @@ pub(crate) fn list_dialogs(
                 ocr_elapsed_ms: dialog.ocr_elapsed_ms,
                 captured_at: dialog.captured_at,
                 translations,
+                translation_revisions,
             })
         })
         .collect()
