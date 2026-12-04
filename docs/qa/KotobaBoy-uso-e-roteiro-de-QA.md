@@ -427,3 +427,10 @@ Validação automatizada do link (2026-12-03): `npm run check` e `npm run build`
 - [ ] Confirm refresh does not modify files, follow symlinks, scan arbitrary paths or remove user data.
 - [ ] If Ollama is available, verify model discovery only occurs after explicit click and only targets the configured loopback provider.
 - [ ] On a clean Windows profile, verify optional component absence does not prevent emulator startup and record real disk usage.
+
+### Follow-up manual — EXP-18 extensions
+
+- [ ] Verify app startup makes no Ollama/model or voice probe until the relevant explicit action.
+- [ ] Check internal/declarative provider versions, capabilities and health states against local reality.
+- [ ] Confirm no UI action enables or executes third-party code, and imports remain data-only/validated.
+- [ ] Confirm Ollama discovery stays on loopback and inspect errors for secrets or personal text.

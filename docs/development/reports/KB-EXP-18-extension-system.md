@@ -30,3 +30,9 @@
 ## Rollback
 
 Sem migração. Remova `/extensions`, o command `grammar_ruleset_version`, a feature `extensions` e seu item de navegação. Os providers internos e importers declarativos existentes não dependem do catálogo.
+
+## Revalidação na retomada — 2026-12-03
+
+`npm run check` passou após schema v24 (182 TypeScript, arquitetura 9/9, Angular 164/164 e workspace Rust) e `npm run build` passou (Angular production e Tauri Release locked). O registro atual contém providers internos/declarativos e reporta saúde real; Ollama usa loopback e requer ação explícita. Nenhum código de terceiros é executado. Sem sandbox Windows com permissões mediadas e limites demonstráveis, o bloqueio de executáveis externos segue sendo o comportamento correto.
+
+EXP-18 permanece **PARCIAL**. Não foi adicionado SDK/manifesto executável nem simulação de permissões revogáveis.

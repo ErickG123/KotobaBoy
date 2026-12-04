@@ -208,3 +208,5 @@ EXP-15 re-audit (2026-12-03): deterministic local lookup remains offline and bou
 EXP-16 re-audit (2026-12-03): opt-in diagnostics remain bounded to 1 Hz/60 samples and redact exports; unsupported memory/tile/sprite/palette/hooks/frame/IPC/CPU/RSS/CER capabilities remain unavailable. Full check/build passed after schema v24 (182 TS, architecture 9/9, Angular 164/164 and Rust). No code changes; physical/performance QA pending. Phase PARTIAL; see KB-EXP-16.
 
 EXP-17 re-audit (2026-12-03): component/resource inventory is read-only, bounded and avoids symlink traversal. Full check/build passed after schema v24 (182 TS, architecture 9/9, Angular 164/164 and Rust). No trusted signed/versioned catalog exists, so downloads/install/update/remove/cleanup remain unavailable. Clean-profile Windows installation QA is pending. Phase PARTIAL; see KB-EXP-17.
+
+EXP-18 re-audit (2026-12-03): internal/declarative provider catalog remains informational; Ollama probe is explicit and loopback-only. Third-party executable extensions remain blocked because Windows sandbox/host mediation is not verified. Full check/build passed after schema v24. Phase PARTIAL; see KB-EXP-18.

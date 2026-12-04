@@ -71,3 +71,5 @@ EXP-12A writing — **PARTIAL**: local KanjiVG practice and optional profile att
 | EXP-16 Developer Studio | PARTIAL | Opt-in local runtime/audio/OCR diagnostics sample at 1 Hz, retain at most 60 in memory, and redact export. Full check/build pass after schema v24. Memory/tile/sprite/palette/hook/frame/IPC/CPU/RSS/CER require verified native APIs and authorized fixtures; performance and UI QA remain. |
 
 | EXP-17 component/resource manager | PARTIAL | Read-only component status and bounded shallow resource usage scan; fixed roots, no symlink traversal, no deletion. Full check/build pass after schema v24. Install/update/remove/cleanup await a trusted versioned integrity/licensing catalog and staged rollback; clean Windows profile QA remains. |
+
+| EXP-18 extensions/providers | PARTIAL | Internal/declarative providers are cataloged; optional Ollama health check is explicit/loopback-only. Full check/build pass after schema v24. Third-party executables stay blocked until Windows sandbox, host mediation, resource limits and revocation are verified; manual QA pending. |
