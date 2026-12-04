@@ -1,6 +1,6 @@
 # Development status
 
-Updated 2026-12-03 in the Windows x64 workspace.
+Updated 2026-12-04 in the Windows x64 workspace.
 
 ## Phase status
 
@@ -225,4 +225,4 @@ EXP-23 final revalidation (2026-12-03): current schema v24 `npm run check` and T
 
 EXP-13 session events (2026-12-03): schema v24→v25 persists start/end on ROM load, ROM rotation and main-window close; dialogs and story context share the active game-session ID. Timeline retains session events when a catalog game is removed. Storage 48/48, desktop Tauri 26/26, `cargo check -p kotobaboy-desktop --locked`, full `npm run check` and `npm run build` pass; the latter includes Tauri Release. Current smoke NSIS requires schema v25 and its PowerShell parser passes. Physical lifecycle QA remains. Phase PARTIAL: no screenshot/save-state/rewind events, branches or replay.
 
-Retomada 2026-12-04: há commits locais para enviar ao GitHub e pendências de CI remoto, instalação/QA e fases EXP-13 a EXP-23. Ver `docs/development/reports/KB-RETOMADA-POS-PUSH-2026-12-04.md`. Nenhum build ou validação foi executado nesta retomada a pedido do usuário.
+Retomada pós-push 2026-12-04: `main` está sincronizada com `origin/main` no SHA `a0dc683`. GitHub Actions run `47318048867` passou integralmente: inclui `Rust desktop release build`, geração NSIS e smoke de instalação/startup/schema v25 em diretório isolado do runner. QA manual local/físico, instalação limpa/upgrade e benchmark pareado permanecem pendentes; ver `KB-RETOMADA-POS-PUSH-2026-12-04.md`.

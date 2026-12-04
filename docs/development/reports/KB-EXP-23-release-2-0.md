@@ -60,3 +60,9 @@ O banco migra aditivamente para schema v23; `scripts/smoke-nsis-ci.ps1` exige `s
 O estado atual em schema v24 passou `npm run check` e `npm run build`, incluindo o desktop Tauri Release locked. A falha específica de origem de recurso está mitigada no workflow pelo `New-Item` antes do Cargo standalone; o diretório existe localmente. O smoke PowerShell atualizado para schema v24/dimensão `writing` teve seu parser validado anteriormente, mas NSIS não foi instalado nem smoke-testado nesta execução. Nenhum pacote foi regenerado nesta revalidação, portanto hashes de previews anteriores não descrevem este estado.
 
 EXP-23 continua **BLOQUEADA**: EXP-22 não tem CI remoto verde após a correção, QA físico/instalação limpa/upgrade/assinatura/revisão legal e recuperação de backup ainda faltam. Nenhuma release, tag ou publicação foi criada. Próximo gate: executar Actions em um push autorizado e revisar o log sanitizado de `Rust desktop release build`; se passar, concluir smoke NSIS e gates manuais de máquina limpa antes de considerar release candidate.
+
+## Follow-up pós-push — CI verde e smoke NSIS automatizado (2026-12-04)
+
+O GitHub Actions [Windows validation run 47318048867](https://github.com/ErickG123/KotobaBoy/actions/runs/47318048867) para `a0dc683dee1a0a66b3053246515e46cdcc6e0ce8` passou, incluindo `Rust desktop release build`, build do pacote e instalação/smoke NSIS em diretório isolado do runner. O smoke validou startup x64, recursos legais e schema SQLite v25.
+
+Isso fecha os gates de CI remoto e smoke automatizado do runner que estavam pendentes neste relatório. EXP-23 continua **BLOQUEADA**: instalação limpa/upgrade em máquina dedicada, QA desktop/WebView/áudio/acessibilidade/backup, benchmark pareado, assinatura e revisão legal ainda não foram aprovados. Nenhuma release/tag foi criada ou publicada; pacote do runner não foi baixado para instalação no ambiente local.

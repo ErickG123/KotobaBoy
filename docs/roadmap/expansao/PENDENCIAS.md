@@ -1,10 +1,10 @@
 # Pendências de execução — KotobaBoy 2.0
 
-Atualizado em 2026-12-03. Este arquivo registra o que ainda nao foi concluido ou comprovado; itens nao auditados nao significam capacidade ausente.
+Atualizado em 2026-12-04. Este arquivo registra o que ainda nao foi concluido ou comprovado; itens nao auditados nao significam capacidade ausente.
 
 ## Retomada atual — código avançado com QA adiado
 
-- EXP-00 segue PARCIAL. O usuário confirmou áudio audível nos testes. Restam verificação visual e dos controles no app, desconexão de dispositivo, sessão/benchmark pareado e CI remoto.
+- EXP-00 segue PARCIAL. O usuário confirmou áudio audível nos testes. Restam verificação visual e dos controles no app, desconexão de dispositivo e benchmark pareado. GitHub Actions passou no SHA `a0dc683` (run `47318048867`), mas isso não substitui QA local/hardware.
 - EXP-01 segue PARCIAL por QA físico/visual; renomeação de slots e calibração avançada de eixos foram implementadas localmente nesta retomada.
 - EXP-01A segue PARCIAL: WebM local sem áudio e cheats por API mGBA estão implementados; áudio A/V e validação de resultado/playback aguardam implementação/QA.
 - EXP-02 segue PARCIAL: heurística de estabilidade de região e OCR integrado, agora com contadores de candidatos/ignorados/amostras adiadas e latência; sem corpus rotulado ou precisão/recall.
@@ -36,7 +36,7 @@ Atualizado em 2026-12-03. Este arquivo registra o que ainda nao foi concluido ou
 - [ ] Executar sessão prolongada de ao menos 15 minutos com emulação, áudio e mais de uma solicitação OCR; observar fila, memória e encerramento do worker.
 - [ ] Repetir a inspeção visual do desktop. O canal Computer Use falhou ao conectar ao pipe nativo e não forneceu evidência visual.
 - [ ] Coletar baseline comparável e final, nas mesmas condições, de FPS, frame time, CPU/RSS e OCR cold/warm. Há medições concorrentes anteriores, mas não um par antes/depois.
-- [ ] Rodar validação remota do GitHub Actions depois do push; a execução local não comprova CI remoto.
+- [x] Rodar validação remota do GitHub Actions depois do push: Windows validation `47318048867` no SHA `a0dc683` passou, inclusive `Rust desktop release build` e smoke do NSIS/schema v25 no runner. Isso não substitui QA local/físico, instalação limpa/upgrade ou benchmark pareado.
 
 As métricas PCM do core, os testes de runtime e a existência de callbacks não provam por si só que o usuário ouve som. A confirmação auditiva ainda é necessária.
 
@@ -73,8 +73,8 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-21A | Fontes de leitura | Parcial: TXT/PNG/PDF/CBZ e texto EPUB local. PDF limitado a 50 páginas/64 MiB/16 MP/8192 px/8 MiB por página; CBZ ZIP limitado a 500 entradas, 50 PNG/JPEG e 64 MiB de páginas, sem extração em disco e com verificação de paths. EPUB preserva ordem do spine/ruby textual, recusa conteúdo remoto/paths inseguros e limita ZIP a 64 MiB/2.000 entradas, capítulos a 2 MiB/50 itens/32 MiB e texto a 200.000 caracteres. PDF.js/fflate e dados necessários estão empacotados localmente; navegação, OCR/regiões e posição por perfil funcionam. Cartão de token com verso manual/frase opt-in e TTS japonês local disponíveis; tradução/contexto antisspoiler e QA desktop pendentes. Ver KB-EXP-21A. |
 | EXP-21B | Adaptador SNES | Bloqueada: Snes9x exige autorização para uso comercial e bsnes demanda revisão GPLv3; nenhum ABI/build/teste homebrew foi validado. Sem suporte anunciado; ver KB-EXP-21B. |
 | EXP-21C | Adaptador Nintendo DS | Bloqueada: melonDS GPLv3; firmware, ABI, duas telas e touch sem validação. Sem suporte anunciado; ver KB-EXP-21C. |
-| EXP-22 | Garantia de qualidade | Parcial: revalidação atual `npm run check` (169 TS/9 regras, Angular 141/141, Rust passou com 3 integrações live ignoradas) e `npm run package` passaram; NSIS x64 local 29,47 MiB, SHA-256 `CC7C9A47E6FEF620096B70E599B78C76BF5F1FD7155FA0123A100DA27F72679E`, unsigned e não instalado. QA de dispositivo/desktop atual, acessibilidade, instalação limpa/upgrade, benchmark pareado e CI verde permanecem pendentes; ver KB-EXP-22. |
-| EXP-23 | Release 2.0 | Bloqueada: EXP-22, QA manual de recovery, licenca, assinatura e maquina limpa pendentes; ver KB-EXP-23. |
+| EXP-22 | Garantia de qualidade | Parcial: GitHub Actions `47318048867` no SHA `a0dc683` passou, incluindo Rust desktop Release, build do pacote e smoke de instalação/startup/schema v25 em caminho isolado no runner. QA local/hardware, acessibilidade, upgrade, benchmark pareado e outros gates continuam pendentes; ver KB-EXP-22. |
+| EXP-23 | Release 2.0 | Bloqueada: CI e smoke NSIS isolado do runner passaram no SHA `a0dc683`; QA manual, upgrade/instalação limpa local, assinatura e revisão legal pendentes; ver KB-EXP-23. |
 
 Para cada fase, audite primeiro o código existente. A matriz tem grupos de capacidades e precisa ser atualizada com evidência por requisito; não implemente uma capacidade apenas porque aparece no prompt.
 

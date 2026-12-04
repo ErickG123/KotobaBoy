@@ -1,6 +1,6 @@
 # KB-EXP-22 — Garantia de qualidade
 
-**Status: PARCIAL.** As verificações automatizadas locais passaram; após uma falha inicial, o soak de áudio de 30 minutos passou com compensação adaptativa limitada. A aceitação visual/manual no desktop, hardware variável e CI remoto continuam pendentes.
+**Status: PARCIAL.** As verificações automatizadas locais passaram; a execução remota mais recente (2026-12-04, run 47318048867) também passou, incluindo Rust desktop Release e smoke NSIS isolado. A aceitação visual/manual no desktop, hardware variável, upgrade e benchmark pareado continuam pendentes.
 
 ## Evidências automatizadas atuais
 
@@ -120,3 +120,11 @@ Evidência local nesta revisão: `Test-Path target/third-party-resources` retorn
 CI remoto continua **não verificado**: nenhum run Actions deste estado/commit foi executado ou observado. Os runs históricos documentados falharam em Cargo Release antes deste diagnóstico; não devem ser descritos como verdes. O próximo run deve confirmar no Actions que o passo `Rust desktop release build` passa. `scripts/smoke-nsis-ci.ps1` exige schema 24 e dimensão `writing`; seu parser PowerShell passou, mas instalação/smoke NSIS não foi executado nesta rodada.
 
 EXP-22 permanece **PARCIAL** pelos gates manuais, benchmark pareado, instalação/upgrade e CI remoto verde pendentes.
+
+## Follow-up pós-push — CI e smoke NSIS do runner (2026-12-04)
+
+GitHub Actions [Windows validation run 47318048867](https://github.com/ErickG123/KotobaBoy/actions/runs/47318048867), SHA `a0dc683dee1a0a66b3053246515e46cdcc6e0ce8`, concluiu com sucesso. A inspeção do job `validate` confirma `Rust desktop release build` concluído com sucesso (release otimizado em 7m30s), seguido por formatação/lint Rust, testes do workspace, import/verificação do banco japonês, geração do pacote e instalação/smoke.
+
+O passo **Install package and smoke-test desktop startup** instalou o NSIS x64 em diretório temporário isolado, iniciou o aplicativo e confirmou recursos legais e `user_version=25`, incluindo `adventure_sessions`, `evidence_exclusion` e dimensão `writing`. O log reporta: instalação NSIS, startup x64, recursos legais e smoke schema v25 aprovados. Isso valida o erro anterior de `target/third-party-resources` nesse workflow/SHA e o smoke automatizado do runner.
+
+Este resultado não cobre upgrade sobre instalação anterior, recuperação de backup em falha real, interação visual local, áudio audível, OCR/WebView sob carga, DPI/múltiplos monitores, acessibilidade ou benchmark pareado. EXP-22 permanece **PARCIAL**; EXP-23 segue bloqueada até os demais gates de instalação, QA, assinatura e revisão legal. O run exibiu também aviso de depreciação do runtime Node 20 nas actions fixadas; não afetou o resultado.
