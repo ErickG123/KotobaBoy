@@ -5,6 +5,12 @@ export interface CompanionDialog {
   capturedAt: number;
 }
 
+export interface CompanionProfile {
+  id: string;
+  name: string;
+  createdAt: number;
+}
+
 export interface CompanionToken {
   surface: string;
   lemma: string | null;

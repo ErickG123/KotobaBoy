@@ -29,6 +29,25 @@
   color: var(--kb-text-secondary);
   font-size: 0.82rem;
 }
+.context-controls .history-consent {
+  display: flex;
+  flex: 1 1 22rem;
+  align-items: center;
+  gap: 0.6rem;
+}
+.history-consent input {
+  accent-color: var(--kb-primary);
+}
+.history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.history-storage-note {
+  flex: 1 1 100%;
+  color: var(--kb-text-secondary);
+  font-size: 0.78rem;
+}
 .selected-source {
   display: flex;
   align-items: center;

@@ -13,9 +13,15 @@ import type {
   CompanionCitation,
   CompanionDialog,
   CompanionMessage,
+  CompanionProfile,
   CompanionToken,
 } from './models/companion.model';
 import { CompanionService } from './services/companion.service';
+import {
+  companionHistoryKey,
+  readCompanionHistory,
+  writeCompanionHistory,
+} from './utils/companion-history.util';
 
 @Component({
   selector: 'app-companion-page',
@@ -28,6 +34,9 @@ export class CompanionPage implements OnInit {
   protected readonly state = inject(AppStateService);
   private readonly companion = inject(CompanionService);
   protected readonly selectedGameSha256 = signal('');
+  protected readonly profiles = signal<CompanionProfile[]>([]);
+  protected readonly selectedProfileId = signal('');
+  protected readonly historyEnabled = signal(false);
   protected readonly dialogs = signal<CompanionDialog[]>([]);
   protected readonly selectedDialogId = signal(0);
   protected readonly question = signal('');
@@ -44,6 +53,13 @@ export class CompanionPage implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
+    try {
+      const profiles = await this.companion.profiles();
+      this.profiles.set(profiles);
+      this.selectedProfileId.set(profiles[0]?.id ?? '');
+    } catch (error) {
+      this.showError(error);
+    }
     const game = this.state.activeGame() ?? this.state.games()[0];
     if (game) {
       this.selectedGameSha256.set(game.sha256);
@@ -57,6 +73,25 @@ export class CompanionPage implements OnInit {
     this.selectedDialogId.set(0);
     this.messages.set([]);
     await this.loadDialogs(sha256);
+    this.loadPersistedHistory();
+  }
+
+  protected selectProfile(event: Event): void {
+    this.selectedProfileId.set((event.target as HTMLSelectElement).value);
+    this.messages.set([]);
+    this.loadPersistedHistory();
+  }
+
+  protected setHistoryEnabled(event: Event): void {
+    const enabled = (event.target as HTMLInputElement).checked;
+    this.historyEnabled.set(enabled);
+    if (!enabled) return;
+    const currentMessages = this.messages();
+    this.loadPersistedHistory();
+    if (currentMessages.length) {
+      this.messages.update((stored) => [...stored, ...currentMessages].slice(-50));
+    }
+    this.persistHistory();
   }
 
   protected selectDialog(event: Event): void {
@@ -74,16 +109,15 @@ export class CompanionPage implements OnInit {
     if (!query || query.length > 300 || !dialog || this.busy()) return;
     this.busy.set(true);
     this.error.set('');
-    this.messages.update((current) => [
-      ...current,
-      {
-        id: crypto.randomUUID(),
-        role: 'user',
-        text: query,
-        citations: [],
-        suggestions: [],
-      },
-    ]);
+    const userMessage: CompanionMessage = {
+      id: crypto.randomUUID(),
+      role: 'user',
+      text: query,
+      citations: [],
+      suggestions: [],
+    };
+    this.messages.update((current) => [...current, userMessage].slice(-50));
+    this.persistHistory();
     this.question.set('');
     try {
       const phrase = this.sourceText();
@@ -175,18 +209,18 @@ export class CompanionPage implements OnInit {
       ]
         .filter(Boolean)
         .join('\n\n');
-      this.messages.update((current) => [
-        ...current,
-        {
-          id: crypto.randomUUID(),
-          role: 'assistant',
-          text: answer,
-          citations,
-          suggestions: uniqueContentTokens.slice(0, 8),
-        },
-      ]);
+      const assistantMessage: CompanionMessage = {
+        id: crypto.randomUUID(),
+        role: 'assistant',
+        text: answer,
+        citations,
+        suggestions: uniqueContentTokens.slice(0, 8),
+      };
+      this.messages.update((current) => [...current, assistantMessage].slice(-50));
+      this.persistHistory();
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : String(error));
+      this.persistHistory();
     } finally {
       this.busy.set(false);
     }
@@ -214,8 +248,77 @@ export class CompanionPage implements OnInit {
 
   protected clearHistory(): void {
     this.messages.set([]);
+    this.removePersistedHistory();
     this.error.set('');
     this.savedTokens.set([]);
+  }
+
+  protected exportHistory(): void {
+    const profileId = this.selectedProfileId();
+    const gameSha256 = this.selectedGameSha256();
+    if (!profileId || !gameSha256 || !this.messages().length) return;
+    const payload = {
+      format: 'kotobaboy-companion-history',
+      version: 1,
+      profileId,
+      gameSha256,
+      messages: this.messages(),
+    };
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
+    );
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'kotobaboy-companion-history.json';
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+
+  private loadPersistedHistory(): void {
+    if (!this.historyEnabled()) return;
+    const key = this.historyKey();
+    if (!key) {
+      this.messages.set([]);
+      return;
+    }
+    try {
+      this.messages.set(readCompanionHistory(window.localStorage, key));
+    } catch {
+      this.error.set('O armazenamento local do histórico não está disponível.');
+    }
+  }
+
+  private persistHistory(): void {
+    if (!this.historyEnabled()) return;
+    const key = this.historyKey();
+    if (!key) return;
+    try {
+      if (!writeCompanionHistory(window.localStorage, key, this.messages())) {
+        this.error.set(
+          'O histórico ultrapassou o limite local de armazenamento. Exporte ou limpe a conversa.',
+        );
+      }
+    } catch {
+      this.error.set('O armazenamento local do histórico não está disponível.');
+    }
+  }
+
+  private removePersistedHistory(): void {
+    const key = this.historyKey();
+    if (!key) return;
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      this.error.set('Não foi possível apagar o histórico deste perfil e jogo.');
+    }
+  }
+
+  private historyKey(): string {
+    const profileId = this.selectedProfileId();
+    const gameSha256 = this.selectedGameSha256();
+    return profileId && gameSha256 ? companionHistoryKey(profileId, gameSha256) : '';
   }
 
   private async loadDialogs(gameSha256: string): Promise<void> {
@@ -226,5 +329,9 @@ export class CompanionPage implements OnInit {
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : String(error));
     }
+  }
+
+  private showError(error: unknown): void {
+    this.error.set(error instanceof Error ? error.message : String(error));
   }
 }

@@ -38,3 +38,11 @@ Não houve migração. Remova a rota `/companion`, o comando Tauri `list_compani
 Após as mudanças de schema v24, `npm run check` passou (182 TypeScript, arquitetura 9/9, Angular 164/164 e workspace Rust) e `npm run build` passou (Angular production e Tauri Release locked). A consulta local continua sem provider generativo: não há endpoint de chat, credencial, stream nem envio de dados. Isso atende ao fallback honesto offline, mas não aos requisitos de conversa livre.
 
 EXP-15 permanece **PARCIAL** até haver provider selecionado/licenciado e política de consentimento, além de persistência/export opcional por perfil e QA manual. Não foi adicionado acesso remoto nem retenção implícita.
+
+## Follow-up — histórico opcional local
+
+A tela agora lista os perfis de estudo e permite habilitar persistência local, inicialmente desligada, por combinação perfil + SHA-256 do jogo. São mantidas no máximo 50 mensagens e 512 KiB por escopo. Desativar a gravação impede mensagens futuras de serem salvas sem apagar o histórico já existente; ações separadas exportam JSON ou apagam o histórico salvo. Leituras validam a estrutura, tamanho, tipo de mensagem e allowlist de rotas de citação antes de renderizar dados persistidos. Nenhum provider ou envio de rede foi adicionado.
+
+Testes unitários do armazenamento cobrem isolamento perfil/jogo, retenção, JSON corrompido, orçamento UTF-8 em bytes e rejeição de rotas fora da allowlist (5/5). `npm run check` passou (arquitetura 186 TypeScript/9 testes, Angular 170/170, lint/formato, Rust fmt/Clippy/workspace; 3 integrações live opcionais ignoradas). `npm run build` passou com Angular production e Tauri Release locked; aviso SCSS do emulador 11,63 KiB/8 KiB permanece.
+
+O histórico contém perguntas e respostas estruturadas locais que podem incluir texto/contexto do jogo. Ele permanece no armazenamento da WebView local, separado por perfil e jogo; exportação é acionada pelo usuário. QA visual/manual de habilitar/desabilitar, troca de perfil/jogo, exportação, exclusão, limites e limpeza de dados do app continua pendente. O provider conversacional permanece ausente; EXP-15 continua **PARCIAL**.

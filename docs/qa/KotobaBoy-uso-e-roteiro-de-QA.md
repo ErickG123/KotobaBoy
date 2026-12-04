@@ -411,7 +411,9 @@ Validação automatizada do link (2026-12-03): `npm run check` e `npm run build`
 
 - [ ] Ask about a selected captured dialogue and verify citations open the matching history entries; switch game/session and verify stale context is cleared.
 - [ ] Try empty context and long questions; verify the bounded local lookup explains its limits and does not invent a generative answer.
-- [ ] Add a vocabulary suggestion only by explicit action, then clear the volatile conversation and confirm no persistent chat history is implied.
+- [ ] Confirm history saving is off by default. Enable it, ask questions, switch profile/game, and verify each history remains isolated; turn saving off and confirm future messages stop persisting without deleting existing history.
+- [ ] Export history as JSON, inspect that export is user-triggered, then use “Apagar histórico salvo” and verify deletion for the selected profile/game. Test malformed/oversized local data recovery if practical.
+- [ ] Add a vocabulary suggestion only by explicit action; verify no provider/network is used and no conversation is sent externally.
 - [ ] Keep emulation running while using the panel; inspect keyboard/focus and narrow-window layout.
 
 ### Follow-up manual — EXP-16 Developer Studio

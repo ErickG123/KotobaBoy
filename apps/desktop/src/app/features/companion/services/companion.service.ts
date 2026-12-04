@@ -4,6 +4,7 @@ import type {
   CompanionContextBundle,
   CompanionDialog,
   CompanionDictionaryWord,
+  CompanionProfile,
   CompanionToken,
 } from '../models/companion.model';
 
@@ -13,6 +14,10 @@ export class CompanionService {
 
   recentDialogs(gameSha256: string): Promise<CompanionDialog[]> {
     return this.tauri.invoke('list_companion_dialogs', { gameSha256 });
+  }
+
+  profiles(): Promise<CompanionProfile[]> {
+    return this.tauri.invoke('list_learner_profiles');
   }
 
   analyze(text: string): Promise<CompanionToken[]> {

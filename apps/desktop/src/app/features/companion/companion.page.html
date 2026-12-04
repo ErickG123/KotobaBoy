@@ -2,7 +2,7 @@
   <kb-section-header
     kicker="CONSULTA LOCAL"
     title="Kotoba Companion"
-    subtitle="Explore um diálogo capturado com fontes locais. Nenhuma conversa é enviada a um serviço externo ou salva ao sair desta tela."
+    subtitle="Explore um diálogo capturado com fontes locais. Nenhuma conversa é enviada a um serviço externo. O histórico não é salvo, a menos que você habilite essa opção."
   />
 
   <div class="privacy-note" role="status">
@@ -27,6 +27,19 @@
       </select>
     </label>
     <label
+      >Perfil de estudo
+      <select
+        class="kb-select"
+        [value]="selectedProfileId()"
+        (change)="selectProfile($event)"
+        [disabled]="!profiles().length"
+      >
+        @for (profile of profiles(); track profile.id) {
+          <option [value]="profile.id">{{ profile.name }}</option>
+        }
+      </select>
+    </label>
+    <label
       >Diálogo recente
       <select
         class="kb-select"
@@ -41,9 +54,32 @@
         }
       </select>
     </label>
-    <button type="button" class="kb-btn" (click)="clearHistory()" [disabled]="!messages().length">
-      Limpar conversa
-    </button>
+    <label class="history-consent">
+      <input type="checkbox" [checked]="historyEnabled()" (change)="setHistoryEnabled($event)" />
+      Salvar automaticamente até 50 mensagens ou 512 KiB neste dispositivo para este perfil e jogo
+    </label>
+    <span class="history-storage-note"
+      >Ao desmarcar, novas mensagens deixam de ser salvas; o histórico existente só é removido ao
+      apagar ou limpar os dados deste app.</span
+    >
+    <div class="history-actions">
+      <button
+        type="button"
+        class="kb-btn"
+        (click)="exportHistory()"
+        [disabled]="!messages().length"
+      >
+        Exportar histórico
+      </button>
+      <button
+        type="button"
+        class="kb-btn"
+        (click)="clearHistory()"
+        [disabled]="!selectedProfileId() || !selectedGameSha256()"
+      >
+        Apagar histórico salvo
+      </button>
+    </div>
   </section>
 
   @if (selectedDialog(); as dialog) {
