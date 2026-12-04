@@ -212,3 +212,5 @@ EXP-17 re-audit (2026-12-03): component/resource inventory is read-only, bounded
 EXP-18 re-audit (2026-12-03): internal/declarative provider catalog remains informational; Ollama probe is explicit and loopback-only. Third-party executable extensions remain blocked because Windows sandbox/host mediation is not verified. Full check/build passed after schema v24. Phase PARTIAL; see KB-EXP-18.
 
 EXP-19 re-audit (2026-12-03): event-backed profile/game aggregates and explicit local exports remain; unobserved time/comprehension metrics stay absent. Full check/build passed after schema v24 (182 TS, architecture 9/9, Angular 164/164 and Rust). UTC-day behavior, DST and downloaded reports need manual QA. Phase PARTIAL; see KB-EXP-19.
+
+EXP-20 re-audit (2026-12-03): SQLite backup preview/restore and staged migrations remain covered by storage tests; full check/build passed after schema v24 (182 TS, architecture 9/9, Angular 164/164 and Rust). No crash/power-loss or external-file restore was tested. Backup remains DB-only and checksum is not authentication. Portable Mode, global Offline Mode, retention and physical recovery QA remain; see KB-EXP-20.

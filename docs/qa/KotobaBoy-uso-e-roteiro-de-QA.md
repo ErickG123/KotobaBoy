@@ -441,3 +441,11 @@ Validação automatizada do link (2026-12-03): `npm run check` e `npm run build`
 - [ ] Verify the daily goal belongs to the selected profile and the count reflects the documented UTC day.
 - [ ] Export CSV, JSON and Markdown, open each locally, and verify period, timezone, algorithm/version, denominator and privacy scope.
 - [ ] Exercise keyboard/focus and switch date windows; verify graphs/totals remain responsive and clearly distinguish observations from estimates.
+
+### Follow-up manual — EXP-20 backup and restore
+
+- [ ] Create a `.kbbackup`, inspect manifest/schema/checksum and verify it contains only the SQLite database, with no ROM/BIOS/save-state/screenshot/cache/model files.
+- [ ] Restore into a disposable test profile/database after reviewing preview; verify rollback snapshot path and restart/reopen behavior.
+- [ ] Test corrupt/truncated and older supported backup files; ensure failed restore leaves active data intact.
+- [ ] Record recovery from forced process termination only in an isolated test copy; never test interruption against the user's active database.
+- [ ] Verify permission/path errors are recoverable and backups are not encrypted/authenticated unless the UI says otherwise.

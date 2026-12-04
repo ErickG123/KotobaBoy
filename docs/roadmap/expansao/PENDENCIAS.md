@@ -268,3 +268,5 @@ EXP-17 re-audit: read-only bounded inventory/resource scan remains valid; full c
 EXP-18 re-audit: internal/declarative provider catalog is present and optional Ollama probing is explicit/loopback-only. Full check/build passed after schema v24. Third-party executable extensions remain blocked pending a verifiable Windows sandbox, mediated permissions, limits and revocation. See KB-EXP-18.
 
 EXP-19 re-audit: recorded-event aggregates/goals remain deterministic; full check/build passed after schema v24. Active time, local timezone/DST and comprehension are not inferred; export and timezone QA remain. See KB-EXP-19.
+
+EXP-20 re-audit: SQLite Online Backup, verified preview, staged migration and pre-restore rollback remain; check/build passed after schema v24. Backup excludes external game files and its SHA-256 is not authentication. Crash recovery, external files, Portable/Offline Mode, retention and manual restore QA remain. See KB-EXP-20.
