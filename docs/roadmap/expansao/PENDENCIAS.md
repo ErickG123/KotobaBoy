@@ -256,3 +256,5 @@ Reconfirmados os exercícios existentes de fonte confirmada, tentativas imutáve
 ### EXP-12A — integração de prática de escrita
 
 A tentativa salva agora projeta evento `writing/exposure` no EXP-08 sem `correct` ou conversão de feedback geométrico em nota; apagar a tentativa remove também sua evidência. A página de caligrafia cria cartão de kanji por ação explícita usando leituras/significados locais editáveis. Migration v23→v24 preserva `learning_events` e `study_attempts`; storage 46/46, `npm run check` (182 TS, Angular 164/164, arquitetura 9/9 e Rust) e `npm run build` passaram. SCSS do emulador em 11,63/8 KiB. Parser PowerShell passou; smoke NSIS e CI remoto não foram executados. A etapa permanece PARCIAL até calibração humana e QA desktop de escrita, export e cartão.
+
+EXP-14 re-audit: local corpus analysis is limited to 100 dialogs/20,000 characters and prefers corrected text; profile coverage/ranking remains cautious. Full check/build passed after schema v24. Persisted reproducible snapshots, licensed sense/JLPT/gender data, whole-game inference and manual QA remain. See KB-EXP-14.

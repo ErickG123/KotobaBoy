@@ -38,6 +38,12 @@
 - Não há snapshot persistido/versionado de corpus e conhecimento, import de agregados licenciados, recompute automático por evento nem retenção de histórico de análises.
 - Usuário fará QA manual no fim: biblioteca real local, perfil vazio versus perfil existente, revisão OCR, atualização após correção/exclusão, objetvos/faixas, filtros de jogos sem dados, teclado/foco e comportamento da janela durante análise. Sem ROMs comerciais de teste, CI remoto ou verificação em outro hardware.
 
+## Revalidação na retomada — 2026-12-03
+
+O estado local foi revalidado após EXP-12A (schema v24) e EXP-13: `npm run check` passou (182 arquivos TypeScript, arquitetura 9/9, Angular 164/164, lint/formatação e workspace Rust); `npm run build` passou com Angular production e Tauri Release locked. A suíte cobre análise limitada/corrigida, denominador zero, ambiguidade de homógrafos e ordenação de recomendações. Não houve mudanças funcionais nesta auditoria porque os limites remanescentes dependem de dados sense/JLPT licenciados, identidade de perfil/snapshot para reprodutibilidade ou avaliação humana, ausentes no repositório.
+
+EXP-14 permanece **PARCIAL**. Não confundir frequência por lema/leitura com sentido lexical, pontuação heurística com dificuldade validada ou corpus de capturas com o jogo completo. QA manual continua adiado para a rodada final.
+
 ## Rollback e segurança
 
 Não houve migração SQLite nem dependência externa nesta fase. Remover a rota `/recommendations`, o comando registrado e os módulos `features/recommendations` reverte a funcionalidade. O sampler é somente leitura; dados de ROM permanecem locais e não são abertos pelo comando.

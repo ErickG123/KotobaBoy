@@ -399,3 +399,10 @@ Validação automatizada do link (2026-12-03): `npm run check` e `npm run build`
 - [ ] Crie, edite e remova nota e bookmark em um perfil; confirme que diálogos, vocabulário e evidências de conhecimento continuam intactos e que outro perfil não vê os itens privados.
 - [ ] Exporte a janela carregada em JSON, CSV e Markdown e confira encoding japonês e que não há screenshots, ROM, saves ou mídia embutidos.
 - [ ] Confirme que a UI não oferece replay/voltar ao momento quando não há save state compatível; timeline é histórico, não reconstrução do jogo.
+
+### Follow-up manual — EXP-14 recommendations
+
+- [ ] Compare a game without dialogs, an empty study profile and a game with a sample; zero denominators must appear unavailable without invented percentages.
+- [ ] Correct and delete a captured dialog, refresh the analysis, and verify provenance, period and preference for corrected text.
+- [ ] Compare study profiles and objective/challenge ranges; inspect reasons and sample limits without interpreting coverage as comprehension.
+- [ ] Use keyboard/focus and confirm games without data can be hidden and recommendations remain optional.
