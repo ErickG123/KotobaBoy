@@ -406,3 +406,10 @@ Validação automatizada do link (2026-12-03): `npm run check` e `npm run build`
 - [ ] Correct and delete a captured dialog, refresh the analysis, and verify provenance, period and preference for corrected text.
 - [ ] Compare study profiles and objective/challenge ranges; inspect reasons and sample limits without interpreting coverage as comprehension.
 - [ ] Use keyboard/focus and confirm games without data can be hidden and recommendations remain optional.
+
+### Follow-up manual — EXP-15 Companion
+
+- [ ] Ask about a selected captured dialogue and verify citations open the matching history entries; switch game/session and verify stale context is cleared.
+- [ ] Try empty context and long questions; verify the bounded local lookup explains its limits and does not invent a generative answer.
+- [ ] Add a vocabulary suggestion only by explicit action, then clear the volatile conversation and confirm no persistent chat history is implied.
+- [ ] Keep emulation running while using the panel; inspect keyboard/focus and narrow-window layout.

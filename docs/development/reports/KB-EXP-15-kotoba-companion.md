@@ -32,3 +32,9 @@
 ## Rollback
 
 Não houve migração. Remova a rota `/companion`, o comando Tauri `list_companion_dialogs` e os módulos `features/companion`; `list_recent_dialogs` pode ser removido se não restarem consumidores. O restante do sistema não depende desta tela.
+
+## Revalidação na retomada — 2026-12-03
+
+Após as mudanças de schema v24, `npm run check` passou (182 TypeScript, arquitetura 9/9, Angular 164/164 e workspace Rust) e `npm run build` passou (Angular production e Tauri Release locked). A consulta local continua sem provider generativo: não há endpoint de chat, credencial, stream nem envio de dados. Isso atende ao fallback honesto offline, mas não aos requisitos de conversa livre.
+
+EXP-15 permanece **PARCIAL** até haver provider selecionado/licenciado e política de consentimento, além de persistência/export opcional por perfil e QA manual. Não foi adicionado acesso remoto nem retenção implícita.
