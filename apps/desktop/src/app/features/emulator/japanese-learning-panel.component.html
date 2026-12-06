@@ -92,6 +92,15 @@
             >Registrar leituras reveladas por token no perfil ativo do Mapa de conhecimento</span
           >
         </label>
+        <label class="check-row">
+          <input
+            type="checkbox"
+            [checked]="prefs.adaptiveFurigana()"
+            [disabled]="!knowledgeMap.activeProfileId()"
+            (change)="setAdaptiveFurigana($event)"
+          />
+          <span>Adaptar furigana às estimativas de leitura do perfil ativo</span>
+        </label>
         @if (!knowledgeMap.activeProfileId()) {
           <span class="kb-mono"
             >Escolha um perfil no Mapa de conhecimento para associar estas evidências.</span

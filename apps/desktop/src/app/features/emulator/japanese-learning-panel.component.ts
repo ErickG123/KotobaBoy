@@ -16,7 +16,7 @@ import type {
   KanjiInfo,
   TranslationResult,
 } from './models/japanese-analysis.model';
-import { KnowledgeMapService } from '../knowledge-map/public-api';
+import { KnowledgeMapService, type KnowledgeEstimate } from '../knowledge-map/public-api';
 import type { RomIdentity } from '../../shared/models/game.model';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { KbBadgeComponent, type KbBadgeTone } from '../../shared/ui/badge/kb-badge.component';
@@ -35,6 +35,7 @@ import { assistanceKeyboardAction } from './utils/assistance-keyboard.util';
 import { ScopedAssistancePreferencesService } from './services/scoped-assistance-preferences.service';
 import type { AssistancePreferenceScope } from './models/scoped-assistance.model';
 import { sentenceTokenIndexes } from './utils/sentence-token-range.util';
+import { needsAdaptiveFurigana } from './utils/adaptive-furigana.util';
 
 type PosCategory = 'noun' | 'verb' | 'adj' | 'particle' | 'adverb' | 'other';
 
@@ -93,6 +94,8 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
   protected readonly scopedAssistance = inject(ScopedAssistancePreferencesService);
   protected readonly knowledgeMap = inject(KnowledgeMapService);
   protected readonly revealCount = computed(() => this.revealHistory.events().length);
+  protected readonly knowledgeEstimates = signal<KnowledgeEstimate[]>([]);
+  protected readonly knowledgeEstimateProfileId = signal<string | null>(null);
 
   readonly rom = input<RomIdentity | null>(null);
   readonly captureId = input<string | null>(null);
@@ -158,6 +161,7 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
   private recordingStartedAt = 0;
   private recordingLimitTimer: ReturnType<typeof setTimeout> | null = null;
   private previousStudyContextKey: string | null = null;
+  private knowledgeEstimateRequestId = 0;
 
   constructor() {
     this.japaneseTts.refreshVoices();
@@ -183,6 +187,26 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
       const gameSha256 = this.rom()?.sha256 ?? '';
       this.restoreScopedAssistanceLevel(profileId, gameSha256, preferences);
     });
+    effect(() => {
+      const enabled = this.prefs.adaptiveFurigana();
+      const profileId = this.knowledgeMap.activeProfileId();
+      const requestId = ++this.knowledgeEstimateRequestId;
+      this.knowledgeEstimateProfileId.set(null);
+      this.knowledgeEstimates.set([]);
+      if (!enabled || !profileId) return;
+      void this.knowledgeMap
+        .estimates(profileId)
+        .then((estimates) => {
+          if (requestId !== this.knowledgeEstimateRequestId) return;
+          this.knowledgeEstimateProfileId.set(profileId);
+          this.knowledgeEstimates.set(estimates);
+        })
+        .catch(() => {
+          if (requestId === this.knowledgeEstimateRequestId) {
+            this.knowledgeEstimateProfileId.set(profileId);
+          }
+        });
+    });
   }
 
   private restoreScopedAssistanceLevel(
@@ -201,6 +225,7 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.japaneseTts.cancel();
+    this.knowledgeEstimateRequestId += 1;
     if (this.recordingLimitTimer) clearTimeout(this.recordingLimitTimer);
     if (this.mediaRecorder?.state === 'recording') this.mediaRecorder.stop();
     this.stopMediaTracks();
@@ -310,6 +335,9 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
 
   protected selectToken(index: number, token: JapaneseTokenSummary): void {
     const wasSelected = this.selectedTokenIndex() === index;
+    const canReveal =
+      this.prefs.assistanceLevel() >= 1 && this.prefs.showFurigana() && !!token.reading;
+    const readingWasVisible = canReveal && this.isTokenReadingVisible(index, token);
     if (wasSelected) {
       this.selectedTokenIndex.set(null);
       this.readingOverride.set('');
@@ -317,18 +345,15 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
       this.selectedTokenIndex.set(index);
       this.readingOverride.set(token.reading ?? '');
     }
-    const canReveal =
-      this.prefs.assistanceLevel() >= 1 && this.prefs.showFurigana() && !!token.reading;
     const hidden = new Set(this.hiddenTokenIndexes());
-    if (canReveal && hidden.has(index)) {
-      hidden.delete(index);
+    if (canReveal) {
+      if (readingWasVisible) {
+        hidden.add(index);
+      } else {
+        hidden.delete(index);
+        this.recordReveal('furigana', `token-${index}`, 'token-selection', token);
+      }
       this.hiddenTokenIndexes.set(hidden);
-      this.recordReveal('furigana', `token-${index}`, 'token-selection', token);
-    } else if (canReveal && this.prefs.assistanceLevel() >= 2) {
-      hidden.add(index);
-      this.hiddenTokenIndexes.set(hidden);
-    } else if (canReveal && !wasSelected) {
-      this.recordReveal('furigana', `token-${index}`, 'token-selection', token);
     }
     if (this.selectedTokenIndex() === index)
       this.lookupWordRequested.emit(token.lemma || token.surface);
@@ -338,6 +363,21 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
     if (!token.reading || !this.prefs.showFurigana() || this.prefs.assistanceLevel() < 1)
       return false;
     if (this.hiddenTokenIndexes().has(index)) return false;
+    const profileId = this.knowledgeMap.activeProfileId();
+    if (
+      this.prefs.adaptiveFurigana() &&
+      profileId &&
+      this.knowledgeEstimateProfileId() === profileId
+    ) {
+      const needsHelp = needsAdaptiveFurigana(token, this.knowledgeEstimates());
+      if (needsHelp !== null) {
+        return (
+          needsHelp ||
+          this.selectedTokenIndex() === index ||
+          this.sentenceRevealedIndexes().has(index)
+        );
+      }
+    }
     return (
       this.prefs.assistanceLevel() >= 2 ||
       this.selectedTokenIndex() === index ||
@@ -463,6 +503,10 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
 
   protected setRevealKnowledgeMapOptIn(event: Event): void {
     this.prefs.setRevealKnowledgeMapOptIn((event.target as HTMLInputElement).checked);
+  }
+
+  protected setAdaptiveFurigana(event: Event): void {
+    this.prefs.setAdaptiveFurigana((event.target as HTMLInputElement).checked);
   }
 
   protected clearRevealHistory(): void {

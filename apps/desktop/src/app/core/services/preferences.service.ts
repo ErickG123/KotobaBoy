@@ -32,6 +32,7 @@ const STORAGE_KEYS = {
   emulatorRewindEnabled: 'kotobaboy.emulator.rewind-enabled.v1',
   emulatorQuickResume: 'kotobaboy.emulator.quick-resume.v1',
   assistanceLevel: 'kotobaboy.study.assistance-level.v1',
+  adaptiveFurigana: 'kotobaboy.study.adaptive-furigana.v1',
   revealHistoryOptIn: 'kotobaboy.study.reveal-history-opt-in.v1',
   revealKnowledgeMapOptIn: 'kotobaboy.study.reveal-knowledge-map-opt-in.v1',
 } as const;
@@ -139,6 +140,7 @@ export class PreferencesService {
   readonly revealKnowledgeMapOptIn = signal(
     readBoolean(STORAGE_KEYS.revealKnowledgeMapOptIn, false),
   );
+  readonly adaptiveFurigana = signal(readBoolean(STORAGE_KEYS.adaptiveFurigana, false));
   readonly assistanceLevel = signal<AssistanceLevel>(
     readAssistanceLevel(STORAGE_KEYS.assistanceLevel),
   );
@@ -202,6 +204,11 @@ export class PreferencesService {
     this.assistanceLevel.set(level);
     this.baseAssistanceLevel.set(level);
     writeStorage(STORAGE_KEYS.assistanceLevel, String(level));
+  }
+
+  setAdaptiveFurigana(enabled: boolean): void {
+    this.adaptiveFurigana.set(enabled);
+    writeStorage(STORAGE_KEYS.adaptiveFurigana, String(enabled));
   }
 
   applyAssistanceLevel(level: AssistanceLevel): void {
