@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import type {
+  AnalyticsReportPayload,
   AnalyticsProfileSettings,
   DailyLearningAggregate,
   KnowledgeEstimate,
@@ -15,6 +16,7 @@ import type {
 } from './models/analytics.model';
 import { AnalyticsService } from './services/analytics.service';
 import { createLocalDayWindows } from './utils/local-day-window.util';
+import { formatAnalyticsReport } from './utils/analytics-report.util';
 
 @Component({
   selector: 'app-analytics-page',
@@ -152,7 +154,7 @@ export class AnalyticsPage implements OnInit {
     this.profileName.set((event.target as HTMLInputElement).value);
   }
   protected export(format: 'json' | 'csv' | 'markdown'): void {
-    const payload = {
+    const payload: AnalyticsReportPayload = {
       schemaVersion: 1,
       algorithmVersion: 'profile-local-day-event-aggregate-v1',
       exportedAt: new Date().toISOString(),
@@ -164,31 +166,7 @@ export class AnalyticsPage implements OnInit {
       knowledgeStatusCounts: Object.fromEntries(this.knowledgeCounts()),
       daily: this.aggregates(),
     };
-    const content =
-      format === 'json'
-        ? JSON.stringify(payload, null, 2)
-        : format === 'csv'
-          ? [
-              'localDay,exposures,lookups,reveals,answers,correctAnswers,selfAssessments,srsReviews',
-              ...this.aggregates().map((row) =>
-                [
-                  row.localDay,
-                  row.exposures,
-                  row.lookups,
-                  row.reveals,
-                  row.answers,
-                  row.correctAnswers,
-                  row.selfAssessments,
-                  row.srsReviews,
-                ].join(','),
-              ),
-            ].join('\n')
-          : `# Relatório de estudo\n\n- Perfil: ${payload.profileId}\n- Período: ${payload.periodDays} dias\n- Fuso do perfil: ${payload.timezone}\n- Algoritmo: ${payload.algorithmVersion}\n- Dados globais de diálogos não foram atribuídos a este perfil.\n\n| Dia local | Exposições | Consultas | Ajuda | Respostas | Corretas | Revisões SRS |\n|---|---:|---:|---:|---:|---:|---:|\n${this.aggregates()
-              .map(
-                (row) =>
-                  `| ${row.localDay} | ${row.exposures} | ${row.lookups} | ${row.reveals} | ${row.answers} | ${row.correctAnswers} | ${row.srsReviews} |`,
-              )
-              .join('\n')}`;
+    const content = formatAnalyticsReport(payload, format);
     const mime =
       format === 'json' ? 'application/json' : format === 'csv' ? 'text/csv' : 'text/markdown';
     const url = URL.createObjectURL(new Blob([content], { type: `${mime};charset=utf-8` }));

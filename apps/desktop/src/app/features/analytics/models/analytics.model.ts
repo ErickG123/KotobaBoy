@@ -39,3 +39,25 @@ export interface KnowledgeEstimate {
   correctCount: number;
   policyVersion: string;
 }
+
+export interface AnalyticsReportPayload {
+  schemaVersion: 1;
+  algorithmVersion: string;
+  exportedAt: string;
+  profileId: string;
+  periodDays: number;
+  gameSha256: string | null;
+  timezone: string;
+  totals: {
+    exposures: number;
+    lookups: number;
+    reveals: number;
+    answers: number;
+    correct: number;
+    reviews: number;
+  };
+  knowledgeStatusCounts: Record<string, number>;
+  daily: DailyLearningAggregate[];
+}
+
+export type AnalyticsReportFormat = 'json' | 'csv' | 'markdown';

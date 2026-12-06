@@ -278,7 +278,7 @@ A árvore local implementa settings de aprendizado por perfil, limiares versiona
 
 ## Validação — exportação de tentativas EXP-12 (2026-12-06)
 
-`/study` exporta até 100 tentativas recentes do perfil em JSON. Snapshots da questão/rubrica e identificadores de ROM/diálogo são omitidos por padrão e incluídos apenas após opt-in explícito. `npm run check` passou: arquitetura 211 TypeScript, testes arquiteturais 9/9, ESLint/Prettier, Angular 198/198, rustfmt, Clippy e 134 testes Rust (3 integrações live opcionais ignoradas). `npm run build` passou Angular production e Tauri Release; aviso existente de SCSS do emulador 11,63/8 KiB. Ver `reports/KB-EXP-12-interactive-exercises.md`. A fase continua PARCIAL por rubricas semânticas, reprocessamento, estudo SRS por fuso/DST, mídia e QA manual.
+`/study` exporta até 100 tentativas recentes do perfil em JSON. Snapshots da questão/rubrica e identificadores de ROM/diálogo são omitidos por padrão e incluídos apenas após opt-in explícito. Naquele checkpoint, `npm run check` passou com Angular 198/198 e `npm run build` passou Angular production e Tauri Release. Ver o adendo de agenda abaixo para o status corrente do SRS.
 
 ## Incremento EXP-07 — atalhos locais (2026-12-06)
 
@@ -303,6 +303,14 @@ Diagnóstico de CI: as Actions 47685457281 e 47687084996 passaram frontend, buil
 ## EXP-22 — validação Windows schema v28 (2026-12-06)
 
 GitHub Actions Windows `47688272287` passou no SHA `c34c16245e6dad9e99999a09971669b7683bf1f7`: native mGBA/fixtures, Python OCR/ground truth, arquitetura, lint, 220 testes Angular, build Angular, Rust desktop Release, rustfmt, Clippy, 135 testes Rust ativos (3 integrações live ignoradas), import/verificação de dados linguísticos, pacote NSIS e instalação/startup isolados com schema 28. A causa das falhas anteriores `47685457281`/`47687084996` era a condição stale do polling no script smoke (27 em vez de 28), agora corrigida. `npm run check` e `npm run build` também passaram localmente no código de aplicação. A EXP-10 continua PARCIAL até QA WebView2/desktop, DPI/tela cheia e benchmark pareado; EXP-22/23 continuam PARCIAIS/BLOQUEADA por gates manuais, upgrade, acessibilidade, assinatura e revisão legal. Ver `reports/KB-EXP-10-translation-overlay.md` e `reports/KB-EXP-22-quality-assurance.md`.
+
+## EXP-12 — agendamento SRS por fuso do perfil (2026-12-06)
+
+O agendador agora mantém os intervalos SM-2 em dias civis do timezone IANA persistido no perfil, preserva a hora local através de DST e grava o algoritmo como `kotobaboy-sm2-4grade-local-day-v2`. O intervalo de 10 minutos para a nota “de novo” continua inalterado; não há migration porque os eventos já guardam versão. `cargo test -p kotobaboy-storage --locked` passou (60 testes) e Clippy do crate passou. Validação completa posterior: `npm run check` passou com arquitetura 227 TypeScript, Angular 220/220, Rust 134 ativos e três integrações live opcionais ignoradas; `npm run build` passou Angular production e Tauri Release locked. O warning de SCSS do emulador ficou em 11,98/8 KiB. Detalhes e limites em `reports/KB-EXP-12-interactive-exercises.md`.
+
+## EXP-19 — exportação estruturada de Analytics (2026-12-06)
+
+A geração local de JSON/CSV/Markdown está isolada em utilitário puro da feature e tem 4 testes para Unicode, metadados, escape CSV e amostra vazia. `npm run check` passou (229 TypeScript, arquitetura 9/9, Angular 224/224, Rust 134 ativos; três integrações live opcionais ignoradas) e `npm run build` passou Angular production/Tauri Release. A página já tinha controles de exportação; a mudança tornou formato e metadados explícitos/testáveis. QA de download no WebView permanece manual. Ver `reports/KB-EXP-19-advanced-analytics.md`.
 
 ## Incremento EXP-10 — reposicionamento do overlay (2026-12-06)
 

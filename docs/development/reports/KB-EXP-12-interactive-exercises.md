@@ -121,3 +121,13 @@ Teste unitário cobre formato, omissão padrão de dados de origem/IDs, inclusã
 GitHub Actions Windows [47676205214](https://github.com/ErickG123/KotobaBoy/actions/runs/47676205214) passou para `3b311fe0ca7af39fa53a3e435032dda70d5a8cd9`, incluindo validação frontend/Rust, release, pacote NSIS e smoke de instalação/startup schema 27.
 
 EXP-12 continua PARCIAL: não foi criada avaliação semântica automática nem reprocessamento de tentativas com rubrica nova; ambas exigem critérios pedagógicos revisáveis. O fuso/DST do dia SRS, exportação de mídia e QA visual/manual também permanecem abertos.
+
+## Agenda SRS por dia civil do perfil — 2026-12-06
+
+O agendador agora soma intervalos como dias civis no fuso IANA salvo no perfil, em vez de adicionar sempre blocos fixos de 86.400 segundos. A regra mantém o mesmo horário local quando esse horário existe; para horários inexistentes no salto de primavera, avança até o primeiro minuto local válido; para horários ambíguos no retorno do relógio, escolhe a primeira ocorrência. A nota “de novo” continua com intervalo real de 10 minutos. O algoritmo passa a `kotobaboy-sm2-4grade-local-day-v2`; versões v1 já gravadas nos eventos antigos permanecem legíveis, e o cartão informa a versão do evento mais recente.
+
+Não foi necessária migration SQLite: o fuso já é salvo em `learning_profile_settings` e `study_review_events` já persiste `algorithm_version`. A validação do fuso agora exige um identificador reconhecido por `chrono-tz`; o pacote de timezone fica embutido no build, sem consulta de rede em runtime.
+
+Testes de storage cobrem uso do fuso persistido, mudança de primavera (23 horas), retorno de outono (25 horas), hora local inexistente, escolha em hora ambígua, rejeição de zona inválida, saturação de overflow e manutenção dos 10 minutos. `cargo test -p kotobaboy-storage --locked` passou (60/60) e `cargo clippy -p kotobaboy-storage --all-targets --locked -- -D warnings` passou. Validação completa posterior: `npm run check` passou com arquitetura em 227 arquivos TS, testes arquiteturais 9/9, Angular 220/220, Prettier/ESLint/rustfmt/Clippy e 134 testes Rust ativos; três testes live opcionais foram ignorados. `npm run build` passou Angular production e Tauri Release locked. Permanece o warning conhecido de `emulator.page.scss` em 11,98 KiB para budget de 8 KiB.
+
+EXP-12 continua **PARCIAL** por rubrica semântica revisável, reprocessamento de tentativas, exportação de mídia e QA visual/teclado/Anki. Esta implementação fecha apenas a pendência de calendário local/DST do agendador SRS.

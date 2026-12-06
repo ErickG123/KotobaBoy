@@ -1,4 +1,51 @@
 use super::*;
+use chrono::{
+    DateTime, Days, Duration as CalendarDuration, LocalResult, NaiveDateTime, TimeZone, Utc,
+};
+use chrono_tz::Tz;
+
+pub(super) const STUDY_SCHEDULER_V2: &str = "kotobaboy-sm2-4grade-local-day-v2";
+
+pub(super) fn due_at_after_calendar_days(reviewed_at: i64, days: u32, timezone: Tz) -> i64 {
+    let seconds = i64::from(days).saturating_mul(86_400);
+    let fixed_interval_due_at = reviewed_at.saturating_add(seconds);
+    let Some(reviewed_at_utc) = DateTime::<Utc>::from_timestamp(reviewed_at, 0) else {
+        return fixed_interval_due_at;
+    };
+    let reviewed_local = reviewed_at_utc.with_timezone(&timezone);
+    let Some(target_local) = reviewed_local
+        .naive_local()
+        .checked_add_days(Days::new(u64::from(days)))
+    else {
+        return fixed_interval_due_at;
+    };
+
+    resolve_local_timestamp(timezone, target_local).unwrap_or(fixed_interval_due_at)
+}
+
+fn resolve_local_timestamp(timezone: Tz, local_time: NaiveDateTime) -> Option<i64> {
+    if let Some(timestamp) = single_or_earliest_timestamp(timezone, local_time) {
+        return Some(timestamp);
+    }
+
+    // If a DST or date-line jump makes this wall time nonexistent, use its first
+    // valid minute. The bounded search also covers IANA date skips up to 26 hours.
+    for minute in 1..=(26 * 60) {
+        let candidate = local_time.checked_add_signed(CalendarDuration::minutes(minute))?;
+        if let Some(timestamp) = single_or_earliest_timestamp(timezone, candidate) {
+            return Some(timestamp);
+        }
+    }
+    None
+}
+
+fn single_or_earliest_timestamp(timezone: Tz, local_time: NaiveDateTime) -> Option<i64> {
+    match timezone.from_local_datetime(&local_time) {
+        LocalResult::Single(value) => Some(value.timestamp()),
+        LocalResult::Ambiguous(first, second) => Some(first.timestamp().min(second.timestamp())),
+        LocalResult::None => None,
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -240,13 +287,14 @@ impl AppStorage {
         }
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
         let mut statement = connection.prepare(
-            "SELECT id, profile_id, card_type, front, back, source_text, game_sha256, dialog_id, due_at, interval_days, repetitions, ease_milli FROM study_cards WHERE profile_id=?1 AND due_at<=?2 ORDER BY due_at, id LIMIT ?3",
+            "SELECT id, profile_id, card_type, front, back, source_text, game_sha256, dialog_id, due_at, interval_days, repetitions, ease_milli, COALESCE((SELECT algorithm_version FROM study_review_events WHERE card_id=study_cards.id ORDER BY reviewed_at DESC, rowid DESC LIMIT 1), ?4) FROM study_cards WHERE profile_id=?1 AND due_at<=?2 ORDER BY due_at, id LIMIT ?3",
         )?;
         let rows = statement.query_map(
             params![
                 profile_id,
                 now,
-                i64::try_from(limit.clamp(1, 200)).unwrap_or(200)
+                i64::try_from(limit.clamp(1, 200)).unwrap_or(200),
+                STUDY_SCHEDULER_V2
             ],
             |row| {
                 Ok(StudyCard {
@@ -262,7 +310,7 @@ impl AppStorage {
                     interval_days: row.get(9)?,
                     repetitions: row.get(10)?,
                     ease_milli: row.get(11)?,
-                    algorithm_version: "kotobaboy-sm2-4grade-v1".into(),
+                    algorithm_version: row.get(12)?,
                 })
             },
         )?;
@@ -279,12 +327,13 @@ impl AppStorage {
         }
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
         let mut statement = connection.prepare(
-            "SELECT id, profile_id, card_type, front, back, source_text, game_sha256, dialog_id, due_at, interval_days, repetitions, ease_milli FROM study_cards WHERE profile_id=?1 ORDER BY created_at, id LIMIT ?2",
+            "SELECT id, profile_id, card_type, front, back, source_text, game_sha256, dialog_id, due_at, interval_days, repetitions, ease_milli, COALESCE((SELECT algorithm_version FROM study_review_events WHERE card_id=study_cards.id ORDER BY reviewed_at DESC, rowid DESC LIMIT 1), ?3) FROM study_cards WHERE profile_id=?1 ORDER BY created_at, id LIMIT ?2",
         )?;
         let rows = statement.query_map(
             params![
                 profile_id,
-                i64::try_from(limit.clamp(1, 5_000)).unwrap_or(5_000)
+                i64::try_from(limit.clamp(1, 5_000)).unwrap_or(5_000),
+                STUDY_SCHEDULER_V2
             ],
             |row| {
                 Ok(StudyCard {
@@ -300,7 +349,7 @@ impl AppStorage {
                     interval_days: row.get(9)?,
                     repetitions: row.get(10)?,
                     ease_milli: row.get(11)?,
-                    algorithm_version: "kotobaboy-sm2-4grade-v1".into(),
+                    algorithm_version: row.get(12)?,
                 })
             },
         )?;
@@ -639,8 +688,25 @@ impl AppStorage {
                 params![card_id, profile_id],
                 |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
             )?;
-        let schedule =
-            next_study_schedule(interval_days, repetitions, ease_milli, grade, reviewed_at);
+        let timezone_name: Option<String> = transaction
+            .query_row(
+                "SELECT timezone FROM learning_profile_settings WHERE profile_id=?1",
+                [profile_id],
+                |row| row.get(0),
+            )
+            .optional()?;
+        let timezone = timezone_name
+            .unwrap_or_else(|| "UTC".into())
+            .parse::<Tz>()
+            .map_err(|_| StorageError::InvalidInput("fuso de estudo inválido"))?;
+        let schedule = next_study_schedule(
+            interval_days,
+            repetitions,
+            ease_milli,
+            grade,
+            reviewed_at,
+            timezone,
+        );
         transaction.execute(
             "INSERT INTO study_review_events (card_id, profile_id, grade, previous_due_at, due_at, interval_days, repetitions, ease_milli, algorithm_version, reviewed_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             params![card_id, profile_id, grade, previous_due, schedule.due_at, schedule.interval_days, schedule.repetitions, schedule.ease_milli, schedule.algorithm_version, reviewed_at],

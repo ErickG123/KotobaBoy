@@ -882,12 +882,8 @@ fn valid_learning_profile_settings(settings: &LearningProfileSettings) -> bool {
     } else {
         "qualitative-custom-v1"
     };
-    !settings.timezone.trim().is_empty()
-        && settings.timezone.len() <= 128
-        && settings
-            .timezone
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b"_+-/".contains(&byte))
+    settings.timezone.len() <= 128
+        && settings.timezone.parse::<chrono_tz::Tz>().is_ok()
         && policy.version == expected_version
         && (1..=100).contains(&policy.minimum_evidence)
         && (1..=1000).contains(&policy.recognized_threshold_milli)

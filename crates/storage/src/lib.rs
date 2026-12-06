@@ -219,6 +219,7 @@ fn next_study_schedule(
     ease_milli: u32,
     grade: u8,
     reviewed_at: i64,
+    timezone: chrono_tz::Tz,
 ) -> StudySchedule {
     let ease = match grade {
         0 => ease_milli.saturating_sub(200).max(1300),
@@ -237,7 +238,7 @@ fn next_study_schedule(
             (
                 days.max(1),
                 repetitions.saturating_add(1),
-                reviewed_at.saturating_add(i64::from(days.max(1)) * 86_400),
+                study::due_at_after_calendar_days(reviewed_at, days.max(1), timezone),
             )
         }
         2 => {
@@ -250,7 +251,7 @@ fn next_study_schedule(
             (
                 days,
                 repetitions.saturating_add(1),
-                reviewed_at.saturating_add(i64::from(days) * 86_400),
+                study::due_at_after_calendar_days(reviewed_at, days, timezone),
             )
         }
         _ => {
@@ -263,7 +264,7 @@ fn next_study_schedule(
             (
                 days,
                 repetitions.saturating_add(1),
-                reviewed_at.saturating_add(i64::from(days) * 86_400),
+                study::due_at_after_calendar_days(reviewed_at, days, timezone),
             )
         }
     };
@@ -272,7 +273,7 @@ fn next_study_schedule(
         interval_days: next_interval,
         repetitions: next_repetitions,
         ease_milli: ease,
-        algorithm_version: "kotobaboy-sm2-4grade-v1".into(),
+        algorithm_version: study::STUDY_SCHEDULER_V2.into(),
     }
 }
 
@@ -733,6 +734,7 @@ fn parse_platform(platform: &str) -> Option<Platform> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::TimeZone as _;
 
     fn identity() -> RomIdentity {
         RomIdentity {
@@ -2598,13 +2600,20 @@ mod tests {
                 && estimate.policy_version == "qualitative-custom-v1"
         }));
 
-        let mut invalid_settings = custom_settings;
+        let mut invalid_settings = custom_settings.clone();
         invalid_settings
             .assessment_policy
             .consolidated_threshold_milli = 700;
         assert!(
             storage
                 .set_learning_profile_settings(&profile.id, &invalid_settings)
+                .is_err()
+        );
+        let mut invalid_timezone = custom_settings;
+        invalid_timezone.timezone = "Mars/Nowhere".into();
+        assert!(
+            storage
+                .set_learning_profile_settings(&profile.id, &invalid_timezone)
                 .is_err()
         );
         assert_eq!(
@@ -3431,13 +3440,116 @@ mod tests {
 
     #[test]
     fn study_schedule_clamps_ease_and_saturates_timestamp_overflow() {
-        let schedule = next_study_schedule(1, 0, 1_300, 0, i64::MAX - 100);
+        let schedule = next_study_schedule(1, 0, 1_300, 0, i64::MAX - 100, chrono_tz::UTC);
         assert_eq!(schedule.ease_milli, 1_300);
         assert_eq!(schedule.due_at, i64::MAX);
         assert!(matches!(
             schedule.algorithm_version.as_str(),
-            "kotobaboy-sm2-4grade-v1"
+            "kotobaboy-sm2-4grade-local-day-v2"
         ));
+    }
+
+    #[test]
+    fn study_schedule_uses_profile_timezone_across_dst_boundaries() {
+        let storage = AppStorage::in_memory().unwrap();
+        let profile = LearnerProfile {
+            id: "study-timezone".into(),
+            name: "Timezone".into(),
+            created_at: 1,
+        };
+        storage.create_learner_profile(&profile).unwrap();
+        let settings = LearningProfileSettings {
+            timezone: "America/New_York".into(),
+            ..LearningProfileSettings::default()
+        };
+        storage
+            .set_learning_profile_settings(&profile.id, &settings)
+            .unwrap();
+        let card_id = storage
+            .save_study_card(&StudyCardInput {
+                profile_id: profile.id.clone(),
+                card_type: "word".into(),
+                front: "猫".into(),
+                back: "gato".into(),
+                source_text: None,
+                game_sha256: None,
+                dialog_id: None,
+                created_at: 1,
+            })
+            .unwrap();
+
+        let timezone = chrono_tz::America::New_York;
+        let reviewed_at = timezone
+            .with_ymd_and_hms(2025, 3, 8, 12, 0, 0)
+            .single()
+            .unwrap()
+            .timestamp();
+        let expected_due_at = timezone
+            .with_ymd_and_hms(2025, 3, 9, 12, 0, 0)
+            .single()
+            .unwrap()
+            .timestamp();
+        let schedule = storage
+            .review_study_card(&profile.id, card_id, 2, reviewed_at)
+            .unwrap();
+
+        assert_eq!(schedule.due_at, expected_due_at);
+        assert_eq!(schedule.due_at - reviewed_at, 23 * 3_600);
+        assert_eq!(
+            schedule.algorithm_version,
+            "kotobaboy-sm2-4grade-local-day-v2"
+        );
+        let card = storage.list_study_cards(&profile.id, 10).unwrap().remove(0);
+        assert_eq!(card.algorithm_version, schedule.algorithm_version);
+    }
+
+    #[test]
+    fn study_scheduler_resolves_nonexistent_local_time_after_spring_forward() {
+        let timezone = chrono_tz::America::New_York;
+        let reviewed_at = timezone
+            .with_ymd_and_hms(2025, 3, 8, 2, 30, 0)
+            .single()
+            .unwrap()
+            .timestamp();
+        let due_at = study::due_at_after_calendar_days(reviewed_at, 1, timezone);
+        let due_local = chrono::DateTime::from_timestamp(due_at, 0)
+            .unwrap()
+            .with_timezone(&timezone);
+
+        assert_eq!(due_local.to_rfc3339(), "2025-03-09T03:00:00-04:00");
+    }
+
+    #[test]
+    fn study_scheduler_chooses_first_occurrence_of_ambiguous_fall_back_time() {
+        let timezone = chrono_tz::America::New_York;
+        let reviewed_at = timezone
+            .with_ymd_and_hms(2025, 11, 1, 1, 30, 0)
+            .single()
+            .unwrap()
+            .timestamp();
+        let due_at = study::due_at_after_calendar_days(reviewed_at, 1, timezone);
+        let due_local = chrono::DateTime::from_timestamp(due_at, 0)
+            .unwrap()
+            .with_timezone(&timezone);
+
+        assert_eq!(due_local.to_rfc3339(), "2025-11-02T01:30:00-04:00");
+    }
+
+    #[test]
+    fn study_scheduler_keeps_local_time_after_fall_back_day() {
+        let timezone = chrono_tz::America::New_York;
+        let reviewed_at = timezone
+            .with_ymd_and_hms(2025, 11, 1, 12, 0, 0)
+            .single()
+            .unwrap()
+            .timestamp();
+        let due_at = study::due_at_after_calendar_days(reviewed_at, 1, timezone);
+        let due_local = chrono::DateTime::from_timestamp(due_at, 0)
+            .unwrap()
+            .with_timezone(&timezone);
+
+        assert_eq!(due_local.to_rfc3339(), "2025-11-02T12:00:00-05:00");
+        assert_eq!(due_at - reviewed_at, 25 * 3_600);
     }
 
     #[test]

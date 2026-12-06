@@ -19,7 +19,7 @@ Atualizado em 2026-12-03. O escopo completo e os prompts ficam neste diretorio; 
 | EXP-09 | PARCIAL / EM IMPLEMENTAÇÃO | Grammar Lab com análise morfológica, spans UTF-8/UTF-16 e regras candidatas; caderno local e export JSON. Faltam cobertura ampla, perfil de falante, import e QA manual; ver `KB-EXP-09-advanced-grammar.md`. |
 | EXP-10 | PARCIAL | Legenda DOM e bilíngue com Alt+T, TTL, preferências locais por jogo e bloqueio por sessão/texto/assistência. Sem tooltip/furigana, overlay arrastável, frame ID ou captura visual exportável; ver `KB-EXP-10-translation-overlay.md`. |
 | EXP-11 | PARCIAL | TTS Web Speech com vozes japonesas locais, controles de velocidade/repetição/volume, listening challenge, shadowing consentido e ducking gradual. Sem export/cache e QA com voz/dispositivo real; ver KB-EXP-11. |
-| EXP-12 | PARCIAL | Cartões por perfil, revisão SM-2 local, export/import, cloze/leitura/listening, sentence builder determinístico e tentativas atômicas em EXP-08; schema SQLite atual v19. Interpretação livre, compreensão contextual, rubricas semânticas, export de mídia e dia de estudo por fuso/DST pendentes; ver KB-EXP-12. |
+| EXP-12 | PARCIAL | Snapshot histórico de 2026-12-03. Atualização de 2026-12-06: calendário SRS por dias civis no fuso IANA do perfil e regras DST estão implementados e validados; ver `docs/development/acceptance-matrix.md` e `KB-EXP-12-interactive-exercises.md`. Rubrica semântica revisável, reprocessamento, mídia e QA manual permanecem pendentes. |
 | EXP-12A | PARCIAL | KanjiVG local fixado/verificado, Canvas responsivo, guia, reduced motion, feedback geometrico aproximado e export SVG/PNG local; integracao de escrita com EXP-08/flashcards e revisao humana pendentes; tentativas sao salvas explicitamente por perfil. QA no guia. |
 | EXP-13 | PARCIAL | Eventos persistidos agregados, filtros, cursor estável, notas/bookmarks por perfil e export JSON/CSV/Markdown. Sem eventos runtime/save/rewind, branches, tombstones ou replay; ver KB-EXP-13. |
 | EXP-14 | PARCIAL | Análise limitada do corpus capturado/corrigido, cobertura por perfil e ranking explicável por objetivo implementados e validados; ver KB-EXP-14. Persistência de snapshots, senses/JLPT/gêneros e QA visual/manual pendentes. |
@@ -36,6 +36,8 @@ Atualizado em 2026-12-03. O escopo completo e os prompts ficam neste diretorio; 
 | EXP-21C | BLOQUEADA | melonDS GPLv3; firmware/telas/touch/core ainda sem validação. Ver KB-EXP-21C. |
 | EXP-22 | PARCIAL | Retomada 2026-12-03: `npm run check` e `npm run build` passaram; Angular 113/113, arquitetura 147 arquivos/9 regras, worker OCR venv 4/4 e fixture sintética 1/1. QA manual/áudio nesta build, soak pareado, instalação limpa/upgrade e CI remoto pendentes. Ver KB-EXP-22. |
 | EXP-23 | BLOQUEADA | Sem gates QA/recovery/licença completos; sem release ou publicação. Ver KB-EXP-23. |
+
+> Esta tabela preserva um snapshot do roadmap atualizado em 2026-12-03. Para status corrente, use `docs/development/status.md` e `docs/development/acceptance-matrix.md`; os adendos datados abaixo registram as alterações posteriores.
 
 ## Validacoes recentes
 
