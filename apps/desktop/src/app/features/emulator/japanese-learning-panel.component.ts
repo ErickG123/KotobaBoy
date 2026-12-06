@@ -34,6 +34,7 @@ import { createAssistanceLearningEvidence } from './utils/assistance-learning-ev
 import { assistanceKeyboardAction } from './utils/assistance-keyboard.util';
 import { ScopedAssistancePreferencesService } from './services/scoped-assistance-preferences.service';
 import type { AssistancePreferenceScope } from './models/scoped-assistance.model';
+import { sentenceTokenIndexes } from './utils/sentence-token-range.util';
 
 type PosCategory = 'noun' | 'verb' | 'adj' | 'particle' | 'adverb' | 'other';
 
@@ -134,6 +135,7 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
   protected readonly copied = signal(false);
   protected readonly selectedTokenIndex = signal<number | null>(null);
   protected readonly hiddenTokenIndexes = signal<ReadonlySet<number>>(new Set());
+  protected readonly sentenceRevealedIndexes = signal<ReadonlySet<number>>(new Set());
   protected readonly readingOverride = signal('');
   protected readonly selectedVoiceId = signal('');
   protected readonly speechRate = signal(1);
@@ -168,6 +170,7 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
       this.previousCaptureId = captureId;
       this.selectedTokenIndex.set(null);
       this.hiddenTokenIndexes.set(new Set());
+      this.sentenceRevealedIndexes.set(new Set());
       this.readingOverride.set('');
     });
     effect(() => {
@@ -206,6 +209,15 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
     if (idx === null || idx < 0 || idx >= list.length) return null;
     return list[idx] ?? null;
   });
+  protected readonly selectedSentenceIndexes = computed(() =>
+    sentenceTokenIndexes(this.tokens(), this.selectedTokenIndex() ?? -1),
+  );
+  protected readonly selectedSentenceHasReadings = computed(() =>
+    this.selectedSentenceIndexes().some((index) => {
+      const token = this.tokens()[index];
+      return !!token?.reading && hasKanji(token.surface);
+    }),
+  );
 
   protected classifyPos = classifyPartOfSpeech;
   protected posLabel = posLabelPtBr;
@@ -311,7 +323,51 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
     if (!token.reading || !this.prefs.showFurigana() || this.prefs.assistanceLevel() < 1)
       return false;
     if (this.hiddenTokenIndexes().has(index)) return false;
-    return this.prefs.assistanceLevel() >= 2 || this.selectedTokenIndex() === index;
+    return (
+      this.prefs.assistanceLevel() >= 2 ||
+      this.selectedTokenIndex() === index ||
+      this.sentenceRevealedIndexes().has(index)
+    );
+  }
+
+  protected selectedSentenceReadingsVisible(): boolean {
+    const readableTokens = this.selectedSentenceIndexes()
+      .map((index) => ({ index, token: this.tokens()[index] }))
+      .filter(
+        (item): item is { index: number; token: JapaneseTokenSummary } =>
+          !!item.token?.reading && hasKanji(item.token.surface),
+      );
+    return (
+      readableTokens.length > 0 &&
+      readableTokens.every(({ index, token }) => this.isTokenReadingVisible(index, token))
+    );
+  }
+
+  protected toggleSelectedSentenceReadings(): void {
+    const indexes = this.selectedSentenceIndexes().filter((index) => {
+      const token = this.tokens()[index];
+      return !!token?.reading && hasKanji(token.surface);
+    });
+    if (!indexes.length) return;
+    const hidden = new Set(this.hiddenTokenIndexes());
+    const sentenceRevealed = new Set(this.sentenceRevealedIndexes());
+    const shouldReveal = indexes.some((index) => {
+      const token = this.tokens()[index];
+      return hidden.has(index) || (!!token && !this.isTokenReadingVisible(index, token));
+    });
+    for (const index of indexes) {
+      if (shouldReveal) {
+        hidden.delete(index);
+        sentenceRevealed.add(index);
+        const token = this.tokens()[index];
+        if (token) this.recordReveal('furigana', `token-${index}`, 'sentence-selection', token);
+      } else {
+        hidden.add(index);
+        sentenceRevealed.delete(index);
+      }
+    }
+    this.hiddenTokenIndexes.set(hidden);
+    this.sentenceRevealedIndexes.set(sentenceRevealed);
   }
 
   protected setReadingOverride(event: Event): void {

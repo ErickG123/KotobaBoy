@@ -93,6 +93,11 @@
   color: var(--kb-text-muted);
 }
 
+.sentence-assistance-actions {
+  display: flex;
+  justify-content: flex-start;
+}
+
 .section-actions {
   display: flex;
   align-items: center;

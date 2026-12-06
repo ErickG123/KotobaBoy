@@ -198,6 +198,31 @@
           ></textarea>
         }
 
+        @if (
+          selectedTokenIndex() !== null &&
+          selectedSentenceHasReadings() &&
+          prefs.showFurigana() &&
+          prefs.assistanceLevel() >= 1
+        ) {
+          <div class="sentence-assistance-actions">
+            <button
+              type="button"
+              class="kb-btn kb-btn-sm"
+              (click)="toggleSelectedSentenceReadings()"
+              [attr.aria-label]="
+                (selectedSentenceReadingsVisible() ? 'Ocultar' : 'Revelar') +
+                ' leituras da frase selecionada'
+              "
+            >
+              {{
+                selectedSentenceReadingsVisible()
+                  ? 'Ocultar leituras da frase'
+                  : 'Revelar leituras da frase'
+              }}
+            </button>
+          </div>
+        }
+
         <p class="privacy-caption">
           Ao salvar, o recorte original fica neste dispositivo; apagar o diálogo remove o arquivo
           local.

@@ -31,9 +31,13 @@ function isRevealEvent(value: unknown): value is AssistanceRevealEvent {
     typeof candidate['occurredAt'] === 'number' &&
     Number.isFinite(candidate['occurredAt']) &&
     typeof candidate['reason'] === 'string' &&
-    ['token-selection', 'level-change', 'immersion-toggle', 'challenge-answer'].includes(
-      candidate['reason'],
-    ) &&
+    [
+      'token-selection',
+      'sentence-selection',
+      'level-change',
+      'immersion-toggle',
+      'challenge-answer',
+    ].includes(candidate['reason']) &&
     candidate['consented'] === true
   );
 }

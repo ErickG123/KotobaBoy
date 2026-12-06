@@ -52,3 +52,14 @@ Adicionado seletor de escopo para o nível de assistência: dispositivo (comport
 | `JapaneseLearningPanelComponent` | Escolha/aplicação de escopo e restauração por contexto | Mesmo componente, com estado persistido pelo serviço da feature | O componente mantém interação; serviço limita persistência local à feature | Perfil ativo do mapa de conhecimento e ROM ativa | Coberto pela suíte Angular completa; QA visual pendente |
 
 Validação real: `npm run check` PASS (arquitetura 218 TypeScript, testes arquiteturais 9/9, Angular 208/208, lint/format, rustfmt, Clippy e workspace Rust; 3 testes de integração live opcionais ignorados). `npm run build` PASS (Angular production e Tauri Release locked); aviso conhecido de `emulator.page.scss`, 11,98 KiB para limite recomendado de 8 KiB. Não foram alterados contratos Tauri/Rust nem banco. Resta validar visualmente troca de perfil/ROM e implementar modos pedagógicos restantes, seleção por frase, pausa/restauração e adaptação segura baseada no mapa de conhecimento.
+
+## Revelação por sentença — 2026-12-06
+
+Adicionada seleção da sentença que contém o token ativo, reconhecendo terminações `。！？!?` e quebras de linha. O painel pode revelar ou ocultar conjuntamente as leituras efetivamente disponíveis (com furigana habilitada e nível ≥1); a seleção e ocultação individuais permanecem disponíveis. O reveal consentido gera eventos de metadados por token, com motivo `sentence-selection`, sem persistir a frase. Capturas novas limpam a revelação temporária, preservando comportamento de isolamento entre capturas.
+
+| Origem | Responsabilidade | Destino | Justificativa | Consumidores | Testes |
+|---|---|---|---|---|---|
+| Segmentação por pontuação/linha | Encontrar índices contíguos da sentença do token | `utils/sentence-token-range.util.ts` | Regra pura de feature, testável e sem dependência de Angular | Painel japonês | 3 casos: pontuação japonesa, newline, texto sem terminador e seleção inválida |
+| Toggle agregado de furigana | Aplicar/reverter estado visual da sentença e gravar metadados autorizados | `JapaneseLearningPanelComponent` + `AssistanceRevealService` | Mantém UI/consentimento existentes; não cria novo estado persistente nem envia frase | Painel de estudo | Histórico atualizado e teste focused de persistência do novo motivo |
+
+`npm run check` PASS: arquitetura 220 TypeScript; 9/9 testes arquiteturais; Angular 211/211; Prettier/ESLint; rustfmt/Clippy; 134 testes Rust (3 integrações live opcionais ignoradas). `npm run build` PASS incluindo Tauri Release locked. O único aviso observado é o orçamento existente do `emulator.page.scss` (11,98 KiB/8 KiB). O commit de escopos por perfil/jogo `5dd8b1a` está publicado e a Actions correspondente foi observada em andamento; este incremento de sentença ainda aguarda publicação/CI. Permanecem pausa/restauração, modos JLPT/assistido, adaptação baseada em evidência e QA visual/manual.

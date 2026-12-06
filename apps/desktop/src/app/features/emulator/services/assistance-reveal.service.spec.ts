@@ -8,11 +8,13 @@ describe('AssistanceRevealService', () => {
     const service = new AssistanceRevealService();
     service.record('rom-hash:3', 'furigana', 'token-2', 1, 'token-selection');
     service.record('rom-hash:3', 'furigana', 'token-2', 1, 'token-selection');
+    service.record('rom-hash:3', 'furigana', 'token-3', 1, 'sentence-selection');
 
-    expect(service.events()).toHaveLength(1);
+    expect(service.events()).toHaveLength(2);
     expect(service.events()[0]?.captureId).toBe('rom-hash:3');
     expect(localStorage.getItem('kotobaboy.study.reveal-history.v1')).not.toContain('猫');
-    expect(new AssistanceRevealService().events()).toHaveLength(1);
+    expect(new AssistanceRevealService().events()[1]?.reason).toBe('sentence-selection');
+    expect(new AssistanceRevealService().events()).toHaveLength(2);
   });
 
   it('rejects invalid and oversized keys and supports deleting persisted history', () => {
