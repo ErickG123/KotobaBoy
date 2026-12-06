@@ -271,3 +271,9 @@ Alt+Seta esquerda/direita percorre tokens quando o foco está dentro do painel d
 `npm run check` passou com arquitetura 213 TypeScript, 9/9 testes arquiteturais, Prettier/ESLint, Angular 200/200, rustfmt, Clippy `-D warnings` e 134 testes Rust (3 integrações live opcionais ignoradas). `npm run build` passou Angular production e Tauri Release. O aviso SCSS conhecido segue em 11,63/8 KiB. Ainda não há evidência do Actions para este incremento; ver `reports/KB-EXP-07-progressive-assistance.md`.
 
 A validação remota do incremento EXP-07 concluiu com sucesso em [GitHub Actions 47677091971](https://github.com/ErickG123/KotobaBoy/actions/runs/47677091971), SHA `0eb25b3b4c27149e6f934eba423dfd77646a57e3`, incluindo release Tauri, pacote e smoke NSIS schema 27.
+
+## Incremento EXP-10 — reposicionamento do overlay (2026-12-06)
+
+Adicionado arraste por handle com pointer capture e ajuste por setas do teclado. O overlay permanece dentro dos limites visíveis do stage; o movimento não propaga para seleção de ROI nem para os atalhos do emulador. Preferências por ROM guardam custom position, enquanto o formato antigo e os presets acima/abaixo mantêm o layout original até movimento explícito. Testes do utilitário/serviço: 8/8; arquitetura 215 TypeScript e ESLint passaram. Validação completa/build e QA manual visual ainda pendentes.
+
+Validação EXP-10 reposicionamento — `npm run check` passou com Angular 205/205, 134 testes Rust (3 integrações live opcionais ignoradas), arquitetura 215 TypeScript/9 regras, lint/format, rustfmt e Clippy. `npm run build` passou Angular production e Tauri Release; warning SCSS em 11,98 KiB/8 KiB, abaixo do limite fatal de 12 KiB. `git diff --check` passou. CI remoto depende da execução após push.

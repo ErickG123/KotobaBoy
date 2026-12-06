@@ -815,16 +815,37 @@
                 class="translation-overlay"
                 [class.position-above]="overlayPreferences().position === 'above'"
                 [class.position-below]="overlayPreferences().position === 'below'"
+                [class.custom-position]="overlayPreferences().customPosition"
                 [class.contrast-high]="overlayPreferences().contrast === 'high'"
+                [style.left.%]="
+                  overlayPreferences().customPosition ? overlayPreferences().positionXPercent : null
+                "
+                [style.top.%]="
+                  overlayPreferences().customPosition ? overlayPreferences().positionYPercent : null
+                "
                 [style.opacity]="
                   overlayPreferences().contrast === 'high' ? 1 : overlayPreferences().opacity
                 "
                 [style.max-width.%]="overlayPreferences().widthPercent"
                 [style.font-size.rem]="overlayPreferences().fontScale"
-                role="status"
+                role="group"
                 aria-live="polite"
                 aria-label="Legenda de tradução temporária"
               >
+                <button
+                  type="button"
+                  class="overlay-drag-handle"
+                  aria-label="Mover legenda; use as setas do teclado para posicionar"
+                  aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
+                  title="Arraste para mover; use as setas do teclado"
+                  (pointerdown)="beginOverlayDrag($event)"
+                  (pointermove)="moveOverlayDrag($event)"
+                  (pointerup)="endOverlayDrag($event)"
+                  (pointercancel)="endOverlayDrag($event)"
+                  (keydown)="nudgeOverlayWithKeyboard($event)"
+                >
+                  Mover
+                </button>
                 @if (overlayPreferences().mode === 'bilingual') {
                   <span class="overlay-source" lang="ja">
                     @for (segment of overlaySourceSegments(); track $index) {

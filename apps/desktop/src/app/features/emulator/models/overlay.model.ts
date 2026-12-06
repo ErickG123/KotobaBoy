@@ -2,9 +2,17 @@ export type OverlayMode = 'off' | 'subtitle' | 'bilingual';
 export type OverlayPosition = 'above' | 'below';
 export type OverlayContrast = 'standard' | 'high';
 
+export interface OverlayPositionPoint {
+  xPercent: number;
+  yPercent: number;
+}
+
 export interface OverlayPreferences {
   mode: OverlayMode;
   position: OverlayPosition;
+  customPosition: boolean;
+  positionXPercent: number;
+  positionYPercent: number;
   contrast: OverlayContrast;
   opacity: number;
   fontScale: number;

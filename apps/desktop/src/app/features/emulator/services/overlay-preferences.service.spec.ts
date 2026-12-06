@@ -14,6 +14,9 @@ describe('OverlayPreferencesService', () => {
     const bilingual: OverlayPreferences = {
       mode: 'bilingual',
       position: 'above',
+      customPosition: false,
+      positionXPercent: 50,
+      positionYPercent: 50,
       contrast: 'high',
       opacity: 0.8,
       fontScale: 1.25,
@@ -33,6 +36,9 @@ describe('OverlayPreferencesService', () => {
       JSON.stringify({
         mode: 'subtitle',
         position: 'above',
+        customPosition: true,
+        positionXPercent: -20,
+        positionYPercent: 150,
         contrast: 'high',
         opacity: 5,
         fontScale: 0,
@@ -45,6 +51,9 @@ describe('OverlayPreferencesService', () => {
     expect(service.load(firstRom)).toMatchObject({
       mode: 'subtitle',
       position: 'above',
+      customPosition: true,
+      positionXPercent: 0,
+      positionYPercent: 100,
       contrast: 'high',
       opacity: 1,
       fontScale: 0.75,
@@ -54,11 +63,38 @@ describe('OverlayPreferencesService', () => {
     });
   });
 
+  it('keeps legacy above and below presets until the user moves the overlay', () => {
+    localStorage.setItem(
+      `kotobaboy.emulator.overlay.v1:${firstRom}`,
+      JSON.stringify({ mode: 'subtitle', position: 'above' }),
+    );
+    expect(service.load(firstRom)).toMatchObject({
+      position: 'above',
+      customPosition: false,
+      positionXPercent: 50,
+      positionYPercent: 15,
+    });
+
+    localStorage.setItem(
+      `kotobaboy.emulator.overlay.v1:${secondRom}`,
+      JSON.stringify({ mode: 'subtitle', position: 'below' }),
+    );
+    expect(service.load(secondRom)).toMatchObject({
+      position: 'below',
+      customPosition: false,
+      positionXPercent: 50,
+      positionYPercent: 85,
+    });
+  });
+
   it('returns defaults for malformed storage and rejects invalid ROM keys', () => {
     localStorage.setItem(`kotobaboy.emulator.overlay.v1:${firstRom}`, '{invalid');
     service.save('../outside', {
       mode: 'subtitle',
       position: 'above',
+      customPosition: false,
+      positionXPercent: 50,
+      positionYPercent: 50,
       contrast: 'high',
       opacity: 1,
       fontScale: 1,

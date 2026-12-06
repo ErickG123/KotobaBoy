@@ -88,6 +88,7 @@ import {
 import { JapaneseTtsService } from './services/japanese-tts.service';
 import { gameVolumeForSpeech } from './utils/japanese-audio.util';
 import { isOverlayPayloadCurrent } from './utils/overlay-payload.util';
+import { clampOverlayPosition } from './utils/overlay-position.util';
 import { segmentOverlaySource } from './utils/overlay-text-segments.util';
 import { isValidSaveSlotName } from './utils/save-slot-name.util';
 import { JapaneseLearningPanelComponent } from './japanese-learning-panel.component';
@@ -267,6 +268,17 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   });
   private readonly overlayPayload = signal<OverlayPayload | null>(null);
   private overlayExpiryTimer: ReturnType<typeof setTimeout> | null = null;
+  private overlayDrag: {
+    pointerId: number;
+    startClientX: number;
+    startClientY: number;
+    originXPercent: number;
+    originYPercent: number;
+    romSha256: string;
+    stage: HTMLElement;
+    overlay: HTMLElement;
+  } | null = null;
+  private overlayDragChanged = false;
   private ttsPlaybackActive = false;
   private audioGainRevision = 0;
   private audioGainTransition: Promise<void> = Promise.resolve();
@@ -2125,7 +2137,139 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     const value = (event.target as HTMLSelectElement).value;
     const position: OverlayPosition | null = value === 'above' || value === 'below' ? value : null;
     if (position === null) return;
-    this.updateOverlayPreferences({ ...this.overlayPreferences(), position });
+    this.updateOverlayPreferences({
+      ...this.overlayPreferences(),
+      position,
+      customPosition: false,
+    });
+  }
+
+  protected beginOverlayDrag(event: PointerEvent): void {
+    if (!event.isPrimary || event.button !== 0) return;
+    const handle = event.currentTarget;
+    if (!(handle instanceof HTMLButtonElement)) return;
+    const rom = this.state.activeRom();
+    if (!rom) return;
+    const stage = handle.closest<HTMLElement>('.screen-stage');
+    const overlay = handle.closest<HTMLElement>('.translation-overlay');
+    if (!stage || !overlay) return;
+    const stageBounds = stage.getBoundingClientRect();
+    const overlayBounds = overlay.getBoundingClientRect();
+    if (!stageBounds.width || !stageBounds.height) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    handle.setPointerCapture(event.pointerId);
+    this.overlayDrag = {
+      pointerId: event.pointerId,
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+      originXPercent:
+        ((overlayBounds.left + overlayBounds.width / 2 - stageBounds.left) / stageBounds.width) *
+        100,
+      originYPercent:
+        ((overlayBounds.top + overlayBounds.height / 2 - stageBounds.top) / stageBounds.height) *
+        100,
+      romSha256: rom.sha256,
+      stage,
+      overlay,
+    };
+    this.overlayDragChanged = false;
+  }
+
+  protected moveOverlayDrag(event: PointerEvent): void {
+    const drag = this.overlayDrag;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (this.state.activeRom()?.sha256 !== drag.romSha256) {
+      this.overlayDrag = null;
+      this.overlayDragChanged = false;
+      return;
+    }
+    const stageBounds = drag.stage.getBoundingClientRect();
+    if (!stageBounds.width || !stageBounds.height) return;
+    const position = clampOverlayPosition(
+      {
+        xPercent:
+          drag.originXPercent + ((event.clientX - drag.startClientX) / stageBounds.width) * 100,
+        yPercent:
+          drag.originYPercent + ((event.clientY - drag.startClientY) / stageBounds.height) * 100,
+      },
+      stageBounds.width,
+      stageBounds.height,
+      drag.overlay.offsetWidth,
+      drag.overlay.offsetHeight,
+    );
+    this.overlayPreferences.update((current) => ({
+      ...current,
+      customPosition: true,
+      positionXPercent: position.xPercent,
+      positionYPercent: position.yPercent,
+    }));
+    this.overlayDragChanged = true;
+  }
+
+  protected endOverlayDrag(event: PointerEvent): void {
+    const drag = this.overlayDrag;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    event.stopPropagation();
+    const handle = event.currentTarget;
+    if (handle instanceof HTMLButtonElement && handle.hasPointerCapture(event.pointerId)) {
+      handle.releasePointerCapture(event.pointerId);
+    }
+    this.overlayDrag = null;
+    if (this.overlayDragChanged && this.state.activeRom()?.sha256 === drag.romSha256) {
+      this.persistOverlayPreferences();
+    }
+    this.overlayDragChanged = false;
+  }
+
+  protected nudgeOverlayWithKeyboard(event: KeyboardEvent): void {
+    const offsets: Record<string, { x: number; y: number }> = {
+      ArrowLeft: { x: -2, y: 0 },
+      ArrowRight: { x: 2, y: 0 },
+      ArrowUp: { x: 0, y: -2 },
+      ArrowDown: { x: 0, y: 2 },
+    };
+    const offset = offsets[event.key];
+    if (!offset) return;
+    const handle = event.currentTarget;
+    if (!(handle instanceof HTMLButtonElement)) return;
+    const stage = handle.closest<HTMLElement>('.screen-stage');
+    const overlay = handle.closest<HTMLElement>('.translation-overlay');
+    if (!stage || !overlay) return;
+    const stageBounds = stage.getBoundingClientRect();
+    const overlayBounds = overlay.getBoundingClientRect();
+    if (!stageBounds.width || !stageBounds.height) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const current = this.overlayPreferences();
+    const origin = current.customPosition
+      ? { xPercent: current.positionXPercent, yPercent: current.positionYPercent }
+      : {
+          xPercent:
+            ((overlayBounds.left + overlayBounds.width / 2 - stageBounds.left) /
+              stageBounds.width) *
+            100,
+          yPercent:
+            ((overlayBounds.top + overlayBounds.height / 2 - stageBounds.top) /
+              stageBounds.height) *
+            100,
+        };
+    const position = clampOverlayPosition(
+      { xPercent: origin.xPercent + offset.x, yPercent: origin.yPercent + offset.y },
+      stageBounds.width,
+      stageBounds.height,
+      overlay.offsetWidth,
+      overlay.offsetHeight,
+    );
+    this.updateOverlayPreferences({
+      ...current,
+      customPosition: true,
+      positionXPercent: position.xPercent,
+      positionYPercent: position.yPercent,
+    });
   }
 
   protected setOverlayContrast(event: Event): void {
@@ -2194,8 +2338,12 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
 
   private updateOverlayPreferences(preferences: OverlayPreferences): void {
     this.overlayPreferences.set(preferences);
+    this.persistOverlayPreferences();
+  }
+
+  private persistOverlayPreferences(): void {
     const rom = this.state.activeRom();
-    if (rom) this.overlayPreferencesStore.save(rom.sha256, preferences);
+    if (rom) this.overlayPreferencesStore.save(rom.sha256, this.overlayPreferences());
   }
 
   private loadOverlayPreferences(romSha256: string): void {

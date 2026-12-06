@@ -313,3 +313,7 @@ EXP-07 recebeu atalhos Alt+Seta esquerda/direita para percorrer tokens dentro do
 Validação EXP-07 atalhos (2026-12-06): `npm run check` passou — arquitetura 213 TypeScript, Angular 200/200, Rust 134, 9/9 testes arquiteturais e lint/format/fmt/Clippy; 3 integrações opcionais ignoradas. `npm run build` passou incluindo Tauri Release. Warning SCSS existente 11,63/8 KiB. CI remoto para esta revisão será verificado após publicação.
 
 A Actions Windows `47677091971` passou no SHA `0eb25b3b4c27149e6f934eba423dfd77646a57e3`, incluindo release, pacote NSIS e smoke de instalação/startup com schema 27. A exportação de tentativas anterior também passou na Actions `47676205214`.
+
+EXP-10 ganhou reposicionamento livre do overlay por arraste e setas, com limites de geometria, persistência por ROM e compatibilidade com preferências antigas acima/abaixo. Testes focados 8/8, arquitetura 215 TS e ESLint passaram. Build/check e QA visual/instalado ainda pendentes; frame ID nativo e export PNG composto continuam abertos.
+
+Validação local concluída para o overlay: `npm run check` (215 TS, 9/9 regras, Angular 205/205, Rust 134, lint/format/rustfmt/Clippy) e `npm run build` passaram; 3 integrações live opcionais foram ignoradas. SCSS 11,98/8 KiB, abaixo do limite fatal de 12 KiB. A Actions do incremento ainda será verificada após publicação.

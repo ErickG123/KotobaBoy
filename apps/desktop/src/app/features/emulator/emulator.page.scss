@@ -541,6 +541,25 @@
   bottom: max(4%, env(safe-area-inset-bottom));
 }
 
+.translation-overlay.custom-position {
+  bottom: auto;
+  transform: translate(-50%, -50%);
+}
+
+.overlay-drag-handle {
+  justify-self: end;
+  padding: 0.15em 0.45em;
+  border: 1px solid #ffffff59;
+  border-radius: 0.25em;
+  background: #ffffff1f;
+  color: inherit;
+  font: inherit;
+  font-size: 0.7em;
+  cursor: grab;
+  touch-action: none;
+  pointer-events: auto;
+}
+
 .translation-overlay .overlay-source {
   color: #f4e2a7;
 }
@@ -551,7 +570,8 @@
   border-radius: 0.15em;
 }
 
-.translation-overlay .overlay-token:focus-visible {
+.translation-overlay .overlay-token:focus-visible,
+.overlay-drag-handle:focus-visible {
   outline: 2px solid currentcolor;
   outline-offset: 2px;
 }
