@@ -5,16 +5,37 @@ export async function compositeCanvasWithOverlay(
 ): Promise<HTMLCanvasElement> {
   const stageBounds = stage.getBoundingClientRect();
   const overlayBounds = overlay.getBoundingClientRect();
-  if (stageBounds.width <= 0 || stageBounds.height <= 0 || overlayBounds.width <= 0) {
+  const canvasBounds = canvas.getBoundingClientRect();
+  if (
+    stageBounds.width <= 0 ||
+    stageBounds.height <= 0 ||
+    overlayBounds.width <= 0 ||
+    canvasBounds.width <= 0 ||
+    canvasBounds.height <= 0 ||
+    canvas.width <= 0 ||
+    canvas.height <= 0
+  ) {
     throw new Error('Não foi possível medir a legenda para compor a captura.');
   }
+
+  const imageScale = Math.min(
+    canvasBounds.width / canvas.width,
+    canvasBounds.height / canvas.height,
+  );
+  const imageWidth = canvas.width * imageScale;
+  const imageHeight = canvas.height * imageScale;
+  const imageLeft = canvasBounds.left + (canvasBounds.width - imageWidth) / 2;
+  const imageTop = canvasBounds.top + (canvasBounds.height - imageHeight) / 2;
 
   const svgNamespace = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(svgNamespace, 'svg');
   svg.setAttribute('xmlns', svgNamespace);
-  svg.setAttribute('width', String(stageBounds.width));
-  svg.setAttribute('height', String(stageBounds.height));
-  svg.setAttribute('viewBox', `0 0 ${stageBounds.width} ${stageBounds.height}`);
+  svg.setAttribute('width', String(canvas.width));
+  svg.setAttribute('height', String(canvas.height));
+  svg.setAttribute(
+    'viewBox',
+    `${imageLeft - stageBounds.left} ${imageTop - stageBounds.top} ${imageWidth} ${imageHeight}`,
+  );
   const foreignObject = document.createElementNS(svgNamespace, 'foreignObject');
   foreignObject.setAttribute('x', String(overlayBounds.left - stageBounds.left));
   foreignObject.setAttribute('y', String(overlayBounds.top - stageBounds.top));
@@ -51,11 +72,14 @@ export async function compositeCanvasWithOverlay(
     overlayBitmap.close();
     throw new Error('Não foi possível compor a captura PNG.');
   }
-  context.drawImage(overlayBitmap, 0, 0, composite.width, composite.height);
-  overlayBitmap.close();
-  context.globalCompositeOperation = 'destination-over';
-  context.drawImage(canvas, 0, 0);
-  context.globalCompositeOperation = 'source-over';
+  try {
+    context.drawImage(overlayBitmap, 0, 0, composite.width, composite.height);
+    context.globalCompositeOperation = 'destination-over';
+    context.drawImage(canvas, 0, 0);
+    context.globalCompositeOperation = 'source-over';
+  } finally {
+    overlayBitmap.close();
+  }
   return composite;
 }
 

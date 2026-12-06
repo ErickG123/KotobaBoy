@@ -23,6 +23,7 @@ describe('compositeCanvasWithOverlay', () => {
     const canvas = document.createElement('canvas');
     canvas.width = 240;
     canvas.height = 160;
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 20, 480, 320));
     const drawImage = vi.fn();
     const context = {
       drawImage,
@@ -48,6 +49,33 @@ describe('compositeCanvasWithOverlay', () => {
     expect(drawImage).toHaveBeenCalledTimes(2);
     expect(context.globalCompositeOperation).toBe('source-over');
     expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('maps the overlay through the contained image area when the stage has a different ratio', async () => {
+    const stage = document.createElement('div');
+    const overlay = document.createElement('div');
+    document.body.append(stage, overlay);
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 400, 320));
+    vi.spyOn(overlay, 'getBoundingClientRect').mockReturnValue(new DOMRect(80, 180, 240, 50));
+    const canvas = document.createElement('canvas');
+    canvas.width = 240;
+    canvas.height = 160;
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 400, 320));
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: vi.fn(),
+      globalCompositeOperation: 'source-over',
+    } as unknown as CanvasRenderingContext2D);
+    vi.stubGlobal('createImageBitmap', async (blob: Blob): Promise<ImageBitmap> => {
+      const serialized = await blob.text();
+      const viewBox = serialized.match(/viewBox="([^"]+)"/)?.[1];
+      expect(viewBox).toBeDefined();
+      const [, top, width, height] = (viewBox ?? '').split(' ').map(Number);
+      expect(top).toBeGreaterThan(0);
+      expect(width / height).toBeCloseTo(1.5);
+      return { width: 240, height: 160, close: vi.fn() };
+    });
+
+    await compositeCanvasWithOverlay(canvas, stage, overlay);
   });
 
   it('rejects a zero-sized stage instead of returning a misleading image', async () => {
