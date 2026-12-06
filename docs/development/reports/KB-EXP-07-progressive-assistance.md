@@ -33,3 +33,11 @@ O nível, escala e consentimento usam chaves versionadas de `localStorage`. O hi
 ## Próximos passos
 
 Concluir os contratos de modo/perfil e consulta à EXP-08, trecho/frase e pausa/restauração antes de declarar EXP-07 completa. Depois, realizar a inspeção visual e manual final. EXP-08 pode prosseguir em paralelo somente nas partes que não assumem esses contratos; não integrar adaptação automática sem um contrato explícito.
+
+## Navegação por teclado na assistência — 2026-12-06
+
+O painel de estudo aceita Alt+Seta esquerda/direita para selecionar o token anterior/próximo quando o evento se origina dentro do painel. A navegação respeita limites sem circular; sem seleção inicial começa pelo token da direção solicitada. O evento é prevenido e não chega ao mapeamento de teclas do emulador. Campos INPUT/TEXTAREA/SELECT e conteúdo editável são excluídos para preservar edição. A seleção reutiliza o fluxo de mouse existente, inclusive detalhe de token e furigana condicionada à política atual.
+
+A lógica de mapeamento é pura e cobre atalhos reconhecidos, navegação comum e modificadores conflitantes. Testes focados: 2/2; arquitetura: 213 TypeScript. O lint encontrou um primeiro desenho com handler em `aside` não focável; foi corrigido para um `HostListener` no componente, que recebe apenas eventos que borbulham dos elementos focados dentro do painel, sem acrescentar parada artificial de Tab. `npm run check` passou com testes arquiteturais 9/9, Prettier/ESLint, Angular 200/200, rustfmt, Clippy `-D warnings` e 134 testes Rust (3 integrações live opcionais ignoradas). `npm run build` passou Angular production e Tauri Release. Aviso SCSS existente: emulator.page.scss 11,63/8 KiB.
+
+EXP-07 segue PARCIAL: política por perfil/jogo, seleção por frase, pausa/restauração contextual, adaptação baseada em evidência e QA visual/manual permanecem.

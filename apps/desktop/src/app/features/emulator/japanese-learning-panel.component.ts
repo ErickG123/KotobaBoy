@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  HostListener,
   OnDestroy,
   computed,
   effect,
@@ -30,6 +31,7 @@ import type {
 } from './models/assistance-reveal.model';
 import { isKanaReading } from './utils/japanese-audio.util';
 import { createAssistanceLearningEvidence } from './utils/assistance-learning-evidence.util';
+import { assistanceKeyboardAction } from './utils/assistance-keyboard.util';
 
 type PosCategory = 'noun' | 'verb' | 'adj' | 'particle' | 'adverb' | 'other';
 
@@ -207,6 +209,32 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
         this.recordLevelReveal(4, previous);
         break;
     }
+  }
+
+  @HostListener('keydown', ['$event'])
+  protected handleStudyShortcut(event: KeyboardEvent): void {
+    const target = event.target;
+    if (
+      target instanceof HTMLElement &&
+      (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)
+    ) {
+      return;
+    }
+    const action = assistanceKeyboardAction(event);
+    if (!action || !this.tokens().length) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const currentIndex = this.selectedTokenIndex();
+    const direction = action === 'previous-token' ? -1 : 1;
+    const nextIndex =
+      currentIndex === null
+        ? action === 'previous-token'
+          ? this.tokens().length - 1
+          : 0
+        : Math.max(0, Math.min(this.tokens().length - 1, currentIndex + direction));
+    if (nextIndex === currentIndex) return;
+    const token = this.tokens()[nextIndex];
+    if (token) this.selectToken(nextIndex, token);
   }
 
   protected selectToken(index: number, token: JapaneseTokenSummary): void {

@@ -261,3 +261,11 @@ A árvore local implementa settings de aprendizado por perfil, limiares versiona
 ## Validação — exportação de tentativas EXP-12 (2026-12-06)
 
 `/study` exporta até 100 tentativas recentes do perfil em JSON. Snapshots da questão/rubrica e identificadores de ROM/diálogo são omitidos por padrão e incluídos apenas após opt-in explícito. `npm run check` passou: arquitetura 211 TypeScript, testes arquiteturais 9/9, ESLint/Prettier, Angular 198/198, rustfmt, Clippy e 134 testes Rust (3 integrações live opcionais ignoradas). `npm run build` passou Angular production e Tauri Release; aviso existente de SCSS do emulador 11,63/8 KiB. Ver `reports/KB-EXP-12-interactive-exercises.md`. A fase continua PARCIAL por rubricas semânticas, reprocessamento, estudo SRS por fuso/DST, mídia e QA manual.
+
+## Incremento EXP-07 — atalhos locais (2026-12-06)
+
+Alt+Seta esquerda/direita percorre tokens quando o foco está dentro do painel de estudo, não interfere com campos de edição nem com o input do jogo. A cobertura do utilitário puro passou 2/2 e arquitetura passou com 213 arquivos TypeScript. Lint e validação completa/build estão em execução para o conjunto atual. Ver `reports/KB-EXP-07-progressive-assistance.md`.
+
+## Validação — EXP-07 atalhos de estudo (2026-12-06)
+
+`npm run check` passou com arquitetura 213 TypeScript, 9/9 testes arquiteturais, Prettier/ESLint, Angular 200/200, rustfmt, Clippy `-D warnings` e 134 testes Rust (3 integrações live opcionais ignoradas). `npm run build` passou Angular production e Tauri Release. O aviso SCSS conhecido segue em 11,63/8 KiB. Ainda não há evidência do Actions para este incremento; ver `reports/KB-EXP-07-progressive-assistance.md`.
