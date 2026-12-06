@@ -44,6 +44,32 @@ pub(crate) fn list_study_cards(
 }
 
 #[tauri::command]
+pub(crate) fn set_study_card_suspended(
+    profile_id: String,
+    card_id: i64,
+    suspended: bool,
+    changed_at: i64,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<bool, String> {
+    storage
+        .set_study_card_suspended(&profile_id, card_id, suspended, changed_at)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn set_study_card_archived(
+    profile_id: String,
+    card_id: i64,
+    archived: bool,
+    changed_at: i64,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<bool, String> {
+    storage
+        .set_study_card_archived(&profile_id, card_id, archived, changed_at)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub(crate) fn list_corrected_study_sources(
     limit: usize,
     storage: State<'_, kotobaboy_storage::AppStorage>,

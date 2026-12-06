@@ -139,6 +139,8 @@ pub struct StudyCard {
     pub repetitions: u32,
     pub ease_milli: u32,
     pub algorithm_version: String,
+    pub suspended_at: Option<i64>,
+    pub archived_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -287,7 +289,7 @@ impl AppStorage {
         }
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
         let mut statement = connection.prepare(
-            "SELECT id, profile_id, card_type, front, back, source_text, game_sha256, dialog_id, due_at, interval_days, repetitions, ease_milli, COALESCE((SELECT algorithm_version FROM study_review_events WHERE card_id=study_cards.id ORDER BY reviewed_at DESC, rowid DESC LIMIT 1), ?4) FROM study_cards WHERE profile_id=?1 AND due_at<=?2 ORDER BY due_at, id LIMIT ?3",
+            "SELECT id, profile_id, card_type, front, back, source_text, game_sha256, dialog_id, due_at, interval_days, repetitions, ease_milli, COALESCE((SELECT algorithm_version FROM study_review_events WHERE card_id=study_cards.id ORDER BY reviewed_at DESC, rowid DESC LIMIT 1), ?4), suspended_at, archived_at FROM study_cards WHERE profile_id=?1 AND suspended_at IS NULL AND archived_at IS NULL AND due_at<=?2 ORDER BY due_at, id LIMIT ?3",
         )?;
         let rows = statement.query_map(
             params![
@@ -311,6 +313,8 @@ impl AppStorage {
                     repetitions: row.get(10)?,
                     ease_milli: row.get(11)?,
                     algorithm_version: row.get(12)?,
+                    suspended_at: row.get(13)?,
+                    archived_at: row.get(14)?,
                 })
             },
         )?;
@@ -327,7 +331,7 @@ impl AppStorage {
         }
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
         let mut statement = connection.prepare(
-            "SELECT id, profile_id, card_type, front, back, source_text, game_sha256, dialog_id, due_at, interval_days, repetitions, ease_milli, COALESCE((SELECT algorithm_version FROM study_review_events WHERE card_id=study_cards.id ORDER BY reviewed_at DESC, rowid DESC LIMIT 1), ?3) FROM study_cards WHERE profile_id=?1 ORDER BY created_at, id LIMIT ?2",
+            "SELECT id, profile_id, card_type, front, back, source_text, game_sha256, dialog_id, due_at, interval_days, repetitions, ease_milli, COALESCE((SELECT algorithm_version FROM study_review_events WHERE card_id=study_cards.id ORDER BY reviewed_at DESC, rowid DESC LIMIT 1), ?3), suspended_at, archived_at FROM study_cards WHERE profile_id=?1 ORDER BY created_at, id LIMIT ?2",
         )?;
         let rows = statement.query_map(
             params![
@@ -350,10 +354,48 @@ impl AppStorage {
                     repetitions: row.get(10)?,
                     ease_milli: row.get(11)?,
                     algorithm_version: row.get(12)?,
+                    suspended_at: row.get(13)?,
+                    archived_at: row.get(14)?,
                 })
             },
         )?;
         rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn set_study_card_suspended(
+        &self,
+        profile_id: &str,
+        card_id: i64,
+        suspended: bool,
+        changed_at: i64,
+    ) -> Result<bool, StorageError> {
+        if profile_id.is_empty() || profile_id.len() > 64 || card_id <= 0 || changed_at < 0 {
+            return Err(StorageError::InvalidInput("cartão de estudo inválido"));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let changed = connection.execute(
+            "UPDATE study_cards SET suspended_at=CASE WHEN ?1 THEN COALESCE(suspended_at, ?2) ELSE NULL END WHERE id=?3 AND profile_id=?4",
+            params![suspended, changed_at, card_id, profile_id],
+        )?;
+        Ok(changed > 0)
+    }
+
+    pub fn set_study_card_archived(
+        &self,
+        profile_id: &str,
+        card_id: i64,
+        archived: bool,
+        changed_at: i64,
+    ) -> Result<bool, StorageError> {
+        if profile_id.is_empty() || profile_id.len() > 64 || card_id <= 0 || changed_at < 0 {
+            return Err(StorageError::InvalidInput("cartão de estudo inválido"));
+        }
+        let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let changed = connection.execute(
+            "UPDATE study_cards SET archived_at=CASE WHEN ?1 THEN COALESCE(archived_at, ?2) ELSE NULL END WHERE id=?3 AND profile_id=?4",
+            params![archived, changed_at, card_id, profile_id],
+        )?;
+        Ok(changed > 0)
     }
 
     pub fn list_corrected_study_sources(
@@ -682,12 +724,32 @@ impl AppStorage {
         }
         let mut connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
         let transaction = connection.transaction()?;
-        let (previous_due, interval_days, repetitions, ease_milli): (i64, u32, u32, u32) =
-            transaction.query_row(
-                "SELECT due_at, interval_days, repetitions, ease_milli FROM study_cards WHERE id=?1 AND profile_id=?2",
-                params![card_id, profile_id],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
-            )?;
+        let (previous_due, interval_days, repetitions, ease_milli, suspended_at, archived_at): (
+            i64,
+            u32,
+            u32,
+            u32,
+            Option<i64>,
+            Option<i64>,
+        ) = transaction.query_row(
+            "SELECT due_at, interval_days, repetitions, ease_milli, suspended_at, archived_at FROM study_cards WHERE id=?1 AND profile_id=?2",
+            params![card_id, profile_id],
+            |row| {
+                Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                    row.get(5)?,
+                ))
+            },
+        )?;
+        if suspended_at.is_some() || archived_at.is_some() {
+            return Err(StorageError::InvalidInput(
+                "cartão suspenso ou arquivado não pode ser revisado",
+            ));
+        }
         let timezone_name: Option<String> = transaction
             .query_row(
                 "SELECT timezone FROM learning_profile_settings WHERE profile_id=?1",

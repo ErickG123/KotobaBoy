@@ -312,6 +312,10 @@ O agendador agora mantém os intervalos SM-2 em dias civis do timezone IANA pers
 
 A geração local de JSON/CSV/Markdown está isolada em utilitário puro da feature e tem 4 testes para Unicode, metadados, escape CSV e amostra vazia. `npm run check` passou (229 TypeScript, arquitetura 9/9, Angular 224/224, Rust 134 ativos; três integrações live opcionais ignoradas) e `npm run build` passou Angular production/Tauri Release. A página já tinha controles de exportação; a mudança tornou formato e metadados explícitos/testáveis. QA de download no WebView permanece manual. Ver `reports/KB-EXP-19-advanced-analytics.md`.
 
+## EXP-12 — suspensão e arquivo reversíveis de cartões (2026-12-06)
+
+Schema v29 dá suporte à suspensão/retomada e arquivamento/restauração de cartões sem apagar eventos de revisão. Cartões inativos ficam fora da agenda e de pacotes ativos; as ações estão disponíveis na lista do perfil. `npm run check` passou (231 TypeScript, arquitetura 9/9, Angular 225/225, 141 testes Rust ativos; três integrações live opcionais ignoradas), `npm run build` passou Angular production/Tauri Release locked e o parser do smoke NSIS passou. Smoke instalado/CI de schema 29 aguardam publicação. QA visual/teclado continua manual. Ver `reports/KB-EXP-12-interactive-exercises.md`.
+
 ## Incremento EXP-10 — reposicionamento do overlay (2026-12-06)
 
 Adicionado arraste por handle com pointer capture e ajuste por setas do teclado. O overlay permanece dentro dos limites visíveis do stage; o movimento não propaga para seleção de ROI nem para os atalhos do emulador. Preferências por ROM guardam custom position, enquanto o formato antigo e os presets acima/abaixo mantêm o layout original até movimento explícito. Testes do utilitário/serviço: 8/8; arquitetura 215 TypeScript e ESLint passaram. Validação completa/build e QA manual visual ainda pendentes.

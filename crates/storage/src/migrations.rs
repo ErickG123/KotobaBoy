@@ -4,7 +4,7 @@ use super::StorageError;
 
 pub(super) fn migrate(connection: &Connection) -> Result<(), StorageError> {
     let mut version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 28 {
+    if version > 29 {
         return Err(StorageError::UnsupportedSchema(version));
     }
     if version == 0 {
@@ -762,6 +762,40 @@ pub(super) fn migrate(connection: &Connection) -> Result<(), StorageError> {
             }
         }
         transaction.execute_batch("PRAGMA user_version=28;")?;
+        transaction.commit()?;
+    }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version < 29 {
+        let transaction = connection.unchecked_transaction()?;
+        let study_cards_exists: bool = transaction.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='study_cards')",
+            [],
+            |row| row.get(0),
+        )?;
+        if study_cards_exists {
+            let suspended_at_exists: bool = transaction.query_row(
+                "SELECT EXISTS(SELECT 1 FROM pragma_table_info('study_cards') WHERE name='suspended_at')",
+                [],
+                |row| row.get(0),
+            )?;
+            if !suspended_at_exists {
+                transaction
+                    .execute_batch("ALTER TABLE study_cards ADD COLUMN suspended_at INTEGER;")?;
+            }
+            let archived_at_exists: bool = transaction.query_row(
+                "SELECT EXISTS(SELECT 1 FROM pragma_table_info('study_cards') WHERE name='archived_at')",
+                [],
+                |row| row.get(0),
+            )?;
+            if !archived_at_exists {
+                transaction
+                    .execute_batch("ALTER TABLE study_cards ADD COLUMN archived_at INTEGER;")?;
+            }
+            transaction.execute_batch(
+                "CREATE INDEX IF NOT EXISTS study_cards_active_due_idx ON study_cards(profile_id, suspended_at, archived_at, due_at, id);",
+            )?;
+        }
+        transaction.execute_batch("PRAGMA user_version=29;")?;
         transaction.commit()?;
     }
     Ok(())

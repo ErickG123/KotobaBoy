@@ -21,6 +21,8 @@ const card: StudyCard = {
   repetitions: 3,
   easeMilli: 2_500,
   algorithmVersion: 'kotobaboy-sm-2-4grade-v1',
+  suspendedAt: null,
+  archivedAt: null,
 };
 
 describe('study card export', () => {

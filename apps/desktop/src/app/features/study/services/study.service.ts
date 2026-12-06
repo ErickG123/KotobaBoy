@@ -41,6 +41,24 @@ export class StudyService {
     return this.tauri.invoke('list_study_cards', { profileId, limit: 5_000 });
   }
 
+  setCardSuspended(profileId: string, cardId: number, suspended: boolean): Promise<boolean> {
+    return this.tauri.invoke('set_study_card_suspended', {
+      profileId,
+      cardId,
+      suspended,
+      changedAt: Math.floor(Date.now() / 1000),
+    });
+  }
+
+  setCardArchived(profileId: string, cardId: number, archived: boolean): Promise<boolean> {
+    return this.tauri.invoke('set_study_card_archived', {
+      profileId,
+      cardId,
+      archived,
+      changedAt: Math.floor(Date.now() / 1000),
+    });
+  }
+
   correctedSources(): Promise<StudyCorrectedSource[]> {
     return this.tauri.invoke('list_corrected_study_sources', { limit: 100 });
   }

@@ -186,6 +186,8 @@ fn main() {
             commands::study::study_cards::import_study_cards,
             commands::study::study_cards::list_due_study_cards,
             commands::study::study_cards::list_study_cards,
+            commands::study::study_cards::set_study_card_suspended,
+            commands::study::study_cards::set_study_card_archived,
             commands::study::study_cards::list_corrected_study_sources,
             commands::study::study_cards::record_study_attempt,
             commands::study::study_cards::list_study_attempts,

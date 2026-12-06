@@ -26,6 +26,8 @@ export interface StudyCard {
   repetitions: number;
   easeMilli: number;
   algorithmVersion: string;
+  suspendedAt: number | null;
+  archivedAt: number | null;
 }
 
 export interface StudySchedule {

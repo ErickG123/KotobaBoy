@@ -775,7 +775,7 @@ mod tests {
         assert_eq!(games.len(), 1);
         assert_eq!(games[0].path, PathBuf::from("D:/moved/one.gb"));
         assert_eq!(games[0].platform, Platform::Gb);
-        assert_eq!(storage.schema_version().unwrap(), 28);
+        assert_eq!(storage.schema_version().unwrap(), 29);
         let attempts_table: bool = storage
             .connection
             .lock()
@@ -811,7 +811,7 @@ mod tests {
         drop(legacy);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 28);
+        assert_eq!(migrated.schema_version().unwrap(), 29);
         let dialogs = migrated.list_dialogs(&identity().sha256).unwrap();
         assert_eq!(dialogs.len(), 1);
         assert_eq!(dialogs[0].raw_text, "旧い会話");
@@ -855,7 +855,7 @@ mod tests {
         drop(storage);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 28);
+        assert_eq!(migrated.schema_version().unwrap(), 29);
         assert!(
             migrated
                 .list_study_attempts(&existing.profile_id, 20)
@@ -913,7 +913,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 28);
+        assert_eq!(version, 29);
         assert!(table_sql.contains("audio-listening"));
         assert!(table_sql.contains("sentence-builder"));
     }
@@ -976,7 +976,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 28);
+        assert_eq!(version, 29);
         assert!(table_sql.contains("sentence-builder"));
         let preserved_objective: String = connection
             .query_row(
@@ -1353,7 +1353,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 28);
+        assert_eq!(version, 29);
         assert!(has_roi);
         let has_correction_confirmation: bool = connection
             .query_row(
@@ -1979,7 +1979,7 @@ mod tests {
         drop(storage);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 28);
+        assert_eq!(migrated.schema_version().unwrap(), 29);
         assert_eq!(
             migrated
                 .list_knowledge_entities(&game.sha256)
@@ -2090,7 +2090,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 28);
+        assert_eq!(version, 29);
         assert_eq!(event_count, 1);
         assert_eq!(attempt_count, 1);
         assert!(writing_allowed);
@@ -2124,13 +2124,13 @@ mod tests {
             )
             .unwrap();
         assert_eq!(integrity, "ok");
-        assert_eq!(schema, 28);
+        assert_eq!(schema, 29);
         assert_eq!(created_at, 1_704_240_000);
         assert_eq!(format, 1);
 
-        let preview = AppStorage::inspect_database_backup(&backup_path, 28).unwrap();
-        assert_eq!(preview.schema_version, 28);
-        assert_eq!(preview.supported_schema_version, 28);
+        let preview = AppStorage::inspect_database_backup(&backup_path, 29).unwrap();
+        assert_eq!(preview.schema_version, 29);
+        assert_eq!(preview.supported_schema_version, 29);
         assert_eq!(preview.format_version, 1);
         assert_eq!(preview.created_at, 1_704_240_000);
         assert!(!preview.requires_migration);
@@ -2141,19 +2141,19 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let corrupt_path = directory.path().join("corrupt.kbbackup");
         std::fs::write(&corrupt_path, b"not a sqlite database").unwrap();
-        assert!(AppStorage::inspect_database_backup(&corrupt_path, 28).is_err());
+        assert!(AppStorage::inspect_database_backup(&corrupt_path, 29).is_err());
 
         let newer_path = directory.path().join("newer.kbbackup");
         let newer = Connection::open(&newer_path).unwrap();
         newer.execute_batch(
             "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
-             INSERT INTO kotobaboy_backup_manifest VALUES (29, 1, 1);
-             PRAGMA user_version=29;",
+             INSERT INTO kotobaboy_backup_manifest VALUES (30, 1, 1);
+             PRAGMA user_version=30;",
         ).unwrap();
         drop(newer);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&newer_path, 28),
-            Err(StorageError::UnsupportedSchema(29))
+            AppStorage::inspect_database_backup(&newer_path, 29),
+            Err(StorageError::UnsupportedSchema(30))
         ));
 
         let incomplete_path = directory.path().join("incomplete.kbbackup");
@@ -2165,7 +2165,7 @@ mod tests {
         ).unwrap();
         drop(incomplete);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&incomplete_path, 28),
+            AppStorage::inspect_database_backup(&incomplete_path, 29),
             Err(StorageError::InvalidInput(_))
         ));
     }
@@ -2205,8 +2205,8 @@ mod tests {
             .query_row("PRAGMA journal_mode", [], |row| row.get(0))
             .unwrap();
         assert_eq!(journal_mode, "wal");
-        let rollback = AppStorage::inspect_database_backup(&rollback_path, 28).unwrap();
-        assert_eq!(rollback.schema_version, 28);
+        let rollback = AppStorage::inspect_database_backup(&rollback_path, 29).unwrap();
+        assert_eq!(rollback.schema_version, 29);
         let rollback_db = Connection::open(rollback_path).unwrap();
         let old_profile_exists: i64 = rollback_db
             .query_row(
@@ -2231,14 +2231,14 @@ mod tests {
         let backup_path = directory.path().join("schema-sixteen.kbbackup");
         source.backup_database(&backup_path, 1_704_240_000).unwrap();
         assert!(
-            AppStorage::inspect_database_backup(&backup_path, 28)
+            AppStorage::inspect_database_backup(&backup_path, 29)
                 .unwrap()
                 .requires_migration
         );
 
         let active = AppStorage::open(directory.path().join("active.sqlite3")).unwrap();
         active.restore_database_backup(&backup_path).unwrap();
-        assert_eq!(active.schema_version().unwrap(), 28);
+        assert_eq!(active.schema_version().unwrap(), 29);
         let restored_table_exists: i64 = active
             .connection
             .lock()
@@ -2802,7 +2802,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 28);
+        assert_eq!(version, 29);
         assert_eq!(objective, "sentence-builder");
         assert!(table_sql.contains("vocabulary-meaning"));
     }
@@ -2931,7 +2931,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 28);
+        assert_eq!(version, 29);
         assert!(table_exists);
         assert!(captures_table_exists);
     }
@@ -3055,7 +3055,7 @@ mod tests {
             [],
             |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 28);
+        assert_eq!(version, 29);
         assert!(table_exists);
     }
 
@@ -3077,7 +3077,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 28);
+        assert_eq!(version, 29);
         assert!(table_exists);
     }
 
@@ -3504,6 +3504,157 @@ mod tests {
     }
 
     #[test]
+    fn study_cards_can_be_suspended_archived_and_restored_without_losing_reviews() {
+        let storage = AppStorage::in_memory().unwrap();
+        let profile = LearnerProfile {
+            id: "study-card-lifecycle".into(),
+            name: "Study card lifecycle".into(),
+            created_at: 1,
+        };
+        storage.create_learner_profile(&profile).unwrap();
+        let card_id = storage
+            .save_study_card(&StudyCardInput {
+                profile_id: profile.id.clone(),
+                card_type: "word".into(),
+                front: "日本語".into(),
+                back: "japonês".into(),
+                source_text: None,
+                game_sha256: None,
+                dialog_id: None,
+                created_at: 1,
+            })
+            .unwrap();
+
+        assert!(
+            storage
+                .set_study_card_suspended(&profile.id, card_id, true, 10)
+                .unwrap()
+        );
+        assert!(
+            storage
+                .list_due_study_cards(&profile.id, 100, 10)
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(
+            storage.list_study_cards(&profile.id, 10).unwrap()[0].suspended_at,
+            Some(10)
+        );
+        assert!(
+            storage
+                .review_study_card(&profile.id, card_id, 2, 100)
+                .is_err()
+        );
+
+        assert!(
+            storage
+                .set_study_card_suspended(&profile.id, card_id, false, 20)
+                .unwrap()
+        );
+        storage
+            .review_study_card(&profile.id, card_id, 2, 100)
+            .unwrap();
+        assert!(
+            storage
+                .set_study_card_archived(&profile.id, card_id, true, 200)
+                .unwrap()
+        );
+        assert!(
+            storage
+                .list_due_study_cards(&profile.id, 100_000, 10)
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(
+            storage.list_study_cards(&profile.id, 10).unwrap()[0].archived_at,
+            Some(200)
+        );
+        assert!(
+            storage
+                .review_study_card(&profile.id, card_id, 3, 300)
+                .is_err()
+        );
+        assert!(
+            storage
+                .set_study_card_archived(&profile.id, card_id, false, 400)
+                .unwrap()
+        );
+        assert_eq!(
+            storage
+                .list_due_study_cards(&profile.id, 100_000, 10)
+                .unwrap()
+                .len(),
+            1
+        );
+
+        let review_count: i64 = storage
+            .connection
+            .lock()
+            .unwrap()
+            .query_row(
+                "SELECT COUNT(*) FROM study_review_events WHERE card_id=?1",
+                [card_id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(review_count, 1);
+    }
+
+    #[test]
+    fn schema_28_migrates_study_card_lifecycle_fields() {
+        let storage = AppStorage::in_memory().unwrap();
+        let profile = LearnerProfile {
+            id: "schema-28-profile".into(),
+            name: "Schema 28".into(),
+            created_at: 1,
+        };
+        storage.create_learner_profile(&profile).unwrap();
+        let card_id = storage
+            .save_study_card(&StudyCardInput {
+                profile_id: profile.id,
+                card_type: "word".into(),
+                front: "語彙".into(),
+                back: "vocabulário".into(),
+                source_text: None,
+                game_sha256: None,
+                dialog_id: None,
+                created_at: 1,
+            })
+            .unwrap();
+        let connection = storage.connection.lock().unwrap();
+        connection
+            .execute_batch(
+                "DROP INDEX study_cards_active_due_idx;
+             ALTER TABLE study_cards DROP COLUMN suspended_at;
+             ALTER TABLE study_cards DROP COLUMN archived_at;
+             PRAGMA user_version=28;",
+            )
+            .unwrap();
+        migrations::migrate(&connection).unwrap();
+
+        let version: i64 = connection
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        let lifecycle_columns: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM pragma_table_info('study_cards') WHERE name IN ('suspended_at','archived_at')",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(version, 29);
+        assert_eq!(lifecycle_columns, 2);
+        let preserved_card_id: i64 = connection
+            .query_row(
+                "SELECT id FROM study_cards WHERE front='語彙'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(preserved_card_id, card_id);
+    }
+
+    #[test]
     fn study_scheduler_resolves_nonexistent_local_time_after_spring_forward() {
         let timezone = chrono_tz::America::New_York;
         let reviewed_at = timezone
@@ -3924,7 +4075,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 28);
+        assert_eq!(version, 29);
         assert!(table_exists && emulator_events_exist && profile_settings_exist);
     }
 
@@ -3966,7 +4117,7 @@ mod tests {
             )
             .unwrap();
 
-        assert_eq!(version, 28);
+        assert_eq!(version, 29);
         assert_eq!(timezone, "UTC");
         assert_eq!(policy, "qualitative-v1");
         assert_eq!((minimum, recognized, consolidated), (3, 500, 800));

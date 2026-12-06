@@ -91,6 +91,58 @@
     }
   </section>
 
+  <section class="study-panel" aria-labelledby="deck-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="deck-title">Cartões do perfil</h2>
+        <p>
+          Suspenda um cartão para pausar a agenda ou arquive-o para removê-lo da revisão. Ambos
+          podem ser revertidos e preservam o histórico.
+        </p>
+      </div>
+    </div>
+    @if (allCards().length) {
+      <ul class="card-management-list">
+        @for (card of allCards(); track card.id) {
+          <li>
+            <div>
+              <p class="card-kind">{{ card.cardType }}</p>
+              <p class="card-text" lang="ja">{{ card.front }}</p>
+              <p>{{ card.back }}</p>
+              @if (card.archivedAt !== null) {
+                <span class="card-status">Arquivado</span>
+              } @else if (card.suspendedAt !== null) {
+                <span class="card-status">Suspenso</span>
+              } @else {
+                <span class="card-status">Ativo</span>
+              }
+            </div>
+            <div class="card-management-actions">
+              @if (card.archivedAt !== null) {
+                <button type="button" [disabled]="busy()" (click)="setCardArchived(card, false)">
+                  Restaurar
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="setCardSuspended(card, card.suspendedAt === null)"
+                >
+                  {{ card.suspendedAt === null ? 'Suspender' : 'Retomar' }}
+                </button>
+                <button type="button" [disabled]="busy()" (click)="setCardArchived(card, true)">
+                  Arquivar
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty-message">Este perfil ainda não tem cartões.</p>
+    }
+  </section>
+
   <section class="study-panel" aria-labelledby="exercise-title">
     <div class="section-heading">
       <div>
@@ -362,8 +414,8 @@
 
     <div class="study-export" aria-label="Exportar e importar cartões">
       <p>
-        Pacote portátil local de até 5.000 cartões. Não inclui histórico SRS nem identificadores da
-        ROM.
+        Pacote local dos cartões ativos deste perfil. Não inclui histórico SRS nem identificadores
+        da ROM.
       </p>
       <label class="source-export-option">
         <input
@@ -373,13 +425,25 @@
         />
         Incluir frases de origem dos cartões deste perfil no pacote JSON/CSV
       </label>
-      <button type="button" [disabled]="busy() || !allCards().length" (click)="exportCards('json')">
+      <button
+        type="button"
+        [disabled]="busy() || !activeCards().length"
+        (click)="exportCards('json')"
+      >
         Exportar JSON
       </button>
-      <button type="button" [disabled]="busy() || !allCards().length" (click)="exportCards('csv')">
+      <button
+        type="button"
+        [disabled]="busy() || !activeCards().length"
+        (click)="exportCards('csv')"
+      >
         Exportar CSV
       </button>
-      <button type="button" [disabled]="busy() || !allCards().length" (click)="exportCards('anki')">
+      <button
+        type="button"
+        [disabled]="busy() || !activeCards().length"
+        (click)="exportCards('anki')"
+      >
         Exportar TSV para Anki
       </button>
       <label class="field-label" for="study-import"

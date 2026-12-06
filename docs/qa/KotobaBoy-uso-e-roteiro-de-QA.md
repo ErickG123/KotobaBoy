@@ -25,14 +25,15 @@ Este roteiro cobre as funcionalidades existentes e as entregas EXP-19 a EXP-21A,
 2. Escolha uma janela de 7, 30, 90 ou 365 dias; opcionalmente filtre por SHA-256 exato da ROM.
 3. Confira exposições, consultas, ajuda revelada, respostas avaliadas, taxa correta e revisões SRS. Sem denominador, a taxa deve aparecer como indisponível (—).
 4. Ajuste e salve a meta diária de revisões, de 1 a 500.
-5. Exporte CSV, JSON ou Markdown apenas quando desejar. O relatório usa dias UTC. Capturas de diálogo sem vínculo seguro não são atribuídas ao perfil.
+5. Exporte CSV, JSON ou Markdown apenas quando desejar. O relatório agrupa por dia civil no fuso salvo no perfil e inclui período, amostra e versão do cálculo. Capturas de diálogo sem vínculo seguro não são atribuídas ao perfil.
 
 ### Cartões e revisão (`/study`)
 
 1. Selecione um perfil. Crie um cartão com frente, verso e, opcionalmente, frase de origem revisada; faça uma revisão quando aparecer como vencido e escolha sua autoavaliação.
 2. Exporte até 5.000 cartões como pacote JSON KotobaBoy v2, CSV UTF-8 ou TSV de três campos (frente/verso/tags) para importar manualmente no Anki. Confira o manifesto `sections: ["cards"]`; frases de origem devem ficar ausentes por padrão. Marque explicitamente **Incluir frases de origem selecionadas no pacote JSON/CSV** para incluí-las. Os arquivos não incluem histórico SRS, agenda, mídia nem identificadores da ROM/captura.
 3. Para importar, escolha um JSON KotobaBoy v1 com até 10 MiB e 5.000 cartões. A operação é atômica, fica no perfil selecionado e deduplica cartões repetidos.
-4. Para exercícios, confirme uma correção no Histórico (salve explicitamente o texto corrigido, mesmo se decidiu manter o texto OCR). Em `/study`, selecione essa fonte confirmada e uma partícula ou forma conjugada; responda antes de revelar e confira que apenas a forma original, com NFC e trim externo, é aceita.
+4. Na lista **Cartões do perfil**, suspenda um cartão vencido e confirme que ele sai da revisão diária; retome-o e confira que volta sem mudar o histórico. Arquive o cartão, confirme que sai da revisão e do pacote ativo, depois restaure-o e confira que as revisões anteriores continuam registradas.
+5. Para exercícios, confirme uma correção no Histórico (salve explicitamente o texto corrigido, mesmo se decidiu manter o texto OCR). Em `/study`, selecione essa fonte confirmada e uma partícula ou forma conjugada; responda antes de revelar e confira que apenas a forma original, com NFC e trim externo, é aceita.
 5. Use **Preparar cartão vinculado à captura** e salve o cartão. Confira origem, SHA da ROM e isolamento do perfil no Histórico/backup; as respostas do exercício não são salvas.
 
 ### Segunda tela de estudo (`/emulator`)

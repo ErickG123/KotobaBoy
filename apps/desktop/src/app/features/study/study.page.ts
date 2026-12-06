@@ -27,6 +27,7 @@ import {
   studyCardsCsv,
 } from './utils/study-export.util';
 import { createStudyAttemptExport } from './utils/study-attempt-export.util';
+import { activeStudyCards } from './utils/study-card-state.util';
 import {
   createClozeExercise,
   createListeningExercise,
@@ -54,6 +55,7 @@ export class StudyPage implements OnInit, OnDestroy {
   protected readonly selectedProfileId = signal('');
   protected readonly cards = signal<StudyCard[]>([]);
   protected readonly allCards = signal<StudyCard[]>([]);
+  protected readonly activeCards = computed(() => activeStudyCards(this.allCards()));
   protected readonly correctedSources = signal<StudyCorrectedSource[]>([]);
   protected readonly exerciseAttempts = signal<StudyAttempt[]>([]);
   protected readonly selectedSourceId = signal('');
@@ -220,7 +222,7 @@ export class StudyPage implements OnInit, OnDestroy {
   }
 
   protected exportCards(format: 'json' | 'csv' | 'anki'): void {
-    const cards = this.allCards();
+    const cards = this.activeCards();
     if (!cards.length) return;
     const content =
       format === 'json'
@@ -248,6 +250,16 @@ export class StudyPage implements OnInit, OnDestroy {
 
   protected setIncludeAttemptSourceDataInExport(event: Event): void {
     this.includeAttemptSourceDataInExport.set((event.target as HTMLInputElement).checked);
+  }
+
+  protected async setCardSuspended(card: StudyCard, suspended: boolean): Promise<void> {
+    await this.updateCardState(() =>
+      this.study.setCardSuspended(card.profileId, card.id, suspended),
+    );
+  }
+
+  protected async setCardArchived(card: StudyCard, archived: boolean): Promise<void> {
+    await this.updateCardState(() => this.study.setCardArchived(card.profileId, card.id, archived));
   }
 
   protected async exportAttempts(): Promise<void> {
@@ -648,6 +660,22 @@ export class StudyPage implements OnInit, OnDestroy {
     this.cards.set(due);
     this.allCards.set(all);
     this.exerciseAttempts.set(attempts);
+  }
+
+  private async updateCardState(update: () => Promise<boolean>): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      const updated = await update();
+      if (!updated) throw new Error('O cartão não pertence ao perfil selecionado.');
+      await this.refresh();
+      this.savedMessage.set('Estado do cartão atualizado. O histórico de revisões foi preservado.');
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   private setError(error: unknown): void {
