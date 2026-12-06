@@ -7,6 +7,7 @@
 
 - Branch `main`, HEAD base `0e6469b` com alterações locais do incremento EXP-14 em andamento. Actions está validada para o HEAD base, não para essas alterações não commitadas.
 - No código local atual, `npm run check` passou com arquitetura 233 TypeScript, Angular 229/229, Rust 141 testes ativos e três integrações live ignoradas; `npm run build` passou Angular production e Tauri Release. O aviso conhecido de SCSS do emulador permanece em 11,98 KiB para budget de 8 KiB.
+- Separadamente, integração Rust do Ollama local `qwen2.5:3b` passou 2/2 (tradução loopback e cancelamento em streaming); ela não valida o chat EXP-15 nem a UI instalada. Live OCR continua não executado nesta rodada.
 - GitHub Actions [47694056053](https://github.com/ErickG123/KotobaBoy/actions/runs/47694056053) concluiu com sucesso no SHA `0e6469b9923f376e65293174db2d3531ca483790`, incluindo pacote NSIS e instalação/startup smoke isolados para schema v29. Isso não cobre as alterações locais de importação de snapshot nem upgrade sobre uma instalação preexistente.
 - Nenhum QA visual, físico ou de instalação foi executado nesta leva. Consulte [matriz de aceitação](acceptance-matrix.md), [status de desenvolvimento](status.md), [roteiro de QA](../qa/KotobaBoy-uso-e-roteiro-de-QA.md), [pendências da expansão](../roadmap/expansao/PENDENCIAS.md) e os relatórios por fase para evidências detalhadas.
 
