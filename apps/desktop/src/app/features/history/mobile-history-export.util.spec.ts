@@ -16,6 +16,7 @@ const dialog: DialogRecord = {
   roiHeight: 50,
   frameWidth: 160,
   frameHeight: 144,
+  frameSequence: 118,
   preprocessing: 'private-preprocessing',
   ocrElapsedMs: 500,
   capturedAt: 1_796_313_600,

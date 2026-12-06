@@ -31,6 +31,7 @@ export interface OverlayPayload {
   romSha256: string;
   sessionId: string;
   generation: number;
+  frameSequence: number | null;
   sourceText: string;
   translatedText: string;
   expiresAt: number;

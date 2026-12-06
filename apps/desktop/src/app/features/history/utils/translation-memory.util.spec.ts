@@ -17,6 +17,7 @@ function dialog(id: number, sourceText: string, naturalText: string): DialogReco
     roiHeight: null,
     frameWidth: null,
     frameHeight: null,
+    frameSequence: null,
     preprocessing: null,
     ocrElapsedMs: null,
     capturedAt: id,

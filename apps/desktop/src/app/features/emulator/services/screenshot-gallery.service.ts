@@ -91,6 +91,12 @@ function isStoredScreenshot(value: unknown): value is StoredScreenshot {
     typeof value['capturedAt'] === 'string' &&
     typeof value['width'] === 'number' &&
     typeof value['height'] === 'number' &&
+    (!('frameSequence' in value) ||
+      (typeof value['frameSequence'] === 'number' &&
+        Number.isSafeInteger(value['frameSequence']) &&
+        value['frameSequence'] >= 0)) &&
+    (!('sessionId' in value) ||
+      (typeof value['sessionId'] === 'string' && value['sessionId'].length <= 128)) &&
     value['image'] instanceof Blob
   );
 }

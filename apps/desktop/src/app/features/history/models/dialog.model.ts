@@ -32,6 +32,7 @@ export interface DialogRecord {
   roiHeight: number | null;
   frameWidth: number | null;
   frameHeight: number | null;
+  frameSequence: number | null;
   preprocessing: string | null;
   ocrElapsedMs: number | null;
   capturedAt: number;

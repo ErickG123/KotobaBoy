@@ -88,6 +88,7 @@ import {
 import { JapaneseTtsService } from './services/japanese-tts.service';
 import { gameVolumeForSpeech } from './utils/japanese-audio.util';
 import { isOverlayPayloadCurrent } from './utils/overlay-payload.util';
+import { parseFramePacketMetadata } from './utils/frame-packet.util';
 import { clampOverlayPosition } from './utils/overlay-position.util';
 import { segmentOverlaySource } from './utils/overlay-text-segments.util';
 import { isValidSaveSlotName } from './utils/save-slot-name.util';
@@ -262,6 +263,8 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   protected readonly temporaryOverlay = signal(false);
   protected readonly overlaySuppressed = signal(false);
   private readonly captureGeneration = signal(0);
+  private latestRenderedFrameSequence: number | null = null;
+  private latestRenderedFrameSessionId: string | null = null;
   protected readonly assistanceCaptureId = computed(() => {
     const rom = this.state.activeRom();
     return rom ? rom.sha256 + ':' + this.captureGeneration() : null;
@@ -401,31 +404,29 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
       if (this.state.activeRom() && this.screen && this.tauri.isDesktop) {
         void this.sendKeys();
         try {
+          const requestedSessionId = String(this.state.activeRomSession());
+          const requestedRomHash = this.state.activeRom()?.sha256;
           const buffer = await this.tauri.invoke<ArrayBuffer>('read_latest_frame');
-          if (buffer.byteLength >= 28) {
-            const view = new DataView(buffer);
-            const width = view.getUint32(16, true);
-            const height = view.getUint32(20, true);
-            const stride = view.getUint32(24, true);
-            if (
-              width > 0 &&
-              height > 0 &&
-              stride === width * 4 &&
-              buffer.byteLength === 28 + stride * height
-            ) {
-              const canvas = this.screen.nativeElement;
-              if (canvas.width !== width || canvas.height !== height) {
-                canvas.width = width;
-                canvas.height = height;
-              }
-              canvas
-                .getContext('2d')
-                ?.putImageData(
-                  new ImageData(new Uint8ClampedArray(buffer, 28), width, height),
-                  0,
-                  0,
-                );
+          const frame = parseFramePacketMetadata(buffer);
+          if (
+            frame &&
+            String(this.state.activeRomSession()) === requestedSessionId &&
+            this.state.activeRom()?.sha256 === requestedRomHash
+          ) {
+            const canvas = this.screen.nativeElement;
+            if (canvas.width !== frame.width || canvas.height !== frame.height) {
+              canvas.width = frame.width;
+              canvas.height = frame.height;
             }
+            canvas
+              .getContext('2d')
+              ?.putImageData(
+                new ImageData(new Uint8ClampedArray(buffer, 28), frame.width, frame.height),
+                0,
+                0,
+              );
+            this.latestRenderedFrameSequence = frame.sequence;
+            this.latestRenderedFrameSessionId = requestedSessionId;
           }
         } catch (error) {
           this.error.set(error instanceof Error ? error.message : String(error));
@@ -788,6 +789,7 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     const sourceSession = this.state.activeRomSession();
     const sourceRomHash = this.state.activeRom()?.sha256;
     if (!sourceRomHash) return;
+    const sourceSessionId = String(sourceSession);
     this.cancelStudySpeech();
     this.cancelTranslation();
     this.invalidateOverlayForNewSource();
@@ -805,6 +807,12 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
         this.state.emulatorPaused.set(true);
         resumeAfterCapture = true;
       }
+      const sourceFrameSequence =
+        this.latestRenderedFrameSessionId === sourceSessionId
+          ? this.latestRenderedFrameSequence
+          : null;
+      const sourceFrameWidth = canvas.width;
+      const sourceFrameHeight = canvas.height;
       const original = createOcrCanvas(canvas, sx, sy, sw, sh, 'original');
       const originalBlob = await new Promise<Blob>((resolve, reject) =>
         original.toBlob(
@@ -844,8 +852,9 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
         roiY: sy,
         roiWidth: sw,
         roiHeight: sh,
-        frameWidth: canvas.width,
-        frameHeight: canvas.height,
+        frameWidth: sourceFrameWidth,
+        frameHeight: sourceFrameHeight,
+        frameSequence: sourceFrameSequence ?? undefined,
         preprocessing: this.prefs.ocrPreprocessing(),
         ocrElapsedMs: result.elapsedMs,
       });
@@ -1258,6 +1267,9 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     const canvas = this.screen?.nativeElement;
     const romSha256 = this.state.activeRom()?.sha256;
     if (!canvas || !romSha256) return;
+    const sessionId = String(this.state.activeRomSession());
+    const frameSequence =
+      this.latestRenderedFrameSessionId === sessionId ? this.latestRenderedFrameSequence : null;
     try {
       const image = await canvasToPng(canvas);
       const screenshot: StoredScreenshot = {
@@ -1266,6 +1278,8 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
         capturedAt: new Date().toISOString(),
         width: canvas.width,
         height: canvas.height,
+        frameSequence: frameSequence ?? undefined,
+        sessionId,
         image,
       };
       await this.screenshotGallery.add(screenshot);
@@ -2365,6 +2379,7 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
       romSha256,
       sessionId: String(session),
       generation,
+      frameSequence: capture?.frameSequence ?? null,
       sourceText,
       translatedText,
       expiresAt: Date.now() + this.overlayPreferences().durationSeconds * 1_000,

@@ -22,6 +22,7 @@ pub(crate) struct DialogSummary {
     roi_height: Option<u32>,
     frame_width: Option<u32>,
     frame_height: Option<u32>,
+    frame_sequence: Option<u64>,
     preprocessing: Option<String>,
     ocr_elapsed_ms: Option<u64>,
     captured_at: i64,
@@ -39,6 +40,7 @@ pub(crate) struct OcrCaptureInput {
     roi_height: u32,
     frame_width: u32,
     frame_height: u32,
+    frame_sequence: Option<u64>,
     preprocessing: String,
     ocr_elapsed_ms: u64,
 }
@@ -53,6 +55,7 @@ impl From<OcrCaptureInput> for kotobaboy_storage::OcrCaptureMetadata {
             roi_height: input.roi_height,
             frame_width: input.frame_width,
             frame_height: input.frame_height,
+            frame_sequence: input.frame_sequence,
             preprocessing: input.preprocessing,
             ocr_elapsed_ms: input.ocr_elapsed_ms,
         }
@@ -260,6 +263,7 @@ pub(crate) fn list_dialogs(
                 roi_height: dialog.roi_height,
                 frame_width: dialog.frame_width,
                 frame_height: dialog.frame_height,
+                frame_sequence: dialog.frame_sequence,
                 preprocessing: dialog.preprocessing,
                 ocr_elapsed_ms: dialog.ocr_elapsed_ms,
                 captured_at: dialog.captured_at,

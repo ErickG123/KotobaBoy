@@ -4,7 +4,7 @@ use super::StorageError;
 
 pub(super) fn migrate(connection: &Connection) -> Result<(), StorageError> {
     let mut version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 27 {
+    if version > 28 {
         return Err(StorageError::UnsupportedSchema(version));
     }
     if version == 0 {
@@ -739,6 +739,29 @@ pub(super) fn migrate(connection: &Connection) -> Result<(), StorageError> {
                 SELECT id FROM learner_profiles;
              PRAGMA user_version=27;",
         )?;
+        transaction.commit()?;
+    }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version < 28 {
+        let transaction = connection.unchecked_transaction()?;
+        let dialogs_table_exists: bool = transaction.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='dialogs')",
+            [],
+            |row| row.get(0),
+        )?;
+        if dialogs_table_exists {
+            let frame_sequence_exists: bool = transaction.query_row(
+                "SELECT EXISTS(SELECT 1 FROM pragma_table_info('dialogs') WHERE name='frame_sequence')",
+                [],
+                |row| row.get(0),
+            )?;
+            if !frame_sequence_exists {
+                transaction.execute_batch(
+                    "ALTER TABLE dialogs ADD COLUMN frame_sequence INTEGER CHECK(frame_sequence IS NULL OR frame_sequence >= 0);",
+                )?;
+            }
+        }
+        transaction.execute_batch("PRAGMA user_version=28;")?;
         transaction.commit()?;
     }
     Ok(())

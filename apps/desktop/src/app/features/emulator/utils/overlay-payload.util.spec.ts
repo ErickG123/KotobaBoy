@@ -6,6 +6,7 @@ const payload: OverlayPayload = {
   romSha256: 'a'.repeat(64),
   sessionId: '7',
   generation: 3,
+  frameSequence: 118,
   sourceText: '準備しておく。',
   translatedText: 'Vou preparar.',
   expiresAt: 20_000,

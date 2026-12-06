@@ -4,6 +4,8 @@ export interface ScreenshotMetadata {
   capturedAt: string;
   width: number;
   height: number;
+  frameSequence?: number;
+  sessionId?: string;
 }
 
 export interface StoredScreenshot extends ScreenshotMetadata {

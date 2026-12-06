@@ -58,6 +58,7 @@ export interface OcrCaptureMetadata {
   roiHeight: number;
   frameWidth: number;
   frameHeight: number;
+  frameSequence?: number;
   preprocessing: OcrPreprocessing;
   ocrElapsedMs: number;
 }

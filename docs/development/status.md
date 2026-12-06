@@ -1,6 +1,6 @@
 # Development status
 
-Updated 2026-12-04 in the Windows x64 workspace.
+Updated 2026-12-06 in the Windows x64 workspace. The initial phase table is a historical snapshot; dated follow-ups below and `acceptance-matrix.md` carry newer evidence.
 
 ## Phase status
 
@@ -293,6 +293,10 @@ A validação remota do incremento EXP-07 concluiu com sucesso em [GitHub Action
 ## EXP-20 — correção da mensagem do fluxo de restore (2026-12-06)
 
 A UI de Backup dizia incorretamente que a restauração não estava disponível, apesar do fluxo implementado de preview, confirmação, restore validado e snapshot de rollback. A mensagem agora descreve que a restauração substitui o banco local e cria rollback antes. Nenhuma lógica, contrato ou dado foi alterado. Ver `reports/KB-EXP-20-backup-portability.md`.
+
+## EXP-10 — identidade de frame de origem (2026-12-06)
+
+O contador nativo do pacote binário de frame agora acompanha a captura OCR, fica persistido como metadado opcional do diálogo (SQLite schema v28), aparece no payload do overlay e é registrado com sessão nas capturas locais. A migration v27→v28 preserva dados legados; teste cobre abertura de banco v27 e round-trip da sequência. `npm run check` passou (225 TypeScript, arquitetura 9/9, Angular 217/217, lint/format, rustfmt, Clippy e testes Rust; 3 integrações live opcionais ignoradas). `npm run build` passou (Angular production e Tauri Release), aviso SCSS 11,98/8 KiB. Composição PNG do overlay, QA visual/instalado e benchmark pareado continuam pendentes. Ver `reports/KB-EXP-10-translation-overlay.md`.
 
 ## Incremento EXP-10 — reposicionamento do overlay (2026-12-06)
 

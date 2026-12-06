@@ -15,6 +15,7 @@ pub struct DialogRecord {
     pub roi_height: Option<u32>,
     pub frame_width: Option<u32>,
     pub frame_height: Option<u32>,
+    pub frame_sequence: Option<u64>,
     pub preprocessing: Option<String>,
     pub ocr_elapsed_ms: Option<u64>,
     pub captured_at: i64,
@@ -64,6 +65,7 @@ pub struct OcrCaptureMetadata {
     pub roi_height: u32,
     pub frame_width: u32,
     pub frame_height: u32,
+    pub frame_sequence: Option<u64>,
     pub preprocessing: String,
     pub ocr_elapsed_ms: u64,
 }
@@ -136,7 +138,13 @@ impl AppStorage {
                     | "gray-contrast-4x"
                     | "threshold-4x"
             );
-            if !fits_frame || !valid_hash || !valid_preprocessing || capture.ocr_elapsed_ms > 90_000
+            if !fits_frame
+                || !valid_hash
+                || !valid_preprocessing
+                || capture.ocr_elapsed_ms > 90_000
+                || capture
+                    .frame_sequence
+                    .is_some_and(|sequence| sequence > i64::MAX as u64)
             {
                 return Err(StorageError::InvalidInput(
                     "metadados da captura OCR invalidos",
@@ -145,11 +153,11 @@ impl AppStorage {
         }
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
         connection.execute(
-            "INSERT INTO dialogs (game_sha256, session_id, raw_text, corrected_text, ocr_model, crop_sha256, roi_x, roi_y, roi_width, roi_height, frame_width, frame_height, preprocessing, ocr_elapsed_ms, captured_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, unixepoch())",
+            "INSERT INTO dialogs (game_sha256, session_id, raw_text, corrected_text, ocr_model, crop_sha256, roi_x, roi_y, roi_width, roi_height, frame_width, frame_height, preprocessing, ocr_elapsed_ms, frame_sequence, captured_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, unixepoch())",
             params![game_sha256, session_id, raw_text, corrected_text, ocr_model,
                 capture.map(|value| value.crop_sha256.as_str()), capture.map(|value| value.roi_x), capture.map(|value| value.roi_y),
                 capture.map(|value| value.roi_width), capture.map(|value| value.roi_height), capture.map(|value| value.frame_width),
-                capture.map(|value| value.frame_height), capture.map(|value| value.preprocessing.as_str()), capture.map(|value| value.ocr_elapsed_ms as i64)],
+                capture.map(|value| value.frame_height), capture.map(|value| value.preprocessing.as_str()), capture.map(|value| value.ocr_elapsed_ms as i64), capture.and_then(|value| value.frame_sequence).map(|value| value as i64)],
         )?;
         Ok(connection.last_insert_rowid())
     }
@@ -197,7 +205,7 @@ impl AppStorage {
 
     pub fn list_dialogs(&self, game_sha256: &str) -> Result<Vec<DialogRecord>, StorageError> {
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
-        let mut statement = connection.prepare("SELECT id, game_sha256, session_id, raw_text, corrected_text, ocr_model, crop_sha256, roi_x, roi_y, roi_width, roi_height, frame_width, frame_height, preprocessing, ocr_elapsed_ms, captured_at FROM dialogs WHERE game_sha256=?1 ORDER BY captured_at DESC, id DESC")?;
+        let mut statement = connection.prepare("SELECT id, game_sha256, session_id, raw_text, corrected_text, ocr_model, crop_sha256, roi_x, roi_y, roi_width, roi_height, frame_width, frame_height, preprocessing, ocr_elapsed_ms, frame_sequence, captured_at FROM dialogs WHERE game_sha256=?1 ORDER BY captured_at DESC, id DESC")?;
         let rows = statement.query_map([game_sha256], |row| {
             Ok(DialogRecord {
                 id: row.get(0)?,
@@ -215,7 +223,8 @@ impl AppStorage {
                 frame_height: row.get(12)?,
                 preprocessing: row.get(13)?,
                 ocr_elapsed_ms: row.get::<_, Option<i64>>(14)?.map(|value| value as u64),
-                captured_at: row.get(15)?,
+                frame_sequence: row.get::<_, Option<i64>>(15)?.map(|value| value as u64),
+                captured_at: row.get(16)?,
             })
         })?;
         rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)

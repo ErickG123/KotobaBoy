@@ -1,6 +1,6 @@
 # Pendências de execução — KotobaBoy 2.0
 
-Atualizado em 2026-12-04. Este arquivo registra o que ainda nao foi concluido ou comprovado; itens nao auditados nao significam capacidade ausente.
+Atualizado em 2026-12-06. O panorama inicial abaixo é um snapshot histórico; os adendos datados ao final e `docs/development/acceptance-matrix.md` refletem revalidações posteriores. Itens não auditados não significam capacidade ausente.
 
 ## Retomada atual — código avançado com QA adiado
 
@@ -325,3 +325,7 @@ A Actions Windows `47677091971` passou no SHA `0eb25b3b4c27149e6f934eba423dfd776
 EXP-10 ganhou reposicionamento livre do overlay por arraste e setas, com limites de geometria, persistência por ROM e compatibilidade com preferências antigas acima/abaixo. Testes focados 8/8, arquitetura 215 TS e ESLint passaram. Build/check e QA visual/instalado ainda pendentes; frame ID nativo e export PNG composto continuam abertos.
 
 Validação local concluída para o overlay: `npm run check` (215 TS, 9/9 regras, Angular 205/205, Rust 134, lint/format/rustfmt/Clippy) e `npm run build` passaram; 3 integrações live opcionais foram ignoradas. SCSS 11,98/8 KiB, abaixo do limite fatal de 12 KiB. A Actions do incremento ainda será verificada após publicação.
+
+### EXP-10 — sequência nativa vinculada à captura (2026-12-06)
+
+O adendo anterior descreve o estado da revisão precedente. O frontend agora lê a sequência do frame binário, descarta respostas de leitura que cruzem troca de ROM/sessão, e associa a sequência/sessão ao frame OCR e às capturas locais. A sequência é persistida em `dialogs.frame_sequence` com migration v27→v28, preservando valores nulos em dados legados. `npm run check` passou (225 TS, arquitetura 9/9, Angular 217/217 em 59 arquivos, Rustfmt/Clippy e 135 testes Rust ativos; três integrações live ignoradas). `npm run build` passou em Angular production e Tauri Release; o warning SCSS 11,98/8 KiB permanece. Composição opt-in do PNG, QA visual/instalado e medições pareadas permanecem abertos; EXP-10 continua PARCIAL. Detalhes: `docs/development/reports/KB-EXP-10-translation-overlay.md`.

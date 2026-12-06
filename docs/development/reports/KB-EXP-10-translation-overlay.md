@@ -75,4 +75,14 @@ A legenda agora possui um controle “Mover” com pointer capture para arraste 
 
 A fase EXP-10 permanece PARCIAL por ausência de ID exato do frame nativo, captura PNG com overlay opt-in, validação manual de layout e medições de FPS/latência pareadas.
 
+## Identidade do frame de origem — 2026-12-06
+
+Esta atualização substitui a pendência anterior de identificação do frame nativo. O pacote binário de `read_latest_frame` já carregava o contador `sequence` produzido pelo runtime; Angular agora o lê junto com o frame apresentado. A seleção de ROI captura essa sequência e as dimensões no mesmo instante em que inicia OCR, antes de qualquer `await`, e a tradução conserva a sequência no payload do overlay. `save_dialog` persiste a referência como `dialogs.frame_sequence`, devolvida por `list_dialogs`; capturas antigas permanecem com valor nulo. Screenshots locais passam a guardar também a sequência e a geração da sessão para desambiguar resets/reaberturas da mesma ROM.
+
+A migration aditiva v27→v28 preserva diálogos anteriores; o teste abre banco v27 com conteúdo existente e confirma migração, retenção do texto e `frameSequence = null`. O teste de proveniência grava e lê a sequência 118. O `frameSequence` limita-se a inteiros representáveis com segurança no transporte SQLite/JavaScript; se o runtime ultrapassar esse limite, a UI deixa a referência ausente em vez de atribuir um identificador inexato. Isso associa a captura ao frame de origem, mas não implementa composição PNG do overlay.
+
+Validação em 2026-12-06: `npm run check` passou com 225 arquivos TypeScript, arquitetura 9/9, Angular 217/217 em 59 arquivos, lint/formato, rustfmt, Clippy `-D warnings` e workspace Rust (135 testes ativos; 3 integrações live opcionais ignoradas). `npm run build` passou com Angular production e Tauri Release; aviso SCSS existente do emulador em 11,98/8 KiB. O build e os testes não substituem QA visual de layout/DPI/tela cheia. A composição opt-in de PNG, inspeção no desktop instalado e medições pareadas de FPS/latência continuam pendentes.
+
+EXP-10 permanece **PARCIAL**. O frame OCR e o payload de legenda têm identidade de sessão + sequência nativa; screenshot exportado ainda é canvas bruto.
+
 Validação concluída: `npm run check` passou com arquitetura 215 TypeScript, testes arquiteturais 9/9, Prettier/ESLint, Angular 205/205, rustfmt, Clippy `-D warnings` e 134 testes Rust; 3 integrações live opcionais foram ignoradas. `npm run build` passou com Angular production e Tauri Release. O primeiro build Angular detectou 12,06 KiB, acima do teto fatal de 12 KiB; combinei a regra de foco do handle com a já existente para tokens, sem ampliar o orçamento. O build final passou com 11,98 KiB (warning permanece acima de 8 KiB). `npm run format:check` e `git diff --check` também passaram. CI remoto do incremento será verificado após o push.
