@@ -129,6 +129,12 @@ O passo **Install package and smoke-test desktop startup** instalou o NSIS x64 e
 
 Este resultado não cobre upgrade sobre instalação anterior, recuperação de backup em falha real, interação visual local, áudio audível, OCR/WebView sob carga, DPI/múltiplos monitores, acessibilidade ou benchmark pareado. EXP-22 permanece **PARCIAL**; EXP-23 segue bloqueada até os demais gates de instalação, QA, assinatura e revisão legal. O run exibiu também aviso de depreciação do runtime Node 20 nas actions fixadas; não afetou o resultado.
 
+## CI atual — schema v28 e smoke NSIS (2026-12-06)
+
+Após a migration do SQLite v27→v28, duas execuções falharam apenas no smoke de instalação porque `scripts/smoke-nsis-ci.ps1` ainda aguardava schema 27 no polling de startup. O instalador já inicializava schema 28 e a validação subsequente do mesmo script também exigia 28. A condição foi corrigida; PowerShell Parser passou e GitHub Actions Windows `47688272287` passou no SHA `c34c16245e6dad9e99999a09971669b7683bf1f7`, incluindo native mGBA, OCR/Python, Angular, Rust Release, Clippy, testes, pacote NSIS, instalação isolada e startup/schema v28. Isso valida instalação limpa no runner efêmero, mas não upgrade sobre instalação anterior nem QA visual/físico local.
+
+EXP-22 continua **PARCIAL** por QA manual, acessibilidade, confirmação auditiva, benchmark pareado e teste de upgrade. EXP-23 permanece bloqueada por esses gates, assinatura e revisão legal; nenhum release foi publicado.
+
 ## Alteração local pós-CI — schema v26 EXP-13 (2026-12-04)
 
 Depois do run, a timeline ganhou eventos de metadados de captura/save/retrocesso e a migration v25→v26. `npm run check` e `npm run build` passaram localmente; o PowerShell do smoke fez parse e agora exige a tabela nova/schema v26. O run 47318048867 é anterior e valida schema v25, portanto esta alteração ainda precisa de CI/smoke remoto após a próxima publicação autorizada. EXP-22 continua **PARCIAL**.
