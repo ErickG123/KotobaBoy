@@ -43,3 +43,7 @@ O snapshot e o hash agora rodam em `spawn_blocking`, mantendo trabalho de arquiv
 Após schema v24, `npm run check` passou (182 TypeScript, arquitetura 9/9, Angular 164/164 e workspace Rust) e `npm run build` passou (Angular production e Tauri Release locked). A cobertura de storage inclui snapshot SQLite online, validação de manifesto/integridade, migração em staging e snapshot anterior ao restore; esses testes não provam recuperação de kill/queda elétrica nem restauração física de arquivos externos.
 
 EXP-20 permanece **PARCIAL**. O arquivo `.kbbackup` contém somente o banco de dados e o SHA-256 detecta corrupção acidental, não adulteração maliciosa. ROMs, BIOS, saves, estados, screenshots, caches e modelos não estão incluídos; Portable/Offline Mode e retenção continuam pendentes.
+
+## Correção de consistência da UI — 2026-12-06
+
+A mensagem de aviso em `apps/desktop/src/app/features/backup/backup.page.html` dizia que restauração não estava disponível, apesar dos botões e do fluxo de preview/restore já implementados. O texto foi corrigido para informar corretamente que restore substitui o banco local e cria previamente um arquivo de rollback no diretório do banco. A mudança é apenas descritiva; os comportamentos e contratos não foram alterados.

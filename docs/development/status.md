@@ -290,6 +290,10 @@ Alt+Seta esquerda/direita percorre tokens quando o foco está dentro do painel d
 
 A validação remota do incremento EXP-07 concluiu com sucesso em [GitHub Actions 47677091971](https://github.com/ErickG123/KotobaBoy/actions/runs/47677091971), SHA `0eb25b3b4c27149e6f934eba423dfd77646a57e3`, incluindo release Tauri, pacote e smoke NSIS schema 27.
 
+## EXP-20 — correção da mensagem do fluxo de restore (2026-12-06)
+
+A UI de Backup dizia incorretamente que a restauração não estava disponível, apesar do fluxo implementado de preview, confirmação, restore validado e snapshot de rollback. A mensagem agora descreve que a restauração substitui o banco local e cria rollback antes. Nenhuma lógica, contrato ou dado foi alterado. Ver `reports/KB-EXP-20-backup-portability.md`.
+
 ## Incremento EXP-10 — reposicionamento do overlay (2026-12-06)
 
 Adicionado arraste por handle com pointer capture e ajuste por setas do teclado. O overlay permanece dentro dos limites visíveis do stage; o movimento não propaga para seleção de ROI nem para os atalhos do emulador. Preferências por ROM guardam custom position, enquanto o formato antigo e os presets acima/abaixo mantêm o layout original até movimento explícito. Testes do utilitário/serviço: 8/8; arquitetura 215 TypeScript e ESLint passaram. Validação completa/build e QA manual visual ainda pendentes.
