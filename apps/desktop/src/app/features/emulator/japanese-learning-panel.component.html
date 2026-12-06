@@ -5,6 +5,18 @@
       <h2>Estudo de japonês</h2>
     </div>
     <div class="panel-toggles">
+      @if (ocrText() !== null) {
+        <button
+          type="button"
+          class="kb-btn kb-btn-sm"
+          (click)="toggleStudyPause()"
+          [attr.aria-pressed]="studyPaused()"
+          [attr.aria-label]="studyPaused() ? 'Retomar estudo' : 'Pausar estudo'"
+        >
+          <kb-icon [name]="studyPaused() ? 'play' : 'pause'" [size]="14" />
+          {{ studyPaused() ? 'Retomar' : 'Pausar estudo' }}
+        </button>
+      }
       <label class="assistance-select">
         <span>Ajuda</span>
         <select
@@ -101,7 +113,16 @@
   </div>
 
   <div class="panel-scroll">
-    @if (ocrText() === null) {
+    @if (studyPaused()) {
+      <section class="study-section study-paused" aria-live="polite">
+        <h3>Estudo pausado</h3>
+        <p>O conteúdo de leitura e tradução fica oculto até você retomar.</p>
+        <button type="button" class="kb-btn kb-btn-primary" (click)="toggleStudyPause()">
+          <kb-icon name="play" [size]="14" />
+          Retomar estudo
+        </button>
+      </section>
+    } @else if (ocrText() === null) {
       <kb-empty-state
         icon="scan"
         title="Nenhuma fala capturada"

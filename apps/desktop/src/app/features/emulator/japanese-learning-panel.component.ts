@@ -132,6 +132,7 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
   readonly mixerPreferencesChanged = output<void>();
 
   protected readonly editing = signal(false);
+  protected readonly studyPaused = signal(false);
   protected readonly copied = signal(false);
   protected readonly selectedTokenIndex = signal<number | null>(null);
   protected readonly hiddenTokenIndexes = signal<ReadonlySet<number>>(new Set());
@@ -156,7 +157,7 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
   private shadowingUrl: string | null = null;
   private recordingStartedAt = 0;
   private recordingLimitTimer: ReturnType<typeof setTimeout> | null = null;
-  private previousCaptureId: string | null = null;
+  private previousStudyContextKey: string | null = null;
 
   constructor() {
     this.japaneseTts.refreshVoices();
@@ -166,8 +167,11 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
     );
     effect(() => {
       const captureId = this.captureId();
-      if (captureId === this.previousCaptureId) return;
-      this.previousCaptureId = captureId;
+      const profileId = this.knowledgeMap.activeProfileId();
+      const gameSha256 = this.rom()?.sha256 ?? '';
+      const contextKey = `${profileId}:${gameSha256}:${captureId ?? ''}`;
+      if (contextKey === this.previousStudyContextKey) return;
+      this.previousStudyContextKey = contextKey;
       this.selectedTokenIndex.set(null);
       this.hiddenTokenIndexes.set(new Set());
       this.sentenceRevealedIndexes.set(new Set());
@@ -265,6 +269,17 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
     const scope: AssistancePreferenceScope =
       value === 'profile' || value === 'game' ? value : 'device';
     this.scopedAssistance.setScope(scope);
+  }
+
+  protected toggleStudyPause(): void {
+    const paused = !this.studyPaused();
+    if (paused) {
+      this.japaneseTts.cancel();
+      this.speechPlaybackChanged.emit(false);
+      if (this.recordingShadowing()) this.stopShadowingRecording();
+      if (this.translationBusy()) this.cancelTranslationRequested.emit();
+    }
+    this.studyPaused.set(paused);
   }
 
   @HostListener('keydown', ['$event'])
