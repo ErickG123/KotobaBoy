@@ -5,10 +5,11 @@
 
 ## Estado do workspace
 
-- Branch `main`, HEAD base `0e6469b` com alterações locais do incremento EXP-14 em andamento. Actions está validada para o HEAD base, não para essas alterações não commitadas.
+- Branch `main`, worktree limpo e sincronizado com `origin/main` no commit de documentação `f815c3c`; o incremento de código EXP-14 está no commit `0814354`.
 - No código local atual, `npm run check` passou com arquitetura 233 TypeScript, Angular 229/229, Rust 141 testes ativos e três integrações live ignoradas; `npm run build` passou Angular production e Tauri Release. O aviso conhecido de SCSS do emulador permanece em 11,98 KiB para budget de 8 KiB.
 - Separadamente, integração Rust do Ollama local `qwen2.5:3b` passou 2/2 (tradução loopback e cancelamento em streaming); ela não valida o chat EXP-15 nem a UI instalada. Live OCR continua não executado nesta rodada.
 - GitHub Actions [47694056053](https://github.com/ErickG123/KotobaBoy/actions/runs/47694056053) concluiu com sucesso no SHA `0e6469b9923f376e65293174db2d3531ca483790`, incluindo pacote NSIS e instalação/startup smoke isolados para schema v29. Isso não cobre as alterações locais de importação de snapshot nem upgrade sobre uma instalação preexistente.
+- Actions `47695580785` está validando `0814354` (inclui importação de snapshot) e `47695842831` valida o commit subsequente de documentação; ambos estavam em execução nesta atualização. O resultado do run `47694056053` permanece evidência do HEAD base schema v29.
 - Nenhum QA visual, físico ou de instalação foi executado nesta leva. Consulte [matriz de aceitação](acceptance-matrix.md), [status de desenvolvimento](status.md), [roteiro de QA](../qa/KotobaBoy-uso-e-roteiro-de-QA.md), [pendências da expansão](../roadmap/expansao/PENDENCIAS.md) e os relatórios por fase para evidências detalhadas.
 
 ## Pendências por fase
@@ -43,7 +44,7 @@
 | EXP-21A Leitura paginada | Parcial | QA real de WebView/CSP/workers, PDF/EPUB/CBZ japoneses, OCR, áudio, cartões, acessibilidade e instalação. Arquivos de origem continuam voláteis; tradução do leitor é local e opt-in. |
 | EXP-21B SNES | Bloqueada | Revisão de licença/distribuição do core, ABI/build Windows e fixture homebrew autorizada. Não há suporte anunciado. |
 | EXP-21C Nintendo DS | Bloqueada | Revisão de licença, firmware autorizado, ABI Windows, fixture/dispositivo homebrew, duas telas e toque. Não há suporte anunciado. |
-| EXP-22 Qualidade/CI | Parcial | Actions `47694056053` passou build/testes, pacote NSIS e instalação/startup smoke isolados para schema v29. Upgrade sobre instalação existente, QA desktop/físico/acessibilidade e benchmark pareado continuam pendentes. |
+| EXP-22 Qualidade/CI | Parcial | Actions `47694056053` passou build/testes, pacote NSIS e instalação/startup smoke isolados para schema v29; Actions `47695580785` (feature EXP-14) e `47695842831` (documentação) estavam rodando. Upgrade sobre instalação existente, QA desktop/físico/acessibilidade e benchmark pareado continuam pendentes. |
 | EXP-23 Release | Bloqueada | Dependente dos gates EXP-22, upgrade, assinatura, revisão legal, QA físico e aceitação. Não há pacote publicado, tag ou release. |
 
 ## Rodada final de validação humana
