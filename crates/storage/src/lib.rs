@@ -33,8 +33,10 @@ pub use knowledge::{
 };
 pub use language::{KanjiStrokeData, KanjiStrokeReference, LanguageDatabase};
 pub use learning::{
-    DailyLearningAggregate, DailyReviewGoal, KnowledgeDimension, KnowledgeEstimate, LearnerProfile,
-    LearningEvidence, LearningEvidenceRecord, LearningItemKey,
+    AssessmentPolicy, DailyLearningAggregate, DailyReviewGoal, KnowledgeDimension,
+    KnowledgeEstimate, KnowledgeProfileArchive, LearnerProfile, LearningDayWindow,
+    LearningEvidence, LearningEvidenceRecord, LearningItemKey, LearningProfileSettings,
+    LocalDailyLearningAggregate,
 };
 pub use reading::{ReadingCapture, ReadingCaptureInput, ReadingPosition, ReadingPositionInput};
 pub use study::{
@@ -771,7 +773,7 @@ mod tests {
         assert_eq!(games.len(), 1);
         assert_eq!(games[0].path, PathBuf::from("D:/moved/one.gb"));
         assert_eq!(games[0].platform, Platform::Gb);
-        assert_eq!(storage.schema_version().unwrap(), 26);
+        assert_eq!(storage.schema_version().unwrap(), 27);
         let attempts_table: bool = storage
             .connection
             .lock()
@@ -822,7 +824,7 @@ mod tests {
         drop(storage);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 26);
+        assert_eq!(migrated.schema_version().unwrap(), 27);
         assert!(
             migrated
                 .list_study_attempts(&existing.profile_id, 20)
@@ -880,7 +882,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 26);
+        assert_eq!(version, 27);
         assert!(table_sql.contains("audio-listening"));
         assert!(table_sql.contains("sentence-builder"));
     }
@@ -943,7 +945,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 26);
+        assert_eq!(version, 27);
         assert!(table_sql.contains("sentence-builder"));
         let preserved_objective: String = connection
             .query_row(
@@ -1315,7 +1317,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 26);
+        assert_eq!(version, 27);
         assert!(has_roi);
         let has_correction_confirmation: bool = connection
             .query_row(
@@ -1941,7 +1943,7 @@ mod tests {
         drop(storage);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 26);
+        assert_eq!(migrated.schema_version().unwrap(), 27);
         assert_eq!(
             migrated
                 .list_knowledge_entities(&game.sha256)
@@ -2052,7 +2054,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 26);
+        assert_eq!(version, 27);
         assert_eq!(event_count, 1);
         assert_eq!(attempt_count, 1);
         assert!(writing_allowed);
@@ -2086,13 +2088,13 @@ mod tests {
             )
             .unwrap();
         assert_eq!(integrity, "ok");
-        assert_eq!(schema, 26);
+        assert_eq!(schema, 27);
         assert_eq!(created_at, 1_704_240_000);
         assert_eq!(format, 1);
 
-        let preview = AppStorage::inspect_database_backup(&backup_path, 26).unwrap();
-        assert_eq!(preview.schema_version, 26);
-        assert_eq!(preview.supported_schema_version, 26);
+        let preview = AppStorage::inspect_database_backup(&backup_path, 27).unwrap();
+        assert_eq!(preview.schema_version, 27);
+        assert_eq!(preview.supported_schema_version, 27);
         assert_eq!(preview.format_version, 1);
         assert_eq!(preview.created_at, 1_704_240_000);
         assert!(!preview.requires_migration);
@@ -2103,19 +2105,19 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let corrupt_path = directory.path().join("corrupt.kbbackup");
         std::fs::write(&corrupt_path, b"not a sqlite database").unwrap();
-        assert!(AppStorage::inspect_database_backup(&corrupt_path, 26).is_err());
+        assert!(AppStorage::inspect_database_backup(&corrupt_path, 27).is_err());
 
         let newer_path = directory.path().join("newer.kbbackup");
         let newer = Connection::open(&newer_path).unwrap();
         newer.execute_batch(
             "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
-             INSERT INTO kotobaboy_backup_manifest VALUES (27, 1, 1);
-             PRAGMA user_version=27;",
+             INSERT INTO kotobaboy_backup_manifest VALUES (28, 1, 1);
+             PRAGMA user_version=28;",
         ).unwrap();
         drop(newer);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&newer_path, 26),
-            Err(StorageError::UnsupportedSchema(27))
+            AppStorage::inspect_database_backup(&newer_path, 27),
+            Err(StorageError::UnsupportedSchema(28))
         ));
 
         let incomplete_path = directory.path().join("incomplete.kbbackup");
@@ -2127,7 +2129,7 @@ mod tests {
         ).unwrap();
         drop(incomplete);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&incomplete_path, 26),
+            AppStorage::inspect_database_backup(&incomplete_path, 27),
             Err(StorageError::InvalidInput(_))
         ));
     }
@@ -2167,8 +2169,8 @@ mod tests {
             .query_row("PRAGMA journal_mode", [], |row| row.get(0))
             .unwrap();
         assert_eq!(journal_mode, "wal");
-        let rollback = AppStorage::inspect_database_backup(&rollback_path, 26).unwrap();
-        assert_eq!(rollback.schema_version, 26);
+        let rollback = AppStorage::inspect_database_backup(&rollback_path, 27).unwrap();
+        assert_eq!(rollback.schema_version, 27);
         let rollback_db = Connection::open(rollback_path).unwrap();
         let old_profile_exists: i64 = rollback_db
             .query_row(
@@ -2193,14 +2195,14 @@ mod tests {
         let backup_path = directory.path().join("schema-sixteen.kbbackup");
         source.backup_database(&backup_path, 1_704_240_000).unwrap();
         assert!(
-            AppStorage::inspect_database_backup(&backup_path, 26)
+            AppStorage::inspect_database_backup(&backup_path, 27)
                 .unwrap()
                 .requires_migration
         );
 
         let active = AppStorage::open(directory.path().join("active.sqlite3")).unwrap();
         active.restore_database_backup(&backup_path).unwrap();
-        assert_eq!(active.schema_version().unwrap(), 26);
+        assert_eq!(active.schema_version().unwrap(), 27);
         let restored_table_exists: i64 = active
             .connection
             .lock()
@@ -2453,6 +2455,269 @@ mod tests {
     }
 
     #[test]
+    fn knowledge_profile_archive_round_trips_and_import_is_idempotent() {
+        let source = AppStorage::in_memory().unwrap();
+        let profile = LearnerProfile {
+            id: "archive-profile".into(),
+            name: "日本語の学習者".into(),
+            created_at: 0,
+        };
+        source.create_learner_profile(&profile).unwrap();
+        let evidence = LearningEvidence {
+            event_id: "archive-event".into(),
+            profile_id: profile.id.clone(),
+            item: LearningItemKey {
+                item_type: "lexeme".into(),
+                lemma: "猫".into(),
+                reading: Some("ねこ".into()),
+                sense_key: Some("animal".into()),
+            },
+            dimension: KnowledgeDimension::Reading,
+            event_type: "answer".into(),
+            correct: Some(true),
+            game_sha256: None,
+            dialog_id: None,
+            occurred_at: 1_700_000_001,
+        };
+        source.record_learning_evidence(&evidence).unwrap();
+        source
+            .set_learning_evidence_excluded(&profile.id, &evidence.event_id, true)
+            .unwrap();
+        let archive = source.export_knowledge_profile(&profile.id).unwrap();
+        assert_eq!(archive.format_version, 1);
+        assert_eq!(archive.evidence.len(), 1);
+        assert!(archive.evidence[0].excluded_at.is_some());
+
+        let target = AppStorage::in_memory().unwrap();
+        assert_eq!(target.import_knowledge_profile(&archive).unwrap(), 1);
+        assert_eq!(target.import_knowledge_profile(&archive).unwrap(), 0);
+        assert_eq!(
+            target.export_knowledge_profile(&profile.id).unwrap(),
+            archive
+        );
+    }
+
+    #[test]
+    fn learning_profile_policy_is_validated_persisted_and_recomputes_estimates() {
+        let storage = AppStorage::in_memory().unwrap();
+        let profile = LearnerProfile {
+            id: "policy-profile".into(),
+            name: "Estudante".into(),
+            created_at: 0,
+        };
+        storage.create_learner_profile(&profile).unwrap();
+        assert_eq!(
+            storage.learning_profile_settings(&profile.id).unwrap(),
+            LearningProfileSettings::default()
+        );
+        for (event_id, correct, occurred_at) in [
+            ("policy-answer-1", true, 1_700_000_001),
+            ("policy-answer-2", true, 1_700_000_002),
+            ("policy-answer-3", false, 1_700_000_003),
+        ] {
+            storage
+                .record_learning_evidence(&LearningEvidence {
+                    event_id: event_id.into(),
+                    profile_id: profile.id.clone(),
+                    item: LearningItemKey {
+                        item_type: "lexeme".into(),
+                        lemma: "言葉".into(),
+                        reading: Some("ことば".into()),
+                        sense_key: None,
+                    },
+                    dimension: KnowledgeDimension::Meaning,
+                    event_type: "answer".into(),
+                    correct: Some(correct),
+                    game_sha256: None,
+                    dialog_id: None,
+                    occurred_at,
+                })
+                .unwrap();
+        }
+        let default_estimate = storage.learning_estimates(&profile.id).unwrap();
+        assert!(default_estimate.iter().any(|estimate| {
+            estimate.dimension == KnowledgeDimension::Meaning
+                && estimate.status == "recognized"
+                && estimate.policy_version == "qualitative-v1"
+        }));
+
+        let custom_settings = LearningProfileSettings {
+            timezone: "America/Sao_Paulo".into(),
+            assessment_policy: AssessmentPolicy {
+                version: "qualitative-custom-v1".into(),
+                minimum_evidence: 3,
+                recognized_threshold_milli: 750,
+                consolidated_threshold_milli: 900,
+            },
+        };
+        storage
+            .set_learning_profile_settings(&profile.id, &custom_settings)
+            .unwrap();
+        assert_eq!(
+            storage.learning_profile_settings(&profile.id).unwrap(),
+            custom_settings
+        );
+        let custom_estimate = storage.learning_estimates(&profile.id).unwrap();
+        assert!(custom_estimate.iter().any(|estimate| {
+            estimate.dimension == KnowledgeDimension::Meaning
+                && estimate.status == "studying"
+                && estimate.policy_version == "qualitative-custom-v1"
+        }));
+
+        let mut invalid_settings = custom_settings;
+        invalid_settings
+            .assessment_policy
+            .consolidated_threshold_milli = 700;
+        assert!(
+            storage
+                .set_learning_profile_settings(&profile.id, &invalid_settings)
+                .is_err()
+        );
+        assert_eq!(
+            storage
+                .export_knowledge_profile(&profile.id)
+                .unwrap()
+                .settings,
+            storage.learning_profile_settings(&profile.id).unwrap()
+        );
+    }
+
+    #[test]
+    fn local_learning_analytics_use_explicit_timezone_windows_and_exclude_boundaries() {
+        let storage = AppStorage::in_memory().unwrap();
+        let profile = LearnerProfile {
+            id: "local-analytics-profile".into(),
+            name: "Estudante".into(),
+            created_at: 0,
+        };
+        storage.create_learner_profile(&profile).unwrap();
+        for (event_id, occurred_at, correct) in [
+            ("local-window-start", 1_704_153_600, true),
+            ("local-window-boundary", 1_704_240_000, false),
+        ] {
+            storage
+                .record_learning_evidence(&LearningEvidence {
+                    event_id: event_id.into(),
+                    profile_id: profile.id.clone(),
+                    item: LearningItemKey {
+                        item_type: "lexeme".into(),
+                        lemma: "時間".into(),
+                        reading: Some("じかん".into()),
+                        sense_key: None,
+                    },
+                    dimension: KnowledgeDimension::Meaning,
+                    event_type: "answer".into(),
+                    correct: Some(correct),
+                    game_sha256: None,
+                    dialog_id: None,
+                    occurred_at,
+                })
+                .unwrap();
+        }
+        let windows = [
+            LearningDayWindow {
+                local_day: "2024-01-02".into(),
+                start_at: 1_704_153_600,
+                end_at: 1_704_240_000,
+            },
+            LearningDayWindow {
+                local_day: "2024-01-03".into(),
+                start_at: 1_704_240_000,
+                end_at: 1_704_326_400,
+            },
+        ];
+        let aggregates = storage
+            .daily_learning_analytics_for_windows(&profile.id, None, &windows)
+            .unwrap();
+        assert_eq!(aggregates.len(), 2);
+        assert_eq!(aggregates[0].local_day, "2024-01-02");
+        assert_eq!(aggregates[0].answers, 1);
+        assert_eq!(aggregates[0].correct_answers, 1);
+        assert_eq!(aggregates[1].local_day, "2024-01-03");
+        assert_eq!(aggregates[1].answers, 1);
+        assert_eq!(aggregates[1].correct_answers, 0);
+
+        let mut invalid = windows;
+        invalid[1].start_at += 1;
+        assert!(
+            storage
+                .daily_learning_analytics_for_windows(&profile.id, None, &invalid)
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn knowledge_profile_archive_rejects_conflicting_identity_atomically() {
+        let source = AppStorage::in_memory().unwrap();
+        let profile = LearnerProfile {
+            id: "archive-conflict".into(),
+            name: "Original".into(),
+            created_at: 0,
+        };
+        source.create_learner_profile(&profile).unwrap();
+        let archive = source.export_knowledge_profile(&profile.id).unwrap();
+        let target = AppStorage::in_memory().unwrap();
+        target
+            .create_learner_profile(&LearnerProfile {
+                id: profile.id.clone(),
+                name: "Outro perfil".into(),
+                created_at: 0,
+            })
+            .unwrap();
+        assert!(target.import_knowledge_profile(&archive).is_err());
+        assert!(
+            target
+                .list_learning_evidence(&profile.id, 10)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn knowledge_profile_archive_rolls_back_new_rows_on_event_collision() {
+        let source = AppStorage::in_memory().unwrap();
+        let profile = LearnerProfile {
+            id: "archive-event-collision".into(),
+            name: "Estudante".into(),
+            created_at: 0,
+        };
+        source.create_learner_profile(&profile).unwrap();
+        let evidence = LearningEvidence {
+            event_id: "collision-event".into(),
+            profile_id: profile.id.clone(),
+            item: LearningItemKey {
+                item_type: "lexeme".into(),
+                lemma: "猫".into(),
+                reading: Some("ねこ".into()),
+                sense_key: None,
+            },
+            dimension: KnowledgeDimension::Meaning,
+            event_type: "selfAssessment".into(),
+            correct: Some(true),
+            game_sha256: None,
+            dialog_id: None,
+            occurred_at: 1_700_000_000,
+        };
+        source.record_learning_evidence(&evidence).unwrap();
+        let archive = source.export_knowledge_profile(&profile.id).unwrap();
+        let target = AppStorage::in_memory().unwrap();
+        target.import_knowledge_profile(&archive).unwrap();
+
+        let mut conflicting = archive.clone();
+        let mut new_event = conflicting.evidence[0].clone();
+        new_event.event_id = "new-event-before-conflict".into();
+        new_event.item.lemma = "鳥".into();
+        new_event.occurred_at += 1;
+        conflicting.evidence.insert(0, new_event);
+        conflicting.evidence[1].item.lemma = "犬".into();
+
+        assert!(target.import_knowledge_profile(&conflicting).is_err());
+        let preserved = target.export_knowledge_profile(&profile.id).unwrap();
+        assert_eq!(preserved.evidence.len(), 1);
+        assert_eq!(preserved.evidence[0].item.lemma, "猫");
+    }
+
+    #[test]
     fn schema_fifteen_migrates_to_vocabulary_objective_and_preserves_attempts() {
         let connection = Connection::open_in_memory().unwrap();
         connection.execute_batch(
@@ -2494,7 +2759,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 26);
+        assert_eq!(version, 27);
         assert_eq!(objective, "sentence-builder");
         assert!(table_sql.contains("vocabulary-meaning"));
     }
@@ -2623,7 +2888,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 26);
+        assert_eq!(version, 27);
         assert!(table_exists);
         assert!(captures_table_exists);
     }
@@ -2747,7 +3012,7 @@ mod tests {
             [],
             |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 26);
+        assert_eq!(version, 27);
         assert!(table_exists);
     }
 
@@ -2769,7 +3034,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 26);
+        assert_eq!(version, 27);
         assert!(table_exists);
     }
 
@@ -3484,6 +3749,7 @@ mod tests {
         connection
             .execute_batch(
                 "CREATE TABLE games (sha256 TEXT PRIMARY KEY);
+                 CREATE TABLE learner_profiles (id TEXT PRIMARY KEY);
                  PRAGMA user_version=24;",
             )
             .unwrap();
@@ -3505,8 +3771,59 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 26);
-        assert!(table_exists && emulator_events_exist);
+        let profile_settings_exist: bool = connection
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='learning_profile_settings')",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(version, 27);
+        assert!(table_exists && emulator_events_exist && profile_settings_exist);
+    }
+
+    #[test]
+    fn schema_twenty_six_migrates_profile_settings_with_compatible_defaults() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection
+            .execute_batch(
+                "CREATE TABLE learner_profiles (id TEXT PRIMARY KEY);
+                 INSERT INTO learner_profiles(id) VALUES ('profile-existing');
+                 PRAGMA user_version=26;",
+            )
+            .unwrap();
+
+        migrate(&connection).unwrap();
+
+        let version: i64 = connection
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        let (timezone, policy, minimum, recognized, consolidated): (
+            String,
+            String,
+            i64,
+            i64,
+            i64,
+        ) = connection
+            .query_row(
+                "SELECT timezone, policy_version, minimum_evidence, recognized_threshold_milli, consolidated_threshold_milli FROM learning_profile_settings WHERE profile_id='profile-existing'",
+                [],
+                |row| {
+                    Ok((
+                        row.get(0)?,
+                        row.get(1)?,
+                        row.get(2)?,
+                        row.get(3)?,
+                        row.get(4)?,
+                    ))
+                },
+            )
+            .unwrap();
+
+        assert_eq!(version, 27);
+        assert_eq!(timezone, "UTC");
+        assert_eq!(policy, "qualitative-v1");
+        assert_eq!((minimum, recognized, consolidated), (3, 500, 800));
     }
 
     #[test]

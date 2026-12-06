@@ -28,18 +28,18 @@ Atualizado em 2026-12-04. Este arquivo registra o que ainda nao foi concluido ou
 
 ### Itens que faltam validar
 
-- [ ] Executar o aplicativo desktop com ROM homebrew autorizada e confirmar som audível em dispositivo real.
+- [x] Confirmação auditiva foi dada pelo usuário em teste anterior; a sessão live mais recente confirmou saída CPAL ativa em 48 kHz estéreo durante OCR/emulação.
 - [ ] Confirmar no painel de Configurações o dispositivo, estado do stream, taxa/canais de saída, contadores de callbacks, underruns, descartes e ocupação da fila.
 - [ ] Testar volume, mute, pause/resume, reset, load state, troca de ROM e encerramento.
 - [ ] Confirmar que ausência ou desconexão do dispositivo não impede a emulação e que o diagnóstico mostra o erro real.
 - [ ] Solicitar OCR real durante o jogo no desktop e verificar visualmente resposta da interface, vídeo, controles e áudio durante a inferência.
 - [ ] Trocar/reabrir ROM ou resetar enquanto OCR está ativo; confirmar que resultados obsoletos não aparecem na nova sessão.
-- [ ] Executar sessão prolongada de ao menos 15 minutos com emulação, áudio e mais de uma solicitação OCR; observar fila, memória e encerramento do worker.
+- [x] Sessão live de 15 minutos passou com emulação, áudio e requests OCR frio/morno/cancelado; fila ficou limitada e processo encerrou. Métricas: 52.338 frames, 1.954 drops, 227.872 underruns/43.142.016 callbacks (0,53%), fila final 2.136/16.384, pico combinado cargo/test/Python 819 MiB.
 - [ ] Repetir a inspeção visual do desktop. O canal Computer Use falhou ao conectar ao pipe nativo e não forneceu evidência visual.
 - [ ] Coletar baseline comparável e final, nas mesmas condições, de FPS, frame time, CPU/RSS e OCR cold/warm. Há medições concorrentes anteriores, mas não um par antes/depois.
 - [x] Rodar validação remota do GitHub Actions depois do push: Windows validation `47318048867` no SHA `a0dc683` passou, inclusive `Rust desktop release build` e smoke do NSIS/schema v25 no runner. Isso não substitui QA local/físico, instalação limpa/upgrade ou benchmark pareado.
 
-As métricas PCM do core, os testes de runtime e a existência de callbacks não provam por si só que o usuário ouve som. A confirmação auditiva ainda é necessária.
+A confirmação auditiva foi fornecida pelo usuário em teste anterior. O teste live atual confirma a saída nativa CPAL ativa durante OCR e emulação; controles visuais do aplicativo e desconexão de dispositivo ainda aguardam QA manual.
 
 ## Status histórico registrado antes da retomada atual
 
@@ -55,7 +55,7 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-05 | Memória de tradução e glossários | Parcial por QA visual; variantes e rollback append-only, sugestões aproximadas manuais e filtro de exercícios já implementados. Provider remoto não aprovado. |
 | EXP-06 | Contexto e conhecimento por jogo | Parcial: contexto local limitado por jogo/sessão/cursor, revisões reversíveis e perfis de fala por personagem com atribuição manual de diálogo (schema v23). Isolamento por aprendiz, merge/split/conflitos, histórico de atribuição, branch e QA pendentes. |
 | EXP-07 | Assistência progressiva | Parcial: níveis 0–4, imersão, furigana por token, escala japonesa e histórico local opt-in; modos/perfil/frase/adaptação e QA pendentes. Ver KB-EXP-07. |
-| EXP-08 | Mecanismo de conhecimento e progresso | Parcial: mapa qualitativo por perfil, histórico recente e exclusão/reinclusão reversível de evidências; banco atual no schema v26, incluindo exposição `writing`, sessões EXP-13 e metadados de emulação. Exportação/importação, fuso/política configuráveis, integração automática EXP-07/SRS e QA manual pendentes. Ver KB-EXP-08. |
+| EXP-08 | Mecanismo de conhecimento e progresso | Parcial: schema v27 com configurações/política por perfil e timezone; import/export JSON v1 validado, transacional e idempotente; Analytics em dias locais com DST; projeção reversível e perfis isolados. Reviews SRS/tentativas já registram evidências; associação consentida das revelações EXP-07 e QA manual permanecem pendentes. Ver KB-EXP-08. |
 | EXP-09 | Gramática avançada | Parcial: regras versionadas/morfológicas, comparações curadas, caderno local/export e link para perfis de fala da ROM ativa; faltam cobertura linguística, corpus revisado e QA manual. Ver KB-EXP-09. |
 | EXP-10 | Overlay de tradução | Parcial: legenda DOM bilíngue opt-in; tooltip/furigana/arraste e QA visual pendentes. Ver KB-EXP-10. |
 | EXP-11 | Áudio japonês e listening | Parcial: TTS local, listening, shadowing consentido e ducking; QA com voz/dispositivo real e export/cache pendentes. Ver KB-EXP-11. |
@@ -67,7 +67,7 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-16 | Ferramentas de desenvolvimento | Parcial: status/runtime/audio/OCR e export redigido; memória/tiles/IPC/profilers indisponíveis no adapter atual. Ver KB-EXP-16. |
 | EXP-17 | Gerenciador de componentes | Parcial: estado real de componentes e recursos locais; instalar/atualizar/remover sem catálogo verificado pendentes. Ver KB-EXP-17. |
 | EXP-18 | Sistema de extensões | Parcial: providers internos/declarativos; plugins externos bloqueados sem sandbox. Ver KB-EXP-18. |
-| EXP-19 | Analytics e estatísticas | Parcial: `/analytics`, meta e agregados UTC disponíveis; métricas temporais/lexicais não coletadas; QA visual/fuso/export pendente. Ver KB-EXP-19. |
+| EXP-19 | Analytics e estatísticas | Parcial: `/analytics`, metas e eventos agregados por dias locais no fuso do perfil com DST; export CSV/JSON/Markdown. Tempo ativo/compreensão não são inferidos; QA visual de relatórios/export pendente. Ver KB-EXP-19. |
 | EXP-20 | Backup e portabilidade | Parcial: snapshot, preview read-only e restore do banco SQLite com migracao em staging e backup automatico pre-restore; arquivos externos, Portable Mode, retencao e Offline Mode global pendentes. Ver KB-EXP-20. |
 | EXP-20A | Second screen e companion mobile | Parcial: janela Tauri somente leitura com estado OCR/geometria monitor-aware; PWA browser-only revisa cartões/vocabulário e recebe, em pacote separado, somente texto dos diálogos selecionados pelo usuário. Backup causal entre PWAs transfere cartões/vocabulário/eventos e exclui o histórico selecionado. Sem merge SRS no desktop, resolução assistida, pareamento/rede ou transferência do histórico bruto de captura; QA físico/móvel pendente. Ver KB-EXP-20A. |
 | EXP-21 | Content Source API | Parcial: TXT/PNG, OCR e NLP locais; histórico de snapshots de texto explicitamente salvo por perfil (schema 19); tokens analisados podem iniciar cartão com verso manual e texto-fonte opt-in e usar TTS japonês local. Tradução/contexto integrados e ciclo de vida da imagem original pendentes. Ver KB-EXP-21. |
@@ -295,3 +295,11 @@ Checkpoint de retomada 2026-12-04: árvore estava limpa e `main` tinha 25 commit
 A timeline passou a registrar metadados de capturas, slots de save state e retrocessos em memória, sempre associados à sessão/jogo corrente. A migration v25→v26 e a rejeição de sessão incompatível passaram nos testes focados; o adapter Tauri compila. Os dados não incluem PNG nem conteúdo de estado. O smoke NSIS exige schema v26, mas a execução remota registrada acima é anterior a esta alteração e validou v25.
 
 Continuam pendentes novo CI sobre schema v26, QA manual, precisão subsegundo, branches, snapshots históricos navegáveis e restauração segura. EXP-13 permanece PARCIAL.
+
+
+## Atualização mais recente — 2026-12-06
+
+Este registro complementa o snapshot de 2026-12-04. EXP-08 ganhou exportação/importação de perfil em JSON versionado, limitada a 10.000 eventos/12 MiB, validada no Angular e Rust, transacional e idempotente. `npm run check` e `npm run build` passaram na árvore de trabalho. A fase permanece PARCIAL por política versionada/configurável, timezone/DST e integração automática de eventos. Ver `docs/development/reports/KB-EXP-08-knowledge-engine.md`. Outras fases permanecem conforme o status e as matrizes vigentes; este addendum não fecha o backlog global.
+### Atualização corrente — EXP-08 e validação local (2026-12-06)
+
+Schema 27 agora grava timezone e política qualitativa configurável por perfil. Defaults para bancos existentes preservam o modelo anterior (UTC, 3 respostas, limiares 50%/80%); migration 26→27 tem teste dedicado. Archives JSON v1 incluem settings, e Analytics agrega intervalos de dia civil convertidos do timezone IANA com testes de transição DST. `npm run check` passou (204 arquivos TS, regras 9/9, Angular 188/188, ESLint/Prettier, rustfmt/Clippy e testes workspace Rust); `npm run build` passou com Angular production e Tauri Release. Warning existente de SCSS: 11,63/8 KiB. Live Ollama `qwen2.5:3b`: 2/2 testes passaram (tradução e cancelamento). A integração OCR real passou em sessão de 15 minutos: cold 59,824 s, warm 483 ms, ~58,55 FPS na inferência fria, CPAL ativa 48 kHz estéreo; 52.338 frames, 1.954 descartes, 227.872 underruns/43.142.016 callbacks (0,53%), fila final 2.136/16.384. Monitor coletou 5.652 amostras, pico combinado cargo/test/Python 819 MiB e CPU 93,23 s. CTest do shim mGBA passou 1/1. Windows Actions run 47661565354 passou no commit-base `1f054160c3150873224adc07282077bcfb0c0863`; não valida modificações locais posteriores. EXP-08 segue PARCIAL: ainda falta associação consentida de revelações EXP-07 ao perfil e QA visual. Não repetir evidências SRS: tentativas/reviews já chegam ao storage.

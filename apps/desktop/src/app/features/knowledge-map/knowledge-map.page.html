@@ -12,6 +12,9 @@
   @if (error()) {
     <p class="knowledge-error" role="alert">{{ error() }}</p>
   }
+  @if (message()) {
+    <p class="knowledge-message" role="status">{{ message() }}</p>
+  }
 
   <section class="knowledge-card profile-card">
     <label class="field"
@@ -49,9 +52,89 @@
         Excluir perfil e evidências
       </button>
     }
+    <div class="profile-transfer">
+      <button
+        type="button"
+        class="kb-btn"
+        [disabled]="busy() || !selectedProfileId()"
+        (click)="exportProfile()"
+      >
+        Exportar perfil
+      </button>
+      <label class="kb-btn import-profile" for="knowledge-profile-archive">
+        Importar perfil
+        <input
+          id="knowledge-profile-archive"
+          class="visually-hidden"
+          type="file"
+          accept="application/json,.json"
+          [disabled]="busy()"
+          (change)="importProfile($event)"
+        />
+      </label>
+      <span>JSON local v1, até 12 MiB e 10.000 evidências.</span>
+    </div>
   </section>
 
   @if (selectedProfileId()) {
+    <section class="knowledge-card profile-settings">
+      <div>
+        <h2>Política de avaliação e fuso</h2>
+        <p class="muted-copy">
+          A política altera somente a projeção qualitativa; o log de evidências não é reescrito.
+          Fuso IANA é usado para agrupar dias locais, inclusive mudanças de horário de verão.
+        </p>
+      </div>
+      <div class="settings-grid">
+        <label class="field"
+          ><span>Fuso horário</span
+          ><input
+            class="kb-input"
+            maxlength="128"
+            placeholder="America/Sao_Paulo"
+            [value]="settings().timezone"
+            (input)="setTimezone($event)"
+        /></label>
+        <label class="field"
+          ><span>Evidências mínimas</span
+          ><input
+            class="kb-input"
+            type="number"
+            min="1"
+            max="100"
+            step="1"
+            [value]="settings().assessmentPolicy.minimumEvidence"
+            (input)="setMinimumEvidence($event)"
+        /></label>
+        <label class="field"
+          ><span>Limiar “reconhecido” (%)</span
+          ><input
+            class="kb-input"
+            type="number"
+            min="1"
+            max="100"
+            step="1"
+            [value]="settings().assessmentPolicy.recognizedThresholdMilli / 10"
+            (input)="setRecognizedThreshold($event)"
+        /></label>
+        <label class="field"
+          ><span>Limiar “consolidado” (%)</span
+          ><input
+            class="kb-input"
+            type="number"
+            min="1"
+            max="100"
+            step="1"
+            [value]="settings().assessmentPolicy.consolidatedThresholdMilli / 10"
+            (input)="setConsolidatedThreshold($event)"
+        /></label>
+      </div>
+      <p class="muted-copy">Versão ativa: {{ settings().assessmentPolicy.version }}</p>
+      <button type="button" class="kb-btn" [disabled]="busy()" (click)="saveSettings()">
+        Salvar política do perfil
+      </button>
+    </section>
+
     <section class="knowledge-card">
       <h2>Registrar evidência</h2>
       <p class="muted-copy">

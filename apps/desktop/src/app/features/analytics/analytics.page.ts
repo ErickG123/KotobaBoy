@@ -8,11 +8,13 @@ import {
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import type {
+  AnalyticsProfileSettings,
   DailyLearningAggregate,
   KnowledgeEstimate,
   LearnerProfile,
 } from './models/analytics.model';
 import { AnalyticsService } from './services/analytics.service';
+import { createLocalDayWindows } from './utils/local-day-window.util';
 
 @Component({
   selector: 'app-analytics-page',
@@ -29,6 +31,7 @@ export class AnalyticsPage implements OnInit {
   protected readonly days = signal(30);
   protected readonly aggregates = signal<DailyLearningAggregate[]>([]);
   protected readonly estimates = signal<KnowledgeEstimate[]>([]);
+  protected readonly profileSettings = signal<AnalyticsProfileSettings>({ timezone: 'UTC' });
   protected readonly dailyGoal = signal(10);
   protected readonly profileName = signal('');
   protected readonly error = signal('');
@@ -56,8 +59,9 @@ export class AnalyticsPage implements OnInit {
     this.totals().answers ? (this.totals().correct / this.totals().answers) * 100 : null,
   );
   protected readonly todayReviewProgress = computed(() => {
-    const todayUtc = new Date().toISOString().slice(0, 10);
-    return this.aggregates().find((day) => day.utcDay === todayUtc)?.srsReviews ?? 0;
+    const today = createLocalDayWindows(1, this.profileSettings().timezone, Date.now())[0]
+      ?.localDay;
+    return this.aggregates().find((day) => day.localDay === today)?.srsReviews ?? 0;
   });
   protected readonly todayGoalPercent = computed(() =>
     this.dailyGoal() < 1
@@ -81,15 +85,21 @@ export class AnalyticsPage implements OnInit {
     this.busy.set(true);
     this.error.set('');
     try {
-      const now = Math.floor(Date.now() / 1000);
-      const [aggregates, estimates, goal] = await Promise.all([
-        this.service.analytics(id, this.days(), this.selectedGameSha256() || null, now),
+      const [estimates, goal, profileSettings] = await Promise.all([
         this.service.estimates(id),
         this.service.goal(id),
+        this.service.profileSettings(id),
       ]);
+      const windows = createLocalDayWindows(this.days(), profileSettings.timezone, Date.now());
+      const aggregates = await this.service.analyticsForWindows(
+        id,
+        this.selectedGameSha256() || null,
+        windows,
+      );
       this.aggregates.set(aggregates);
       this.estimates.set(estimates);
       this.dailyGoal.set(goal?.target ?? 10);
+      this.profileSettings.set(profileSettings);
     } catch (error) {
       this.error.set(this.message(error));
     } finally {
@@ -144,12 +154,12 @@ export class AnalyticsPage implements OnInit {
   protected export(format: 'json' | 'csv' | 'markdown'): void {
     const payload = {
       schemaVersion: 1,
-      algorithmVersion: 'utc-event-aggregate-v1',
+      algorithmVersion: 'profile-local-day-event-aggregate-v1',
       exportedAt: new Date().toISOString(),
       profileId: this.selectedProfileId(),
       periodDays: this.days(),
       gameSha256: this.selectedGameSha256() || null,
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      timezone: this.profileSettings().timezone,
       totals: this.totals(),
       knowledgeStatusCounts: Object.fromEntries(this.knowledgeCounts()),
       daily: this.aggregates(),
@@ -159,10 +169,10 @@ export class AnalyticsPage implements OnInit {
         ? JSON.stringify(payload, null, 2)
         : format === 'csv'
           ? [
-              'utcDay,exposures,lookups,reveals,answers,correctAnswers,selfAssessments,srsReviews',
+              'localDay,exposures,lookups,reveals,answers,correctAnswers,selfAssessments,srsReviews',
               ...this.aggregates().map((row) =>
                 [
-                  row.utcDay,
+                  row.localDay,
                   row.exposures,
                   row.lookups,
                   row.reveals,
@@ -173,10 +183,10 @@ export class AnalyticsPage implements OnInit {
                 ].join(','),
               ),
             ].join('\n')
-          : `# Relatório de estudo\n\n- Perfil: ${payload.profileId}\n- Período: ${payload.periodDays} dias\n- Fuso local: ${payload.timezone}\n- Algoritmo: ${payload.algorithmVersion}\n- Dados globais de diálogos não foram atribuídos a este perfil.\n\n| Dia UTC | Exposições | Consultas | Ajuda | Respostas | Corretas | Revisões SRS |\n|---|---:|---:|---:|---:|---:|---:|\n${this.aggregates()
+          : `# Relatório de estudo\n\n- Perfil: ${payload.profileId}\n- Período: ${payload.periodDays} dias\n- Fuso do perfil: ${payload.timezone}\n- Algoritmo: ${payload.algorithmVersion}\n- Dados globais de diálogos não foram atribuídos a este perfil.\n\n| Dia local | Exposições | Consultas | Ajuda | Respostas | Corretas | Revisões SRS |\n|---|---:|---:|---:|---:|---:|---:|\n${this.aggregates()
               .map(
                 (row) =>
-                  `| ${row.utcDay} | ${row.exposures} | ${row.lookups} | ${row.reveals} | ${row.answers} | ${row.correctAnswers} | ${row.srsReviews} |`,
+                  `| ${row.localDay} | ${row.exposures} | ${row.lookups} | ${row.reveals} | ${row.answers} | ${row.correctAnswers} | ${row.srsReviews} |`,
               )
               .join('\n')}`;
     const mime =

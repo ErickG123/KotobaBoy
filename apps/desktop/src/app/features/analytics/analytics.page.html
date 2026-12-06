@@ -96,7 +96,7 @@
     <section class="panel">
       <div class="section-heading">
         <div>
-          <h2>Atividade diária (UTC)</h2>
+          <h2>Atividade diária (fuso do perfil)</h2>
           <p>
             Agregação determinística dos eventos persistidos no intervalo. Dias sem eventos não
             entram na tabela.
@@ -117,11 +117,11 @@
       <div class="table-scroll">
         <table>
           <caption>
-            Eventos por dia UTC
+            Eventos por dia local
           </caption>
           <thead>
             <tr>
-              <th>Dia UTC</th>
+              <th>Dia local</th>
               <th>Exposições</th>
               <th>Consultas</th>
               <th>Ajuda</th>
@@ -132,9 +132,9 @@
             </tr>
           </thead>
           <tbody>
-            @for (day of aggregates(); track day.utcDay) {
+            @for (day of aggregates(); track day.localDay) {
               <tr>
-                <th scope="row">{{ day.utcDay }}</th>
+                <th scope="row">{{ day.localDay }}</th>
                 <td>{{ day.exposures }}</td>
                 <td>{{ day.lookups }}</td>
                 <td>{{ day.reveals }}</td>
@@ -151,7 +151,7 @@
 
     <section class="panel">
       <h2>Meta diária de revisões</h2>
-      <p>A meta e o progresso usam o dia UTC, conforme a tabela e os relatorios.</p>
+      <p>A meta e o progresso usam o dia local calculado pelo fuso salvo no perfil.</p>
       <div class="goal-row">
         <label for="daily-goal">Cartões por dia</label
         ><input
@@ -165,7 +165,7 @@
         /><button class="kb-btn" type="button" (click)="saveGoal()">Salvar meta</button>
       </div>
       <label class="goal-progress" for="daily-progress"
-        >Hoje UTC: {{ todayReviewProgress() }} / {{ dailyGoal() }} revisões</label
+        >Hoje: {{ todayReviewProgress() }} / {{ dailyGoal() }} revisões</label
       >
       <progress id="daily-progress" max="100" [value]="todayGoalPercent()">
         {{ todayGoalPercent() }}%

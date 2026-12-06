@@ -35,6 +35,32 @@
   grid-template-columns: 1fr 1fr auto auto;
   align-items: end;
 }
+.profile-transfer {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.profile-transfer > span {
+  color: var(--kb-text-muted);
+  font-size: 0.8rem;
+}
+.import-profile {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
 .field {
   display: grid;
   gap: 0.4rem;
@@ -46,6 +72,14 @@
   width: 100%;
 }
 .form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+.profile-settings {
+  align-items: start;
+}
+.settings-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.8rem;
@@ -166,11 +200,18 @@
   border-radius: var(--kb-radius-md);
   color: var(--kb-danger);
 }
+.knowledge-message {
+  margin: 0;
+  color: var(--kb-success);
+}
 @media (max-width: 780px) {
   .profile-card {
     grid-template-columns: 1fr 1fr;
   }
   .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .settings-grid {
     grid-template-columns: 1fr;
   }
 }

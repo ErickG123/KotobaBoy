@@ -1,5 +1,5 @@
 export interface DailyLearningAggregate {
-  utcDay: string;
+  localDay: string;
   exposures: number;
   lookups: number;
   reveals: number;
@@ -7,6 +7,16 @@ export interface DailyLearningAggregate {
   correctAnswers: number;
   selfAssessments: number;
   srsReviews: number;
+}
+
+export interface LearningDayWindow {
+  localDay: string;
+  startAt: number;
+  endAt: number;
+}
+
+export interface AnalyticsProfileSettings {
+  timezone: string;
 }
 
 export interface LearnerProfile {

@@ -41,3 +41,22 @@ export interface LearningEvidence {
 export interface KnowledgeEvidenceRecord extends LearningEvidence {
   excludedAt: number | null;
 }
+
+export interface KnowledgeProfileArchive {
+  formatVersion: 1;
+  profile: LearnerProfile;
+  settings?: LearningProfileSettings;
+  evidence: KnowledgeEvidenceRecord[];
+}
+
+export interface AssessmentPolicy {
+  version: 'qualitative-v1' | 'qualitative-custom-v1';
+  minimumEvidence: number;
+  recognizedThresholdMilli: number;
+  consolidatedThresholdMilli: number;
+}
+
+export interface LearningProfileSettings {
+  timezone: string;
+  assessmentPolicy: AssessmentPolicy;
+}

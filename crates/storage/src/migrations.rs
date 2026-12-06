@@ -4,7 +4,7 @@ use super::StorageError;
 
 pub(super) fn migrate(connection: &Connection) -> Result<(), StorageError> {
     let mut version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 26 {
+    if version > 27 {
         return Err(StorageError::UnsupportedSchema(version));
     }
     if version == 0 {
@@ -718,6 +718,26 @@ pub(super) fn migrate(connection: &Connection) -> Result<(), StorageError> {
              );
              CREATE INDEX IF NOT EXISTS emulator_timeline_events_game_time_idx ON emulator_timeline_events(game_sha256,occurred_at DESC,event_id DESC);
              PRAGMA user_version=26;",
+        )?;
+        transaction.commit()?;
+    }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version < 27 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE IF NOT EXISTS learning_profile_settings (
+                profile_id TEXT PRIMARY KEY NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+                timezone TEXT NOT NULL DEFAULT 'UTC' CHECK(length(timezone) BETWEEN 1 AND 128),
+                policy_version TEXT NOT NULL DEFAULT 'qualitative-v1' CHECK(length(policy_version) BETWEEN 1 AND 64),
+                minimum_evidence INTEGER NOT NULL DEFAULT 3 CHECK(minimum_evidence BETWEEN 1 AND 100),
+                recognized_threshold_milli INTEGER NOT NULL DEFAULT 500 CHECK(recognized_threshold_milli BETWEEN 1 AND 1000),
+                consolidated_threshold_milli INTEGER NOT NULL DEFAULT 800 CHECK(consolidated_threshold_milli BETWEEN 1 AND 1000),
+                updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
+                CHECK(consolidated_threshold_milli >= recognized_threshold_milli)
+             );
+             INSERT OR IGNORE INTO learning_profile_settings(profile_id)
+                SELECT id FROM learner_profiles;
+             PRAGMA user_version=27;",
         )?;
         transaction.commit()?;
     }

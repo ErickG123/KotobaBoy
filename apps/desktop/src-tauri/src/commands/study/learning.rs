@@ -64,6 +64,47 @@ pub(crate) fn set_learning_evidence_excluded(
 }
 
 #[tauri::command]
+pub(crate) fn export_knowledge_profile(
+    profile_id: String,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<kotobaboy_storage::KnowledgeProfileArchive, String> {
+    storage
+        .export_knowledge_profile(&profile_id)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn import_knowledge_profile(
+    archive: kotobaboy_storage::KnowledgeProfileArchive,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<usize, String> {
+    storage
+        .import_knowledge_profile(&archive)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn learning_profile_settings(
+    profile_id: String,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<kotobaboy_storage::LearningProfileSettings, String> {
+    storage
+        .learning_profile_settings(&profile_id)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn set_learning_profile_settings(
+    profile_id: String,
+    settings: kotobaboy_storage::LearningProfileSettings,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<(), String> {
+    storage
+        .set_learning_profile_settings(&profile_id, &settings)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub(crate) fn daily_learning_analytics(
     profile_id: String,
     days: u16,
@@ -73,6 +114,18 @@ pub(crate) fn daily_learning_analytics(
 ) -> Result<Vec<kotobaboy_storage::DailyLearningAggregate>, String> {
     storage
         .daily_learning_analytics(&profile_id, days, game_sha256.as_deref(), now)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn daily_learning_analytics_for_windows(
+    profile_id: String,
+    game_sha256: Option<String>,
+    windows: Vec<kotobaboy_storage::LearningDayWindow>,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::LocalDailyLearningAggregate>, String> {
+    storage
+        .daily_learning_analytics_for_windows(&profile_id, game_sha256.as_deref(), &windows)
         .map_err(|error| error.to_string())
 }
 

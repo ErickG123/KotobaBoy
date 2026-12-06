@@ -3,6 +3,8 @@ import { TauriBridgeService } from '../../../core/services/tauri-bridge.service'
 import type {
   DailyLearningAggregate,
   DailyReviewGoal,
+  AnalyticsProfileSettings,
+  LearningDayWindow,
   KnowledgeEstimate,
   LearnerProfile,
 } from '../models/analytics.model';
@@ -14,13 +16,19 @@ export class AnalyticsService {
   profiles(): Promise<LearnerProfile[]> {
     return this.tauri.invoke('list_learner_profiles');
   }
-  analytics(
+  analyticsForWindows(
     profileId: string,
-    days: number,
     gameSha256: string | null,
-    now: number,
+    windows: LearningDayWindow[],
   ): Promise<DailyLearningAggregate[]> {
-    return this.tauri.invoke('daily_learning_analytics', { profileId, days, gameSha256, now });
+    return this.tauri.invoke('daily_learning_analytics_for_windows', {
+      profileId,
+      gameSha256,
+      windows,
+    });
+  }
+  profileSettings(profileId: string): Promise<AnalyticsProfileSettings> {
+    return this.tauri.invoke('learning_profile_settings', { profileId });
   }
   estimates(profileId: string): Promise<KnowledgeEstimate[]> {
     return this.tauri.invoke('learning_estimates', { profileId });

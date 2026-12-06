@@ -140,6 +140,7 @@ impl AppStorage {
             ("knowledge_assertion_revisions", 21),
             ("speaker_profiles", 23),
             ("dialog_speaker_assignments", 23),
+            ("learning_profile_settings", 27),
         ];
         for (table, introduced_in) in required_tables {
             if database_schema < introduced_in {

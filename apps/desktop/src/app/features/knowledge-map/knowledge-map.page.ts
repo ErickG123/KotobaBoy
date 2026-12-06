@@ -13,9 +13,22 @@ import type {
   KnowledgeEvidenceRecord,
   KnowledgeEventType,
   KnowledgeItemType,
+  LearningProfileSettings,
   LearnerProfile,
 } from './models/knowledge-map.model';
 import { KnowledgeMapService } from './services/knowledge-map.service';
+import { isKnowledgeProfileArchive } from './validators/knowledge-profile-archive.validator';
+
+const MAX_KNOWLEDGE_ARCHIVE_BYTES = 12 * 1024 * 1024;
+const DEFAULT_PROFILE_SETTINGS: LearningProfileSettings = {
+  timezone: 'UTC',
+  assessmentPolicy: {
+    version: 'qualitative-v1',
+    minimumEvidence: 3,
+    recognizedThresholdMilli: 500,
+    consolidatedThresholdMilli: 800,
+  },
+};
 
 @Component({
   selector: 'app-knowledge-map-page',
@@ -29,6 +42,7 @@ export class KnowledgeMapPage implements OnInit {
   protected readonly profiles = signal<LearnerProfile[]>([]);
   protected readonly estimates = signal<KnowledgeEstimate[]>([]);
   protected readonly evidenceRecords = signal<KnowledgeEvidenceRecord[]>([]);
+  protected readonly settings = signal<LearningProfileSettings>(DEFAULT_PROFILE_SETTINGS);
   protected readonly selectedProfileId = signal('');
   protected readonly selectedGameSha256 = signal('');
   protected readonly profileName = signal('Meu perfil');
@@ -40,6 +54,7 @@ export class KnowledgeMapPage implements OnInit {
   protected readonly eventType = signal<KnowledgeEventType>('selfAssessment');
   protected readonly correct = signal<boolean | null>(true);
   protected readonly error = signal('');
+  protected readonly message = signal('');
   protected readonly busy = signal(false);
   protected readonly selectedGame = computed(
     () => this.state.games().find((game) => game.sha256 === this.selectedGameSha256()) ?? null,
@@ -74,7 +89,22 @@ export class KnowledgeMapPage implements OnInit {
   }
   protected setProfile(event: Event): void {
     this.selectedProfileId.set((event.target as HTMLSelectElement).value);
+    this.message.set('');
     void this.refresh();
+  }
+  protected setTimezone(event: Event): void {
+    if (!(event.currentTarget instanceof HTMLInputElement)) return;
+    const timezone = event.currentTarget.value;
+    this.settings.update((settings) => ({ ...settings, timezone }));
+  }
+  protected setMinimumEvidence(event: Event): void {
+    this.updatePolicyValue('minimumEvidence', event);
+  }
+  protected setRecognizedThreshold(event: Event): void {
+    this.updatePolicyValue('recognizedThresholdMilli', event, 10);
+  }
+  protected setConsolidatedThreshold(event: Event): void {
+    this.updatePolicyValue('consolidatedThresholdMilli', event, 10);
   }
   protected setGame(event: Event): void {
     this.selectedGameSha256.set((event.target as HTMLSelectElement).value);
@@ -111,9 +141,38 @@ export class KnowledgeMapPage implements OnInit {
     try {
       const profile = { id: crypto.randomUUID(), name, createdAt: Math.floor(Date.now() / 1000) };
       await this.knowledge.createProfile(profile);
+      const settings = {
+        ...DEFAULT_PROFILE_SETTINGS,
+        timezone: this.currentTimezone(),
+      };
+      await this.knowledge.setProfileSettings(profile.id, settings);
+      this.settings.set(settings);
       this.profiles.set(await this.knowledge.profiles());
       this.selectedProfileId.set(profile.id);
       await this.refresh();
+      this.error.set('');
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async saveSettings(): Promise<void> {
+    const profileId = this.selectedProfileId();
+    if (!profileId) return;
+    const settings = this.settings();
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: settings.timezone });
+    } catch {
+      this.setError('Informe um fuso IANA válido, por exemplo America/Sao_Paulo.');
+      return;
+    }
+    this.busy.set(true);
+    try {
+      await this.knowledge.setProfileSettings(profileId, settings);
+      await this.refresh();
+      this.message.set('Preferências de fuso e avaliação salvas neste perfil.');
       this.error.set('');
     } catch (error) {
       this.setError(error);
@@ -132,6 +191,70 @@ export class KnowledgeMapPage implements OnInit {
       this.profiles.set(await this.knowledge.profiles());
       this.selectedProfileId.set(this.profiles()[0]?.id ?? '');
       await this.refresh();
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async exportProfile(): Promise<void> {
+    const profile = this.selectedProfile();
+    if (!profile) return;
+    this.busy.set(true);
+    try {
+      const archive = await this.knowledge.exportProfile(profile.id);
+      const blob = new Blob([JSON.stringify(archive, null, 2)], {
+        type: 'application/json;charset=utf-8',
+      });
+      if (blob.size > MAX_KNOWLEDGE_ARCHIVE_BYTES) {
+        throw new Error('O perfil excede o limite de 12 MiB para exportação.');
+      }
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = `${this.profileFileName(profile.name)}-knowledge.json`;
+      link.hidden = true;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1_000);
+      this.message.set(
+        'Arquivo local do perfil exportado. Ele contém somente dados de aprendizado.',
+      );
+      this.error.set('');
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async importProfile(event: Event): Promise<void> {
+    if (!(event.currentTarget instanceof HTMLInputElement)) return;
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (file.size > MAX_KNOWLEDGE_ARCHIVE_BYTES) {
+      this.setError('O arquivo excede o limite de 12 MiB.');
+      return;
+    }
+
+    this.busy.set(true);
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      if (!isKnowledgeProfileArchive(parsed)) {
+        throw new Error('O arquivo não corresponde ao formato de perfil de conhecimento v1.');
+      }
+      const imported = await this.knowledge.importProfile(parsed);
+      this.profiles.set(await this.knowledge.profiles());
+      this.selectedProfileId.set(parsed.profile.id);
+      await this.refresh();
+      this.message.set(
+        `${imported} evidência(s) nova(s) importada(s). Registros já existentes foram preservados.`,
+      );
+      this.error.set('');
     } catch (error) {
       this.setError(error);
     } finally {
@@ -234,25 +357,64 @@ export class KnowledgeMapPage implements OnInit {
     return this.profiles().find((profile) => profile.id === this.selectedProfileId()) ?? null;
   }
 
+  private profileFileName(name: string): string {
+    const normalized = name
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    return normalized || 'kotobaboy-profile';
+  }
+
+  private currentTimezone(): string {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  }
+
+  private updatePolicyValue(
+    field: 'minimumEvidence' | 'recognizedThresholdMilli' | 'consolidatedThresholdMilli',
+    event: Event,
+    multiplier = 1,
+  ): void {
+    if (!(event.currentTarget instanceof HTMLInputElement)) return;
+    const value = Number(event.currentTarget.value) * multiplier;
+    this.settings.update((settings) => {
+      const assessmentPolicy = { ...settings.assessmentPolicy, [field]: value };
+      const usesDefaults =
+        assessmentPolicy.minimumEvidence ===
+          DEFAULT_PROFILE_SETTINGS.assessmentPolicy.minimumEvidence &&
+        assessmentPolicy.recognizedThresholdMilli ===
+          DEFAULT_PROFILE_SETTINGS.assessmentPolicy.recognizedThresholdMilli &&
+        assessmentPolicy.consolidatedThresholdMilli ===
+          DEFAULT_PROFILE_SETTINGS.assessmentPolicy.consolidatedThresholdMilli;
+      assessmentPolicy.version = usesDefaults ? 'qualitative-v1' : 'qualitative-custom-v1';
+      return { ...settings, assessmentPolicy };
+    });
+  }
+
   private async refresh(): Promise<void> {
     if (!this.selectedProfileId()) {
       this.estimates.set([]);
       this.evidenceRecords.set([]);
+      this.settings.set(DEFAULT_PROFILE_SETTINGS);
       return;
     }
     try {
-      const [estimates, evidence] = await Promise.all([
+      const [estimates, evidence, settings] = await Promise.all([
         this.knowledge.estimates(this.selectedProfileId()),
         this.knowledge.evidence(this.selectedProfileId()),
+        this.knowledge.profileSettings(this.selectedProfileId()),
       ]);
       this.estimates.set(estimates);
       this.evidenceRecords.set(evidence);
+      this.settings.set(settings);
     } catch (error) {
       this.setError(error);
     }
   }
 
   private setError(error: unknown): void {
+    this.message.set('');
     this.error.set(error instanceof Error ? error.message : String(error));
   }
 }
