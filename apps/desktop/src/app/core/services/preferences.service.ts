@@ -142,6 +142,7 @@ export class PreferencesService {
   readonly assistanceLevel = signal<AssistanceLevel>(
     readAssistanceLevel(STORAGE_KEYS.assistanceLevel),
   );
+  readonly baseAssistanceLevel = signal<AssistanceLevel>(this.assistanceLevel());
 
   constructor() {
     this.syncRootAttributes();
@@ -199,7 +200,13 @@ export class PreferencesService {
   setAssistanceLevel(level: AssistanceLevel): void {
     if (![0, 1, 2, 3, 4].includes(level)) return;
     this.assistanceLevel.set(level);
+    this.baseAssistanceLevel.set(level);
     writeStorage(STORAGE_KEYS.assistanceLevel, String(level));
+  }
+
+  applyAssistanceLevel(level: AssistanceLevel): void {
+    if (![0, 1, 2, 3, 4].includes(level)) return;
+    this.assistanceLevel.set(level);
   }
 
   setPixelPerfect(enabled: boolean): void {

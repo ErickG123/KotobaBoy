@@ -32,6 +32,8 @@ import type {
 import { isKanaReading } from './utils/japanese-audio.util';
 import { createAssistanceLearningEvidence } from './utils/assistance-learning-evidence.util';
 import { assistanceKeyboardAction } from './utils/assistance-keyboard.util';
+import { ScopedAssistancePreferencesService } from './services/scoped-assistance-preferences.service';
+import type { AssistancePreferenceScope } from './models/scoped-assistance.model';
 
 type PosCategory = 'noun' | 'verb' | 'adj' | 'particle' | 'adverb' | 'other';
 
@@ -87,6 +89,7 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
   protected readonly prefs = inject(PreferencesService);
   protected readonly japaneseTts = inject(JapaneseTtsService);
   protected readonly revealHistory = inject(AssistanceRevealService);
+  protected readonly scopedAssistance = inject(ScopedAssistancePreferencesService);
   protected readonly knowledgeMap = inject(KnowledgeMapService);
   protected readonly revealCount = computed(() => this.revealHistory.events().length);
 
@@ -155,6 +158,10 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
 
   constructor() {
     this.japaneseTts.refreshVoices();
+    this.restoreScopedAssistanceLevel(
+      this.knowledgeMap.activeProfileId(),
+      this.rom()?.sha256 ?? '',
+    );
     effect(() => {
       const captureId = this.captureId();
       if (captureId === this.previousCaptureId) return;
@@ -163,6 +170,26 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
       this.hiddenTokenIndexes.set(new Set());
       this.readingOverride.set('');
     });
+    effect(() => {
+      const preferences = this.scopedAssistance.preferences();
+      const profileId = this.knowledgeMap.activeProfileId();
+      const gameSha256 = this.rom()?.sha256 ?? '';
+      this.restoreScopedAssistanceLevel(profileId, gameSha256, preferences);
+    });
+  }
+
+  private restoreScopedAssistanceLevel(
+    profileId: string,
+    gameSha256: string,
+    preferences = this.scopedAssistance.preferences(),
+  ): void {
+    const level = this.scopedAssistance.levelFor(
+      profileId,
+      gameSha256,
+      this.prefs.baseAssistanceLevel(),
+      preferences,
+    );
+    this.prefs.applyAssistanceLevel(level);
   }
 
   ngOnDestroy(): void {
@@ -188,27 +215,44 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
   protected setAssistanceLevel(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
     const previous = this.prefs.assistanceLevel();
+    let level: 0 | 1 | 2 | 3 | 4;
     switch (value) {
       case '0':
-        this.prefs.setAssistanceLevel(0);
+        level = 0;
         break;
       case '1':
-        this.prefs.setAssistanceLevel(1);
-        this.recordLevelReveal(1, previous);
+        level = 1;
         break;
       case '2':
-        this.prefs.setAssistanceLevel(2);
-        this.recordLevelReveal(2, previous);
+        level = 2;
         break;
       case '3':
-        this.prefs.setAssistanceLevel(3);
-        this.recordLevelReveal(3, previous);
+        level = 3;
         break;
       case '4':
-        this.prefs.setAssistanceLevel(4);
-        this.recordLevelReveal(4, previous);
+        level = 4;
         break;
+      default:
+        return;
     }
+    const scope = this.scopedAssistance.preferences().scope;
+    if (scope === 'device') this.prefs.setAssistanceLevel(level);
+    else if (
+      this.scopedAssistance.saveLevel(
+        this.knowledgeMap.activeProfileId(),
+        this.rom()?.sha256 ?? '',
+        level,
+      )
+    )
+      this.prefs.applyAssistanceLevel(level);
+    this.recordLevelReveal(level, previous);
+  }
+
+  protected setAssistanceScope(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    const scope: AssistancePreferenceScope =
+      value === 'profile' || value === 'game' ? value : 'device';
+    this.scopedAssistance.setScope(scope);
   }
 
   @HostListener('keydown', ['$event'])

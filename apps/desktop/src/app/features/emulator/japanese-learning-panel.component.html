@@ -20,6 +20,24 @@
           <option value="4">4 · Tradução e contexto</option>
         </select>
       </label>
+      <label class="assistance-select">
+        <span>Salvar ajuda</span>
+        <select
+          class="kb-select"
+          [value]="scopedAssistance.preferences().scope"
+          (change)="setAssistanceScope($event)"
+          aria-label="Escopo da preferência de ajuda"
+        >
+          <option value="device">Dispositivo</option>
+          <option value="profile" [disabled]="!knowledgeMap.activeProfileId()">Perfil</option>
+          <option value="game" [disabled]="!knowledgeMap.activeProfileId() || !rom()?.sha256">
+            Perfil e jogo
+          </option>
+        </select>
+      </label>
+      @if (scopedAssistance.preferences().scope !== 'device' && !knowledgeMap.activeProfileId()) {
+        <span class="kb-mono">Selecione um perfil para salvar a ajuda nesse escopo.</span>
+      }
       <button
         type="button"
         class="kb-btn kb-btn-sm"
