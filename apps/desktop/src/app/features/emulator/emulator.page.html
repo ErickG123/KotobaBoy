@@ -798,6 +798,7 @@
         <div class="stage-frame">
           <div
             class="screen-stage"
+            #screenStage
             [class.pixel-perfect]="prefs.pixelPerfect()"
             [class.filter-smooth]="prefs.emulatorVisualFilter() === 'smooth'"
             [class.filter-lcd]="prefs.emulatorVisualFilter() === 'lcd'"
@@ -813,6 +814,7 @@
             @if (visibleOverlayPayload(); as overlay) {
               <div
                 class="translation-overlay"
+                #translationOverlay
                 [class.position-above]="overlayPreferences().position === 'above'"
                 [class.position-below]="overlayPreferences().position === 'below'"
                 [class.custom-position]="overlayPreferences().customPosition"
@@ -950,6 +952,16 @@
             />
             <span>Furigana nos tokens disponíveis</span>
           </label>
+          @if (visibleOverlayPayload()) {
+            <label class="overlay-checkbox">
+              <input
+                type="checkbox"
+                [checked]="includeOverlayInScreenshot()"
+                (change)="setIncludeOverlayInScreenshot($event)"
+              />
+              <span>Incluir legenda na próxima captura PNG</span>
+            </label>
+          }
           <label>
             <span>Opacidade {{ (overlayPreferences().opacity * 100).toFixed(0) }}%</span>
             <input

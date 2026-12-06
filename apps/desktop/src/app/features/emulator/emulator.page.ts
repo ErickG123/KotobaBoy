@@ -89,6 +89,7 @@ import { JapaneseTtsService } from './services/japanese-tts.service';
 import { gameVolumeForSpeech } from './utils/japanese-audio.util';
 import { isOverlayPayloadCurrent } from './utils/overlay-payload.util';
 import { parseFramePacketMetadata } from './utils/frame-packet.util';
+import { compositeCanvasWithOverlay } from './utils/overlay-screenshot.adapter';
 import { clampOverlayPosition } from './utils/overlay-position.util';
 import { segmentOverlaySource } from './utils/overlay-text-segments.util';
 import { isValidSaveSlotName } from './utils/save-slot-name.util';
@@ -141,6 +142,8 @@ const CHEAT_FORMAT_OPTIONS: ReadonlyArray<{ value: EmulatorCheatFormat; label: s
 })
 export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
   @ViewChild('screen') private screen?: ElementRef<HTMLCanvasElement>;
+  @ViewChild('screenStage') private screenStage?: ElementRef<HTMLDivElement>;
+  @ViewChild('translationOverlay') private translationOverlay?: ElementRef<HTMLDivElement>;
   @ViewChild('workspaceSplit') private workspaceSplit?: ElementRef<HTMLElement>;
   @ViewChild('saveSlotNameInput')
   private set saveSlotNameInput(element: ElementRef<HTMLInputElement> | undefined) {
@@ -203,6 +206,7 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     return this.screenshotSort() === 'newest' ? screenshots : [...screenshots].reverse();
   });
   protected readonly showScreenshotGallery = signal(false);
+  protected readonly includeOverlayInScreenshot = signal(false);
   protected readonly cheats = signal<EmulatorCheatEntry[]>([]);
   protected readonly showCheats = signal(false);
   protected readonly cheatNameInput = signal('');
@@ -1271,7 +1275,16 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
     const frameSequence =
       this.latestRenderedFrameSessionId === sessionId ? this.latestRenderedFrameSequence : null;
     try {
-      const image = await canvasToPng(canvas);
+      const overlayRequested = this.includeOverlayInScreenshot();
+      const overlay = this.translationOverlay?.nativeElement;
+      const stage = this.screenStage?.nativeElement;
+      if (overlayRequested && (!overlay || !stage || !this.visibleOverlayPayload())) {
+        throw new Error('A legenda não está visível para incluir nesta captura.');
+      }
+      const image =
+        overlayRequested && overlay && stage
+          ? await canvasToPng(await compositeCanvasWithOverlay(canvas, stage, overlay))
+          : await canvasToPng(canvas);
       const screenshot: StoredScreenshot = {
         id: crypto.randomUUID(),
         romSha256,
@@ -1283,6 +1296,7 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
         image,
       };
       await this.screenshotGallery.add(screenshot);
+      this.includeOverlayInScreenshot.set(false);
       await this.recordAdventureEvent(
         'screenshot',
         'Captura de tela',
@@ -1293,6 +1307,14 @@ export class EmulatorPage implements AfterViewInit, OnDestroy, OnInit {
       this.statusNotice.set('Captura salva na galeria local deste jogo.');
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : String(error));
+    } finally {
+      this.includeOverlayInScreenshot.set(false);
+    }
+  }
+
+  protected setIncludeOverlayInScreenshot(event: Event): void {
+    if (event.target instanceof HTMLInputElement) {
+      this.includeOverlayInScreenshot.set(event.target.checked);
     }
   }
 
