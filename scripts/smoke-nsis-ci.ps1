@@ -31,7 +31,7 @@ try {
         if ($appProcess.HasExited) { throw "Installed app exited during startup (exit $($appProcess.ExitCode))." }
         if (Test-Path -LiteralPath $database) {
             $schemaVersion = & python -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1], timeout=1); print(c.execute('PRAGMA user_version').fetchone()[0]); c.close()" $database 2>$null
-            $databaseReady = $LASTEXITCODE -eq 0 -and "$schemaVersion".Trim() -eq '27'
+            $databaseReady = $LASTEXITCODE -eq 0 -and "$schemaVersion".Trim() -eq '28'
         }
         if (-not $databaseReady) { Start-Sleep -Milliseconds 500 }
     }
