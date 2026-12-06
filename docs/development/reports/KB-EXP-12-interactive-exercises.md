@@ -118,4 +118,6 @@ Validação do workspace atual: `npm run check` PASS (180 TypeScript, 9/9 regras
 
 Teste unitário cobre formato, omissão padrão de dados de origem/IDs, inclusão apenas após opt-in e limite de 100. Validação: o teste focado passou 3/3; `npm run check` passou com arquitetura 211 TypeScript, 9/9 testes arquiteturais, Prettier, ESLint, Angular 198/198, rustfmt, Clippy `-D warnings` e 134 testes Rust (3 integrações live opcionais ignoradas). `npm run build` passou Angular production e Tauri Release. Permanece o aviso de budget já existente de `emulator.page.scss` (11,63 KiB/8 KiB).
 
+GitHub Actions Windows [47676205214](https://github.com/ErickG123/KotobaBoy/actions/runs/47676205214) passou para `3b311fe0ca7af39fa53a3e435032dda70d5a8cd9`, incluindo validação frontend/Rust, release, pacote NSIS e smoke de instalação/startup schema 27.
+
 EXP-12 continua PARCIAL: não foi criada avaliação semântica automática nem reprocessamento de tentativas com rubrica nova; ambas exigem critérios pedagógicos revisáveis. O fuso/DST do dia SRS, exportação de mídia e QA visual/manual também permanecem abertos.
