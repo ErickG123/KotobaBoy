@@ -66,7 +66,7 @@ export class StudyService {
     return this.tauri.invoke('record_study_attempt', { attempt });
   }
 
-  attempts(profileId: string): Promise<StudyAttempt[]> {
-    return this.tauri.invoke('list_study_attempts', { profileId, limit: 20 });
+  attempts(profileId: string, limit = 20): Promise<StudyAttempt[]> {
+    return this.tauri.invoke('list_study_attempts', { profileId, limit });
   }
 }

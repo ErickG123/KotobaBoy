@@ -279,6 +279,19 @@
     }
     <section class="attempt-history" aria-labelledby="attempt-history-title">
       <h3 id="attempt-history-title">Tentativas recentes deste perfil</h3>
+      <p>Você pode exportar até 100 tentativas. Respostas e leituras ficam no arquivo exportado.</p>
+      <label class="field-label" for="include-attempt-source-data">
+        <input
+          id="include-attempt-source-data"
+          type="checkbox"
+          [checked]="includeAttemptSourceDataInExport()"
+          (change)="setIncludeAttemptSourceDataInExport($event)"
+        />
+        Incluir snapshots do exercício, rubrica, hash do jogo e ID do diálogo
+      </label>
+      <button type="button" [disabled]="busy() || !selectedProfileId()" (click)="exportAttempts()">
+        Exportar tentativas em JSON
+      </button>
       @if (exerciseAttempts().length) {
         <ol>
           @for (attempt of exerciseAttempts(); track attempt.eventId) {

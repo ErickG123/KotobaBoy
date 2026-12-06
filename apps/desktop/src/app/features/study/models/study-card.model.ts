@@ -58,6 +58,35 @@ export interface StudyTransferManifest {
   includesSourceText: boolean;
 }
 
+export interface StudyAttemptExportItem {
+  objective: StudyExerciseObjective;
+  answer: string;
+  correct: boolean;
+  item: {
+    itemType: string;
+    lemma: string;
+    reading: string | null;
+  };
+  occurredAt: number;
+  exerciseSnapshot?: string;
+  rubricSnapshot?: string;
+  gameSha256?: string;
+  dialogId?: number | null;
+}
+
+export interface StudyAttemptExportPackage {
+  schemaVersion: 1;
+  format: 'kotobaboy-study-attempts';
+  exportedAt: string;
+  manifest: {
+    schemaVersion: 1;
+    sections: ['attempts'];
+    includesSourceData: boolean;
+    maximumIncluded: 100;
+  };
+  attempts: StudyAttemptExportItem[];
+}
+
 export interface StudyCardImportItem {
   cardType: StudyCardType;
   front: string;

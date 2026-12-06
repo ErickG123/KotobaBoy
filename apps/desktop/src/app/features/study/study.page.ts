@@ -26,6 +26,7 @@ import {
   studyCardsAnkiTsv,
   studyCardsCsv,
 } from './utils/study-export.util';
+import { createStudyAttemptExport } from './utils/study-attempt-export.util';
 import {
   createClozeExercise,
   createListeningExercise,
@@ -89,6 +90,7 @@ export class StudyPage implements OnInit, OnDestroy {
   protected readonly back = signal('');
   protected readonly sourceText = signal('');
   protected readonly includeSourceTextInExport = signal(false);
+  protected readonly includeAttemptSourceDataInExport = signal(false);
   protected readonly cardType = signal<StudyCardType>('phrase');
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -242,6 +244,40 @@ export class StudyPage implements OnInit, OnDestroy {
 
   protected setIncludeSourceTextInExport(event: Event): void {
     this.includeSourceTextInExport.set((event.target as HTMLInputElement).checked);
+  }
+
+  protected setIncludeAttemptSourceDataInExport(event: Event): void {
+    this.includeAttemptSourceDataInExport.set((event.target as HTMLInputElement).checked);
+  }
+
+  protected async exportAttempts(): Promise<void> {
+    const profileId = this.selectedProfileId();
+    if (!profileId || this.busy()) return;
+    this.busy.set(true);
+    try {
+      const attempts = await this.study.attempts(profileId, 100);
+      if (!attempts.length) {
+        this.error.set('Este perfil ainda não tem tentativas para exportar.');
+        return;
+      }
+      const content = JSON.stringify(
+        createStudyAttemptExport(attempts, new Date(), this.includeAttemptSourceDataInExport()),
+        null,
+        2,
+      );
+      const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'kotobaboy-tentativas.json';
+      link.click();
+      globalThis.setTimeout(() => URL.revokeObjectURL(url), 0);
+      this.error.set('');
+      this.savedMessage.set(`${attempts.length} tentativa(s) exportada(s) localmente.`);
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async importCards(event: Event): Promise<void> {
