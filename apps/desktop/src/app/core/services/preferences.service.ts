@@ -33,6 +33,7 @@ const STORAGE_KEYS = {
   emulatorQuickResume: 'kotobaboy.emulator.quick-resume.v1',
   assistanceLevel: 'kotobaboy.study.assistance-level.v1',
   revealHistoryOptIn: 'kotobaboy.study.reveal-history-opt-in.v1',
+  revealKnowledgeMapOptIn: 'kotobaboy.study.reveal-knowledge-map-opt-in.v1',
 } as const;
 
 function readString<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
@@ -135,6 +136,9 @@ export class PreferencesService {
   readonly emulatorRewindEnabled = signal(readBoolean(STORAGE_KEYS.emulatorRewindEnabled, false));
   readonly emulatorQuickResume = signal(readBoolean(STORAGE_KEYS.emulatorQuickResume, false));
   readonly revealHistoryOptIn = signal(readBoolean(STORAGE_KEYS.revealHistoryOptIn, false));
+  readonly revealKnowledgeMapOptIn = signal(
+    readBoolean(STORAGE_KEYS.revealKnowledgeMapOptIn, false),
+  );
   readonly assistanceLevel = signal<AssistanceLevel>(
     readAssistanceLevel(STORAGE_KEYS.assistanceLevel),
   );
@@ -187,6 +191,10 @@ export class PreferencesService {
   setRevealHistoryOptIn(enabled: boolean): void {
     this.revealHistoryOptIn.set(enabled);
     writeStorage(STORAGE_KEYS.revealHistoryOptIn, String(enabled));
+  }
+  setRevealKnowledgeMapOptIn(enabled: boolean): void {
+    this.revealKnowledgeMapOptIn.set(enabled);
+    writeStorage(STORAGE_KEYS.revealKnowledgeMapOptIn, String(enabled));
   }
   setAssistanceLevel(level: AssistanceLevel): void {
     if (![0, 1, 2, 3, 4].includes(level)) return;

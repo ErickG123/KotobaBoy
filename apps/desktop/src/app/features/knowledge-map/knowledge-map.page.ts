@@ -76,8 +76,15 @@ export class KnowledgeMapPage implements OnInit {
     try {
       this.profiles.set(await this.knowledge.profiles());
       if (this.profiles().length) {
-        this.selectedProfileId.set(this.profiles()[0]?.id ?? '');
+        const activeProfileId = this.knowledge.activeProfileId();
+        const selectedProfile = this.profiles().some((profile) => profile.id === activeProfileId)
+          ? activeProfileId
+          : (this.profiles()[0]?.id ?? '');
+        this.selectedProfileId.set(selectedProfile);
+        this.knowledge.setActiveProfileId(selectedProfile);
         await this.refresh();
+      } else {
+        this.knowledge.setActiveProfileId('');
       }
     } catch (error) {
       this.setError(error);
@@ -88,7 +95,9 @@ export class KnowledgeMapPage implements OnInit {
     this.profileName.set((event.target as HTMLInputElement).value);
   }
   protected setProfile(event: Event): void {
-    this.selectedProfileId.set((event.target as HTMLSelectElement).value);
+    const profileId = (event.target as HTMLSelectElement).value;
+    this.selectedProfileId.set(profileId);
+    this.knowledge.setActiveProfileId(profileId);
     this.message.set('');
     void this.refresh();
   }
@@ -149,6 +158,7 @@ export class KnowledgeMapPage implements OnInit {
       this.settings.set(settings);
       this.profiles.set(await this.knowledge.profiles());
       this.selectedProfileId.set(profile.id);
+      this.knowledge.setActiveProfileId(profile.id);
       await this.refresh();
       this.error.set('');
     } catch (error) {
@@ -190,6 +200,7 @@ export class KnowledgeMapPage implements OnInit {
       await this.knowledge.deleteProfile(profile.id);
       this.profiles.set(await this.knowledge.profiles());
       this.selectedProfileId.set(this.profiles()[0]?.id ?? '');
+      this.knowledge.setActiveProfileId(this.selectedProfileId());
       await this.refresh();
     } catch (error) {
       this.setError(error);
@@ -250,6 +261,7 @@ export class KnowledgeMapPage implements OnInit {
       const imported = await this.knowledge.importProfile(parsed);
       this.profiles.set(await this.knowledge.profiles());
       this.selectedProfileId.set(parsed.profile.id);
+      this.knowledge.setActiveProfileId(parsed.profile.id);
       await this.refresh();
       this.message.set(
         `${imported} evidência(s) nova(s) importada(s). Registros já existentes foram preservados.`,

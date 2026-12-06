@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { TauriBridgeService } from '../../../core/services/tauri-bridge.service';
 import type {
   KnowledgeEstimate,
@@ -9,9 +9,30 @@ import type {
   LearningEvidence,
 } from '../models/knowledge-map.model';
 
+const ACTIVE_PROFILE_KEY = 'kotobaboy.learning.active-profile.v1';
+
+function readActiveProfileId(): string {
+  try {
+    return localStorage.getItem(ACTIVE_PROFILE_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class KnowledgeMapService {
   private readonly tauri = inject(TauriBridgeService);
+  readonly activeProfileId = signal(readActiveProfileId());
+
+  setActiveProfileId(profileId: string): void {
+    this.activeProfileId.set(profileId);
+    try {
+      if (profileId) localStorage.setItem(ACTIVE_PROFILE_KEY, profileId);
+      else localStorage.removeItem(ACTIVE_PROFILE_KEY);
+    } catch {
+      // Keep the in-memory selection if local preferences are unavailable.
+    }
+  }
 
   profiles(): Promise<LearnerProfile[]> {
     return this.tauri.invoke('list_learner_profiles');

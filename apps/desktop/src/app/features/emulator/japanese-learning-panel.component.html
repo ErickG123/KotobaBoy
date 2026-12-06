@@ -52,6 +52,21 @@
           />
           <span>Registrar revelações localmente neste dispositivo</span>
         </label>
+        <label class="check-row">
+          <input
+            type="checkbox"
+            [checked]="prefs.revealKnowledgeMapOptIn()"
+            (change)="setRevealKnowledgeMapOptIn($event)"
+          />
+          <span
+            >Registrar leituras reveladas por token no perfil ativo do Mapa de conhecimento</span
+          >
+        </label>
+        @if (!knowledgeMap.activeProfileId()) {
+          <span class="kb-mono"
+            >Escolha um perfil no Mapa de conhecimento para associar estas evidências.</span
+          >
+        }
         @if (prefs.revealHistoryOptIn()) {
           <span class="kb-mono">{{ revealCount() }} evento(s)</span>
           <button

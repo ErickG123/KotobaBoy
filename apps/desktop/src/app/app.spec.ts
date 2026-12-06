@@ -16,6 +16,7 @@ import { AssistanceRevealService } from './features/emulator/services/assistance
 import { TauriBridgeService } from './core/services/tauri-bridge.service';
 import { AppStateService } from './core/services/app-state.service';
 import type { RomIdentity } from './shared/models/game.model';
+import { vi } from 'vitest';
 import {
   classifyPartOfSpeech,
   JapaneseLearningPanelComponent,
@@ -169,6 +170,7 @@ describe('JapaneseLearningPanelComponent', () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [JapaneseLearningPanelComponent],
+      providers: [{ provide: TauriBridgeService, useValue: { invoke: vi.fn(async () => true) } }],
     }).compileComponents();
   });
 
@@ -254,6 +256,96 @@ describe('JapaneseLearningPanelComponent', () => {
     expect(fixture.nativeElement.querySelector('.token-detail')?.textContent).toContain('JLPT ~N5');
     expect(classifyPartOfSpeech('名詞-一般')).toBe('noun');
     expect(jlptBadgeTone('N3')).toBe('n3');
+  });
+
+  it('records an opted-in token reading reveal against the active learner profile', async () => {
+    localStorage.setItem('kotobaboy.learning.active-profile.v1', 'profile-a');
+    const prefs = TestBed.inject(PreferencesService);
+    prefs.setAssistanceLevel(1);
+    prefs.setRevealKnowledgeMapOptIn(true);
+    const bridge = TestBed.inject(TauriBridgeService);
+    const invoke = vi.spyOn(bridge, 'invoke');
+    const fixture = TestBed.createComponent(JapaneseLearningPanelComponent);
+    fixture.componentRef.setInput('rom', {
+      sha256: 'a'.repeat(64),
+      platform: 'gb',
+      sizeBytes: 32_768,
+    });
+    fixture.componentRef.setInput('captureId', 'a'.repeat(64) + ':1');
+    fixture.componentRef.setInput('dialogId', 42);
+    fixture.componentRef.setInput('ocrText', 'çŒ«');
+    fixture.componentRef.setInput('tokens', [
+      {
+        surface: 'çŒ«',
+        dictionaryVersion: 'ipadic',
+        startByte: 0,
+        endByte: 3,
+        startUtf16: 0,
+        endUtf16: 1,
+        lemma: 'çŒ«',
+        reading: 'ãƒã‚³',
+        partOfSpeech: 'åè©ž-ä¸€èˆ¬',
+        conjugationType: null,
+        conjugationForm: null,
+        grammarHints: [],
+        estimatedJlpt: 'N5',
+      },
+    ]);
+    fixture.detectChanges();
+    const chip = fixture.nativeElement.querySelector('.plain-token') as HTMLButtonElement;
+    chip.click();
+    await fixture.whenStable();
+
+    expect(invoke).toHaveBeenCalledWith(
+      'record_learning_evidence',
+      expect.objectContaining({
+        evidence: expect.objectContaining({
+          eventId: `assistance:${'a'.repeat(64)}:1:token-0`,
+          profileId: 'profile-a',
+          item: { itemType: 'lexeme', lemma: 'çŒ«', reading: 'ãƒã‚³', senseKey: null },
+          dimension: 'reading',
+          eventType: 'reveal',
+          correct: null,
+          gameSha256: 'a'.repeat(64),
+          dialogId: 42,
+        }),
+      }),
+    );
+  });
+
+  it('does not persist reading reveals to a profile without its separate consent', async () => {
+    localStorage.setItem('kotobaboy.learning.active-profile.v1', 'profile-a');
+    TestBed.inject(PreferencesService).setAssistanceLevel(1);
+    const invoke = vi.spyOn(TestBed.inject(TauriBridgeService), 'invoke');
+    const fixture = TestBed.createComponent(JapaneseLearningPanelComponent);
+    fixture.componentRef.setInput('rom', {
+      sha256: 'a'.repeat(64),
+      platform: 'gb',
+      sizeBytes: 32_768,
+    });
+    fixture.componentRef.setInput('captureId', 'a'.repeat(64) + ':1');
+    fixture.componentRef.setInput('ocrText', 'çŒ«');
+    fixture.componentRef.setInput('tokens', [
+      {
+        surface: 'çŒ«',
+        dictionaryVersion: 'ipadic',
+        startByte: 0,
+        endByte: 3,
+        startUtf16: 0,
+        endUtf16: 1,
+        lemma: 'çŒ«',
+        reading: 'ãƒã‚³',
+        partOfSpeech: 'åè©ž-ä¸€èˆ¬',
+        conjugationType: null,
+        conjugationForm: null,
+        grammarHints: [],
+        estimatedJlpt: 'N5',
+      },
+    ]);
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.plain-token') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(invoke).not.toHaveBeenCalled();
   });
 
   it('keeps furigana, vocabulary help and translations out of level zero', () => {

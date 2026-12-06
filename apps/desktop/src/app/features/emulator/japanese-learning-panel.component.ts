@@ -15,6 +15,7 @@ import type {
   KanjiInfo,
   TranslationResult,
 } from './models/japanese-analysis.model';
+import { KnowledgeMapService } from '../knowledge-map/public-api';
 import type { RomIdentity } from '../../shared/models/game.model';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { KbBadgeComponent, type KbBadgeTone } from '../../shared/ui/badge/kb-badge.component';
@@ -28,6 +29,7 @@ import type {
   AssistanceRevealReason,
 } from './models/assistance-reveal.model';
 import { isKanaReading } from './utils/japanese-audio.util';
+import { createAssistanceLearningEvidence } from './utils/assistance-learning-evidence.util';
 
 type PosCategory = 'noun' | 'verb' | 'adj' | 'particle' | 'adverb' | 'other';
 
@@ -83,10 +85,12 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
   protected readonly prefs = inject(PreferencesService);
   protected readonly japaneseTts = inject(JapaneseTtsService);
   protected readonly revealHistory = inject(AssistanceRevealService);
+  protected readonly knowledgeMap = inject(KnowledgeMapService);
   protected readonly revealCount = computed(() => this.revealHistory.events().length);
 
   readonly rom = input<RomIdentity | null>(null);
   readonly captureId = input<string | null>(null);
+  readonly dialogId = input<number | null>(null);
   readonly ocrText = input<string | null>(null);
   readonly ocrRevision = input<string>('');
   readonly dialogSaving = input<boolean>(false);
@@ -220,12 +224,12 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
     if (canReveal && hidden.has(index)) {
       hidden.delete(index);
       this.hiddenTokenIndexes.set(hidden);
-      this.recordReveal('furigana', `token-${index}`, 'token-selection');
+      this.recordReveal('furigana', `token-${index}`, 'token-selection', token);
     } else if (canReveal && this.prefs.assistanceLevel() >= 2) {
       hidden.add(index);
       this.hiddenTokenIndexes.set(hidden);
     } else if (canReveal && !wasSelected) {
-      this.recordReveal('furigana', `token-${index}`, 'token-selection');
+      this.recordReveal('furigana', `token-${index}`, 'token-selection', token);
     }
     if (this.selectedTokenIndex() === index)
       this.lookupWordRequested.emit(token.lemma || token.surface);
@@ -314,6 +318,10 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
     this.prefs.setRevealHistoryOptIn((event.target as HTMLInputElement).checked);
   }
 
+  protected setRevealKnowledgeMapOptIn(event: Event): void {
+    this.prefs.setRevealKnowledgeMapOptIn((event.target as HTMLInputElement).checked);
+  }
+
   protected clearRevealHistory(): void {
     if (!window.confirm('Apagar o histórico local de revelações deste dispositivo?')) return;
     this.revealHistory.clear();
@@ -346,10 +354,36 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
     kind: AssistanceRevealKind,
     targetKey: string,
     reason: AssistanceRevealReason,
+    token?: JapaneseTokenSummary,
   ): void {
     const captureId = this.captureId();
-    if (!this.prefs.revealHistoryOptIn() || !captureId) return;
-    this.revealHistory.record(captureId, kind, targetKey, this.prefs.assistanceLevel(), reason);
+    if (!captureId) return;
+    if (this.prefs.revealHistoryOptIn()) {
+      this.revealHistory.record(captureId, kind, targetKey, this.prefs.assistanceLevel(), reason);
+    }
+    const profileId = this.knowledgeMap.activeProfileId();
+    if (
+      !this.prefs.revealKnowledgeMapOptIn() ||
+      kind !== 'furigana' ||
+      !token ||
+      !profileId ||
+      !this.rom()
+    ) {
+      return;
+    }
+    const evidence = createAssistanceLearningEvidence({
+      profileId,
+      captureId,
+      targetKey,
+      gameSha256: this.rom()?.sha256 ?? '',
+      dialogId: this.dialogId(),
+      occurredAt: Math.floor(Date.now() / 1000),
+      token,
+    });
+    if (!evidence) return;
+    void this.knowledgeMap.record(evidence).catch(() => {
+      // Reveal tracking is best-effort; it must not interrupt emulation or study UI.
+    });
   }
 
   protected cancelSpeech(): void {
