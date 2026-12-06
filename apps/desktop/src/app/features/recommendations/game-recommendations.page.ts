@@ -12,6 +12,7 @@ import type {
   GameCorpusAnalysis,
   GameCorpusMetrics,
   LearningObjective,
+  GameRecommendationSnapshot,
   RecommendationKnowledgeEstimate,
   RecommendationProfile,
 } from './models/game-recommendation.model';
@@ -23,6 +24,10 @@ import {
   rankGameRecommendations,
 } from './utils/game-recommendation.util';
 import { KbSectionHeaderComponent } from '../../shared/ui/section-header/kb-section-header.component';
+import {
+  MAX_GAME_RECOMMENDATION_SNAPSHOT_BYTES,
+  parseGameRecommendationSnapshot,
+} from './utils/game-recommendation-snapshot.util';
 
 @Component({
   selector: 'app-game-recommendations-page',
@@ -45,6 +50,7 @@ export class GameRecommendationsPage implements OnInit {
   protected readonly busyGame = signal('');
   protected readonly error = signal('');
   protected readonly notice = signal('');
+  protected readonly importedSnapshot = signal<GameRecommendationSnapshot | null>(null);
   protected readonly metrics = computed(() => {
     const estimateSet = this.estimates();
     return Object.fromEntries(
@@ -148,6 +154,33 @@ export class GameRecommendationsPage implements OnInit {
     this.analyzer.downloadSnapshot(snapshot);
     this.notice.set('Snapshot JSON exportado. Guarde o arquivo em local protegido.');
     this.error.set('');
+  }
+
+  protected async importSnapshot(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.error.set('');
+    this.notice.set('');
+    this.importedSnapshot.set(null);
+    if (file.size > MAX_GAME_RECOMMENDATION_SNAPSHOT_BYTES) {
+      this.error.set('O snapshot de recomendações excede 5 MiB.');
+      return;
+    }
+    try {
+      const snapshot = parseGameRecommendationSnapshot(await file.text());
+      this.importedSnapshot.set(snapshot);
+      this.notice.set(
+        'Snapshot validado e aberto somente para consulta. Nenhum dado foi aplicado ao perfil.',
+      );
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'Não foi possível ler o snapshot.');
+    }
+  }
+
+  protected closeImportedSnapshot(): void {
+    this.importedSnapshot.set(null);
   }
 
   protected corpusFor(sha256: string): GameCorpusAnalysis | null {

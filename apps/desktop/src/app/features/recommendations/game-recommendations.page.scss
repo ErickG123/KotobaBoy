@@ -50,6 +50,27 @@
 .notice {
   color: var(--kb-warning);
 }
+.snapshot-import {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 1rem;
+  padding: 1rem;
+}
+.snapshot-import h2,
+.snapshot-import p {
+  margin: 0;
+}
+.snapshot-import p,
+.snapshot-preview span {
+  color: var(--kb-text-secondary);
+  font-size: 0.85rem;
+}
+.snapshot-preview {
+  display: grid;
+  gap: 0.45rem;
+  border-top: 1px solid var(--kb-border);
+  padding-top: 0.75rem;
+}
 .unknown-list {
   flex-basis: 100%;
 }

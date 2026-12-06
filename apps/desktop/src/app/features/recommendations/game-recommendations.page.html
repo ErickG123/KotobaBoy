@@ -45,6 +45,44 @@
     </label>
   </section>
 
+  <section class="kb-card snapshot-import" aria-label="Abrir snapshot de recomendação">
+    <h2>Consultar snapshot</h2>
+    <p>
+      Abra um JSON exportado anteriormente para consulta local. O arquivo não altera o perfil nem as
+      recomendações atuais.
+    </p>
+    <label>
+      Arquivo JSON
+      <input type="file" accept="application/json,.json" (change)="importSnapshot($event)" />
+    </label>
+    @if (importedSnapshot(); as snapshot) {
+      <div class="snapshot-preview" role="status">
+        <strong>Snapshot validado · {{ snapshot.corpus.gameSha256.slice(0, 12) }}</strong>
+        <span
+          >{{ snapshot.corpus.sampledDialogCount }} de
+          {{ snapshot.corpus.totalDialogCount }} diálogos capturados</span
+        >
+        <span
+          >{{ snapshot.metrics.tokenCount }} tokens ·
+          {{ snapshot.metrics.unknownContentTokenCount }} itens sem domínio confirmado</span
+        >
+        <span
+          >Exportado em {{ formatDate(snapshot.exportedAt) }} ·
+          {{ snapshot.analysisAlgorithmVersion }} ·
+          {{ snapshot.recommendationAlgorithmVersion }}</span
+        >
+        <span>{{
+          snapshot.knowledge
+            ? 'Inclui uma projeção de evidências de conhecimento do arquivo.'
+            : 'Sem projeção de conhecimento no arquivo.'
+        }}</span>
+        <button type="button" class="kb-btn" (click)="closeImportedSnapshot()">
+          Fechar consulta
+        </button>
+      </div>
+    }
+  </section>
+
   @if (!state.games().length) {
     <p class="empty-copy">
       Sua biblioteca ainda não tem jogos. Adicione arquivos locais pela Biblioteca.

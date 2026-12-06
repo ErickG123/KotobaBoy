@@ -1,14 +1,13 @@
 # Pendências atuais — KotobaBoy
 
-**Atualizado em:** 2026-12-04
-**Escopo:** situação do workspace após o incremento atual de Timeline, Companion e recomendações. Este arquivo resume o que ainda exige código, decisão, dados, ambiente ou validação; não declara concluído o que só foi coberto por testes automatizados.
+**Atualizado em:** 2026-12-06
+**Escopo:** resumo vivo das pendências após os incrementos de Timeline, Companion, recomendações, Analytics e SRS. Os registros históricos abaixo mantêm as datas originais; este resumo atualiza apenas a situação vigente com base na matriz, status e relatórios mais recentes.
 
 ## Estado do workspace
 
-- Branch: `main`, sincronizada com `origin/main` após publicação. Commits desta retomada: `646c763` (snapshot EXP-14), `3981743` (chat local EXP-15), `1000270` (documentação EXP-15).
-- Commits desta leva incluem metadados/filtros de timeline, backup antes de restaurar slot, histórico Companion opt-in, retorno a snapshots retidos, export de snapshot da EXP-14 e conversa local opcional Ollama da EXP-15.
-- `npm run check` passou (190 arquivos TypeScript, arquitetura 9/9, Angular 177/177, Rust fmt/Clippy/workspace); três integrações opcionais live foram ignoradas. `npm run build` passou Angular production e Tauri Release. O build mantém aviso de SCSS do emulador: 11,63 KiB para budget de 8 KiB.
-- A validação remota Actions `47318048867` é do SHA `a0dc683` e verifica schema v25. Não comprova a mudança local schema v26; CI remoto, NSIS e instalação/upgrade do estado atual seguem pendentes.
+- Branch `main`, HEAD base `0e6469b` com alterações locais do incremento EXP-14 em andamento. Actions está validada para o HEAD base, não para essas alterações não commitadas.
+- No código local atual, `npm run check` passou com arquitetura 233 TypeScript, Angular 229/229, Rust 141 testes ativos e três integrações live ignoradas; `npm run build` passou Angular production e Tauri Release. O aviso conhecido de SCSS do emulador permanece em 11,98 KiB para budget de 8 KiB.
+- GitHub Actions [47694056053](https://github.com/ErickG123/KotobaBoy/actions/runs/47694056053) concluiu com sucesso no SHA `0e6469b9923f376e65293174db2d3531ca483790`, incluindo pacote NSIS e instalação/startup smoke isolados para schema v29. Isso não cobre as alterações locais de importação de snapshot nem upgrade sobre uma instalação preexistente.
 - Nenhum QA visual, físico ou de instalação foi executado nesta leva. Consulte [matriz de aceitação](acceptance-matrix.md), [status de desenvolvimento](status.md), [roteiro de QA](../qa/KotobaBoy-uso-e-roteiro-de-QA.md), [pendências da expansão](../roadmap/expansao/PENDENCIAS.md) e os relatórios por fase para evidências detalhadas.
 
 ## Pendências por fase
@@ -24,27 +23,27 @@
 | EXP-05 Memória de tradução | Parcial | QA visual e de rollback/importação. Provider remoto só deve ser comparado após decisão e aprovação de dados/provider. |
 | EXP-06 Contexto e evidências | Parcial | Merge/split/conflito de entidades, isolamento por perfil, histórico de atribuições, linhagem de branch/saves e QA visual. Antisspoiler não pode remover conhecimento prévio de modelos. |
 | EXP-07 Assistência progressiva | Parcial | Política por perfil/jogo, seleção em nível de sentença, pausa/restauração de estudo, adaptação por conhecimento e QA visual. |
-| EXP-08 Mapa de conhecimento | Parcial | Export/import, política de fuso, ligação automática com EXP-07/SRS e QA visual. |
+| EXP-08 Mapa de conhecimento | Parcial | Política por perfil/fuso, export/import e ligação opt-in de revelação identificada foram implementados. Permanecem ligação automática segura para revelações sem identidade lexical, visual QA e avaliação humana dos limites da projeção. |
 | EXP-09 Gramática | Parcial | Corpus rotulado e revisão linguística humana para ampliar cobertura de morfologia, honoríficos e dialetos; QA visual. |
 | EXP-10 Overlay | Parcial | Posicionamento por arraste, ID exato de frame nativo, export de screenshot com overlay e QA de DPI/tela cheia em app instalado. |
 | EXP-11 Áudio japonês | Parcial | Voz audível real, permissões/microfone e ducking durante gameplay; waveform/export/cache dependem de API/engine apropriada. |
-| EXP-12 Exercícios | Parcial | Rubrica humana para interpretação/contexto, fuso/DST no calendário, reprocessamento/export de tentativas, mídia e QA de teclado/Anki/áudio. |
+| EXP-12 Exercícios | Parcial | Agenda SRS v2 usa dias civis no fuso IANA do perfil com regras DST determinísticas; schema v29 permite suspender/arquivar e restaurar cartões sem apagar eventos. Permanecem revisão humana das rubricas/contexto, reprocessamento de tentativas, suporte de mídia e QA de teclado/Anki/áudio. |
 | EXP-12A Escrita | Parcial | Calibração humana de amostras e QA de toque/caneta, foco e cartões em fluxo visual. |
 | EXP-13 Timeline | Parcial | Branches/linhagem reais após load/rewind, links diretos para mídia, precisão subsegundo e QA manual. Já existem eventos de sessão, filtros/grupos, dez snapshots retidos por slot e retorno validado a snapshot com backup prévio de três gerações. Não há replay por timestamp. |
-| EXP-14 Recomendações | Parcial | Export JSON versionado reprodutível agora cobre corpus limitado, evidências lexicais relevantes do perfil, métricas e versão dos algoritmos; ainda não há retenção interna/import. Faltam dados licenciados/proveniência para sentido lexical, JLPT e gênero, métricas de jogo inteiro, avaliação pedagógica humana e QA do export. A amostra não comprova dificuldade/compreensão. |
+| EXP-14 Recomendações | Parcial | Export JSON versionado reprodutível e importação limitada para consulta somente leitura estão implementados; o snapshot nunca altera perfil/ranking ou persistência. Não há retenção interna. Dados licenciados/proveniência para sentido lexical, JLPT e gênero, métricas de jogo inteiro, avaliação pedagógica humana e QA do export/import continuam pendentes; a amostra não comprova dificuldade/compreensão. |
 | EXP-15 Companion | Parcial | Chat Ollama opt-in somente em loopback, modelo e contexto revistos antes do envio; consentimento separado para incluir conversa anterior e para salvar histórico local. Stream/cancelamento/timeout e limites de tokens estão implementados. Faltam QA instalado com servidor/modelo real, revisão de privacidade/fluxo de consentimento e avaliação rubricada das respostas. Histórico local continua limitado, exportável e apagável. |
 | EXP-16 Developer Studio | Parcial | APIs/fixtures nativas verificadas para memória, tiles/sprites/paletas, hooks, frame/IPC e CER; não apresentar CPU/RSS sem medição real. Faltam perfil de desempenho e QA da UI. |
 | EXP-17 Component Manager | Parcial | Catálogo versionado confiável com origem, integridade/licença e instalação/update/remove transacionais com rollback; inventário completo/cleanup só após política de retenção e QA. |
 | EXP-18 Extensões | Parcial | Plugins externos permanecem bloqueados até sandbox Windows, host mediation, limites e grants revogáveis comprovados. Faltam SDK/manifestos executáveis e testes de isolamento. |
-| EXP-19 Analytics | Parcial | Fonte confiável para tempo ativo e calendário por fuso/DST, além de QA de export/fuso. Não inferir compreensão de eventos ausentes ou taxa de acerto não registrada. Agregados atuais usam dias UTC. |
+| EXP-19 Analytics | Parcial | Janelas de Analytics seguem dias civis no fuso IANA do perfil, inclusive limites DST; exportação local JSON/CSV/Markdown inclui metadados de período, amostra, fuso e algoritmo. Permanecem fonte observável para tempo ativo, QA de export/fuso e atividade real. Não inferir compreensão de eventos ausentes ou taxa de acerto não registrada. |
 | EXP-20 Backup/portabilidade | Parcial | Backup de arquivos externos, Portable Mode, política de retenção e modo offline global; testes de interrupção/recuperação e QA instalado. O `.kbbackup` atual contém SQLite, não ROMs/saves/mídia/cache/modelos. |
-| EXP-20A Transferência/mobile | Parcial | Merge causal SRS no desktop, importação de histórico mobile, transporte/pareamento com autenticação e revogação, resolução de conflitos e QA em dispositivo/HTTPS/offline/acessibilidade. O sync manual linear entre companions mobile já existe; ramos conflitantes são recusados. |
+| EXP-20A Transferência/mobile | Parcial | Merge causal SRS no desktop e importação de histórico mobile ainda não existem; transferências manuais entre companions mobile fazem merge linear idempotente e recusam ramos concorrentes. Pareamento/transporte com autenticação e revogação permanece bloqueado até protocolo seguro; QA em dispositivo/HTTPS/offline/acessibilidade exige ambiente físico/host. |
 | EXP-21 Fontes de conteúdo | Parcial | API de domínio comum `ContentSource`/`ContentCapture`, proveniência e integração explícita de evidência; definir lifecycle de imagem sem persistir arquivos originais implicitamente. |
 | EXP-21A Leitura paginada | Parcial | QA real de WebView/CSP/workers, PDF/EPUB/CBZ japoneses, OCR, áudio, cartões, acessibilidade e instalação. Arquivos de origem continuam voláteis; tradução do leitor é local e opt-in. |
 | EXP-21B SNES | Bloqueada | Revisão de licença/distribuição do core, ABI/build Windows e fixture homebrew autorizada. Não há suporte anunciado. |
 | EXP-21C Nintendo DS | Bloqueada | Revisão de licença, firmware autorizado, ABI Windows, fixture/dispositivo homebrew, duas telas e toque. Não há suporte anunciado. |
-| EXP-22 Qualidade/CI | Parcial | Rodar Actions atualizado para schema v26, smoke NSIS atual, upgrade sobre instalação existente, QA desktop/físico/acessibilidade e benchmark pareado. O run existente cobre v25. |
-| EXP-23 Release | Bloqueada | Dependente dos gates EXP-22, instalação/upgrade, assinatura, revisão legal, QA físico e aceitação. Não há pacote publicado, tag ou release. |
+| EXP-22 Qualidade/CI | Parcial | Actions `47694056053` passou build/testes, pacote NSIS e instalação/startup smoke isolados para schema v29. Upgrade sobre instalação existente, QA desktop/físico/acessibilidade e benchmark pareado continuam pendentes. |
+| EXP-23 Release | Bloqueada | Dependente dos gates EXP-22, upgrade, assinatura, revisão legal, QA físico e aceitação. Não há pacote publicado, tag ou release. |
 
 ## Rodada final de validação humana
 
@@ -60,7 +59,7 @@ Os itens abaixo exigem app instalado, hardware, conteúdo autorizado ou observa�
 
 ## Próxima retomada
 
-Ao retomar, siga [RETOMADA-APOS-LEVA-TIMELINE-COMPANION-2026-12-04.md](../roadmap/expansao/prompts/RETOMADA-APOS-LEVA-TIMELINE-COMPANION-2026-12-04.md). Antes de agir, confira branch, status e commits; este documento é um resumo e os relatórios de cada fase são a evidência detalhada.
+O pedido de pausa que constava no registro de 2026-12-04 foi substituído pelo pedido do usuário para auditar a documentação e implementar as pendências. Na retomada, confira branch, status e commits; este documento é um resumo e os relatórios por fase, a matriz de aceite e os gates de ambiente são a evidência detalhada. QA físico/manual, revisão legal e assinatura não podem ser considerados fechados por testes automatizados.
 
 ## Publicação desta leva
 
