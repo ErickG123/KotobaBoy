@@ -22,6 +22,7 @@
         <select
           class="kb-select"
           [value]="prefs.assistanceLevel()"
+          [disabled]="!canSaveScopedAssistance()"
           (change)="setAssistanceLevel($event)"
           aria-label="Nível de assistência"
         >
@@ -32,6 +33,59 @@
           <option value="4">4 · Tradução e contexto</option>
         </select>
       </label>
+      <label class="assistance-select">
+        <span>Modo pedagógico</span>
+        <select
+          class="kb-select"
+          [value]="assistanceMode()"
+          [disabled]="!canSaveScopedAssistance()"
+          (change)="setAssistanceMode($event)"
+          aria-label="Modo pedagógico"
+        >
+          <option value="manual">Manual</option>
+          <option value="assisted">Assistido</option>
+          <option value="immersion">Imersão</option>
+          <option value="study">Estudo</option>
+          <option value="jlpt">JLPT</option>
+        </select>
+      </label>
+      @switch (assistanceMode()) {
+        @case ('manual') {
+          <span class="kb-mono">Revelações dependem da sua seleção.</span>
+        }
+        @case ('assisted') {
+          <span class="kb-mono">Estimativas do perfil só são usadas após opt-in abaixo.</span>
+        }
+        @case ('immersion') {
+          <span class="kb-mono">Traduções ficam ocultas enquanto este modo estiver ativo.</span>
+        }
+        @case ('study') {
+          <span class="kb-mono">Leituras e detalhes seguem o nível de ajuda selecionado.</span>
+        }
+        @case ('jlpt') {
+          <span class="kb-mono"
+            >O filtro usa apenas níveis estimados disponíveis na base local.</span
+          >
+        }
+      }
+      @if (assistanceMode() === 'jlpt') {
+        <label class="assistance-select">
+          <span>Nível alvo</span>
+          <select
+            class="kb-select"
+            [value]="jlptTarget()"
+            [disabled]="!canSaveScopedAssistance()"
+            (change)="setJlptTarget($event)"
+            aria-label="Nível JLPT alvo"
+          >
+            <option value="N5">N5</option>
+            <option value="N4">N4</option>
+            <option value="N3">N3</option>
+            <option value="N2">N2</option>
+            <option value="N1">N1</option>
+          </select>
+        </label>
+      }
       <label class="assistance-select">
         <span>Salvar ajuda</span>
         <select
@@ -64,13 +118,13 @@
         <button
           type="button"
           class="kb-btn kb-btn-sm"
-          [class.kb-btn-primary]="prefs.immersionMode()"
+          [class.kb-btn-primary]="immersionActive()"
           (click)="toggleImmersion()"
-          [attr.aria-pressed]="prefs.immersionMode()"
+          [attr.aria-pressed]="immersionActive()"
           title="Ocultar ou revelar tradução"
         >
-          <kb-icon [name]="prefs.immersionMode() ? 'eye-off' : 'eye'" [size]="14" />
-          {{ prefs.immersionMode() ? 'Imersão' : 'Tradução' }}
+          <kb-icon [name]="immersionActive() ? 'eye-off' : 'eye'" [size]="14" />
+          {{ immersionActive() ? 'Sair da imersão' : 'Tradução' }}
         </button>
       }
       <div class="reveal-history-controls">
@@ -96,14 +150,14 @@
           <input
             type="checkbox"
             [checked]="prefs.adaptiveFurigana()"
-            [disabled]="!knowledgeMap.activeProfileId()"
+            [disabled]="assistanceMode() !== 'assisted' || !knowledgeMap.activeProfileId()"
             (change)="setAdaptiveFurigana($event)"
           />
-          <span>Adaptar furigana às estimativas de leitura do perfil ativo</span>
+          <span>Usar estimativas locais de leitura no modo assistido</span>
         </label>
-        @if (!knowledgeMap.activeProfileId()) {
+        @if (assistanceMode() === 'assisted' && !knowledgeMap.activeProfileId()) {
           <span class="kb-mono"
-            >Escolha um perfil no Mapa de conhecimento para associar estas evidências.</span
+            >Escolha um perfil no Mapa de conhecimento para consultar estimativas locais.</span
           >
         }
         @if (prefs.revealHistoryOptIn()) {
@@ -288,19 +342,33 @@
             </span>
           </div>
 
+          @if (assistanceMode() === 'jlpt') {
+            <p class="muted-copy">
+              O filtro mostra somente tokens com nível estimado {{ jlptTarget() }} fornecido pela
+              base local. O catálogo atual pode não fornecer níveis; não inferimos classificação
+              JLPT a partir da frequência.
+            </p>
+          }
+
           <div class="token-chips">
-            @for (token of tokens(); track $index) {
+            @for (entry of modeFilteredTokens(); track entry.index) {
               <button
                 type="button"
                 class="token-chip"
-                [attr.data-pos]="classifyPos(token.partOfSpeech)"
-                [class.is-selected]="selectedTokenIndex() === $index"
-                [attr.aria-pressed]="selectedTokenIndex() === $index"
-                (click)="selectToken($index, token)"
+                [attr.data-pos]="classifyPos(entry.token.partOfSpeech)"
+                [class.is-selected]="selectedTokenIndex() === entry.index"
+                [attr.aria-pressed]="selectedTokenIndex() === entry.index"
+                (click)="selectToken(entry.index, entry.token)"
               >
-                <strong class="kb-jp">{{ token.surface }}</strong>
-                <span>{{ posLabel(token.partOfSpeech) }}</span>
+                <strong class="kb-jp">{{ entry.token.surface }}</strong>
+                <span>{{ posLabel(entry.token.partOfSpeech) }}</span>
               </button>
+            } @empty {
+              @if (assistanceMode() === 'jlpt') {
+                <p class="muted-copy" role="status">
+                  A análise atual não contém tokens classificados como {{ jlptTarget() }}.
+                </p>
+              }
             }
           </div>
 
@@ -387,6 +455,11 @@
             </article>
           }
         </section>
+      }
+      @if (tokens().length && assistanceMode() === 'jlpt' && prefs.assistanceLevel() < 2) {
+        <p class="muted-copy" role="status">
+          Aumente o nível de ajuda para exibir a análise de tokens filtrada por JLPT.
+        </p>
       }
 
       @if (kanjiInfo(); as kanji) {
@@ -617,12 +690,12 @@
         <section class="study-section" aria-label="Tradução local opcional">
           <div class="section-top">
             <span class="section-label">TRADUÇÃO CONTEXTUAL</span>
-            @if (prefs.immersionMode()) {
+            @if (immersionActive()) {
               <kb-badge tone="warning">Oculta (Modo Imersão)</kb-badge>
             }
           </div>
 
-          @if (prefs.immersionMode()) {
+          @if (immersionActive()) {
             <p class="muted-copy">
               Modo imersão ativo: traduções ocultas para priorizar a leitura em japonês.
             </p>

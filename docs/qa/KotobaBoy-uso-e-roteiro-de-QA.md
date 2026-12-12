@@ -339,8 +339,13 @@ Validação automatizada CSV (2026-12-03): ver resultados em `KB-EXP-05-translat
 3. Reabra o painel para confirmar a preferência local e o histórico consentido. Use **Apagar histórico** e confirme a ação; a contagem deve zerar. Recuse a confirmação uma vez e confira que o histórico permanece.
 4. Em nível 4, ative o desafio de escuta e use **Ouvir sem revelar**. Enquanto oculto, confirme que resposta não está no DOM/acessibilidade. Use **Revelar texto** e confira que ela volta e que, com consentimento ativo, o evento fica registrado. Teste também resposta vazia e voz indisponível.
 5. Ajuste o tamanho do japonês entre 85% e 140%, navegue para outra captura e recarregue o app; confira valor e legibilidade. Repita a tela em 1024×768 e 1920×1080, teclado e mouse.
+6. Com nível 2, percorra **Manual**, **Assistido**, **Estudo**, **Imersão** e **JLPT**. Manual deve manter furigana seletiva; Estudo revela leituras conforme o nível; Imersão não deve deixar tradução no DOM e **Sair da imersão** deve restaurar o fluxo.
+7. No modo Assistido, sem opt-in ou sem perfil ativo, confirme que as estimativas não revelam automaticamente leituras. Ative o opt-in e use um perfil com estimativas conhecidas: somente correspondências exatas de lema+leitura em `unknown`/`studying` podem receber revelação automática; `recognized`/`consolidated` e tokens sem correspondência ficam manuais. Nenhuma exposição deve ser registrada como aprendizagem automaticamente.
+8. No modo JLPT, altere N5–N1 e confirme que somente chips com a classificação que veio dos dados locais aparecem na análise; o texto original continua integral. Com o catálogo atual sem níveis de token, espere a mensagem de lista vazia, sem classificação inferida.
+9. Selecione escopo por perfil e depois por perfil+jogo. Mude perfil/ROM, ajuste modo, nível e target; volte ao contexto anterior e confira restauração independente. Sem perfil ou hash de ROM, controles de escopo indisponível devem ficar desabilitados e não salvar overrides incompletos.
+10. Repita seleções e modos por teclado, percorra tokens com Alt+Seta esquerda/direita e confirme que campos de edição não interceptam as teclas e que os atalhos não acionam controles do emulador.
 
-Validação automatizada EXP-07 (2026-12-03): `npm run check` passou (178 arquivos TypeScript, arquitetura 9/9, Angular 160/160 e workspace Rust 115/115, com 3 integrações live opcionais ignoradas); `npm run build` passou Angular production e Tauri Release. QA interativo permanece para a rodada final; ver `KB-EXP-07-progressive-assistance.md`.
+Validação automatizada EXP-07 (2026-12-12): `npm run check` passou (235 TypeScript, arquitetura 9/9, Angular 233/233, Clippy/rustfmt e 141 testes Rust ativos; 3 integrações live opcionais ignoradas); `npm run build` passou Angular production e Tauri Release locked. QA interativo permanece para a rodada final; ver `KB-EXP-07-progressive-assistance.md`.
 
 ### Contexto da aventura e revisões de evidência (EXP-06)
 

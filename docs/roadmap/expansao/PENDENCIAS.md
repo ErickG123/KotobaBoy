@@ -1,6 +1,6 @@
 # Pendências de execução — KotobaBoy 2.0
 
-Atualizado em 2026-12-06. O panorama inicial abaixo é um snapshot histórico; os adendos datados ao final e `docs/development/acceptance-matrix.md` refletem revalidações posteriores. Itens não auditados não significam capacidade ausente.
+Atualizado em 2026-12-12. O panorama inicial abaixo é um snapshot histórico; os adendos datados ao final e `docs/development/acceptance-matrix.md` refletem revalidações posteriores. Itens não auditados não significam capacidade ausente.
 
 ## Retomada atual — código avançado com QA adiado
 
@@ -54,7 +54,7 @@ O pacote completo, os critérios detalhados e as matrizes estão em [README.md](
 | EXP-04 | Perfis avançados de jogos | Parcial; aplicação manual de perfis OCR no OCR Lab implementada, memória/tiles e fixture runner pendentes |
 | EXP-05 | Memória de tradução e glossários | Parcial por QA visual; variantes e rollback append-only, sugestões aproximadas manuais e filtro de exercícios já implementados. Provider remoto não aprovado. |
 | EXP-06 | Contexto e conhecimento por jogo | Parcial: contexto local limitado por jogo/sessão/cursor, revisões reversíveis e perfis de fala por personagem com atribuição manual de diálogo (schema v23). Isolamento por aprendiz, merge/split/conflitos, histórico de atribuição, branch e QA pendentes. |
-| EXP-07 | Assistência progressiva | Parcial: níveis 0–4, imersão, furigana por token/sentença, pausa que oculta DOM/cancela operações e retomada segura em memória no mesmo contexto; nível de ajuda por dispositivo/perfil/perfil+jogo; adaptação opt-in por estimativa de leitura exata do EXP-08. `npm run check` (222 TS, Angular 214/214, 134 Rust) e build Angular/Tauri passaram. Pausa não restaura após reload; modos pedagógicos completos e QA manual pendentes. Ver KB-EXP-07. |
+| EXP-07 | Assistência progressiva | Parcial: níveis 0–4, modos Manual/Assistido/Imersão/Estudo/JLPT, furigana por token/sentença, pausa com cancelamento e retomada em memória no mesmo contexto; modo/alvo/nível no escopo dispositivo/perfil/perfil+jogo. JLPT filtra somente rótulos existentes; nenhuma classificação é inferida. Full check (235 TS, Angular 233/233, Rust 141) e build Tauri passaram em 2026-12-12. Pausa não restaura após reload; QA manual e dados JLPT com proveniência seguem pendentes. Ver KB-EXP-07. |
 | EXP-08 | Mecanismo de conhecimento e progresso | Parcial: schema v27 com configurações/política por perfil e timezone; import/export JSON v1 validado, transacional e idempotente; Analytics em dias locais com DST; projeção reversível e perfis isolados. Reviews SRS/tentativas já registram evidências; revelações de leitura por token já entram no perfil com opt-in separado; revelações sem item linguístico confiável e QA manual permanecem pendentes. Ver KB-EXP-08. |
 | EXP-09 | Gramática avançada | Parcial: regras versionadas/morfológicas, comparações curadas, caderno local/export e link para perfis de fala da ROM ativa; faltam cobertura linguística, corpus revisado e QA manual. Ver KB-EXP-09. |
 | EXP-10 | Overlay de tradução | Parcial: legenda DOM bilíngue opt-in, tooltip/furigana por token, reposicionamento e captura PNG composta sob opt-in; identidade de frame/sessão está ligada ao OCR. QA WebView2/desktop, DPI/tela cheia e benchmark pareado continuam pendentes. Ver KB-EXP-10. |

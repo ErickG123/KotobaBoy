@@ -3,10 +3,12 @@ import { Injectable, effect, inject, signal } from '@angular/core';
 import type { OcrPreprocessing } from '../../shared/models/ocr-image.model';
 import type {
   AssistanceLevel,
+  AssistanceMode,
   AppTheme,
   EmulatorSpeedMode,
   EmulatorVisualFilter,
   EmulatorViewMode,
+  JlptTarget,
   UiDensity,
 } from '../../shared/models/preferences.model';
 
@@ -32,6 +34,8 @@ const STORAGE_KEYS = {
   emulatorRewindEnabled: 'kotobaboy.emulator.rewind-enabled.v1',
   emulatorQuickResume: 'kotobaboy.emulator.quick-resume.v1',
   assistanceLevel: 'kotobaboy.study.assistance-level.v1',
+  assistanceMode: 'kotobaboy.study.assistance-mode.v1',
+  jlptTarget: 'kotobaboy.study.jlpt-target.v1',
   adaptiveFurigana: 'kotobaboy.study.adaptive-furigana.v1',
   revealHistoryOptIn: 'kotobaboy.study.reveal-history-opt-in.v1',
   revealKnowledgeMapOptIn: 'kotobaboy.study.reveal-knowledge-map-opt-in.v1',
@@ -144,6 +148,16 @@ export class PreferencesService {
   readonly assistanceLevel = signal<AssistanceLevel>(
     readAssistanceLevel(STORAGE_KEYS.assistanceLevel),
   );
+  readonly assistanceMode = signal<AssistanceMode>(
+    readString(
+      STORAGE_KEYS.assistanceMode,
+      ['manual', 'assisted', 'immersion', 'study', 'jlpt'],
+      'manual',
+    ),
+  );
+  readonly jlptTarget = signal<JlptTarget>(
+    readString(STORAGE_KEYS.jlptTarget, ['N5', 'N4', 'N3', 'N2', 'N1'], 'N5'),
+  );
   readonly baseAssistanceLevel = signal<AssistanceLevel>(this.assistanceLevel());
 
   constructor() {
@@ -214,6 +228,18 @@ export class PreferencesService {
   applyAssistanceLevel(level: AssistanceLevel): void {
     if (![0, 1, 2, 3, 4].includes(level)) return;
     this.assistanceLevel.set(level);
+  }
+
+  setAssistanceMode(mode: AssistanceMode): void {
+    if (!['manual', 'assisted', 'immersion', 'study', 'jlpt'].includes(mode)) return;
+    this.assistanceMode.set(mode);
+    writeStorage(STORAGE_KEYS.assistanceMode, mode);
+  }
+
+  setJlptTarget(target: JlptTarget): void {
+    if (!['N5', 'N4', 'N3', 'N2', 'N1'].includes(target)) return;
+    this.jlptTarget.set(target);
+    writeStorage(STORAGE_KEYS.jlptTarget, target);
   }
 
   setPixelPerfect(enabled: boolean): void {

@@ -1,6 +1,6 @@
 # Pendências atuais — KotobaBoy
 
-**Atualizado em:** 2026-12-06
+**Atualizado em:** 2026-12-12
 **Escopo:** resumo vivo das pendências após os incrementos de Timeline, Companion, recomendações, Analytics e SRS. Os registros históricos abaixo mantêm as datas originais; este resumo atualiza apenas a situação vigente com base na matriz, status e relatórios mais recentes.
 
 ## Estado do workspace
@@ -24,7 +24,7 @@
 | EXP-04 Perfis avançados | Parcial | Extração de memória/tiles/hooks depende de API mGBA segura e comprovada; fixture runner/catálogo e QA visual permanecem. |
 | EXP-05 Memória de tradução | Parcial | QA visual e de rollback/importação. Provider remoto só deve ser comparado após decisão e aprovação de dados/provider. |
 | EXP-06 Contexto e evidências | Parcial | Merge/split/conflito de entidades, isolamento por perfil, histórico de atribuições, linhagem de branch/saves e QA visual. Antisspoiler não pode remover conhecimento prévio de modelos. |
-| EXP-07 Assistência progressiva | Parcial | Política por perfil/jogo, seleção em nível de sentença, pausa/restauração de estudo, adaptação por conhecimento e QA visual. |
+| EXP-07 Assistência progressiva | Parcial | Modos Manual, Assistido, Imersão, Estudo e JLPT estão disponíveis; preferências usam escopo dispositivo/perfil/perfil+jogo. Falta QA visual/manual e proveniência de dados JLPT; classificações ausentes seguem sem estimativa inventada. |
 | EXP-08 Mapa de conhecimento | Parcial | Política por perfil/fuso, export/import e ligação opt-in de revelação identificada foram implementados. Permanecem ligação automática segura para revelações sem identidade lexical, visual QA e avaliação humana dos limites da projeção. |
 | EXP-09 Gramática | Parcial | Corpus rotulado e revisão linguística humana para ampliar cobertura de morfologia, honoríficos e dialetos; QA visual. |
 | EXP-10 Overlay | Parcial | Posicionamento por arraste, ID exato de frame nativo, export de screenshot com overlay e QA de DPI/tela cheia em app instalado. |

@@ -19,6 +19,7 @@ import type {
 import { KnowledgeMapService, type KnowledgeEstimate } from '../knowledge-map/public-api';
 import type { RomIdentity } from '../../shared/models/game.model';
 import { PreferencesService } from '../../core/services/preferences.service';
+import type { AssistanceMode } from '../../shared/models/preferences.model';
 import { KbBadgeComponent, type KbBadgeTone } from '../../shared/ui/badge/kb-badge.component';
 import { KbEmptyStateComponent } from '../../shared/ui/empty-state/kb-empty-state.component';
 import { KbIconComponent } from '../../shared/ui/icon/kb-icon.component';
@@ -36,6 +37,12 @@ import { ScopedAssistancePreferencesService } from './services/scoped-assistance
 import type { AssistancePreferenceScope } from './models/scoped-assistance.model';
 import { sentenceTokenIndexes } from './utils/sentence-token-range.util';
 import { needsAdaptiveFurigana } from './utils/adaptive-furigana.util';
+import {
+  isAssistanceMode,
+  isJlptTarget,
+  shouldAutoRevealReading,
+  tokenMatchesAssistanceMode,
+} from './utils/assistance-mode.util';
 
 type PosCategory = 'noun' | 'verb' | 'adj' | 'particle' | 'adverb' | 'other';
 
@@ -93,6 +100,27 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
   protected readonly revealHistory = inject(AssistanceRevealService);
   protected readonly scopedAssistance = inject(ScopedAssistancePreferencesService);
   protected readonly knowledgeMap = inject(KnowledgeMapService);
+  protected readonly assistanceMode = computed(() =>
+    this.scopedAssistance.modeFor(
+      this.knowledgeMap.activeProfileId(),
+      this.rom()?.sha256 ?? '',
+      this.prefs.assistanceMode(),
+    ),
+  );
+  protected readonly jlptTarget = computed(() =>
+    this.scopedAssistance.jlptTargetFor(
+      this.knowledgeMap.activeProfileId(),
+      this.rom()?.sha256 ?? '',
+      this.prefs.jlptTarget(),
+    ),
+  );
+  protected readonly modeFilteredTokens = computed(() =>
+    this.tokens()
+      .map((token, index) => ({ token, index }))
+      .filter(({ token }) =>
+        tokenMatchesAssistanceMode(token, this.assistanceMode(), this.jlptTarget()),
+      ),
+  );
   protected readonly revealCount = computed(() => this.revealHistory.events().length);
   protected readonly knowledgeEstimates = signal<KnowledgeEstimate[]>([]);
   protected readonly knowledgeEstimateProfileId = signal<string | null>(null);
@@ -182,6 +210,14 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
       this.readingOverride.set('');
     });
     effect(() => {
+      const index = this.selectedTokenIndex();
+      const token = index === null ? undefined : this.tokens()[index];
+      if (token && !tokenMatchesAssistanceMode(token, this.assistanceMode(), this.jlptTarget())) {
+        this.selectedTokenIndex.set(null);
+        this.readingOverride.set('');
+      }
+    });
+    effect(() => {
       const preferences = this.scopedAssistance.preferences();
       const profileId = this.knowledgeMap.activeProfileId();
       const gameSha256 = this.rom()?.sha256 ?? '';
@@ -236,7 +272,10 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
     const idx = this.selectedTokenIndex();
     const list = this.tokens();
     if (idx === null || idx < 0 || idx >= list.length) return null;
-    return list[idx] ?? null;
+    const token = list[idx];
+    return token && tokenMatchesAssistanceMode(token, this.assistanceMode(), this.jlptTarget())
+      ? token
+      : null;
   });
   protected readonly selectedSentenceIndexes = computed(() =>
     sentenceTokenIndexes(this.tokens(), this.selectedTokenIndex() ?? -1),
@@ -283,6 +322,11 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
         this.knowledgeMap.activeProfileId(),
         this.rom()?.sha256 ?? '',
         level,
+        {
+          level: previous,
+          mode: this.assistanceMode(),
+          jlptTarget: this.jlptTarget(),
+        },
       )
     )
       this.prefs.applyAssistanceLevel(level);
@@ -294,6 +338,56 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
     const scope: AssistancePreferenceScope =
       value === 'profile' || value === 'game' ? value : 'device';
     this.scopedAssistance.setScope(scope);
+  }
+
+  protected setAssistanceMode(event: Event): void {
+    const mode = (event.target as HTMLSelectElement).value;
+    if (!isAssistanceMode(mode)) return;
+    const wasImmersed = this.immersionActive();
+    const profileId = this.knowledgeMap.activeProfileId();
+    const gameSha256 = this.rom()?.sha256 ?? '';
+    if (this.scopedAssistance.preferences().scope === 'device') {
+      this.prefs.setAssistanceMode(mode);
+    } else {
+      if (
+        !this.scopedAssistance.saveMode(profileId, gameSha256, mode, {
+          level: this.prefs.assistanceLevel(),
+          mode: this.assistanceMode(),
+          jlptTarget: this.jlptTarget(),
+        })
+      )
+        return;
+    }
+    if (wasImmersed && mode !== 'immersion' && !this.prefs.immersionMode()) {
+      this.recordReveal('translation', 'whole-dialogue', 'immersion-toggle');
+    }
+  }
+
+  protected setJlptTarget(event: Event): void {
+    const target = (event.target as HTMLSelectElement).value;
+    if (!isJlptTarget(target)) return;
+    const profileId = this.knowledgeMap.activeProfileId();
+    const gameSha256 = this.rom()?.sha256 ?? '';
+    if (this.scopedAssistance.preferences().scope === 'device') {
+      this.prefs.setJlptTarget(target);
+    } else {
+      this.scopedAssistance.saveJlptTarget(profileId, gameSha256, target, {
+        level: this.prefs.assistanceLevel(),
+        mode: this.assistanceMode(),
+        jlptTarget: this.jlptTarget(),
+      });
+    }
+  }
+
+  protected immersionActive(): boolean {
+    return this.prefs.immersionMode() || this.assistanceMode() === 'immersion';
+  }
+
+  protected canSaveScopedAssistance(): boolean {
+    const scope = this.scopedAssistance.preferences().scope;
+    if (scope === 'device') return true;
+    if (!this.knowledgeMap.activeProfileId()) return false;
+    return scope === 'profile' || !!this.rom()?.sha256;
   }
 
   protected toggleStudyPause(): void {
@@ -363,25 +457,25 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
     if (!token.reading || !this.prefs.showFurigana() || this.prefs.assistanceLevel() < 1)
       return false;
     if (this.hiddenTokenIndexes().has(index)) return false;
+    const explicitlyRevealed =
+      this.selectedTokenIndex() === index || this.sentenceRevealedIndexes().has(index);
+    if (explicitlyRevealed) return true;
     const profileId = this.knowledgeMap.activeProfileId();
-    if (
+    const canUseEstimate =
+      this.assistanceMode() === 'assisted' &&
       this.prefs.adaptiveFurigana() &&
-      profileId &&
-      this.knowledgeEstimateProfileId() === profileId
-    ) {
-      const needsHelp = needsAdaptiveFurigana(token, this.knowledgeEstimates());
-      if (needsHelp !== null) {
-        return (
-          needsHelp ||
-          this.selectedTokenIndex() === index ||
-          this.sentenceRevealedIndexes().has(index)
-        );
-      }
-    }
-    return (
-      this.prefs.assistanceLevel() >= 2 ||
-      this.selectedTokenIndex() === index ||
-      this.sentenceRevealedIndexes().has(index)
+      !!profileId &&
+      this.knowledgeEstimateProfileId() === profileId;
+    const adaptiveNeed = canUseEstimate
+      ? needsAdaptiveFurigana(token, this.knowledgeEstimates())
+      : null;
+    return shouldAutoRevealReading(
+      this.assistanceMode(),
+      this.prefs.assistanceLevel(),
+      this.jlptTarget(),
+      token,
+      canUseEstimate,
+      adaptiveNeed,
     );
   }
 
@@ -689,6 +783,10 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
   }
 
   protected toggleImmersion(): void {
+    if (this.assistanceMode() === 'immersion') {
+      this.setAssistanceModeValue('study');
+      return;
+    }
     if (this.prefs.immersionMode()) {
       this.recordReveal('translation', 'whole-dialogue', 'immersion-toggle');
     }
@@ -696,10 +794,28 @@ export class JapaneseLearningPanelComponent implements OnDestroy {
   }
 
   protected setImmersionMode(enabled: boolean): void {
-    const wasImmersed = this.prefs.immersionMode();
+    const wasImmersed = this.immersionActive();
     if (wasImmersed && !enabled)
       this.recordReveal('translation', 'whole-dialogue', 'immersion-toggle');
     this.prefs.setImmersionMode(enabled);
+  }
+
+  private setAssistanceModeValue(mode: AssistanceMode): void {
+    const wasImmersed = this.immersionActive();
+    const profileId = this.knowledgeMap.activeProfileId();
+    const gameSha256 = this.rom()?.sha256 ?? '';
+    if (this.scopedAssistance.preferences().scope === 'device') {
+      this.prefs.setAssistanceMode(mode);
+    } else {
+      this.scopedAssistance.saveMode(profileId, gameSha256, mode, {
+        level: this.prefs.assistanceLevel(),
+        mode: this.assistanceMode(),
+        jlptTarget: this.jlptTarget(),
+      });
+    }
+    if (wasImmersed && mode !== 'immersion' && !this.prefs.immersionMode()) {
+      this.recordReveal('translation', 'whole-dialogue', 'immersion-toggle');
+    }
   }
   protected formatKanjiReadings(readings: Array<{ value: string }>): string {
     return readings.map((r) => r.value).join(' / ');

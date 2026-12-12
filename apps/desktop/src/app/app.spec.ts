@@ -186,6 +186,7 @@ describe('JapaneseLearningPanelComponent', () => {
     prefs.setShowFurigana(true);
     prefs.setImmersionMode(false);
     prefs.setAssistanceLevel(4);
+    prefs.setAssistanceMode('study');
 
     fixture.componentRef.setInput('ocrText', '猫を見る');
     fixture.componentRef.setInput('tokens', [
@@ -256,6 +257,51 @@ describe('JapaneseLearningPanelComponent', () => {
     expect(fixture.nativeElement.querySelector('.token-detail')?.textContent).toContain('JLPT ~N5');
     expect(classifyPartOfSpeech('名詞-一般')).toBe('noun');
     expect(jlptBadgeTone('N3')).toBe('n3');
+  });
+
+  it('filters JLPT analysis chips by sourced level without changing the original text', () => {
+    const fixture = TestBed.createComponent(JapaneseLearningPanelComponent);
+    TestBed.inject(PreferencesService).setAssistanceLevel(2);
+    fixture.componentRef.setInput('ocrText', '猫を見る犬');
+    const baseToken = {
+      dictionaryVersion: 'ipadic',
+      startByte: 0,
+      endByte: 3,
+      startUtf16: 0,
+      endUtf16: 1,
+      lemma: '語',
+      reading: 'ご',
+      partOfSpeech: '名詞-一般',
+      conjugationType: null,
+      conjugationForm: null,
+      grammarHints: [],
+    };
+    fixture.componentRef.setInput('tokens', [
+      { ...baseToken, surface: '猫', estimatedJlpt: 'N5' },
+      { ...baseToken, surface: '犬', estimatedJlpt: 'N4' },
+      { ...baseToken, surface: '見る', estimatedJlpt: null, startUtf16: 2 },
+    ]);
+    fixture.detectChanges();
+
+    const mode = fixture.nativeElement.querySelector(
+      'select[aria-label="Modo pedagógico"]',
+    ) as HTMLSelectElement;
+    mode.value = 'jlpt';
+    mode.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const target = fixture.nativeElement.querySelector(
+      'select[aria-label="Nível JLPT alvo"]',
+    ) as HTMLSelectElement;
+    target.value = 'N4';
+    target.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.token-chip')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('.token-chip')?.textContent).toContain('犬');
+    const originalTokens = fixture.nativeElement.querySelector('.japanese-reading')?.textContent;
+    expect(originalTokens).toContain('猫');
+    expect(originalTokens).toContain('見る');
+    expect(originalTokens).toContain('犬');
   });
 
   it('records an opted-in token reading reveal against the active learner profile', async () => {
@@ -390,6 +436,7 @@ describe('JapaneseLearningPanelComponent', () => {
     const prefs = TestBed.inject(PreferencesService);
     const revealHistory = TestBed.inject(AssistanceRevealService);
     prefs.setAssistanceLevel(2);
+    prefs.setAssistanceMode('study');
     prefs.setRevealHistoryOptIn(true);
     fixture.componentRef.setInput('captureId', 'rom-sha:4');
     fixture.componentRef.setInput('ocrText', '猫');

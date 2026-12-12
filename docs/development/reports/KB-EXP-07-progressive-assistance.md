@@ -42,6 +42,16 @@ A lógica de mapeamento é pura e cobre atalhos reconhecidos, navegação comum 
 
 EXP-07 segue PARCIAL: política por perfil/jogo, seleção por frase, pausa/restauração contextual, adaptação baseada em evidência e QA visual/manual permanecem.
 
+## Modos pedagógicos — 2026-12-12
+
+O painel agora oferece modos Manual, Assistido, Imersão, Estudo e JLPT. Manual mantém as leituras seletivas mesmo nos níveis altos; Assistido só revela automaticamente quando há opt-in para estimativas, perfil ativo e correspondência exata de lema/leitura com estado `unknown` ou `studying`; sem correspondência, mantém revelação manual. Imersão oculta a tradução no DOM. Estudo exibe leituras conforme o nível escolhido. JLPT filtra os chips de análise pelo nível de classificação que já veio do banco local; não altera o texto original e não atribui níveis ausentes. A interface informa quando o catálogo não tem classificação.
+
+Modo e nível-alvo ficam no mesmo escopo de assistência — dispositivo, perfil ou perfil+jogo — e preservam os demais campos ao salvar uma opção. Os registros antigos em `localStorage` continuam válidos; campos ausentes recebem defaults conservadores (`manual`, `N5`). Não houve migration de banco nem nova dependência.
+
+Testes do utilitário cobrem revelação por modo, opt-in/estimativa e filtragem JLPT exata; testes do serviço cobrem isolamento por perfil e parsing legado. `npm run check` passou em 2026-12-12: arquitetura 235 TypeScript/9 regras, Prettier, ESLint, Angular 233/233, rustfmt, Clippy `-D warnings` e 141 testes Rust ativos; três integrações live opcionais foram ignoradas. `npm run build` passou: Angular production e Tauri Release locked. O aviso SCSS existente é 11,98 KiB para budget de 8 KiB. Nenhum package/installer ou CI remoto foi gerado nesta revisão.
+
+EXP-07 segue PARCIAL. JLPT não é atribuído pelo analisador atual (todos os testes sem classificação usam `null`); só metadados preexistentes podem aparecer. A implementação não cobre rubrica oficial JLPT, reveal por conhecimento de vocabulário não lexical ou QA visual/físico. O roteiro manual agora inclui troca de escopo, modo, perfil, jogo, target JLPT e comportamento de imersão.
+
 ## Preferências de ajuda por escopo — 2026-12-06
 
 Adicionado seletor de escopo para o nível de assistência: dispositivo (comportamento legado), perfil, ou perfil+jogo (SHA-256 da ROM). Overrides são persistidos localmente, limitados a 256 entradas e validados na leitura. Ao mudar o contexto, o painel restaura o override existente; se não houver, aplica o nível global legado sem gravá-lo como override. Sem perfil ou identidade de jogo, o escopo solicitado recai no nível base e não cria um registro incompleto. Preferências de imersão e consentimento continuam separadas.
