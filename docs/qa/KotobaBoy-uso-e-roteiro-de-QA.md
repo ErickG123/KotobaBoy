@@ -536,3 +536,14 @@ Este bloco consolida os testes manuais e visuais pendentes no aplicativo desktop
   3. Em **Gramática**, exporte o caderno em JSON, remova uma nota e use **Importar JSON** para restaurá-la.
 - **Evidência a observar:**
   - Merge transfere afirmações/aliases e remove a entidade de origem; conflito resolvido com arquivamento retira a perdedora do contexto preservando revisão; histórico de falantes lista as transições; importação JSON no caderno valida esquema, ignora duplicatas e restaura as notas sem erro.
+
+### 6. Extensões (EXP-18), Retenção de Rollbacks (EXP-20) e Merge Móvel (EXP-20A)
+
+- **Passos:**
+  1. Em **Extensões**, altere o provider de tradução, recarregue o aplicativo e confirme que a seleção persiste.
+  2. Em **Backups**, após executar um restore em perfil descartável, clique em **Limpar rollbacks antigos (manter 3)** e confirme.
+  3. Em **Estudo** (`/study`), importe um arquivo JSON v1 exportado do Companion Mobile em **Mesclar progresso do Companion Mobile**; repita o mesmo arquivo e tente importar um arquivo com ramo conflitante.
+- **Evidência a observar:**
+  - A seleção em **Extensões** persiste sem habilitar plugins de terceiros.
+  - A limpeza de rollbacks mantém os 3 snapshots `pre-restore` mais recentes no diretório de dados.
+  - O merge móvel aplica novas revisões na primeira importação, ignora duplicatas na repetição (idempotente) e recusa ramos conflitantes sem alterar cartões existentes.

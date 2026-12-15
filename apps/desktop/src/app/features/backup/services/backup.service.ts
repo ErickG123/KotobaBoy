@@ -4,6 +4,7 @@ import type {
   DatabaseBackupPreview,
   DatabaseBackupReport,
   DatabaseBackupRestoreReport,
+  PreRestorePruneReport,
 } from '../models/backup.model';
 
 @Injectable({ providedIn: 'root' })
@@ -19,5 +20,9 @@ export class BackupService {
 
   restoreDatabaseBackup(sourcePath: string): Promise<DatabaseBackupRestoreReport> {
     return this.tauri.invoke('restore_database_backup', { sourcePath });
+  }
+
+  prunePreRestoreBackups(keepLatest = 3): Promise<PreRestorePruneReport> {
+    return this.tauri.invoke('prune_pre_restore_backups', { keepLatest });
   }
 }

@@ -456,6 +456,16 @@
         [disabled]="busy()"
         (change)="importCards($event)"
       />
+      <label class="field-label" for="mobile-study-import"
+        >Mesclar progresso do Companion Mobile (JSON v1)</label
+      >
+      <input
+        id="mobile-study-import"
+        type="file"
+        accept="application/json,.json"
+        [disabled]="busy() || !selectedProfileId()"
+        (change)="importMobileBackup($event)"
+      />
     </div>
   </section>
 </main>

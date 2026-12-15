@@ -5,7 +5,15 @@ use std::{
     io::Read,
     time::{SystemTime, UNIX_EPOCH},
 };
+use tauri::Manager;
 use tauri_plugin_dialog::DialogExt;
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct PreRestorePruneReport {
+    removed_count: usize,
+    remaining_count: usize,
+}
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -187,4 +195,56 @@ pub(crate) async fn create_database_backup(
         let _ = fs::remove_file(&temporary);
     }
     result.map(Some)
+}
+
+#[tauri::command]
+pub(crate) fn prune_pre_restore_backups(
+    app: tauri::AppHandle,
+    keep_latest: usize,
+) -> Result<PreRestorePruneReport, String> {
+    let keep = keep_latest.clamp(1, 20);
+    let data_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?;
+    let mut candidates: Vec<(SystemTime, std::path::PathBuf)> = Vec::new();
+    let entries = match fs::read_dir(&data_dir) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(PreRestorePruneReport {
+                removed_count: 0,
+                remaining_count: 0,
+            });
+        }
+        Err(error) => return Err(error.to_string()),
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Ok(meta) = fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if !meta.file_type().is_file() {
+            continue;
+        }
+        let Some(name) = path.file_name().and_then(|value| value.to_str()) else {
+            continue;
+        };
+        if !name.contains("pre-restore") {
+            continue;
+        }
+        let modified = meta.modified().unwrap_or(UNIX_EPOCH);
+        candidates.push((modified, path));
+    }
+    candidates.sort_by_key(|left| std::cmp::Reverse(left.0));
+    let mut removed_count = 0usize;
+    for (_, path) in candidates.iter().skip(keep) {
+        if fs::remove_file(path).is_ok() {
+            removed_count += 1;
+        }
+    }
+    let remaining_count = candidates.len().saturating_sub(removed_count);
+    Ok(PreRestorePruneReport {
+        removed_count,
+        remaining_count,
+    })
 }

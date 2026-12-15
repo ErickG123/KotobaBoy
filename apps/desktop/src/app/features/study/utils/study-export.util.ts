@@ -1,9 +1,12 @@
 import type {
+  MobileStudyMergeCardInput,
+  MobileStudyMergeEventInput,
   StudyCard,
   StudyCardExportItem,
   StudyCardExportPackage,
   StudyCardImportItem,
   StudyCardType,
+  StudyGrade,
 } from '../models/study-card.model';
 import { quoteCsvField } from '../../../shared/utils/csv-field.util';
 
@@ -146,4 +149,72 @@ export function studyCardsAnkiTsv(cards: StudyCard[]): string {
         .join('\t'),
     )
     .join('\n');
+}
+
+export function parseMobileBackupForDesktopMerge(rawJson: string): {
+  cards: MobileStudyMergeCardInput[];
+  events: MobileStudyMergeEventInput[];
+} {
+  if (new TextEncoder().encode(rawJson).byteLength > MAX_IMPORT_BYTES) {
+    throw new Error('O backup móvel excede o limite de 10 MiB.');
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    throw new Error('JSON do backup móvel inválido.');
+  }
+  if (
+    !isRecord(parsed) ||
+    parsed['schemaVersion'] !== 1 ||
+    !Array.isArray(parsed['cards']) ||
+    !Array.isArray(parsed['reviewEvents'])
+  ) {
+    throw new Error('Backup móvel inválido: esperado schemaVersion=1, cards e reviewEvents.');
+  }
+  const rawCards = parsed['cards'];
+  const rawEvents = parsed['reviewEvents'];
+  if (rawCards.length > MAX_CARDS || rawEvents.length > 20_000) {
+    throw new Error('Backup móvel excede os limites de cartões ou eventos.');
+  }
+  const cards: MobileStudyMergeCardInput[] = rawCards.map((entry) => {
+    if (!isRecord(entry) || typeof entry['id'] !== 'string' || !entry['id'].trim()) {
+      throw new Error('Cartão móvel sem id válido.');
+    }
+    const base = readCard(entry);
+    return {
+      id: entry['id'],
+      cardType: base.cardType,
+      front: base.front,
+      back: base.back,
+      sourceText: base.sourceText,
+    };
+  });
+  const events: MobileStudyMergeEventInput[] = rawEvents.map((entry) => {
+    if (
+      !isRecord(entry) ||
+      typeof entry['id'] !== 'string' ||
+      !entry['id'].trim() ||
+      typeof entry['cardId'] !== 'string' ||
+      !entry['cardId'].trim() ||
+      (entry['parentEventId'] !== null && typeof entry['parentEventId'] !== 'string') ||
+      typeof entry['grade'] !== 'number' ||
+      !Number.isInteger(entry['grade']) ||
+      entry['grade'] < 0 ||
+      entry['grade'] > 3 ||
+      typeof entry['reviewedAt'] !== 'number' ||
+      !Number.isInteger(entry['reviewedAt']) ||
+      entry['reviewedAt'] <= 0
+    ) {
+      throw new Error('Evento causal de revisão móvel inválido.');
+    }
+    return {
+      id: entry['id'],
+      cardId: entry['cardId'],
+      parentEventId: entry['parentEventId'],
+      grade: entry['grade'] as StudyGrade,
+      reviewedAt: entry['reviewedAt'],
+    };
+  });
+  return { cards, events };
 }

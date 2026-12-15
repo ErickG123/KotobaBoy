@@ -21,6 +21,18 @@ pub(crate) fn import_study_cards(
 }
 
 #[tauri::command]
+pub(crate) fn merge_mobile_study_backup(
+    profile_id: String,
+    cards: Vec<kotobaboy_storage::MobileBackupCardInput>,
+    events: Vec<kotobaboy_storage::MobileBackupReviewEventInput>,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<kotobaboy_storage::MobileStudyMergeResult, String> {
+    storage
+        .merge_mobile_study_backup(&profile_id, &cards, &events)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub(crate) fn list_due_study_cards(
     profile_id: String,
     now: i64,

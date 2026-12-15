@@ -41,7 +41,8 @@ pub use learning::{
 };
 pub use reading::{ReadingCapture, ReadingCaptureInput, ReadingPosition, ReadingPositionInput};
 pub use study::{
-    KanjiHandwritingAttempt, KanjiHandwritingAttemptInput, NormalizedStrokePoint, StudyAttempt,
+    KanjiHandwritingAttempt, KanjiHandwritingAttemptInput, MobileBackupCardInput,
+    MobileBackupReviewEventInput, MobileStudyMergeResult, NormalizedStrokePoint, StudyAttempt,
     StudyAttemptInput, StudyCard, StudyCardInput, StudySchedule,
 };
 pub use timeline::{
@@ -4463,5 +4464,88 @@ mod tests {
             .unwrap();
         assert!(branch_only.text.contains("Rewound branch hero"));
         assert!(!branch_only.text.contains("Main branch hero"));
+    }
+
+    #[test]
+    fn mobile_study_backup_merges_linear_chains_idempotently_and_rejects_conflicts() {
+        let storage = AppStorage::in_memory().unwrap();
+        let profile = LearnerProfile {
+            id: "mobile-merge-profile".into(),
+            name: "Estudante".into(),
+            created_at: 1_704_067_200,
+        };
+        storage.create_learner_profile(&profile).unwrap();
+        let cards = vec![MobileBackupCardInput {
+            id: "mob-1".into(),
+            card_type: "word".into(),
+            front: "猫".into(),
+            back: "gato".into(),
+            source_text: Some("猫がいる".into()),
+        }];
+        let events = vec![
+            MobileBackupReviewEventInput {
+                id: "ev-1".into(),
+                card_id: "mob-1".into(),
+                parent_event_id: None,
+                grade: 2,
+                reviewed_at: 1_704_067_200,
+            },
+            MobileBackupReviewEventInput {
+                id: "ev-2".into(),
+                card_id: "mob-1".into(),
+                parent_event_id: Some("ev-1".into()),
+                grade: 3,
+                reviewed_at: 1_704_153_600,
+            },
+        ];
+
+        let first = storage
+            .merge_mobile_study_backup(&profile.id, &cards, &events)
+            .unwrap();
+        assert_eq!(first.cards_created, 1);
+        assert_eq!(first.events_applied, 2);
+        assert_eq!(first.events_skipped, 0);
+
+        let repeated = storage
+            .merge_mobile_study_backup(&profile.id, &cards, &events)
+            .unwrap();
+        assert_eq!(repeated.cards_created, 0);
+        assert_eq!(repeated.events_applied, 0);
+        assert_eq!(repeated.events_skipped, 2);
+
+        let conflicting_branch = vec![
+            MobileBackupReviewEventInput {
+                id: "ev-a".into(),
+                card_id: "mob-1".into(),
+                parent_event_id: None,
+                grade: 2,
+                reviewed_at: 1_704_240_000,
+            },
+            MobileBackupReviewEventInput {
+                id: "ev-b".into(),
+                card_id: "mob-1".into(),
+                parent_event_id: None,
+                grade: 3,
+                reviewed_at: 1_704_326_400,
+            },
+        ];
+        assert!(
+            storage
+                .merge_mobile_study_backup(&profile.id, &cards, &conflicting_branch)
+                .is_err()
+        );
+
+        let older_unrecorded = vec![MobileBackupReviewEventInput {
+            id: "ev-old".into(),
+            card_id: "mob-1".into(),
+            parent_event_id: None,
+            grade: 1,
+            reviewed_at: 1_704_000_000,
+        }];
+        assert!(
+            storage
+                .merge_mobile_study_backup(&profile.id, &cards, &older_unrecorded)
+                .is_err()
+        );
     }
 }

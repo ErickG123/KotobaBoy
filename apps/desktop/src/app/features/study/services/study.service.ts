@@ -2,6 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { TauriBridgeService } from '../../../core/services/tauri-bridge.service';
 import type { StudyProfile } from '../models/study-profile.model';
 import type {
+  MobileStudyMergeCardInput,
+  MobileStudyMergeEventInput,
+  MobileStudyMergeResult,
   StudyCard,
   StudyCardInput,
   StudyCorrectedSource,
@@ -31,6 +34,14 @@ export class StudyService {
 
   importCards(cards: StudyCardInput[]): Promise<number> {
     return this.tauri.invoke('import_study_cards', { cards });
+  }
+
+  mergeMobileBackup(
+    profileId: string,
+    cards: MobileStudyMergeCardInput[],
+    events: MobileStudyMergeEventInput[],
+  ): Promise<MobileStudyMergeResult> {
+    return this.tauri.invoke('merge_mobile_study_backup', { profileId, cards, events });
   }
 
   dueCards(profileId: string, now: number): Promise<StudyCard[]> {

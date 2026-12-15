@@ -5,6 +5,7 @@ import type {
   DatabaseBackupPreview,
   DatabaseBackupReport,
   DatabaseBackupRestoreReport,
+  PreRestorePruneReport,
 } from './models/backup.model';
 
 @Component({
@@ -21,6 +22,7 @@ export class BackupPage {
   protected readonly report = signal<DatabaseBackupReport | null>(null);
   protected readonly preview = signal<DatabaseBackupPreview | null>(null);
   protected readonly restoreReport = signal<DatabaseBackupRestoreReport | null>(null);
+  protected readonly pruneReport = signal<PreRestorePruneReport | null>(null);
 
   protected async createBackup(): Promise<void> {
     if (this.busy()) return;
@@ -64,6 +66,26 @@ export class BackupPage {
     this.restoreReport.set(null);
     try {
       this.restoreReport.set(await this.service.restoreDatabaseBackup(backup.path));
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async pruneRollbacks(): Promise<void> {
+    if (this.busy()) return;
+    if (
+      !window.confirm(
+        'Remover snapshots pre-restore antigos mantendo os 3 mais recentes no diretório de dados?',
+      )
+    ) {
+      return;
+    }
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      this.pruneReport.set(await this.service.prunePreRestoreBackups(3));
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : String(error));
     } finally {

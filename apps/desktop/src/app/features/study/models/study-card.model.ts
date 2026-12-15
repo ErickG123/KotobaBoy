@@ -210,3 +210,25 @@ export interface StudyAttempt {
   dialogId: number | null;
   occurredAt: number;
 }
+
+export interface MobileStudyMergeCardInput {
+  id: string;
+  cardType: StudyCardType;
+  front: string;
+  back: string;
+  sourceText: string | null;
+}
+
+export interface MobileStudyMergeEventInput {
+  id: string;
+  cardId: string;
+  parentEventId: string | null;
+  grade: StudyGrade;
+  reviewedAt: number;
+}
+
+export interface MobileStudyMergeResult {
+  cardsCreated: number;
+  eventsApplied: number;
+  eventsSkipped: number;
+}

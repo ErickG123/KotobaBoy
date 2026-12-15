@@ -88,6 +88,21 @@
       <p>Feche e reabra o KotobaBoy antes de continuar para atualizar as telas em mem&#243;ria.</p>
     </section>
   }
+  <section class="panel">
+    <h2>Retenção de rollbacks locais</h2>
+    <p>
+      Limpa snapshots automáticos <code>pre-restore</code> antigos no diretório do aplicativo,
+      preservando os 3 mais recentes.
+    </p>
+    <button class="kb-btn" type="button" [disabled]="busy()" (click)="pruneRollbacks()">
+      Limpar rollbacks antigos (manter 3)
+    </button>
+    @if (pruneReport(); as pruned) {
+      <p role="status">
+        {{ pruned.removedCount }} arquivo(s) removido(s); {{ pruned.remainingCount }} mantido(s).
+      </p>
+    }
+  </section>
   @if (report(); as backup) {
     <section class="panel" aria-live="polite">
       <h2>Backup verificado</h2>

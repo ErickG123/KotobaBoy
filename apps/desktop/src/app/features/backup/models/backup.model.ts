@@ -22,3 +22,8 @@ export interface DatabaseBackupRestoreReport {
   rollbackPath: string;
   schemaVersion: number;
 }
+
+export interface PreRestorePruneReport {
+  removedCount: number;
+  remainingCount: number;
+}

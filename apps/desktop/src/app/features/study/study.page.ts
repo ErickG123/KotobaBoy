@@ -22,6 +22,7 @@ import { StudyService } from './services/study.service';
 import { JapaneseTtsService } from '../emulator/public-api';
 import {
   createStudyCardExport,
+  parseMobileBackupForDesktopMerge,
   parseStudyCardImport,
   studyCardsAnkiTsv,
   studyCardsCsv,
@@ -316,6 +317,32 @@ export class StudyPage implements OnInit, OnDestroy {
         })),
       );
       this.savedMessage.set(`${added} cartão(ões) novos importados; duplicatas foram ignoradas.`);
+      this.error.set('');
+      await this.refresh();
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async importMobileBackup(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    const profileId = this.selectedProfileId();
+    if (!file || !profileId) return;
+    if (file.size > 10 * 1024 * 1024) {
+      this.error.set('O backup móvel excede 10 MiB.');
+      return;
+    }
+    this.busy.set(true);
+    try {
+      const parsed = parseMobileBackupForDesktopMerge(await file.text());
+      const result = await this.study.mergeMobileBackup(profileId, parsed.cards, parsed.events);
+      this.savedMessage.set(
+        `Merge móvel concluído: ${result.cardsCreated} cartão(ões) criados, ${result.eventsApplied} revisão(ões) aplicadas e ${result.eventsSkipped} já existentes.`,
+      );
       this.error.set('');
       await this.refresh();
     } catch (error) {

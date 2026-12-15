@@ -858,4 +858,287 @@ impl AppStorage {
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
         Ok(connection.execute("DELETE FROM vocabulary WHERE id=?1", [id])? == 1)
     }
+
+    pub fn merge_mobile_study_backup(
+        &self,
+        profile_id: &str,
+        cards: &[MobileBackupCardInput],
+        events: &[MobileBackupReviewEventInput],
+    ) -> Result<MobileStudyMergeResult, StorageError> {
+        if profile_id.is_empty()
+            || profile_id.len() > 64
+            || cards.len() > 5_000
+            || events.len() > 20_000
+        {
+            return Err(StorageError::InvalidInput(
+                "pacote de revisão móvel fora dos limites",
+            ));
+        }
+
+        let mut card_map = std::collections::HashMap::<&str, &MobileBackupCardInput>::new();
+        for card in cards {
+            if card.id.trim().is_empty()
+                || card.id.len() > 128
+                || !matches!(
+                    card.card_type.as_str(),
+                    "word" | "phrase" | "kanji" | "grammar" | "audio"
+                )
+                || card.front.trim().is_empty()
+                || card.front.chars().count() > 500
+                || card.back.trim().is_empty()
+                || card.back.chars().count() > 2_000
+                || card
+                    .source_text
+                    .as_deref()
+                    .is_some_and(|text| text.chars().count() > 1_000)
+            {
+                return Err(StorageError::InvalidInput("cartão móvel inválido"));
+            }
+            card_map.insert(card.id.as_str(), card);
+        }
+
+        let mut events_by_card =
+            std::collections::HashMap::<&str, Vec<&MobileBackupReviewEventInput>>::new();
+        let mut seen_event_ids = std::collections::HashSet::<&str>::new();
+        for event in events {
+            if event.id.trim().is_empty()
+                || event.id.len() > 128
+                || !seen_event_ids.insert(event.id.as_str())
+                || !card_map.contains_key(event.card_id.as_str())
+                || event.grade > 3
+                || event.reviewed_at <= 0
+            {
+                return Err(StorageError::InvalidInput(
+                    "evento de revisão móvel inválido",
+                ));
+            }
+            events_by_card
+                .entry(event.card_id.as_str())
+                .or_default()
+                .push(event);
+        }
+
+        let mut ordered_chains =
+            std::collections::HashMap::<&str, Vec<&MobileBackupReviewEventInput>>::new();
+        for (&card_id, card_events) in &events_by_card {
+            let mut by_parent =
+                std::collections::HashMap::<Option<&str>, &MobileBackupReviewEventInput>::new();
+            let ids_in_card: std::collections::HashSet<&str> =
+                card_events.iter().map(|event| event.id.as_str()).collect();
+            for &event in card_events {
+                let parent = event
+                    .parent_event_id
+                    .as_deref()
+                    .filter(|parent_id| ids_in_card.contains(parent_id));
+                if by_parent.insert(parent, event).is_some() {
+                    return Err(StorageError::InvalidInput(
+                        "conflito causal: ramificação concorrente detectada nos eventos móveis",
+                    ));
+                }
+            }
+            let mut chain = Vec::with_capacity(card_events.len());
+            let mut cursor: Option<&str> = None;
+            while let Some(&next_event) = by_parent.get(&cursor) {
+                if chain
+                    .last()
+                    .is_some_and(|prev: &&MobileBackupReviewEventInput| {
+                        next_event.reviewed_at < prev.reviewed_at
+                    })
+                {
+                    return Err(StorageError::InvalidInput(
+                        "cadeia causal móvel fora de ordem cronológica",
+                    ));
+                }
+                chain.push(next_event);
+                cursor = Some(next_event.id.as_str());
+            }
+            if chain.len() != card_events.len() {
+                return Err(StorageError::InvalidInput(
+                    "cadeia causal móvel desconexa ou cíclica",
+                ));
+            }
+            ordered_chains.insert(card_id, chain);
+        }
+
+        let mut connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
+        let transaction = connection.transaction()?;
+        let profile_exists: bool = transaction.query_row(
+            "SELECT EXISTS(SELECT 1 FROM learner_profiles WHERE id=?1)",
+            [profile_id],
+            |row| row.get(0),
+        )?;
+        if !profile_exists {
+            return Err(StorageError::InvalidInput("perfil não encontrado"));
+        }
+        let timezone_name: Option<String> = transaction
+            .query_row(
+                "SELECT timezone FROM learning_profile_settings WHERE profile_id=?1",
+                [profile_id],
+                |row| row.get(0),
+            )
+            .optional()?;
+        let timezone = timezone_name
+            .unwrap_or_else(|| "UTC".into())
+            .parse::<Tz>()
+            .map_err(|_| StorageError::InvalidInput("fuso de estudo inválido"))?;
+
+        let mut cards_created = 0usize;
+        let mut events_applied = 0usize;
+        let mut events_skipped = 0usize;
+
+        for card in cards {
+            let existing_id: Option<i64> = transaction
+                .query_row(
+                    "SELECT id FROM study_cards WHERE profile_id=?1 AND card_type=?2 AND front=?3 AND back=?4",
+                    params![profile_id, card.card_type, card.front.trim(), card.back.trim()],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            let desktop_card_id = if let Some(id) = existing_id {
+                id
+            } else {
+                transaction.execute(
+                    "INSERT INTO study_cards (profile_id, card_type, front, back, source_text, game_sha256, dialog_id, due_at, interval_days, repetitions, ease_milli, created_at) VALUES (?1, ?2, ?3, ?4, ?5, NULL, NULL, unixepoch(), 0, 0, 2500, unixepoch())",
+                    params![
+                        profile_id,
+                        card.card_type,
+                        card.front.trim(),
+                        card.back.trim(),
+                        card.source_text.as_deref()
+                    ],
+                )?;
+                cards_created += 1;
+                transaction.last_insert_rowid()
+            };
+
+            let Some(chain) = ordered_chains.get(card.id.as_str()) else {
+                continue;
+            };
+            let (
+                mut previous_due,
+                mut interval_days,
+                mut repetitions,
+                mut ease_milli,
+                suspended_at,
+                archived_at,
+            ): (i64, u32, u32, u32, Option<i64>, Option<i64>) = transaction.query_row(
+                "SELECT due_at, interval_days, repetitions, ease_milli, suspended_at, archived_at FROM study_cards WHERE id=?1 AND profile_id=?2",
+                params![desktop_card_id, profile_id],
+                |row| {
+                    Ok((
+                        row.get(0)?,
+                        row.get(1)?,
+                        row.get(2)?,
+                        row.get(3)?,
+                        row.get(4)?,
+                        row.get(5)?,
+                    ))
+                },
+            )?;
+            if suspended_at.is_some() || archived_at.is_some() {
+                return Err(StorageError::InvalidInput(
+                    "cartão suspenso ou arquivado no desktop não pode receber revisões móveis",
+                ));
+            }
+            let latest_desktop_review: Option<i64> = transaction
+                .query_row(
+                    "SELECT MAX(reviewed_at) FROM study_review_events WHERE card_id=?1 AND profile_id=?2",
+                    params![desktop_card_id, profile_id],
+                    |row| row.get(0),
+                )
+                .optional()?
+                .flatten();
+
+            for event in chain {
+                let already_recorded: bool = transaction.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM study_review_events WHERE card_id=?1 AND profile_id=?2 AND grade=?3 AND reviewed_at=?4)",
+                    params![desktop_card_id, profile_id, event.grade, event.reviewed_at],
+                    |row| row.get(0),
+                )?;
+                if already_recorded {
+                    events_skipped += 1;
+                    continue;
+                }
+                if latest_desktop_review.is_some_and(|latest| event.reviewed_at < latest) {
+                    return Err(StorageError::InvalidInput(
+                        "conflito causal: revisão móvel anterior à última revisão registrada no desktop",
+                    ));
+                }
+                let schedule = next_study_schedule(
+                    interval_days,
+                    repetitions,
+                    ease_milli,
+                    event.grade,
+                    event.reviewed_at,
+                    timezone,
+                );
+                transaction.execute(
+                    "INSERT INTO study_review_events (card_id, profile_id, grade, previous_due_at, due_at, interval_days, repetitions, ease_milli, algorithm_version, reviewed_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                    params![
+                        desktop_card_id,
+                        profile_id,
+                        event.grade,
+                        previous_due,
+                        schedule.due_at,
+                        schedule.interval_days,
+                        schedule.repetitions,
+                        schedule.ease_milli,
+                        schedule.algorithm_version,
+                        event.reviewed_at
+                    ],
+                )?;
+                transaction.execute(
+                    "UPDATE study_cards SET due_at=?1, interval_days=?2, repetitions=?3, ease_milli=?4 WHERE id=?5 AND profile_id=?6",
+                    params![
+                        schedule.due_at,
+                        schedule.interval_days,
+                        schedule.repetitions,
+                        schedule.ease_milli,
+                        desktop_card_id,
+                        profile_id
+                    ],
+                )?;
+                previous_due = schedule.due_at;
+                interval_days = schedule.interval_days;
+                repetitions = schedule.repetitions;
+                ease_milli = schedule.ease_milli;
+                events_applied += 1;
+            }
+        }
+
+        transaction.commit()?;
+        Ok(MobileStudyMergeResult {
+            cards_created,
+            events_applied,
+            events_skipped,
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MobileBackupCardInput {
+    pub id: String,
+    pub card_type: String,
+    pub front: String,
+    pub back: String,
+    pub source_text: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MobileBackupReviewEventInput {
+    pub id: String,
+    pub card_id: String,
+    pub parent_event_id: Option<String>,
+    pub grade: u8,
+    pub reviewed_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MobileStudyMergeResult {
+    pub cards_created: usize,
+    pub events_applied: usize,
+    pub events_skipped: usize,
 }
