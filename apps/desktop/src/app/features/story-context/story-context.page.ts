@@ -16,6 +16,8 @@ import type {
   KnowledgeOrigin,
   SpeakerProfile,
   DialogSpeakerAssignment,
+  DialogSpeakerAssignmentHistory,
+  KnowledgeAssertionConflict,
   StoryDialogSummary,
 } from './models/story-context.model';
 import { StoryContextService } from './services/story-context.service';
@@ -38,6 +40,18 @@ export class StoryContextPage implements OnInit {
   protected readonly assertions = signal<KnowledgeAssertion[]>([]);
   protected readonly speakerProfiles = signal<SpeakerProfile[]>([]);
   protected readonly speakerAssignments = signal<DialogSpeakerAssignment[]>([]);
+  protected readonly speakerHistory = signal<DialogSpeakerAssignmentHistory[]>([]);
+  protected readonly conflicts = signal<KnowledgeAssertionConflict[]>([]);
+  protected readonly mergeSourceId = signal(0);
+  protected readonly mergeTargetId = signal(0);
+  protected readonly splitSourceId = signal(0);
+  protected readonly splitName = signal('');
+  protected readonly splitAliases = signal('');
+  protected readonly splitType = signal<KnowledgeEntityType>('character');
+  protected readonly conflictAssertionAId = signal(0);
+  protected readonly conflictAssertionBId = signal(0);
+  protected readonly conflictResolutionNote = signal('');
+  protected readonly includeAllSessions = signal(false);
   protected readonly speakerEntityId = signal(0);
   protected readonly speakerPronouns = signal('');
   protected readonly speakerHonorifics = signal('');
@@ -369,13 +383,146 @@ export class StoryContextPage implements OnInit {
     this.busy.set(true);
     try {
       this.contextText.set(
-        (await this.story.retrieve(game.sha256, this.selectedDialogId(), this.query().trim())).text,
+        (
+          await this.story.retrieve(
+            game.sha256,
+            this.selectedDialogId(),
+            this.query().trim(),
+            this.includeAllSessions(),
+          )
+        ).text,
       );
     } catch (error) {
       this.setError(error);
     } finally {
       this.busy.set(false);
     }
+  }
+
+  protected setIncludeAllSessions(event: Event): void {
+    this.includeAllSessions.set((event.target as HTMLInputElement).checked);
+  }
+  protected setMergeSourceId(event: Event): void {
+    this.mergeSourceId.set(Number((event.target as HTMLSelectElement).value));
+  }
+  protected setMergeTargetId(event: Event): void {
+    this.mergeTargetId.set(Number((event.target as HTMLSelectElement).value));
+  }
+  protected setSplitSourceId(event: Event): void {
+    this.splitSourceId.set(Number((event.target as HTMLSelectElement).value));
+  }
+  protected setSplitType(event: Event): void {
+    this.splitType.set((event.target as HTMLSelectElement).value as KnowledgeEntityType);
+  }
+  protected setSplitName(event: Event): void {
+    this.splitName.set((event.target as HTMLInputElement).value);
+  }
+  protected setSplitAliases(event: Event): void {
+    this.splitAliases.set((event.target as HTMLInputElement).value);
+  }
+  protected setConflictAssertionAId(event: Event): void {
+    this.conflictAssertionAId.set(Number((event.target as HTMLSelectElement).value));
+  }
+  protected setConflictAssertionBId(event: Event): void {
+    this.conflictAssertionBId.set(Number((event.target as HTMLSelectElement).value));
+  }
+  protected setConflictResolutionNote(event: Event): void {
+    this.conflictResolutionNote.set((event.target as HTMLInputElement).value);
+  }
+
+  protected async mergeEntities(): Promise<void> {
+    const game = this.selectedGame();
+    const src = this.mergeSourceId();
+    const tgt = this.mergeTargetId();
+    if (!game || !src || !tgt || src === tgt) return;
+    if (!window.confirm('Mesclar a entidade de origem na entidade de destino?')) return;
+    this.busy.set(true);
+    try {
+      await this.story.mergeEntities(game.sha256, src, tgt);
+      this.mergeSourceId.set(0);
+      this.mergeTargetId.set(0);
+      await this.refresh();
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async splitEntity(): Promise<void> {
+    const game = this.selectedGame();
+    const src = this.splitSourceId();
+    const name = this.splitName().trim();
+    if (!game || !src || !name) return;
+    this.busy.set(true);
+    try {
+      await this.story.splitEntity(
+        game.sha256,
+        src,
+        this.splitType(),
+        name,
+        this.splitAliases()
+          .split(',')
+          .map((item) => item.trim())
+          .filter(Boolean),
+        [],
+      );
+      this.splitName.set('');
+      this.splitAliases.set('');
+      await this.refresh();
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async flagConflict(): Promise<void> {
+    const game = this.selectedGame();
+    const a = this.conflictAssertionAId();
+    const b = this.conflictAssertionBId();
+    if (!game || !a || !b || a === b) return;
+    this.busy.set(true);
+    try {
+      await this.story.flagAssertionConflict(game.sha256, a, b);
+      this.conflictAssertionAId.set(0);
+      this.conflictAssertionBId.set(0);
+      await this.refresh();
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async resolveConflict(
+    conflict: KnowledgeAssertionConflict,
+    winningAssertionId: number | null,
+    archiveLoser: boolean,
+  ): Promise<void> {
+    const game = this.selectedGame();
+    if (!game) return;
+    this.busy.set(true);
+    try {
+      await this.story.resolveAssertionConflict(
+        game.sha256,
+        conflict.id,
+        winningAssertionId,
+        archiveLoser,
+        this.conflictResolutionNote().trim(),
+      );
+      this.conflictResolutionNote.set('');
+      await this.refresh();
+    } catch (error) {
+      this.setError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected assertionLabel(assertionId: number): string {
+    const item = this.assertions().find((entry) => entry.id === assertionId);
+    return item ? `#${item.id} · ${item.statement.slice(0, 60)}` : `Afirmação #${assertionId}`;
   }
 
   protected entityNameFor(assertion: KnowledgeAssertion): string {
@@ -408,12 +555,16 @@ export class StoryContextPage implements OnInit {
       this.dialogs.set(dialogs);
       this.entities.set(entities);
       this.assertions.set(assertions);
-      const [profiles, assignments] = await Promise.all([
+      const [profiles, assignments, history, conflicts] = await Promise.all([
         this.story.speakerProfiles(hash),
         this.story.speakerAssignments(hash),
+        this.story.speakerAssignmentHistory(hash),
+        this.story.assertionConflicts(hash),
       ]);
       this.speakerProfiles.set(profiles);
       this.speakerAssignments.set(assignments);
+      this.speakerHistory.set(history);
+      this.conflicts.set(conflicts);
       const current = dialogs.filter((dialog) => dialog.sessionId === this.sessionId());
       if (!current.some((dialog) => dialog.id === this.selectedDialogId()))
         this.selectedDialogId.set(current[0]?.id ?? 0);

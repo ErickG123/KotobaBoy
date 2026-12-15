@@ -10,6 +10,8 @@ import type {
   SpeakerProfile,
   SpeakerProfileDraft,
   DialogSpeakerAssignment,
+  DialogSpeakerAssignmentHistory,
+  KnowledgeAssertionConflict,
   StoryDialogSummary,
 } from '../models/story-context.model';
 
@@ -106,7 +108,79 @@ export class StoryContextService {
       revisionId,
     });
   }
-  retrieve(gameSha256: string, cursorDialogId: number, query: string): Promise<ContextBundle> {
-    return this.tauri.invoke('retrieve_story_context', { gameSha256, cursorDialogId, query });
+  retrieve(
+    gameSha256: string,
+    cursorDialogId: number,
+    query: string,
+    includeAllSessions = false,
+  ): Promise<ContextBundle> {
+    return this.tauri.invoke('retrieve_story_context', {
+      gameSha256,
+      cursorDialogId,
+      query,
+      includeAllSessions,
+    });
+  }
+  mergeEntities(gameSha256: string, sourceEntityId: number, targetEntityId: number): Promise<void> {
+    return this.tauri.invoke('merge_knowledge_entities', {
+      gameSha256,
+      sourceEntityId,
+      targetEntityId,
+    });
+  }
+  splitEntity(
+    gameSha256: string,
+    sourceEntityId: number,
+    newEntityType: KnowledgeEntityType,
+    newCanonicalName: string,
+    newAliases: string[],
+    assertionIds: number[],
+  ): Promise<number> {
+    return this.tauri.invoke('split_knowledge_entity', {
+      gameSha256,
+      sourceEntityId,
+      newEntityType,
+      newCanonicalName,
+      newAliases,
+      assertionIds,
+    });
+  }
+  assertionConflicts(gameSha256: string): Promise<KnowledgeAssertionConflict[]> {
+    return this.tauri.invoke('list_knowledge_assertion_conflicts', { gameSha256 });
+  }
+  flagAssertionConflict(
+    gameSha256: string,
+    assertionAId: number,
+    assertionBId: number,
+  ): Promise<number> {
+    return this.tauri.invoke('flag_knowledge_assertion_conflict', {
+      gameSha256,
+      assertionAId,
+      assertionBId,
+    });
+  }
+  resolveAssertionConflict(
+    gameSha256: string,
+    conflictId: number,
+    winningAssertionId: number | null,
+    archiveLoser: boolean,
+    resolutionNote: string,
+  ): Promise<void> {
+    return this.tauri.invoke('resolve_knowledge_assertion_conflict', {
+      gameSha256,
+      conflictId,
+      winningAssertionId,
+      archiveLoser,
+      resolutionNote,
+    });
+  }
+  speakerAssignmentHistory(
+    gameSha256: string,
+    dialogId?: number,
+  ): Promise<DialogSpeakerAssignmentHistory[]> {
+    return this.tauri.invoke('list_dialog_speaker_assignment_history', {
+      gameSha256,
+      dialogId: dialogId ?? null,
+    });
   }
 }

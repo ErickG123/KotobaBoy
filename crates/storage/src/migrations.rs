@@ -4,7 +4,7 @@ use super::StorageError;
 
 pub(super) fn migrate(connection: &Connection) -> Result<(), StorageError> {
     let mut version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 29 {
+    if version > 30 {
         return Err(StorageError::UnsupportedSchema(version));
     }
     if version == 0 {
@@ -796,6 +796,58 @@ pub(super) fn migrate(connection: &Connection) -> Result<(), StorageError> {
             )?;
         }
         transaction.execute_batch("PRAGMA user_version=29;")?;
+        transaction.commit()?;
+    }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version < 30 {
+        let transaction = connection.unchecked_transaction()?;
+        let assertions_exists: bool = transaction.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='knowledge_assertions')",
+            [],
+            |row| row.get(0),
+        )?;
+        if assertions_exists {
+            transaction.execute_batch(
+                "CREATE TABLE IF NOT EXISTS knowledge_assertion_conflicts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    game_sha256 TEXT NOT NULL CHECK(length(game_sha256)=64),
+                    assertion_a_id INTEGER NOT NULL REFERENCES knowledge_assertions(id) ON DELETE CASCADE,
+                    assertion_b_id INTEGER NOT NULL REFERENCES knowledge_assertions(id) ON DELETE CASCADE,
+                    status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','resolved')),
+                    winning_assertion_id INTEGER REFERENCES knowledge_assertions(id) ON DELETE SET NULL,
+                    resolution_note TEXT NOT NULL DEFAULT '' CHECK(length(resolution_note)<=500),
+                    created_at INTEGER NOT NULL,
+                    resolved_at INTEGER,
+                    CHECK(assertion_a_id < assertion_b_id),
+                    UNIQUE(assertion_a_id, assertion_b_id)
+                 );
+                 CREATE INDEX IF NOT EXISTS knowledge_assertion_conflicts_game_idx ON knowledge_assertion_conflicts(game_sha256, status, id DESC);",
+            )?;
+        }
+        let dialogs_exists: bool = transaction.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='dialogs')",
+            [],
+            |row| row.get(0),
+        )?;
+        let speaker_profiles_exists: bool = transaction.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='speaker_profiles')",
+            [],
+            |row| row.get(0),
+        )?;
+        if dialogs_exists && speaker_profiles_exists {
+            transaction.execute_batch(
+                "CREATE TABLE IF NOT EXISTS dialog_speaker_assignment_history (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    game_sha256 TEXT NOT NULL CHECK(length(game_sha256)=64),
+                    dialog_id INTEGER NOT NULL REFERENCES dialogs(id) ON DELETE CASCADE,
+                    previous_speaker_profile_id INTEGER REFERENCES speaker_profiles(id) ON DELETE SET NULL,
+                    new_speaker_profile_id INTEGER REFERENCES speaker_profiles(id) ON DELETE SET NULL,
+                    changed_at INTEGER NOT NULL
+                 );
+                 CREATE INDEX IF NOT EXISTS dialog_speaker_history_game_idx ON dialog_speaker_assignment_history(game_sha256, dialog_id, id DESC);",
+            )?;
+        }
+        transaction.execute_batch("PRAGMA user_version=30;")?;
         transaction.commit()?;
     }
     Ok(())

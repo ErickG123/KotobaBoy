@@ -49,6 +49,26 @@ export interface DialogSpeakerAssignment {
   speakerProfileId: number | null;
 }
 
+export interface DialogSpeakerAssignmentHistory {
+  id: number;
+  dialogId: number;
+  previousSpeakerProfileId: number | null;
+  newSpeakerProfileId: number | null;
+  changedAt: number;
+}
+
+export interface KnowledgeAssertionConflict {
+  id: number;
+  gameSha256: string;
+  assertionAId: number;
+  assertionBId: number;
+  status: 'open' | 'resolved';
+  winningAssertionId: number | null;
+  resolutionNote: string;
+  createdAt: number;
+  resolvedAt: number | null;
+}
+
 export interface StoryDialogSummary {
   id: number;
   sessionId: string;

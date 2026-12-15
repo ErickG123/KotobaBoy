@@ -192,16 +192,105 @@ pub(crate) fn retrieve_story_context(
     game_sha256: String,
     cursor_dialog_id: i64,
     query: String,
+    include_all_sessions: Option<bool>,
     storage: State<'_, kotobaboy_storage::AppStorage>,
     session: State<'_, AppSession>,
 ) -> Result<kotobaboy_storage::ContextBundle, String> {
     storage
-        .context_bundle(
+        .context_bundle_with_scope(
             &game_sha256,
             &session.current_session_id()?,
             cursor_dialog_id,
             &query,
             4_000,
+            include_all_sessions.unwrap_or(false),
         )
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn merge_knowledge_entities(
+    game_sha256: String,
+    source_entity_id: i64,
+    target_entity_id: i64,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<(), String> {
+    storage
+        .merge_knowledge_entities(&game_sha256, source_entity_id, target_entity_id)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn split_knowledge_entity(
+    game_sha256: String,
+    source_entity_id: i64,
+    new_entity_type: String,
+    new_canonical_name: String,
+    new_aliases: Vec<String>,
+    assertion_ids: Vec<i64>,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<i64, String> {
+    storage
+        .split_knowledge_entity(
+            &game_sha256,
+            source_entity_id,
+            &new_entity_type,
+            &new_canonical_name,
+            &new_aliases,
+            &assertion_ids,
+        )
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn list_knowledge_assertion_conflicts(
+    game_sha256: String,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::KnowledgeAssertionConflict>, String> {
+    storage
+        .list_knowledge_assertion_conflicts(&game_sha256)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn flag_knowledge_assertion_conflict(
+    game_sha256: String,
+    assertion_a_id: i64,
+    assertion_b_id: i64,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<i64, String> {
+    storage
+        .flag_knowledge_assertion_conflict(&game_sha256, assertion_a_id, assertion_b_id)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn resolve_knowledge_assertion_conflict(
+    game_sha256: String,
+    conflict_id: i64,
+    winning_assertion_id: Option<i64>,
+    archive_loser: bool,
+    resolution_note: String,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<(), String> {
+    storage
+        .resolve_knowledge_assertion_conflict(
+            &game_sha256,
+            conflict_id,
+            winning_assertion_id,
+            archive_loser,
+            &resolution_note,
+        )
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn list_dialog_speaker_assignment_history(
+    game_sha256: String,
+    dialog_id: Option<i64>,
+    storage: State<'_, kotobaboy_storage::AppStorage>,
+) -> Result<Vec<kotobaboy_storage::DialogSpeakerAssignmentHistory>, String> {
+    storage
+        .list_dialog_speaker_assignment_history(&game_sha256, dialog_id)
         .map_err(|error| error.to_string())
 }

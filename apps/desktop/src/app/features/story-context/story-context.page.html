@@ -270,8 +270,224 @@
           >
             Salvar atribuição manual
           </button>
+          @if (speakerHistory().length) {
+            <h4>Histórico de atribuições</h4>
+            <ul class="entity-list">
+              @for (item of speakerHistory().slice(0, 10); track item.id) {
+                <li>
+                  <span>
+                    Diálogo #{{ item.dialogId }}:
+                    {{
+                      item.previousSpeakerProfileId
+                        ? speakerName(item.previousSpeakerProfileId)
+                        : 'Não identificado'
+                    }}
+                    →
+                    {{
+                      item.newSpeakerProfileId
+                        ? speakerName(item.newSpeakerProfileId)
+                        : 'Não identificado'
+                    }}
+                    · {{ formatDate(item.changedAt) }}
+                  </span>
+                </li>
+              }
+            </ul>
+          }
         </div>
       </div>
+    </section>
+
+    <div class="story-columns">
+      <section class="story-card">
+        <h2>Mesclar entidades</h2>
+        <label class="field">
+          <span>Origem (será absorvida)</span>
+          <select class="kb-select" [value]="mergeSourceId()" (change)="setMergeSourceId($event)">
+            <option [value]="0">Selecione</option>
+            @for (entity of entities(); track entity.id) {
+              <option [value]="entity.id">{{ entity.canonicalName }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          <span>Destino</span>
+          <select class="kb-select" [value]="mergeTargetId()" (change)="setMergeTargetId($event)">
+            <option [value]="0">Selecione</option>
+            @for (entity of entities(); track entity.id) {
+              <option [value]="entity.id">{{ entity.canonicalName }}</option>
+            }
+          </select>
+        </label>
+        <button
+          type="button"
+          class="kb-btn"
+          [disabled]="
+            busy() || !mergeSourceId() || !mergeTargetId() || mergeSourceId() === mergeTargetId()
+          "
+          (click)="mergeEntities()"
+        >
+          Mesclar entidades
+        </button>
+      </section>
+
+      <section class="story-card">
+        <h2>Dividir entidade</h2>
+        <label class="field">
+          <span>Entidade de origem</span>
+          <select class="kb-select" [value]="splitSourceId()" (change)="setSplitSourceId($event)">
+            <option [value]="0">Selecione</option>
+            @for (entity of entities(); track entity.id) {
+              <option [value]="entity.id">{{ entity.canonicalName }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          <span>Tipo da nova entidade</span>
+          <select class="kb-select" [value]="splitType()" (change)="setSplitType($event)">
+            <option value="character">Personagem</option>
+            <option value="place">Local</option>
+            <option value="item">Item</option>
+            <option value="mission">Missão</option>
+            <option value="event">Evento</option>
+            <option value="term">Termo</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Nome da nova entidade</span>
+          <input
+            class="kb-input"
+            maxlength="100"
+            [value]="splitName()"
+            (input)="setSplitName($event)"
+          />
+        </label>
+        <label class="field">
+          <span>Aliases (opcional, separados por vírgula)</span>
+          <input
+            class="kb-input"
+            maxlength="512"
+            [value]="splitAliases()"
+            (input)="setSplitAliases($event)"
+          />
+        </label>
+        <button
+          type="button"
+          class="kb-btn"
+          [disabled]="busy() || !splitSourceId() || !splitName().trim()"
+          (click)="splitEntity()"
+        >
+          Criar entidade dividida
+        </button>
+      </section>
+    </div>
+
+    <section class="story-card">
+      <h2>Conflitos entre afirmações</h2>
+      <div class="retrieval-controls">
+        <label class="field">
+          <span>Afirmação A</span>
+          <select
+            class="kb-select"
+            [value]="conflictAssertionAId()"
+            (change)="setConflictAssertionAId($event)"
+          >
+            <option [value]="0">Selecione</option>
+            @for (item of assertions(); track item.id) {
+              @if (item.deletedAt === null) {
+                <option [value]="item.id">
+                  #{{ item.id }} · {{ item.statement.slice(0, 60) }}
+                </option>
+              }
+            }
+          </select>
+        </label>
+        <label class="field">
+          <span>Afirmação B</span>
+          <select
+            class="kb-select"
+            [value]="conflictAssertionBId()"
+            (change)="setConflictAssertionBId($event)"
+          >
+            <option [value]="0">Selecione</option>
+            @for (item of assertions(); track item.id) {
+              @if (item.deletedAt === null) {
+                <option [value]="item.id">
+                  #{{ item.id }} · {{ item.statement.slice(0, 60) }}
+                </option>
+              }
+            }
+          </select>
+        </label>
+        <button
+          type="button"
+          class="kb-btn"
+          [disabled]="
+            busy() ||
+            !conflictAssertionAId() ||
+            !conflictAssertionBId() ||
+            conflictAssertionAId() === conflictAssertionBId()
+          "
+          (click)="flagConflict()"
+        >
+          Marcar conflito
+        </button>
+      </div>
+      @if (conflicts().length) {
+        <label class="field">
+          <span>Nota de resolução (opcional)</span>
+          <input
+            class="kb-input"
+            maxlength="500"
+            [value]="conflictResolutionNote()"
+            (input)="setConflictResolutionNote($event)"
+          />
+        </label>
+        <ul class="entity-list">
+          @for (conflict of conflicts(); track conflict.id) {
+            <li>
+              <div>
+                <strong>{{ conflict.status === 'open' ? 'Aberto' : 'Resolvido' }}</strong>
+                <p>
+                  {{ assertionLabel(conflict.assertionAId) }} vs
+                  {{ assertionLabel(conflict.assertionBId) }}
+                </p>
+                @if (conflict.resolutionNote) {
+                  <p class="muted">{{ conflict.resolutionNote }}</p>
+                }
+              </div>
+              @if (conflict.status === 'open') {
+                <div class="assertion-actions">
+                  <button
+                    type="button"
+                    class="kb-btn kb-btn-sm"
+                    [disabled]="busy()"
+                    (click)="resolveConflict(conflict, conflict.assertionAId, true)"
+                  >
+                    Manter A (arquivar B)
+                  </button>
+                  <button
+                    type="button"
+                    class="kb-btn kb-btn-sm"
+                    [disabled]="busy()"
+                    (click)="resolveConflict(conflict, conflict.assertionBId, true)"
+                  >
+                    Manter B (arquivar A)
+                  </button>
+                  <button
+                    type="button"
+                    class="kb-btn kb-btn-sm"
+                    [disabled]="busy()"
+                    (click)="resolveConflict(conflict, null, false)"
+                  >
+                    Manter ambas
+                  </button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
     </section>
 
     <section class="story-card retrieval-card">
@@ -291,6 +507,14 @@
           ><span>Filtrar fatos relevantes (opcional)</span
           ><input class="kb-input" [value]="query()" (input)="setQuery($event)"
         /></label>
+        <label class="field">
+          <input
+            type="checkbox"
+            [checked]="includeAllSessions()"
+            (change)="setIncludeAllSessions($event)"
+          />
+          <span>Incluir histórico de sessões anteriores até o cursor</span>
+        </label>
         <button
           type="button"
           class="kb-btn"
