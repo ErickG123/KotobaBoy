@@ -65,3 +65,9 @@ Status segue PARCIAL. Ainda faltam cobertura de flexões/dialetos/arcaico mais a
 - A importação exige `schemaVersion === 1`, limite máximo de 2 MiB, validação estrutural/limites por campo de `GrammarNote`, deduplicação por `id` e teto global de 2.000 anotações.
 - Evidências: `grammar-notebook.util.spec.ts` (2/2), `npm run check:architecture`, `npm run test:architecture` (9/9), `npm run lint`, `npm test` (65 arquivos, 236 testes) e `ng build` passaram.
 - Permanece PARCIAL: cobertura linguística mais ampla (dialetos/arcaico/honoríficos), corpus independente rotulado, revisão linguística humana e QA visual/manual.
+
+## Follow-up — regras `kotobaboy-grammar-0.4.0` (2026-12-15)
+
+- `crates/japanese-nlp/src/grammar.rs` evoluído para `kotobaboy-grammar-0.4.0`, acrescentando candidatos para `〜てみる / 〜でみる` (`te-miru`), `〜てある` (`te-aru`) e registro formal/cortês `〜ございます / 〜ております` (`honorific-gozaimasu`), além da comparação curada `te-aspects` (`おく / しまう / みる / ある`).
+- Evidências: `cargo test -p kotobaboy-japanese-nlp --locked` (`13/13`) e `cargo clippy -p kotobaboy-japanese-nlp --all-targets --locked -- -D warnings` passaram.
+- Permanece PARCIAL: dialetos regionais completos, linguagem arcaica, corpus rotulado independente, revisão humana e QA visual/manual.

@@ -3,7 +3,7 @@
 
 use crate::{AnalysisError, TokenAnalysis, analyze};
 
-pub const GRAMMAR_RULESET_VERSION: &str = "kotobaboy-grammar-0.3.0";
+pub const GRAMMAR_RULESET_VERSION: &str = "kotobaboy-grammar-0.4.0";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GrammarExample {
@@ -110,6 +110,18 @@ const INTENTION_EXAMPLES: &[GrammarExample] = &[GrammarExample {
 const BEKI_EXAMPLES: &[GrammarExample] = &[GrammarExample {
     japanese: "約束は守るべきだ。",
     note_pt_br: "べき pode apresentar dever ou expectativa; o peso depende do contexto.",
+}];
+const TE_MIRU_EXAMPLES: &[GrammarExample] = &[GrammarExample {
+    japanese: "新しい料理を作ってみる。",
+    note_pt_br: "〜てみる sugere experimentar ou tentar realizar uma ação.",
+}];
+const TE_ARU_EXAMPLES: &[GrammarExample] = &[GrammarExample {
+    japanese: "机の上に本が置いてある。",
+    note_pt_br: "〜てある costuma indicar estado resultante de uma ação intencional anterior.",
+}];
+const HONORIFIC_GOZAIMASU_EXAMPLES: &[GrammarExample] = &[GrammarExample {
+    japanese: "いつもありがとうございます。",
+    note_pt_br: "でございます / ございます marca registro polido ou formal.",
 }];
 
 const PATTERNS: &[GrammarPattern] = &[
@@ -278,9 +290,48 @@ const PATTERNS: &[GrammarPattern] = &[
         jlpt_estimate: None,
         examples: BEKI_EXAMPLES,
     },
+    GrammarPattern {
+        id: "te-miru",
+        title: "Experimentar ou tentar com 〜てみる",
+        form: "〜てみる / 〜でみる",
+        explanation_pt_br: "Apresenta uma ação realizada para experimentar ou verificar o resultado.",
+        conditions_pt_br: "Combina forma て com o auxiliar みる; em contextos literais pode manter o sentido de olhar.",
+        register: "neutro; polidez conforme conjugação de みる",
+        reference_url: "https://guidetojapanese.org/grammar_guide.pdf#page=121",
+        jlpt_estimate: None,
+        examples: TE_MIRU_EXAMPLES,
+    },
+    GrammarPattern {
+        id: "te-aru",
+        title: "Estado resultante com 〜てある",
+        form: "〜てある / 〜である",
+        explanation_pt_br: "Indica que algo permanece em certo estado como resultado de uma ação intencional.",
+        conditions_pt_br: "O candidato requer forma て seguida de ある; diferencie de である copulativo pelo contexto.",
+        register: "neutro",
+        reference_url: "https://guidetojapanese.org/grammar_guide.pdf#page=119",
+        jlpt_estimate: None,
+        examples: TE_ARU_EXAMPLES,
+    },
+    GrammarPattern {
+        id: "honorific-gozaimasu",
+        title: "Registro polido/formal com ございます",
+        form: "〜ございます / 〜ております",
+        explanation_pt_br: "Marca registro cortês ou formal, comum em atendimentos, falas cerimoniais e diálogos respeitosos.",
+        conditions_pt_br: "Identificação morfológica de sufixo cortês; não atribui identidade ou classe social ao falante.",
+        register: "formal / cortês (keigo)",
+        reference_url: "https://guidetojapanese.org/honorifics.html",
+        jlpt_estimate: None,
+        examples: HONORIFIC_GOZAIMASU_EXAMPLES,
+    },
 ];
 
 const PATTERN_COMPARISONS: &[PatternComparison] = &[
+    PatternComparison {
+        id: "te-aspects",
+        title: "Auxiliares com forma て (おく / しまう / みる / ある)",
+        pattern_ids: &["te-oku", "te-shimau", "te-miru", "te-aru"],
+        summary_pt_br: "ておく prepara algo para depois; てしまう indica conclusão ou algo inesperado; てみる expressa tentar/experimentar; てある descreve estado resultante de ação prévia.",
+    },
     PatternComparison {
         id: "desire-intention",
         title: "Desejo e intenção",
@@ -377,6 +428,31 @@ fn find_matches(text: &str, tokens: &[TokenAnalysis]) -> Vec<GrammarMatch> {
                 &["られる", "れる"][..],
                 None,
                 &["potencial", "passiva", "honorífico"][..],
+            ),
+            (
+                "te-miru",
+                &[
+                    "てみる",
+                    "でみる",
+                    "てみた",
+                    "でみた",
+                    "てみます",
+                    "でみます",
+                ][..],
+                Some("〜てみる / 〜でみる"),
+                &["tentar fazer", "experimentar para ver o resultado"][..],
+            ),
+            (
+                "te-aru",
+                &["てある", "てあります"][..],
+                Some("〜てある"),
+                &["estado resultante de ação intencional"][..],
+            ),
+            (
+                "honorific-gozaimasu",
+                &["ございます", "ております", "でおります"][..],
+                None,
+                &["registro cortês", "keigo humilde/polido"][..],
             ),
         ] {
             if matches.iter().any(|found: &GrammarMatch| {
@@ -825,6 +901,20 @@ mod tests {
             !matches
                 .iter()
                 .any(|found| { matches!(found.pattern_id, "conditional-ba" | "volitional") })
+        );
+    }
+
+    #[test]
+    fn recognizes_te_miru_te_aru_and_honorific_gozaimasu() {
+        let (_, matches) =
+            analyze_grammar("新しい料理を作ってみる。本が置いてある。ありがとうございます。")
+                .unwrap();
+        assert!(matches.iter().any(|found| found.pattern_id == "te-miru"));
+        assert!(matches.iter().any(|found| found.pattern_id == "te-aru"));
+        assert!(
+            matches
+                .iter()
+                .any(|found| found.pattern_id == "honorific-gozaimasu")
         );
     }
 }
