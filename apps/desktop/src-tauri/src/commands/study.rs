@@ -21,7 +21,9 @@ pub(crate) fn current_app_session(session: State<'_, AppSession>) -> Result<Stri
 pub(crate) struct AppSession {
     pub(crate) id: String,
     next_game_session: AtomicU64,
+    next_branch: AtomicU64,
     active_game_session: Mutex<Option<String>>,
+    active_branch: Mutex<String>,
 }
 
 impl AppSession {
@@ -30,6 +32,26 @@ impl AppSession {
             .lock()
             .map_err(|_| "estado da sessão indisponível".to_owned())
             .map(|active| active.clone().unwrap_or_else(|| self.id.clone()))
+    }
+
+    pub(crate) fn current_branch_id(&self) -> Result<String, String> {
+        self.active_branch
+            .lock()
+            .map_err(|_| "estado do ramo indisponível".to_owned())
+            .map(|branch| branch.clone())
+    }
+
+    pub(crate) fn advance_branch(&self) -> Result<String, String> {
+        let mut branch = self
+            .active_branch
+            .lock()
+            .map_err(|_| "estado do ramo indisponível".to_owned())?;
+        let next = format!(
+            "branch-{}",
+            self.next_branch.fetch_add(1, Ordering::Relaxed) + 1
+        );
+        *branch = next.clone();
+        Ok(next)
     }
 
     pub(crate) fn start_game_session(
@@ -50,6 +72,9 @@ impl AppSession {
             .rotate_adventure_session(active.as_deref(), &session_id, game_sha256)
             .map_err(|error| error.to_string())?;
         *active = Some(session_id);
+        if let Ok(mut branch) = self.active_branch.lock() {
+            *branch = "main".to_owned();
+        }
         Ok(())
     }
 
@@ -68,6 +93,9 @@ impl AppSession {
                 .map_err(|error| error.to_string())?;
         }
         *active = None;
+        if let Ok(mut branch) = self.active_branch.lock() {
+            *branch = "main".to_owned();
+        }
         Ok(())
     }
 }
@@ -80,7 +108,9 @@ pub(crate) fn new_app_session() -> AppSession {
     AppSession {
         id: format!("{:x}-{:x}", std::process::id(), nanos),
         next_game_session: AtomicU64::new(0),
+        next_branch: AtomicU64::new(0),
         active_game_session: Mutex::new(None),
+        active_branch: Mutex::new("main".to_owned()),
     }
 }
 

@@ -16,6 +16,16 @@
 
   <section class="story-card scope-card">
     <label class="field"
+      ><span>Perfil de aprendiz</span>
+      <select class="kb-select" [value]="selectedProfileId()" (change)="setProfile($event)">
+        @for (profile of profiles(); track profile.id) {
+          <option [value]="profile.id">{{ profile.name }}</option>
+        } @empty {
+          <option value="default">Perfil padrão</option>
+        }
+      </select>
+    </label>
+    <label class="field"
       ><span>Jogo</span>
       <select class="kb-select" [value]="selectedGameSha256()" (change)="setGame($event)">
         <option value="">Selecione uma ROM</option>
@@ -514,6 +524,14 @@
             (change)="setIncludeAllSessions($event)"
           />
           <span>Incluir histórico de sessões anteriores até o cursor</span>
+        </label>
+        <label class="field">
+          <input
+            type="checkbox"
+            [checked]="currentBranchOnly()"
+            (change)="setCurrentBranchOnly($event)"
+          />
+          <span>Somente ramo (branch) atual após load/rewind</span>
         </label>
         <button
           type="button"

@@ -32,6 +32,7 @@ pub(crate) fn save_state(
 pub(crate) fn load_state(
     app: tauri::AppHandle,
     runtime: State<'_, emulator_runtime::EmulatorRuntime>,
+    session: State<'_, crate::commands::study::AppSession>,
 ) -> Result<(), String> {
     let hash = runtime
         .status()
@@ -48,7 +49,9 @@ pub(crate) fn load_state(
     let state = decode_save_state(&payload, &hash, true)?;
     runtime
         .load_state(state.to_vec())
-        .map_err(|error| format!("{error:?}"))
+        .map_err(|error| format!("{error:?}"))?;
+    let _ = session.advance_branch();
+    Ok(())
 }
 
 #[tauri::command]
@@ -356,6 +359,7 @@ pub(crate) fn load_state_slot(
     app: tauri::AppHandle,
     slot_id: String,
     runtime: State<'_, emulator_runtime::EmulatorRuntime>,
+    session: State<'_, crate::commands::study::AppSession>,
 ) -> Result<(), String> {
     if !valid_slot_id(&slot_id) {
         return Err("Slot inválido.".into());
@@ -389,7 +393,9 @@ pub(crate) fn load_state_slot(
         .map_err(|error| format!("Não foi possível criar backup antes da restauração: {error}"))?;
     runtime
         .load_state(state.to_vec())
-        .map_err(|error| format!("{error:?}"))
+        .map_err(|error| format!("{error:?}"))?;
+    let _ = session.advance_branch();
+    Ok(())
 }
 
 #[tauri::command]
@@ -399,6 +405,7 @@ pub(crate) fn load_adventure_snapshot(
     slot_id: String,
     saved_at: String,
     runtime: State<'_, emulator_runtime::EmulatorRuntime>,
+    session: State<'_, crate::commands::study::AppSession>,
 ) -> Result<(), String> {
     if !valid_slot_id(&slot_id)
         || saved_at.is_empty()
@@ -442,7 +449,9 @@ pub(crate) fn load_adventure_snapshot(
         .map_err(|error| format!("Não foi possível criar backup antes da restauração: {error}"))?;
     runtime
         .load_state(state.to_vec())
-        .map_err(|error| format!("{error:?}"))
+        .map_err(|error| format!("{error:?}"))?;
+    let _ = session.advance_branch();
+    Ok(())
 }
 
 pub(super) fn prune_slot_state_history(

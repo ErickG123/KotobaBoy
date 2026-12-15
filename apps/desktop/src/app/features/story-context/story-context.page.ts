@@ -19,6 +19,7 @@ import type {
   DialogSpeakerAssignmentHistory,
   KnowledgeAssertionConflict,
   StoryDialogSummary,
+  StoryLearnerProfile,
 } from './models/story-context.model';
 import { StoryContextService } from './services/story-context.service';
 
@@ -35,6 +36,9 @@ export class StoryContextPage implements OnInit {
   private readonly story = inject(StoryContextService);
   protected readonly sessionId = signal('');
   protected readonly selectedGameSha256 = signal('');
+  protected readonly profiles = signal<StoryLearnerProfile[]>([]);
+  protected readonly selectedProfileId = signal('default');
+  protected readonly currentBranchOnly = signal(false);
   protected readonly dialogs = signal<StoryDialogSummary[]>([]);
   protected readonly entities = signal<KnowledgeEntity[]>([]);
   protected readonly assertions = signal<KnowledgeAssertion[]>([]);
@@ -92,7 +96,15 @@ export class StoryContextPage implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      this.sessionId.set(await this.story.sessionId());
+      const [sessionId, profiles] = await Promise.all([
+        this.story.sessionId(),
+        this.story.profiles().catch(() => []),
+      ]);
+      this.sessionId.set(sessionId);
+      this.profiles.set(profiles);
+      if (profiles.length > 0) {
+        this.selectedProfileId.set(profiles[0].id);
+      }
     } catch (error) {
       this.setError(error);
     }
@@ -105,6 +117,18 @@ export class StoryContextPage implements OnInit {
       this.selectedGameSha256.set(game.sha256);
       await this.refresh();
     }
+  }
+
+  protected async setProfile(event: Event): Promise<void> {
+    this.selectedProfileId.set((event.target as HTMLSelectElement).value || 'default');
+    this.selectedEntityId.set(0);
+    this.contextText.set('');
+    this.selectedSpeakerProfileId.set(0);
+    await this.refresh();
+  }
+
+  protected setCurrentBranchOnly(event: Event): void {
+    this.currentBranchOnly.set((event.target as HTMLInputElement).checked);
   }
 
   protected async setGame(event: Event): Promise<void> {
@@ -167,19 +191,23 @@ export class StoryContextPage implements OnInit {
     if (!game || !entityId) return;
     this.busy.set(true);
     try {
-      await this.story.saveSpeakerProfile(game.sha256, {
-        entityId,
-        pronouns: this.speakerPronouns().trim() || null,
-        honorifics: this.speakerHonorifics().trim() || null,
-        formality: this.speakerFormality().trim() || null,
-        contractions: this.speakerContractions().trim() || null,
-        dialect: this.speakerDialect().trim() || null,
-        recurringExpressions: this.speakerExpressions()
-          .split('\n')
-          .map((line) => line.trim())
-          .filter(Boolean)
-          .slice(0, 32),
-      });
+      await this.story.saveSpeakerProfile(
+        game.sha256,
+        {
+          entityId,
+          pronouns: this.speakerPronouns().trim() || null,
+          honorifics: this.speakerHonorifics().trim() || null,
+          formality: this.speakerFormality().trim() || null,
+          contractions: this.speakerContractions().trim() || null,
+          dialect: this.speakerDialect().trim() || null,
+          recurringExpressions: this.speakerExpressions()
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .slice(0, 32),
+        },
+        this.selectedProfileId(),
+      );
       this.speakerPronouns.set('');
       this.speakerHonorifics.set('');
       this.speakerFormality.set('');
@@ -204,6 +232,7 @@ export class StoryContextPage implements OnInit {
         game.sha256,
         dialogId,
         this.selectedSpeakerProfileId() || null,
+        this.selectedProfileId(),
       );
       await this.refresh();
     } catch (error) {
@@ -343,6 +372,7 @@ export class StoryContextPage implements OnInit {
           .split(',')
           .map((value) => value.trim())
           .filter(Boolean),
+        this.selectedProfileId(),
       );
       this.selectedEntityId.set(id);
       this.entityName.set('');
@@ -367,6 +397,7 @@ export class StoryContextPage implements OnInit {
         this.selectedDialogId(),
         this.statement().trim(),
         this.origin(),
+        this.selectedProfileId(),
       );
       this.statement.set('');
       await this.refresh();
@@ -389,6 +420,8 @@ export class StoryContextPage implements OnInit {
             this.selectedDialogId(),
             this.query().trim(),
             this.includeAllSessions(),
+            this.selectedProfileId(),
+            this.currentBranchOnly(),
           )
         ).text,
       );
@@ -484,7 +517,7 @@ export class StoryContextPage implements OnInit {
     if (!game || !a || !b || a === b) return;
     this.busy.set(true);
     try {
-      await this.story.flagAssertionConflict(game.sha256, a, b);
+      await this.story.flagAssertionConflict(game.sha256, a, b, this.selectedProfileId());
       this.conflictAssertionAId.set(0);
       this.conflictAssertionBId.set(0);
       await this.refresh();
@@ -547,19 +580,20 @@ export class StoryContextPage implements OnInit {
       return;
     }
     try {
+      const profileId = this.selectedProfileId();
       const [dialogs, entities, assertions] = await Promise.all([
         this.story.dialogs(hash),
-        this.story.entities(hash),
-        this.story.assertions(hash),
+        this.story.entities(hash, profileId),
+        this.story.assertions(hash, profileId),
       ]);
       this.dialogs.set(dialogs);
       this.entities.set(entities);
       this.assertions.set(assertions);
       const [profiles, assignments, history, conflicts] = await Promise.all([
-        this.story.speakerProfiles(hash),
-        this.story.speakerAssignments(hash),
-        this.story.speakerAssignmentHistory(hash),
-        this.story.assertionConflicts(hash),
+        this.story.speakerProfiles(hash, profileId),
+        this.story.speakerAssignments(hash, profileId),
+        this.story.speakerAssignmentHistory(hash, undefined, profileId),
+        this.story.assertionConflicts(hash, profileId),
       ]);
       this.speakerProfiles.set(profiles);
       this.speakerAssignments.set(assignments);

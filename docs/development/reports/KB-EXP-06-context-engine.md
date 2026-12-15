@@ -62,3 +62,11 @@ Schema v21 não é reversível por downgrade in-place. Para voltar a um binário
 - Comandos Tauri registrados em `apps/desktop/src-tauri/src/commands/study/knowledge.rs` e `main.rs`; UI integrada em `story-context.page.html` / `story-context.page.ts` / `story-context.service.ts`.
 - Evidências: `kotobaboy-storage` 63/63, `npm run check:architecture` (235 TS), `npm run test:architecture` (9/9), `npm run lint`, `npm test` (64 arquivos, 234 testes), `rust:fmt`, `rust:clippy` (`-D warnings`), `rust:test` (workspace completo, 3 integrações live opcionais ignoradas) e `ng build` + `cargo build -p kotobaboy-desktop --release --locked` passaram. Aviso SCSS existente: `emulator.page.scss` 11,98 KiB/8 KiB. Nota ambiental: `npm run doctor` falha na verificação de `npm` global (`12.2.3` em `%APPDATA%\npm` vs `11.5.2` esperado), contornado com Node `24.18.0`/CMake `3.27.4`/Ninja `1.11.1` isolados em `.tools/` e `npm@11.5.2` para `npm ci`.
 - Permanece PARCIAL: isolamento de entidades/afirmações por aprendiz (`learner_profiles`), branch real de save state no emulador e QA visual/manual no desktop instalado.
+
+## Follow-up — isolamento por aprendiz e rastreamento de branch (2026-12-15)
+
+- Schema v31 (`PRAGMA user_version=31`) adiciona `profile_id` em `knowledge_entities`, `knowledge_assertions`, `speaker_profiles`, `knowledge_assertion_conflicts` e `dialog_speaker_assignment_history`, além de `branch_id` em `knowledge_assertions`.
+- `AppSession` agora rastreia `active_branch` (reiniciado em `"main"` ao iniciar/encerrar sessão e incrementado para `"branch-N"` ao carregar save state ou slot em `save_state.rs`).
+- `StoryContextPage` permite selecionar o perfil de aprendiz e filtrar a prévia pelo ramo (`branch`) atual após load/rewind.
+- Evidências: `kotobaboy-storage` 64/64 (incluindo `knowledge_context_isolates_by_learner_profile_and_filters_branch_id`), Angular 236/236, `check:architecture`, `lint`, `ng build`, `rust:fmt`, `rust:clippy` e `rust:test` passaram.
+- Permanece PARCIAL apenas pelo QA visual/manual no desktop instalado (e pela ressalva conhecida de que antisspoiler não controla conhecimento prévio do modelo Ollama).

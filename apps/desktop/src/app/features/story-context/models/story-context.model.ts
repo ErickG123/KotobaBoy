@@ -81,3 +81,8 @@ export interface ContextBundle {
   dialogIds: number[];
   text: string;
 }
+
+export interface StoryLearnerProfile {
+  id: string;
+  name: string;
+}

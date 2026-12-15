@@ -776,7 +776,7 @@ mod tests {
         assert_eq!(games.len(), 1);
         assert_eq!(games[0].path, PathBuf::from("D:/moved/one.gb"));
         assert_eq!(games[0].platform, Platform::Gb);
-        assert_eq!(storage.schema_version().unwrap(), 30);
+        assert_eq!(storage.schema_version().unwrap(), 31);
         let attempts_table: bool = storage
             .connection
             .lock()
@@ -812,7 +812,7 @@ mod tests {
         drop(legacy);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 30);
+        assert_eq!(migrated.schema_version().unwrap(), 31);
         let dialogs = migrated.list_dialogs(&identity().sha256).unwrap();
         assert_eq!(dialogs.len(), 1);
         assert_eq!(dialogs[0].raw_text, "旧い会話");
@@ -856,7 +856,7 @@ mod tests {
         drop(storage);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 30);
+        assert_eq!(migrated.schema_version().unwrap(), 31);
         assert!(
             migrated
                 .list_study_attempts(&existing.profile_id, 20)
@@ -914,7 +914,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 30);
+        assert_eq!(version, 31);
         assert!(table_sql.contains("audio-listening"));
         assert!(table_sql.contains("sentence-builder"));
     }
@@ -977,7 +977,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 30);
+        assert_eq!(version, 31);
         assert!(table_sql.contains("sentence-builder"));
         let preserved_objective: String = connection
             .query_row(
@@ -1354,7 +1354,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 30);
+        assert_eq!(version, 31);
         assert!(has_roi);
         let has_correction_confirmation: bool = connection
             .query_row(
@@ -1980,7 +1980,7 @@ mod tests {
         drop(storage);
 
         let migrated = AppStorage::open(&path).unwrap();
-        assert_eq!(migrated.schema_version().unwrap(), 30);
+        assert_eq!(migrated.schema_version().unwrap(), 31);
         assert_eq!(
             migrated
                 .list_knowledge_entities(&game.sha256)
@@ -2091,7 +2091,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 30);
+        assert_eq!(version, 31);
         assert_eq!(event_count, 1);
         assert_eq!(attempt_count, 1);
         assert!(writing_allowed);
@@ -2125,13 +2125,13 @@ mod tests {
             )
             .unwrap();
         assert_eq!(integrity, "ok");
-        assert_eq!(schema, 30);
+        assert_eq!(schema, 31);
         assert_eq!(created_at, 1_704_240_000);
         assert_eq!(format, 1);
 
-        let preview = AppStorage::inspect_database_backup(&backup_path, 30).unwrap();
-        assert_eq!(preview.schema_version, 30);
-        assert_eq!(preview.supported_schema_version, 30);
+        let preview = AppStorage::inspect_database_backup(&backup_path, 31).unwrap();
+        assert_eq!(preview.schema_version, 31);
+        assert_eq!(preview.supported_schema_version, 31);
         assert_eq!(preview.format_version, 1);
         assert_eq!(preview.created_at, 1_704_240_000);
         assert!(!preview.requires_migration);
@@ -2142,19 +2142,19 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let corrupt_path = directory.path().join("corrupt.kbbackup");
         std::fs::write(&corrupt_path, b"not a sqlite database").unwrap();
-        assert!(AppStorage::inspect_database_backup(&corrupt_path, 30).is_err());
+        assert!(AppStorage::inspect_database_backup(&corrupt_path, 31).is_err());
 
         let newer_path = directory.path().join("newer.kbbackup");
         let newer = Connection::open(&newer_path).unwrap();
         newer.execute_batch(
             "CREATE TABLE kotobaboy_backup_manifest (schema_version INTEGER NOT NULL, created_at INTEGER NOT NULL, format_version INTEGER NOT NULL);
-             INSERT INTO kotobaboy_backup_manifest VALUES (31, 1, 1);
-             PRAGMA user_version=31;",
+             INSERT INTO kotobaboy_backup_manifest VALUES (32, 1, 1);
+             PRAGMA user_version=32;",
         ).unwrap();
         drop(newer);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&newer_path, 30),
-            Err(StorageError::UnsupportedSchema(31))
+            AppStorage::inspect_database_backup(&newer_path, 31),
+            Err(StorageError::UnsupportedSchema(32))
         ));
 
         let incomplete_path = directory.path().join("incomplete.kbbackup");
@@ -2166,7 +2166,7 @@ mod tests {
         ).unwrap();
         drop(incomplete);
         assert!(matches!(
-            AppStorage::inspect_database_backup(&incomplete_path, 30),
+            AppStorage::inspect_database_backup(&incomplete_path, 31),
             Err(StorageError::InvalidInput(_))
         ));
     }
@@ -2206,8 +2206,8 @@ mod tests {
             .query_row("PRAGMA journal_mode", [], |row| row.get(0))
             .unwrap();
         assert_eq!(journal_mode, "wal");
-        let rollback = AppStorage::inspect_database_backup(&rollback_path, 30).unwrap();
-        assert_eq!(rollback.schema_version, 30);
+        let rollback = AppStorage::inspect_database_backup(&rollback_path, 31).unwrap();
+        assert_eq!(rollback.schema_version, 31);
         let rollback_db = Connection::open(rollback_path).unwrap();
         let old_profile_exists: i64 = rollback_db
             .query_row(
@@ -2232,14 +2232,14 @@ mod tests {
         let backup_path = directory.path().join("schema-sixteen.kbbackup");
         source.backup_database(&backup_path, 1_704_240_000).unwrap();
         assert!(
-            AppStorage::inspect_database_backup(&backup_path, 30)
+            AppStorage::inspect_database_backup(&backup_path, 31)
                 .unwrap()
                 .requires_migration
         );
 
         let active = AppStorage::open(directory.path().join("active.sqlite3")).unwrap();
         active.restore_database_backup(&backup_path).unwrap();
-        assert_eq!(active.schema_version().unwrap(), 30);
+        assert_eq!(active.schema_version().unwrap(), 31);
         let restored_table_exists: i64 = active
             .connection
             .lock()
@@ -2803,7 +2803,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 30);
+        assert_eq!(version, 31);
         assert_eq!(objective, "sentence-builder");
         assert!(table_sql.contains("vocabulary-meaning"));
     }
@@ -2932,7 +2932,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 30);
+        assert_eq!(version, 31);
         assert!(table_exists);
         assert!(captures_table_exists);
     }
@@ -3056,7 +3056,7 @@ mod tests {
             [],
             |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 30);
+        assert_eq!(version, 31);
         assert!(table_exists);
     }
 
@@ -3078,7 +3078,7 @@ mod tests {
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='reading_captures')",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(version, 30);
+        assert_eq!(version, 31);
         assert!(table_exists);
     }
 
@@ -3643,7 +3643,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 30);
+        assert_eq!(version, 31);
         assert_eq!(lifecycle_columns, 2);
         let preserved_card_id: i64 = connection
             .query_row(
@@ -4076,7 +4076,7 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(version, 30);
+        assert_eq!(version, 31);
         assert!(table_exists && emulator_events_exist && profile_settings_exist);
     }
 
@@ -4118,7 +4118,7 @@ mod tests {
             )
             .unwrap();
 
-        assert_eq!(version, 30);
+        assert_eq!(version, 31);
         assert_eq!(timezone, "UTC");
         assert_eq!(policy, "qualitative-v1");
         assert_eq!((minimum, recognized, consolidated), (3, 500, 800));
@@ -4382,5 +4382,86 @@ mod tests {
             .context_bundle_with_scope(&game.sha256, "session-b", dialog_two, "", 4_000, true)
             .unwrap();
         assert!(all_sessions.text.contains("Mika is a princess"));
+    }
+
+    #[test]
+    fn knowledge_context_isolates_by_learner_profile_and_filters_branch_id() {
+        let storage = AppStorage::in_memory().unwrap();
+        let game = identity();
+        storage
+            .register_game(&game, Path::new("C:/games/isolated.gb"))
+            .unwrap();
+        let dialog_id = storage
+            .save_dialog_in_session(
+                &game.sha256,
+                "冒険を始める",
+                "冒険を始める",
+                "fixture",
+                None,
+                "session-iso",
+            )
+            .unwrap();
+
+        let entity_a = storage
+            .save_knowledge_entity_for_profile("learner-a", &game.sha256, "character", "ヒロ", &[])
+            .unwrap();
+        let entity_b = storage
+            .save_knowledge_entity_for_profile("learner-b", &game.sha256, "character", "ヒロ", &[])
+            .unwrap();
+        assert_ne!(entity_a, entity_b);
+
+        storage
+            .save_knowledge_assertion_for_profile(
+                "learner-a",
+                "main",
+                entity_a,
+                &game.sha256,
+                "session-iso",
+                dialog_id,
+                "Main branch hero",
+                "observation",
+            )
+            .unwrap();
+        storage
+            .save_knowledge_assertion_for_profile(
+                "learner-a",
+                "branch-1",
+                entity_a,
+                &game.sha256,
+                "session-iso",
+                dialog_id,
+                "Rewound branch hero",
+                "observation",
+            )
+            .unwrap();
+
+        assert_eq!(
+            storage
+                .list_knowledge_entities_for_profile("learner-b", &game.sha256)
+                .unwrap()
+                .len(),
+            1
+        );
+        assert!(
+            storage
+                .list_knowledge_assertions_for_profile("learner-b", &game.sha256)
+                .unwrap()
+                .is_empty()
+        );
+
+        let branch_only = storage
+            .context_bundle_with_profile_and_branch(
+                "learner-a",
+                Some("branch-1"),
+                &game.sha256,
+                "session-iso",
+                dialog_id,
+                "",
+                4_000,
+                false,
+            )
+            .unwrap();
+        assert!(branch_only.text.contains("Rewound branch hero"));
+        assert!(!branch_only.text.contains("Main branch hero"));
     }
 }

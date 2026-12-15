@@ -1,9 +1,18 @@
 use super::*;
 
+fn validate_profile_id(profile_id: &str) -> Result<&str, StorageError> {
+    let trimmed = profile_id.trim();
+    if trimmed.is_empty() || trimmed.chars().count() > 64 {
+        return Err(StorageError::InvalidInput("perfil de aprendiz inválido"));
+    }
+    Ok(trimmed)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct KnowledgeEntity {
     pub id: i64,
+    pub profile_id: String,
     pub game_sha256: String,
     pub entity_type: String,
     pub canonical_name: String,
@@ -14,6 +23,8 @@ pub struct KnowledgeEntity {
 #[serde(rename_all = "camelCase")]
 pub struct KnowledgeAssertion {
     pub id: i64,
+    pub profile_id: String,
+    pub branch_id: String,
     pub entity_id: i64,
     pub game_sha256: String,
     pub session_id: String,
@@ -39,6 +50,7 @@ pub struct KnowledgeAssertionRevision {
 #[serde(rename_all = "camelCase")]
 pub struct SpeakerProfile {
     pub id: i64,
+    pub profile_id: String,
     pub game_sha256: String,
     pub entity_id: i64,
     pub pronouns: Option<String>,
@@ -82,6 +94,7 @@ pub struct DialogSpeakerAssignmentHistory {
 #[serde(rename_all = "camelCase")]
 pub struct KnowledgeAssertionConflict {
     pub id: i64,
+    pub profile_id: String,
     pub game_sha256: String,
     pub assertion_a_id: i64,
     pub assertion_b_id: i64,
@@ -107,6 +120,24 @@ impl AppStorage {
         canonical_name: &str,
         aliases: &[String],
     ) -> Result<i64, StorageError> {
+        self.save_knowledge_entity_for_profile(
+            "default",
+            game_sha256,
+            entity_type,
+            canonical_name,
+            aliases,
+        )
+    }
+
+    pub fn save_knowledge_entity_for_profile(
+        &self,
+        profile_id: &str,
+        game_sha256: &str,
+        entity_type: &str,
+        canonical_name: &str,
+        aliases: &[String],
+    ) -> Result<i64, StorageError> {
+        let profile_id = validate_profile_id(profile_id)?;
         validate_game_hash(game_sha256)?;
         if !matches!(
             entity_type,
@@ -126,12 +157,12 @@ impl AppStorage {
             .map_err(|_| StorageError::InvalidInput("aliases inválidos"))?;
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
         connection.execute(
-            "INSERT INTO knowledge_entities (game_sha256, entity_type, canonical_name, aliases, created_at) VALUES (?1, ?2, ?3, ?4, unixepoch()) ON CONFLICT(game_sha256, entity_type, canonical_name) DO UPDATE SET aliases=excluded.aliases",
-            params![game_sha256, entity_type, canonical_name, aliases_json],
+            "INSERT INTO knowledge_entities (profile_id, game_sha256, entity_type, canonical_name, aliases, created_at) VALUES (?1, ?2, ?3, ?4, ?5, unixepoch()) ON CONFLICT(profile_id, game_sha256, entity_type, canonical_name) DO UPDATE SET aliases=excluded.aliases",
+            params![profile_id, game_sha256, entity_type, canonical_name, aliases_json],
         )?;
         connection.query_row(
-            "SELECT id FROM knowledge_entities WHERE game_sha256=?1 AND entity_type=?2 AND canonical_name=?3",
-            params![game_sha256, entity_type, canonical_name], |row| row.get(0),
+            "SELECT id FROM knowledge_entities WHERE profile_id=?1 AND game_sha256=?2 AND entity_type=?3 AND canonical_name=?4",
+            params![profile_id, game_sha256, entity_type, canonical_name], |row| row.get(0),
         ).map_err(Into::into)
     }
 
@@ -139,23 +170,33 @@ impl AppStorage {
         &self,
         game_sha256: &str,
     ) -> Result<Vec<KnowledgeEntity>, StorageError> {
+        self.list_knowledge_entities_for_profile("default", game_sha256)
+    }
+
+    pub fn list_knowledge_entities_for_profile(
+        &self,
+        profile_id: &str,
+        game_sha256: &str,
+    ) -> Result<Vec<KnowledgeEntity>, StorageError> {
+        let profile_id = validate_profile_id(profile_id)?;
         validate_game_hash(game_sha256)?;
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
-        let mut statement = connection.prepare("SELECT id, game_sha256, entity_type, canonical_name, aliases FROM knowledge_entities WHERE game_sha256=?1 ORDER BY canonical_name COLLATE NOCASE LIMIT 500")?;
-        let rows = statement.query_map([game_sha256], |row| {
-            let aliases_json: String = row.get(4)?;
+        let mut statement = connection.prepare("SELECT id, profile_id, game_sha256, entity_type, canonical_name, aliases FROM knowledge_entities WHERE profile_id=?1 AND game_sha256=?2 ORDER BY canonical_name COLLATE NOCASE LIMIT 500")?;
+        let rows = statement.query_map(params![profile_id, game_sha256], |row| {
+            let aliases_json: String = row.get(5)?;
             let aliases = serde_json::from_str(&aliases_json).map_err(|error| {
                 rusqlite::Error::FromSqlConversionFailure(
-                    4,
+                    5,
                     rusqlite::types::Type::Text,
                     Box::new(error),
                 )
             })?;
             Ok(KnowledgeEntity {
                 id: row.get(0)?,
-                game_sha256: row.get(1)?,
-                entity_type: row.get(2)?,
-                canonical_name: row.get(3)?,
+                profile_id: row.get(1)?,
+                game_sha256: row.get(2)?,
+                entity_type: row.get(3)?,
+                canonical_name: row.get(4)?,
                 aliases,
             })
         })?;
@@ -166,21 +207,32 @@ impl AppStorage {
         &self,
         game_sha256: &str,
     ) -> Result<Vec<KnowledgeAssertion>, StorageError> {
+        self.list_knowledge_assertions_for_profile("default", game_sha256)
+    }
+
+    pub fn list_knowledge_assertions_for_profile(
+        &self,
+        profile_id: &str,
+        game_sha256: &str,
+    ) -> Result<Vec<KnowledgeAssertion>, StorageError> {
+        let profile_id = validate_profile_id(profile_id)?;
         validate_game_hash(game_sha256)?;
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
-        let mut statement = connection.prepare("SELECT a.id, a.entity_id, a.game_sha256, a.session_id, a.dialog_id, a.statement, a.origin, COALESCE(d.corrected_text,d.raw_text), d.captured_at, a.deleted_at FROM knowledge_assertions a JOIN dialogs d ON d.id=a.dialog_id WHERE a.game_sha256=?1 ORDER BY a.dialog_id DESC, a.id DESC LIMIT 1_000")?;
-        let rows = statement.query_map([game_sha256], |row| {
+        let mut statement = connection.prepare("SELECT a.id, a.profile_id, a.branch_id, a.entity_id, a.game_sha256, a.session_id, a.dialog_id, a.statement, a.origin, COALESCE(d.corrected_text,d.raw_text), d.captured_at, a.deleted_at FROM knowledge_assertions a JOIN dialogs d ON d.id=a.dialog_id WHERE a.profile_id=?1 AND a.game_sha256=?2 ORDER BY a.dialog_id DESC, a.id DESC LIMIT 1_000")?;
+        let rows = statement.query_map(params![profile_id, game_sha256], |row| {
             Ok(KnowledgeAssertion {
                 id: row.get(0)?,
-                entity_id: row.get(1)?,
-                game_sha256: row.get(2)?,
-                session_id: row.get(3)?,
-                dialog_id: row.get(4)?,
-                statement: row.get(5)?,
-                origin: row.get(6)?,
-                source_text: row.get(7)?,
-                captured_at: row.get(8)?,
-                deleted_at: row.get(9)?,
+                profile_id: row.get(1)?,
+                branch_id: row.get(2)?,
+                entity_id: row.get(3)?,
+                game_sha256: row.get(4)?,
+                session_id: row.get(5)?,
+                dialog_id: row.get(6)?,
+                statement: row.get(7)?,
+                origin: row.get(8)?,
+                source_text: row.get(9)?,
+                captured_at: row.get(10)?,
+                deleted_at: row.get(11)?,
             })
         })?;
         rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
@@ -215,30 +267,40 @@ impl AppStorage {
         &self,
         game_sha256: &str,
     ) -> Result<Vec<SpeakerProfile>, StorageError> {
+        self.list_speaker_profiles_for_profile("default", game_sha256)
+    }
+
+    pub fn list_speaker_profiles_for_profile(
+        &self,
+        profile_id: &str,
+        game_sha256: &str,
+    ) -> Result<Vec<SpeakerProfile>, StorageError> {
+        let profile_id = validate_profile_id(profile_id)?;
         validate_game_hash(game_sha256)?;
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
         let mut statement = connection.prepare(
-            "SELECT id,game_sha256,entity_id,pronouns,honorifics,formality,contractions,dialect,recurring_expressions FROM speaker_profiles WHERE game_sha256=?1 ORDER BY entity_id LIMIT 500",
+            "SELECT id,profile_id,game_sha256,entity_id,pronouns,honorifics,formality,contractions,dialect,recurring_expressions FROM speaker_profiles WHERE profile_id=?1 AND game_sha256=?2 ORDER BY entity_id LIMIT 500",
         )?;
-        let rows = statement.query_map([game_sha256], |row| {
-            let expressions_json: String = row.get(8)?;
+        let rows = statement.query_map(params![profile_id, game_sha256], |row| {
+            let expressions_json: String = row.get(9)?;
             let recurring_expressions =
                 serde_json::from_str(&expressions_json).map_err(|error| {
                     rusqlite::Error::FromSqlConversionFailure(
-                        8,
+                        9,
                         rusqlite::types::Type::Text,
                         Box::new(error),
                     )
                 })?;
             Ok(SpeakerProfile {
                 id: row.get(0)?,
-                game_sha256: row.get(1)?,
-                entity_id: row.get(2)?,
-                pronouns: row.get(3)?,
-                honorifics: row.get(4)?,
-                formality: row.get(5)?,
-                contractions: row.get(6)?,
-                dialect: row.get(7)?,
+                profile_id: row.get(1)?,
+                game_sha256: row.get(2)?,
+                entity_id: row.get(3)?,
+                pronouns: row.get(4)?,
+                honorifics: row.get(5)?,
+                formality: row.get(6)?,
+                contractions: row.get(7)?,
+                dialect: row.get(8)?,
                 recurring_expressions,
             })
         })?;
@@ -250,6 +312,16 @@ impl AppStorage {
         game_sha256: &str,
         draft: &SpeakerProfileDraft,
     ) -> Result<i64, StorageError> {
+        self.save_speaker_profile_for_profile("default", game_sha256, draft)
+    }
+
+    pub fn save_speaker_profile_for_profile(
+        &self,
+        profile_id: &str,
+        game_sha256: &str,
+        draft: &SpeakerProfileDraft,
+    ) -> Result<i64, StorageError> {
+        let profile_id = validate_profile_id(profile_id)?;
         validate_game_hash(game_sha256)?;
         if draft.entity_id <= 0
             || draft.recurring_expressions.len() > 32
@@ -280,23 +352,23 @@ impl AppStorage {
         }
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
         let character_matches: bool = connection.query_row(
-            "SELECT EXISTS(SELECT 1 FROM knowledge_entities WHERE id=?1 AND game_sha256=?2 AND entity_type='character')",
-            params![draft.entity_id, game_sha256], |row| row.get(0),
+            "SELECT EXISTS(SELECT 1 FROM knowledge_entities WHERE id=?1 AND profile_id=?2 AND game_sha256=?3 AND entity_type='character')",
+            params![draft.entity_id, profile_id, game_sha256], |row| row.get(0),
         )?;
         if !character_matches {
             return Err(StorageError::InvalidInput(
-                "o perfil de fala deve pertencer a um personagem do mesmo jogo",
+                "o perfil de fala deve pertencer a um personagem do mesmo jogo e perfil",
             ));
         }
         let expressions_json = serde_json::to_string(&draft.recurring_expressions)
             .map_err(|_| StorageError::InvalidInput("expressões recorrentes inválidas"))?;
         connection.execute(
-            "INSERT INTO speaker_profiles(game_sha256,entity_id,pronouns,honorifics,formality,contractions,dialect,recurring_expressions,updated_at) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,unixepoch()) ON CONFLICT(game_sha256,entity_id) DO UPDATE SET pronouns=excluded.pronouns,honorifics=excluded.honorifics,formality=excluded.formality,contractions=excluded.contractions,dialect=excluded.dialect,recurring_expressions=excluded.recurring_expressions,updated_at=excluded.updated_at",
-            params![game_sha256, draft.entity_id, draft.pronouns, draft.honorifics, draft.formality, draft.contractions, draft.dialect, expressions_json],
+            "INSERT INTO speaker_profiles(profile_id,game_sha256,entity_id,pronouns,honorifics,formality,contractions,dialect,recurring_expressions,updated_at) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,unixepoch()) ON CONFLICT(profile_id,game_sha256,entity_id) DO UPDATE SET pronouns=excluded.pronouns,honorifics=excluded.honorifics,formality=excluded.formality,contractions=excluded.contractions,dialect=excluded.dialect,recurring_expressions=excluded.recurring_expressions,updated_at=excluded.updated_at",
+            params![profile_id, game_sha256, draft.entity_id, draft.pronouns, draft.honorifics, draft.formality, draft.contractions, draft.dialect, expressions_json],
         )?;
         let id = connection.query_row(
-            "SELECT id FROM speaker_profiles WHERE game_sha256=?1 AND entity_id=?2",
-            params![game_sha256, draft.entity_id],
+            "SELECT id FROM speaker_profiles WHERE profile_id=?1 AND game_sha256=?2 AND entity_id=?3",
+            params![profile_id, game_sha256, draft.entity_id],
             |row| row.get(0),
         )?;
         Ok(id)
@@ -306,12 +378,21 @@ impl AppStorage {
         &self,
         game_sha256: &str,
     ) -> Result<Vec<DialogSpeakerAssignment>, StorageError> {
+        self.list_dialog_speaker_assignments_for_profile("default", game_sha256)
+    }
+
+    pub fn list_dialog_speaker_assignments_for_profile(
+        &self,
+        profile_id: &str,
+        game_sha256: &str,
+    ) -> Result<Vec<DialogSpeakerAssignment>, StorageError> {
+        let profile_id = validate_profile_id(profile_id)?;
         validate_game_hash(game_sha256)?;
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
         let mut statement = connection.prepare(
-            "SELECT a.dialog_id,a.speaker_profile_id FROM dialog_speaker_assignments a JOIN dialogs d ON d.id=a.dialog_id WHERE d.game_sha256=?1 ORDER BY a.dialog_id DESC LIMIT 1000",
+            "SELECT a.dialog_id,a.speaker_profile_id FROM dialog_speaker_assignments a JOIN dialogs d ON d.id=a.dialog_id JOIN speaker_profiles sp ON sp.id=a.speaker_profile_id WHERE d.game_sha256=?1 AND sp.profile_id=?2 ORDER BY a.dialog_id DESC LIMIT 1000",
         )?;
-        let rows = statement.query_map([game_sha256], |row| {
+        let rows = statement.query_map(params![game_sha256, profile_id], |row| {
             Ok(DialogSpeakerAssignment {
                 dialog_id: row.get(0)?,
                 speaker_profile_id: row.get(1)?,
@@ -326,6 +407,22 @@ impl AppStorage {
         dialog_id: i64,
         speaker_profile_id: Option<i64>,
     ) -> Result<(), StorageError> {
+        self.assign_dialog_speaker_for_profile(
+            "default",
+            game_sha256,
+            dialog_id,
+            speaker_profile_id,
+        )
+    }
+
+    pub fn assign_dialog_speaker_for_profile(
+        &self,
+        profile_id: &str,
+        game_sha256: &str,
+        dialog_id: i64,
+        speaker_profile_id: Option<i64>,
+    ) -> Result<(), StorageError> {
+        let profile_id = validate_profile_id(profile_id)?;
         validate_game_hash(game_sha256)?;
         if dialog_id <= 0 || speaker_profile_id.is_some_and(|id| id <= 0) {
             return Err(StorageError::InvalidInput("atribuição de falante inválida"));
@@ -344,23 +441,23 @@ impl AppStorage {
         }
         let previous_speaker_profile_id: Option<i64> = transaction
             .query_row(
-                "SELECT speaker_profile_id FROM dialog_speaker_assignments WHERE dialog_id=?1",
-                [dialog_id],
+                "SELECT a.speaker_profile_id FROM dialog_speaker_assignments a JOIN speaker_profiles sp ON sp.id=a.speaker_profile_id WHERE a.dialog_id=?1 AND sp.profile_id=?2",
+                params![dialog_id, profile_id],
                 |row| row.get(0),
             )
             .optional()?;
-        if let Some(profile_id) = speaker_profile_id {
+        if let Some(sp_id) = speaker_profile_id {
             let profile_matches: bool = transaction.query_row(
-                "SELECT EXISTS(SELECT 1 FROM speaker_profiles WHERE id=?1 AND game_sha256=?2)",
-                params![profile_id, game_sha256],
+                "SELECT EXISTS(SELECT 1 FROM speaker_profiles WHERE id=?1 AND game_sha256=?2 AND profile_id=?3)",
+                params![sp_id, game_sha256, profile_id],
                 |row| row.get(0),
             )?;
             if !profile_matches {
                 return Err(StorageError::InvalidInput(
-                    "o perfil de fala não pertence a este jogo",
+                    "o perfil de fala não pertence a este jogo e perfil",
                 ));
             }
-            transaction.execute("INSERT INTO dialog_speaker_assignments(dialog_id,speaker_profile_id,assigned_at) VALUES(?1,?2,unixepoch()) ON CONFLICT(dialog_id) DO UPDATE SET speaker_profile_id=excluded.speaker_profile_id,assigned_at=excluded.assigned_at", params![dialog_id,profile_id])?;
+            transaction.execute("INSERT INTO dialog_speaker_assignments(dialog_id,speaker_profile_id,assigned_at) VALUES(?1,?2,unixepoch()) ON CONFLICT(dialog_id) DO UPDATE SET speaker_profile_id=excluded.speaker_profile_id,assigned_at=excluded.assigned_at", params![dialog_id,sp_id])?;
         } else {
             transaction.execute(
                 "DELETE FROM dialog_speaker_assignments WHERE dialog_id=?1",
@@ -369,8 +466,8 @@ impl AppStorage {
         }
         if previous_speaker_profile_id != speaker_profile_id {
             transaction.execute(
-                "INSERT INTO dialog_speaker_assignment_history(game_sha256,dialog_id,previous_speaker_profile_id,new_speaker_profile_id,changed_at) VALUES(?1,?2,?3,?4,unixepoch())",
-                params![game_sha256, dialog_id, previous_speaker_profile_id, speaker_profile_id],
+                "INSERT INTO dialog_speaker_assignment_history(profile_id,game_sha256,dialog_id,previous_speaker_profile_id,new_speaker_profile_id,changed_at) VALUES(?1,?2,?3,?4,?5,unixepoch())",
+                params![profile_id, game_sha256, dialog_id, previous_speaker_profile_id, speaker_profile_id],
             )?;
         }
         transaction.commit()?;
@@ -382,15 +479,25 @@ impl AppStorage {
         game_sha256: &str,
         dialog_id: Option<i64>,
     ) -> Result<Vec<DialogSpeakerAssignmentHistory>, StorageError> {
+        self.list_dialog_speaker_assignment_history_for_profile("default", game_sha256, dialog_id)
+    }
+
+    pub fn list_dialog_speaker_assignment_history_for_profile(
+        &self,
+        profile_id: &str,
+        game_sha256: &str,
+        dialog_id: Option<i64>,
+    ) -> Result<Vec<DialogSpeakerAssignmentHistory>, StorageError> {
+        let profile_id = validate_profile_id(profile_id)?;
         validate_game_hash(game_sha256)?;
         if dialog_id.is_some_and(|id| id <= 0) {
             return Err(StorageError::InvalidInput("diálogo inválido"));
         }
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
         let mut statement = connection.prepare(
-            "SELECT id, dialog_id, previous_speaker_profile_id, new_speaker_profile_id, changed_at FROM dialog_speaker_assignment_history WHERE game_sha256=?1 AND (?2 IS NULL OR dialog_id=?2) ORDER BY id DESC LIMIT 200",
+            "SELECT id, dialog_id, previous_speaker_profile_id, new_speaker_profile_id, changed_at FROM dialog_speaker_assignment_history WHERE profile_id=?1 AND game_sha256=?2 AND (?3 IS NULL OR dialog_id=?3) ORDER BY id DESC LIMIT 200",
         )?;
-        let rows = statement.query_map(params![game_sha256, dialog_id], |row| {
+        let rows = statement.query_map(params![profile_id, game_sha256, dialog_id], |row| {
             Ok(DialogSpeakerAssignmentHistory {
                 id: row.get(0)?,
                 dialog_id: row.get(1)?,
@@ -531,9 +638,37 @@ impl AppStorage {
         statement: &str,
         origin: &str,
     ) -> Result<i64, StorageError> {
+        self.save_knowledge_assertion_for_profile(
+            "default",
+            "main",
+            entity_id,
+            game_sha256,
+            session_id,
+            dialog_id,
+            statement,
+            origin,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn save_knowledge_assertion_for_profile(
+        &self,
+        profile_id: &str,
+        branch_id: &str,
+        entity_id: i64,
+        game_sha256: &str,
+        session_id: &str,
+        dialog_id: i64,
+        statement: &str,
+        origin: &str,
+    ) -> Result<i64, StorageError> {
+        let profile_id = validate_profile_id(profile_id)?;
+        let branch_id = branch_id.trim();
         validate_game_hash(game_sha256)?;
         if session_id.is_empty()
             || session_id.len() > 128
+            || branch_id.is_empty()
+            || branch_id.len() > 64
             || statement.trim().is_empty()
             || statement.chars().count() > 1_000
             || !matches!(origin, "observation" | "inference" | "humanConfirmed")
@@ -544,17 +679,17 @@ impl AppStorage {
         }
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
         let source_matches: bool = connection.query_row(
-            "SELECT EXISTS(SELECT 1 FROM dialogs WHERE id=?1 AND game_sha256=?2 AND session_id=?3) AND EXISTS(SELECT 1 FROM knowledge_entities WHERE id=?4 AND game_sha256=?2)",
-            params![dialog_id, game_sha256, session_id, entity_id], |row| row.get(0),
+            "SELECT EXISTS(SELECT 1 FROM dialogs WHERE id=?1 AND game_sha256=?2 AND session_id=?3) AND EXISTS(SELECT 1 FROM knowledge_entities WHERE id=?4 AND game_sha256=?2 AND profile_id=?5)",
+            params![dialog_id, game_sha256, session_id, entity_id, profile_id], |row| row.get(0),
         )?;
         if !source_matches {
             return Err(StorageError::InvalidInput(
-                "a fonte e a entidade devem pertencer ao mesmo jogo e sessão",
+                "a fonte e a entidade devem pertencer ao mesmo jogo, perfil e sessão",
             ));
         }
         connection.execute(
-            "INSERT INTO knowledge_assertions (entity_id, game_sha256, session_id, dialog_id, statement, origin, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, unixepoch())",
-            params![entity_id, game_sha256, session_id, dialog_id, statement, origin],
+            "INSERT INTO knowledge_assertions (profile_id, branch_id, entity_id, game_sha256, session_id, dialog_id, statement, origin, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, unixepoch())",
+            params![profile_id, branch_id, entity_id, game_sha256, session_id, dialog_id, statement, origin],
         )?;
         Ok(connection.last_insert_rowid())
     }
@@ -757,22 +892,32 @@ impl AppStorage {
         &self,
         game_sha256: &str,
     ) -> Result<Vec<KnowledgeAssertionConflict>, StorageError> {
+        self.list_knowledge_assertion_conflicts_for_profile("default", game_sha256)
+    }
+
+    pub fn list_knowledge_assertion_conflicts_for_profile(
+        &self,
+        profile_id: &str,
+        game_sha256: &str,
+    ) -> Result<Vec<KnowledgeAssertionConflict>, StorageError> {
+        let profile_id = validate_profile_id(profile_id)?;
         validate_game_hash(game_sha256)?;
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
         let mut statement = connection.prepare(
-            "SELECT id, game_sha256, assertion_a_id, assertion_b_id, status, winning_assertion_id, resolution_note, created_at, resolved_at FROM knowledge_assertion_conflicts WHERE game_sha256=?1 ORDER BY status ASC, id DESC LIMIT 200",
+            "SELECT id, profile_id, game_sha256, assertion_a_id, assertion_b_id, status, winning_assertion_id, resolution_note, created_at, resolved_at FROM knowledge_assertion_conflicts WHERE profile_id=?1 AND game_sha256=?2 ORDER BY status ASC, id DESC LIMIT 200",
         )?;
-        let rows = statement.query_map([game_sha256], |row| {
+        let rows = statement.query_map(params![profile_id, game_sha256], |row| {
             Ok(KnowledgeAssertionConflict {
                 id: row.get(0)?,
-                game_sha256: row.get(1)?,
-                assertion_a_id: row.get(2)?,
-                assertion_b_id: row.get(3)?,
-                status: row.get(4)?,
-                winning_assertion_id: row.get(5)?,
-                resolution_note: row.get(6)?,
-                created_at: row.get(7)?,
-                resolved_at: row.get(8)?,
+                profile_id: row.get(1)?,
+                game_sha256: row.get(2)?,
+                assertion_a_id: row.get(3)?,
+                assertion_b_id: row.get(4)?,
+                status: row.get(5)?,
+                winning_assertion_id: row.get(6)?,
+                resolution_note: row.get(7)?,
+                created_at: row.get(8)?,
+                resolved_at: row.get(9)?,
             })
         })?;
         rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
@@ -784,6 +929,22 @@ impl AppStorage {
         assertion_first_id: i64,
         assertion_second_id: i64,
     ) -> Result<i64, StorageError> {
+        self.flag_knowledge_assertion_conflict_for_profile(
+            "default",
+            game_sha256,
+            assertion_first_id,
+            assertion_second_id,
+        )
+    }
+
+    pub fn flag_knowledge_assertion_conflict_for_profile(
+        &self,
+        profile_id: &str,
+        game_sha256: &str,
+        assertion_first_id: i64,
+        assertion_second_id: i64,
+    ) -> Result<i64, StorageError> {
+        let profile_id = validate_profile_id(profile_id)?;
         validate_game_hash(game_sha256)?;
         if assertion_first_id <= 0
             || assertion_second_id <= 0
@@ -800,18 +961,18 @@ impl AppStorage {
         };
         let connection = self.connection.lock().map_err(|_| StorageError::Poisoned)?;
         let valid: bool = connection.query_row(
-            "SELECT EXISTS(SELECT 1 FROM knowledge_assertions WHERE id=?1 AND game_sha256=?3 AND deleted_at IS NULL) AND EXISTS(SELECT 1 FROM knowledge_assertions WHERE id=?2 AND game_sha256=?3 AND deleted_at IS NULL)",
-            params![a_id, b_id, game_sha256],
+            "SELECT EXISTS(SELECT 1 FROM knowledge_assertions WHERE id=?1 AND profile_id=?4 AND game_sha256=?3 AND deleted_at IS NULL) AND EXISTS(SELECT 1 FROM knowledge_assertions WHERE id=?2 AND profile_id=?4 AND game_sha256=?3 AND deleted_at IS NULL)",
+            params![a_id, b_id, game_sha256, profile_id],
             |row| row.get(0),
         )?;
         if !valid {
             return Err(StorageError::InvalidInput(
-                "as duas afirmações devem estar ativas e pertencer ao mesmo jogo",
+                "as duas afirmações devem estar ativas e pertencer ao mesmo jogo e perfil",
             ));
         }
         connection.execute(
-            "INSERT INTO knowledge_assertion_conflicts(game_sha256,assertion_a_id,assertion_b_id,status,created_at) VALUES(?1,?2,?3,'open',unixepoch()) ON CONFLICT(assertion_a_id,assertion_b_id) DO UPDATE SET status='open', winning_assertion_id=NULL, resolution_note='', resolved_at=NULL",
-            params![game_sha256, a_id, b_id],
+            "INSERT INTO knowledge_assertion_conflicts(profile_id,game_sha256,assertion_a_id,assertion_b_id,status,created_at) VALUES(?1,?2,?3,?4,'open',unixepoch()) ON CONFLICT(assertion_a_id,assertion_b_id) DO UPDATE SET status='open', winning_assertion_id=NULL, resolution_note='', resolved_at=NULL",
+            params![profile_id, game_sha256, a_id, b_id],
         )?;
         connection
             .query_row(
@@ -913,6 +1074,31 @@ impl AppStorage {
         max_chars: usize,
         include_all_sessions: bool,
     ) -> Result<ContextBundle, StorageError> {
+        self.context_bundle_with_profile_and_branch(
+            "default",
+            None,
+            game_sha256,
+            session_id,
+            cursor_dialog_id,
+            query,
+            max_chars,
+            include_all_sessions,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn context_bundle_with_profile_and_branch(
+        &self,
+        profile_id: &str,
+        branch_id: Option<&str>,
+        game_sha256: &str,
+        session_id: &str,
+        cursor_dialog_id: i64,
+        query: &str,
+        max_chars: usize,
+        include_all_sessions: bool,
+    ) -> Result<ContextBundle, StorageError> {
+        let profile_id = validate_profile_id(profile_id)?;
         validate_game_hash(game_sha256)?;
         if session_id.is_empty()
             || session_id.len() > 128
@@ -939,16 +1125,18 @@ impl AppStorage {
             ));
         }
         let mut statement = connection.prepare(
-            "SELECT a.id, a.dialog_id, e.canonical_name, a.statement, a.origin FROM knowledge_assertions a JOIN knowledge_entities e ON e.id=a.entity_id JOIN dialogs d ON d.id=a.dialog_id WHERE a.game_sha256=?1 AND (?5=1 OR a.session_id=?2) AND a.deleted_at IS NULL AND a.dialog_id<=?3 AND (?4='' OR a.statement LIKE '%' || ?4 || '%' OR e.canonical_name LIKE '%' || ?4 || '%') ORDER BY a.dialog_id DESC, a.id DESC LIMIT 128",
+            "SELECT a.id, a.dialog_id, e.canonical_name, a.statement, a.origin FROM knowledge_assertions a JOIN knowledge_entities e ON e.id=a.entity_id JOIN dialogs d ON d.id=a.dialog_id WHERE a.profile_id=?1 AND a.game_sha256=?2 AND (?6=1 OR a.session_id=?3) AND (?7 IS NULL OR a.branch_id=?7) AND a.deleted_at IS NULL AND a.dialog_id<=?4 AND (?5='' OR a.statement LIKE '%' || ?5 || '%' OR e.canonical_name LIKE '%' || ?5 || '%') ORDER BY a.dialog_id DESC, a.id DESC LIMIT 128",
         )?;
         let rows = statement
             .query_map(
                 params![
+                    profile_id,
                     game_sha256,
                     session_id,
                     cursor_dialog_id,
                     query,
-                    i64::from(include_all_sessions)
+                    i64::from(include_all_sessions),
+                    branch_id
                 ],
                 |row| {
                     Ok((

@@ -4,7 +4,7 @@ use super::StorageError;
 
 pub(super) fn migrate(connection: &Connection) -> Result<(), StorageError> {
     let mut version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 30 {
+    if version > 31 {
         return Err(StorageError::UnsupportedSchema(version));
     }
     if version == 0 {
@@ -849,6 +849,154 @@ pub(super) fn migrate(connection: &Connection) -> Result<(), StorageError> {
         }
         transaction.execute_batch("PRAGMA user_version=30;")?;
         transaction.commit()?;
+    }
+    let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version < 31 {
+        let entities_exists: bool = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='knowledge_entities')",
+            [],
+            |row| row.get(0),
+        )?;
+        if entities_exists {
+            connection.execute_batch("PRAGMA legacy_alter_table=ON; PRAGMA foreign_keys=OFF;")?;
+            let migration = (|| {
+                let transaction = connection.unchecked_transaction()?;
+                let profile_col_exists: bool = transaction.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM pragma_table_info('knowledge_entities') WHERE name='profile_id')",
+                    [],
+                    |row| row.get(0),
+                )?;
+                if !profile_col_exists {
+                    transaction.execute_batch(
+                        "ALTER TABLE knowledge_entities RENAME TO knowledge_entities_v30;
+                         CREATE TABLE knowledge_entities (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            profile_id TEXT NOT NULL DEFAULT 'default' CHECK(length(profile_id) BETWEEN 1 AND 64),
+                            game_sha256 TEXT NOT NULL REFERENCES games(sha256) ON DELETE CASCADE,
+                            entity_type TEXT NOT NULL CHECK(entity_type IN ('character','place','item','mission','event','term')),
+                            canonical_name TEXT NOT NULL CHECK(length(canonical_name) BETWEEN 1 AND 100),
+                            aliases TEXT NOT NULL DEFAULT '[]',
+                            created_at INTEGER NOT NULL,
+                            UNIQUE(profile_id, game_sha256, entity_type, canonical_name)
+                         );
+                         INSERT INTO knowledge_entities (id, profile_id, game_sha256, entity_type, canonical_name, aliases, created_at)
+                            SELECT id, 'default', game_sha256, entity_type, canonical_name, aliases, created_at FROM knowledge_entities_v30;
+                         DROP TABLE knowledge_entities_v30;",
+                    )?;
+                }
+                let assertions_exists: bool = transaction.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='knowledge_assertions')",
+                    [],
+                    |row| row.get(0),
+                )?;
+                if assertions_exists {
+                    let has_profile: bool = transaction.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('knowledge_assertions') WHERE name='profile_id')",
+                        [],
+                        |row| row.get(0),
+                    )?;
+                    if !has_profile {
+                        transaction.execute_batch(
+                            "ALTER TABLE knowledge_assertions ADD COLUMN profile_id TEXT NOT NULL DEFAULT 'default';",
+                        )?;
+                    }
+                    let has_branch: bool = transaction.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('knowledge_assertions') WHERE name='branch_id')",
+                        [],
+                        |row| row.get(0),
+                    )?;
+                    if !has_branch {
+                        transaction.execute_batch(
+                            "ALTER TABLE knowledge_assertions ADD COLUMN branch_id TEXT NOT NULL DEFAULT 'main';",
+                        )?;
+                    }
+                }
+                let speakers_exists: bool = transaction.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='speaker_profiles')",
+                    [],
+                    |row| row.get(0),
+                )?;
+                if speakers_exists {
+                    let has_speaker_profile: bool = transaction.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('speaker_profiles') WHERE name='profile_id')",
+                        [],
+                        |row| row.get(0),
+                    )?;
+                    if !has_speaker_profile {
+                        transaction.execute_batch(
+                            "DROP TRIGGER IF EXISTS speaker_assignment_same_game_insert;
+                             DROP TRIGGER IF EXISTS speaker_assignment_same_game_update;
+                             ALTER TABLE speaker_profiles RENAME TO speaker_profiles_v30;
+                             CREATE TABLE speaker_profiles (
+                                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                                profile_id TEXT NOT NULL DEFAULT 'default' CHECK(length(profile_id) BETWEEN 1 AND 64),
+                                game_sha256 TEXT NOT NULL REFERENCES games(sha256) ON DELETE CASCADE,
+                                entity_id INTEGER NOT NULL REFERENCES knowledge_entities(id) ON DELETE CASCADE,
+                                pronouns TEXT,
+                                honorifics TEXT,
+                                formality TEXT,
+                                contractions TEXT,
+                                dialect TEXT,
+                                recurring_expressions TEXT NOT NULL DEFAULT '[]',
+                                updated_at INTEGER NOT NULL,
+                                UNIQUE(profile_id, game_sha256, entity_id)
+                             );
+                             INSERT INTO speaker_profiles (id, profile_id, game_sha256, entity_id, pronouns, honorifics, formality, contractions, dialect, recurring_expressions, updated_at)
+                                SELECT id, 'default', game_sha256, entity_id, pronouns, honorifics, formality, contractions, dialect, recurring_expressions, updated_at FROM speaker_profiles_v30;
+                             DROP TABLE speaker_profiles_v30;
+                             CREATE TRIGGER speaker_assignment_same_game_insert BEFORE INSERT ON dialog_speaker_assignments
+                             WHEN (SELECT game_sha256 FROM dialogs WHERE id=NEW.dialog_id) != (SELECT game_sha256 FROM speaker_profiles WHERE id=NEW.speaker_profile_id)
+                             BEGIN SELECT RAISE(ABORT,'speaker assignment must stay within one game'); END;
+                             CREATE TRIGGER speaker_assignment_same_game_update BEFORE UPDATE ON dialog_speaker_assignments
+                             WHEN (SELECT game_sha256 FROM dialogs WHERE id=NEW.dialog_id) != (SELECT game_sha256 FROM speaker_profiles WHERE id=NEW.speaker_profile_id)
+                             BEGIN SELECT RAISE(ABORT,'speaker assignment must stay within one game'); END;",
+                        )?;
+                    }
+                }
+                let conflicts_exists: bool = transaction.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='knowledge_assertion_conflicts')",
+                    [],
+                    |row| row.get(0),
+                )?;
+                if conflicts_exists {
+                    let has_conflict_profile: bool = transaction.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('knowledge_assertion_conflicts') WHERE name='profile_id')",
+                        [],
+                        |row| row.get(0),
+                    )?;
+                    if !has_conflict_profile {
+                        transaction.execute_batch(
+                            "ALTER TABLE knowledge_assertion_conflicts ADD COLUMN profile_id TEXT NOT NULL DEFAULT 'default';",
+                        )?;
+                    }
+                }
+                let history_exists: bool = transaction.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='dialog_speaker_assignment_history')",
+                    [],
+                    |row| row.get(0),
+                )?;
+                if history_exists {
+                    let has_history_profile: bool = transaction.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('dialog_speaker_assignment_history') WHERE name='profile_id')",
+                        [],
+                        |row| row.get(0),
+                    )?;
+                    if !has_history_profile {
+                        transaction.execute_batch(
+                            "ALTER TABLE dialog_speaker_assignment_history ADD COLUMN profile_id TEXT NOT NULL DEFAULT 'default';",
+                        )?;
+                    }
+                }
+                transaction.execute_batch("PRAGMA user_version=31;")?;
+                transaction.commit()
+            })();
+            let fk =
+                connection.execute_batch("PRAGMA foreign_keys=ON; PRAGMA legacy_alter_table=OFF;");
+            migration?;
+            fk?;
+        } else {
+            connection.execute_batch("PRAGMA user_version=31;")?;
+        }
     }
     Ok(())
 }
