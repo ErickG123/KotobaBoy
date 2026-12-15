@@ -116,13 +116,25 @@
       "sourceIds": ["KB-AUX-QA-02", "EXP-01", "EXP-13", "CON-02", "CON-10"],
       "phase": "ADV-05",
       "capability": "Game Scenario Runner V2 & Session Replay",
-      "implementationRefs": ["apps/desktop/e2e/utils/game-scenario-runner.util.ts", "apps/desktop/e2e/models/local-rom.model.ts"],
-      "testRefs": ["apps/desktop/e2e/desktop/local-rom/gameplay/firered-gameplay.spec.ts"],
-      "evidenceRefs": ["docs/consolidation/reports/KB-AUX-QA-02-local-rom-validation.md"],
+      "implementationRefs": [
+        "apps/desktop/e2e/utils/game-scenario-runner.util.ts",
+        "apps/desktop/e2e/models/local-rom.model.ts",
+        "apps/desktop/src/app/features/emulator/models/session-replay.model.ts",
+        "apps/desktop/src/app/features/emulator/utils/session-replay.util.ts"
+      ],
+      "testRefs": [
+        "apps/desktop/e2e/desktop/local-rom/gameplay/firered-gameplay.spec.ts",
+        "apps/desktop/src/app/features/emulator/utils/session-replay.util.spec.ts"
+      ],
+      "evidenceRefs": [
+        "docs/consolidation/reports/KB-AUX-QA-02-local-rom-validation.md",
+        "docs/advanced/specifications/ADV-05.md",
+        "docs/advanced/reports/ADV-05.md"
+      ],
       "category": "IMPLEMENTATION",
-      "state": "PARTIAL",
+      "state": "AUTOMATED_PASS",
       "dependencies": ["ADV-00", "ADV-01"],
-      "blockers": ["Deterministic input-log replay format and subsecond timeline tie-breaking pending."],
+      "blockers": [],
       "acceptance": "Reproducible GameScenarioRunner and checkpoint/input-replay verification."
     },
     {
