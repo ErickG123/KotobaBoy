@@ -161,14 +161,25 @@
           <h2 id="notebook-title">Caderno de gramática</h2>
           <p>Anotações privadas neste perfil local do aplicativo.</p>
         </div>
-        <button
-          class="secondary-button"
-          type="button"
-          [disabled]="notes().length === 0"
-          (click)="exportNotes()"
-        >
-          Exportar JSON
-        </button>
+        <div>
+          <label class="secondary-button">
+            Importar JSON
+            <input
+              type="file"
+              accept=".json,application/json"
+              hidden
+              (change)="importNotes($event)"
+            />
+          </label>
+          <button
+            class="secondary-button"
+            type="button"
+            [disabled]="notes().length === 0"
+            (click)="exportNotes()"
+          >
+            Exportar JSON
+          </button>
+        </div>
       </div>
 
       <label class="field-label" for="expanded-form">Forma expandida / análise corrigida</label>

@@ -58,3 +58,10 @@ Status segue PARCIAL. Ainda faltam cobertura de flexões/dialetos/arcaico mais a
 - A integração é navegacional: não associa automaticamente o texto analisado a uma pessoa nem infere gênero, falante ou estilo. A atribuição continua manual na tela EXP-06.
 - `npm run check` passou (178 TypeScript, arquitetura 9/9, Angular 160/160, Rust workspace; três integrações live opcionais ignoradas). `npm run build` passou com Angular production e Tauri Release locked. Aviso existente do SCSS do emulador: 11,16 KiB/8 KiB.
 - A fase continua PARCIAL por lacunas de formas linguísticas, comparação/curadoria, corpus independente rotulado e revisão humana; QA visual fica para a rodada final. Nenhuma migração foi necessária.
+
+## Follow-up — importação JSON do caderno (2026-12-15)
+
+- Adicionada importação JSON validada ao Caderno de Gramática (`grammar-notebook.util.ts`, `GrammarService.importFromJson` e seletor de arquivo em `grammar-lab.page.html`).
+- A importação exige `schemaVersion === 1`, limite máximo de 2 MiB, validação estrutural/limites por campo de `GrammarNote`, deduplicação por `id` e teto global de 2.000 anotações.
+- Evidências: `grammar-notebook.util.spec.ts` (2/2), `npm run check:architecture`, `npm run test:architecture` (9/9), `npm run lint`, `npm test` (65 arquivos, 236 testes) e `ng build` passaram.
+- Permanece PARCIAL: cobertura linguística mais ampla (dialetos/arcaico/honoríficos), corpus independente rotulado, revisão linguística humana e QA visual/manual.

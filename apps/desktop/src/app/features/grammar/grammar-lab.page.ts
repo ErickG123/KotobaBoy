@@ -173,6 +173,21 @@ export class GrammarLabPage {
     URL.revokeObjectURL(url);
   }
 
+  protected async importNotes(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      const content = await file.text();
+      this.grammar.importFromJson(content);
+      this.notes.set(this.grammar.notes());
+      this.error.set('');
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
   private buildSegments(): GrammarDisplaySegment[] {
     return buildGrammarDisplaySegments(this.sourceText(), this.analysis()?.matches ?? []);
   }

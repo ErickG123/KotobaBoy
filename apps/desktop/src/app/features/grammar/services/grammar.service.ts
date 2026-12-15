@@ -1,9 +1,17 @@
 import { Injectable, inject } from '@angular/core';
 import { TauriBridgeService } from '../../../core/services/tauri-bridge.service';
-import type { GrammarAnalysis, GrammarNote } from '../models/grammar.model';
+import {
+  GRAMMAR_NOTE_LIMIT,
+  isValidGrammarNote,
+  parseGrammarNotebookImport,
+} from '../utils/grammar-notebook.util';
+import type {
+  GrammarAnalysis,
+  GrammarNote,
+  GrammarNotebookImportResult,
+} from '../models/grammar.model';
 
 const NOTE_STORAGE_KEY = 'kotobaboy.grammar-notebook.v1';
-const NOTE_LIMIT = 2_000;
 
 @Injectable({ providedIn: 'root' })
 export class GrammarService {
@@ -22,7 +30,7 @@ export class GrammarService {
       if (!raw) return [];
       const parsed: unknown = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      return parsed.filter((value): value is GrammarNote => this.isGrammarNote(value));
+      return parsed.filter((value): value is GrammarNote => isValidGrammarNote(value));
     } catch {
       return [];
     }
@@ -30,10 +38,16 @@ export class GrammarService {
 
   save(note: GrammarNote): void {
     const notes = this.notes().filter((stored) => stored.id !== note.id);
-    if (notes.length >= NOTE_LIMIT)
+    if (notes.length >= GRAMMAR_NOTE_LIMIT)
       throw new Error('O caderno chegou ao limite de 2.000 anotações.');
     notes.unshift(note);
     this.write(notes);
+  }
+
+  importFromJson(rawJson: string): GrammarNotebookImportResult {
+    const result = parseGrammarNotebookImport(rawJson, this.notes());
+    this.write(result.mergedNotes);
+    return result;
   }
 
   remove(id: string): void {
@@ -46,22 +60,5 @@ export class GrammarService {
     } catch {
       throw new Error('Não foi possível salvar no armazenamento local deste perfil do aplicativo.');
     }
-  }
-
-  private isGrammarNote(value: unknown): value is GrammarNote {
-    if (typeof value !== 'object' || value === null) return false;
-    const note = value as Record<string, unknown>;
-    return (
-      typeof note['id'] === 'string' &&
-      typeof note['patternId'] === 'string' &&
-      typeof note['originalText'] === 'string' &&
-      typeof note['expandedText'] === 'string' &&
-      typeof note['reading'] === 'string' &&
-      typeof note['exampleText'] === 'string' &&
-      typeof note['annotation'] === 'string' &&
-      typeof note['favorite'] === 'boolean' &&
-      typeof note['createdAt'] === 'string' &&
-      typeof note['updatedAt'] === 'string'
-    );
   }
 }

@@ -78,3 +78,9 @@ export interface GrammarDisplaySegment {
   text: string;
   highlighted: boolean;
 }
+
+export interface GrammarNotebookImportResult {
+  mergedNotes: GrammarNote[];
+  importedCount: number;
+  skippedCount: number;
+}
