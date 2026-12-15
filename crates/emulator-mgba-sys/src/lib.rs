@@ -22,6 +22,15 @@ pub enum KbMgbaPlatform {
 }
 
 #[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum KbMgbaMemoryDomain {
+    Wram = 0,
+    Iwram = 1,
+    Vram = 2,
+    Oam = 3,
+}
+
+#[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KbMgbaCheatEntry {
     pub name: *const c_char,
@@ -88,5 +97,12 @@ unsafe extern "C" {
         output: *mut i16,
         capacity_frames: u32,
         frames_read: *mut u32,
+    ) -> KbMgbaStatus;
+    pub fn kb_mgba_core_read_memory(
+        core: *mut c_void,
+        domain: KbMgbaMemoryDomain,
+        offset: u32,
+        output: *mut u8,
+        length: u32,
     ) -> KbMgbaStatus;
 }

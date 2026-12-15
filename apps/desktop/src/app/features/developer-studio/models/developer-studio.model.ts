@@ -49,3 +49,5 @@ export interface DiagnosticExport {
   exportedAt: number;
   samples: RedactedDiagnosticSnapshot[];
 }
+
+export type MemoryDomainName = 'wram' | 'iwram' | 'vram' | 'oam';

@@ -3,10 +3,13 @@ use std::{ptr::NonNull, time::Duration};
 use emulator_contracts::{
     EmulatorCheat, EmulatorCheatFormat, EmulatorError, FrameSnapshot, Platform,
 };
-use emulator_mgba_sys::{self as sys, KbMgbaCheatEntry, KbMgbaPlatform, KbMgbaStatus};
+pub use emulator_mgba_sys::KbMgbaMemoryDomain as MemoryDomain;
+use emulator_mgba_sys::{
+    self as sys, KbMgbaCheatEntry, KbMgbaMemoryDomain, KbMgbaPlatform, KbMgbaStatus,
+};
 use std::ffi::CString;
 
-const ABI_VERSION: u32 = 3;
+const ABI_VERSION: u32 = 4;
 const MAX_ROM_BYTES: usize = 64 * 1024 * 1024;
 const MAX_FRAME_BYTES: usize = 256 * 160 * 4;
 const MAX_STATE_BYTES: usize = 64 * 1024 * 1024;
@@ -308,6 +311,35 @@ impl MgbaCore {
         samples.truncate(frames as usize * 2);
         Ok(samples)
     }
+
+    pub fn read_memory(
+        &mut self,
+        domain: KbMgbaMemoryDomain,
+        offset: u32,
+        length: u32,
+    ) -> Result<Vec<u8>, EmulatorError> {
+        if !self.loaded {
+            return Err(EmulatorError::InvalidState("nenhuma ROM carregada".into()));
+        }
+        if length == 0 || length > 4096 {
+            return Err(EmulatorError::InvalidState(
+                "leitura de memória deve ter entre 1 e 4096 bytes".into(),
+            ));
+        }
+        let mut buffer = vec![0_u8; length as usize];
+        // SAFETY: core handle is valid on owning thread, buffer has exact `length` capacity,
+        // and the C shim validates domain bounds before reading.
+        check_status(unsafe {
+            sys::kb_mgba_core_read_memory(
+                self.handle.as_ptr(),
+                domain,
+                offset,
+                buffer.as_mut_ptr(),
+                length,
+            )
+        })?;
+        Ok(buffer)
+    }
 }
 
 fn cheat_format_code(
@@ -442,7 +474,22 @@ mod tests {
         };
         gb.replace_cheats(std::slice::from_ref(&gb_cheat))
             .expect("mGBA parses GB VBA cheat format");
+        let gs_cheat = EmulatorCheat {
+            id: "wram-write".into(),
+            name: "Homebrew WRAM GameShark".into(),
+            code: "014200C0".into(),
+            format: EmulatorCheatFormat::GameBoyGameShark,
+            origin: EmulatorCheatOrigin::Manual,
+            enabled: true,
+        };
+        gb.replace_cheats(std::slice::from_ref(&gs_cheat))
+            .expect("mGBA parses GB GameShark cheat format");
         gb.run_frame().expect("GB frame with native cheat active");
+        let ram_bytes = gb
+            .read_memory(KbMgbaMemoryDomain::Wram, 0, 1)
+            .expect("read GB WRAM after cheat");
+        assert_eq!(ram_bytes, vec![0x42]);
+        assert!(gb.read_memory(KbMgbaMemoryDomain::Wram, 0x2000, 1).is_err());
         let invalid_gb_cheat = EmulatorCheat {
             code: "not a cheat".into(),
             ..gb_cheat

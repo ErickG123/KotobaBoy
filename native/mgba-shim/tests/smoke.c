@@ -82,6 +82,10 @@ static int run_fixture(const char* path, kb_mgba_platform platform, uint32_t exp
         if (non_black < (width * height) / 2u) result = 18;
     }
     free(rgba);
+    uint8_t wram_sample[4] = {0};
+    if (kb_mgba_core_read_memory(core, KB_MGBA_MEM_WRAM, 0, wram_sample, 4) != KB_MGBA_OK) {
+        result = 19;
+    }
     kb_mgba_core_destroy(core);
     return result;
 }

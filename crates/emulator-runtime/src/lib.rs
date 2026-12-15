@@ -16,6 +16,7 @@ use emulator_contracts::{
     AudioDiagnostics, EmulatorCheat, EmulatorError, EmulatorStatus, FrameSnapshot, Platform,
     RewindPolicy, RomIdentity, SessionState, SpeedMode,
 };
+pub use emulator_mgba::MemoryDomain;
 use emulator_mgba::MgbaCore;
 
 const COMMAND_QUEUE_CAPACITY: usize = 16;
@@ -71,6 +72,12 @@ enum Command {
     LoadState(Vec<u8>, mpsc::SyncSender<Result<(), EmulatorError>>),
     SaveSram(mpsc::SyncSender<Result<Vec<u8>, EmulatorError>>),
     LoadSram(Vec<u8>, mpsc::SyncSender<Result<(), EmulatorError>>),
+    ReadMemory(
+        MemoryDomain,
+        u32,
+        u32,
+        mpsc::SyncSender<Result<Vec<u8>, EmulatorError>>,
+    ),
     SetSpeed(SpeedMode, mpsc::SyncSender<Result<(), EmulatorError>>),
     SetRewindPolicy(RewindPolicy, mpsc::SyncSender<Result<(), EmulatorError>>),
     Rewind(mpsc::SyncSender<Result<(), EmulatorError>>),
@@ -245,6 +252,20 @@ impl EmulatorRuntime {
 
     pub fn load_sram(&self, bytes: Vec<u8>) -> Result<(), EmulatorError> {
         self.request(|reply| Command::LoadSram(bytes, reply))
+    }
+
+    pub fn read_memory(
+        &self,
+        domain: MemoryDomain,
+        offset: u32,
+        length: u32,
+    ) -> Result<Vec<u8>, EmulatorError> {
+        let (tx, rx) = mpsc::sync_channel(1);
+        self.sender
+            .try_send(Command::ReadMemory(domain, offset, length, tx))
+            .map_err(map_send_error)?;
+        rx.recv_timeout(Duration::from_secs(3))
+            .map_err(|_| EmulatorError::RuntimeStopped)?
     }
 
     fn request(
@@ -572,6 +593,13 @@ fn handle_command(
                 .as_mut()
                 .ok_or_else(|| EmulatorError::InvalidState("nenhuma ROM carregada".into()))
                 .and_then(MgbaCore::save_sram);
+            let _ = reply.try_send(result);
+        }
+        Command::ReadMemory(domain, offset, length, reply) => {
+            let result = core
+                .as_mut()
+                .ok_or_else(|| EmulatorError::InvalidState("nenhuma ROM carregada".into()))
+                .and_then(|active| active.read_memory(domain, offset, length));
             let _ = reply.try_send(result);
         }
         Command::LoadSram(bytes, reply) => {
@@ -914,5 +942,10 @@ mod tests {
         runtime.rewind().expect("rewind again on the new branch");
         assert!(runtime.status().frame_sequence < first_restore);
         assert_eq!(runtime.status().state, SessionState::Paused);
+
+        let wram = runtime
+            .read_memory(MemoryDomain::Wram, 0, 16)
+            .expect("read bounded WRAM from runtime");
+        assert_eq!(wram.len(), 16);
     }
 }

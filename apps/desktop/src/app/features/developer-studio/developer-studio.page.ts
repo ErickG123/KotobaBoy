@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnDestroy, inject, signal } from '@
 import { KbSectionHeaderComponent } from '../../shared/ui/section-header/kb-section-header.component';
 import type {
   DeveloperInspectionSnapshot,
+  MemoryDomainName,
   RedactedDiagnosticSnapshot,
 } from './models/developer-studio.model';
 import {
@@ -23,6 +24,10 @@ export class DeveloperStudioPage implements OnDestroy {
   protected readonly error = signal('');
   protected readonly snapshot = signal<DeveloperInspectionSnapshot | null>(null);
   protected readonly samples = signal<RedactedDiagnosticSnapshot[]>([]);
+  protected readonly memoryDomain = signal<MemoryDomainName>('wram');
+  protected readonly memoryOffset = signal(0);
+  protected readonly memoryLength = signal(64);
+  protected readonly memoryDump = signal('');
   private sampleTimer: ReturnType<typeof setInterval> | null = null;
 
   ngOnDestroy(): void {
@@ -83,6 +88,51 @@ export class DeveloperStudioPage implements OnDestroy {
 
   protected clearSamples(): void {
     this.samples.set([]);
+  }
+
+  protected setMemoryDomain(event: Event): void {
+    this.memoryDomain.set((event.target as HTMLSelectElement).value as MemoryDomainName);
+  }
+
+  protected setMemoryOffset(event: Event): void {
+    const raw = (event.target as HTMLInputElement).value.trim();
+    const parsed =
+      raw.startsWith('0x') || raw.startsWith('0X') ? Number.parseInt(raw, 16) : Number(raw);
+    this.memoryOffset.set(Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : 0);
+  }
+
+  protected setMemoryLength(event: Event): void {
+    const parsed = Number((event.target as HTMLInputElement).value);
+    this.memoryLength.set(
+      Number.isFinite(parsed) ? Math.max(1, Math.min(256, Math.floor(parsed))) : 64,
+    );
+  }
+
+  protected async readMemory(): Promise<void> {
+    if (!this.enabled() || this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      const bytes = await this.studio.readMemory(
+        this.memoryDomain(),
+        this.memoryOffset(),
+        this.memoryLength(),
+      );
+      const lines: string[] = [];
+      for (let i = 0; i < bytes.length; i += 16) {
+        const addr = (this.memoryOffset() + i).toString(16).toUpperCase().padStart(6, '0');
+        const hex = bytes
+          .slice(i, i + 16)
+          .map((value) => value.toString(16).toUpperCase().padStart(2, '0'))
+          .join(' ');
+        lines.push(`${addr}: ${hex}`);
+      }
+      this.memoryDump.set(lines.join('\n'));
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   private stopSampling(): void {

@@ -40,6 +40,28 @@ pub(crate) fn advance_emulator_frame(
 }
 
 #[tauri::command]
+pub(crate) fn read_emulator_memory(
+    domain: String,
+    offset: u32,
+    length: u32,
+    runtime: State<'_, emulator_runtime::EmulatorRuntime>,
+) -> Result<Vec<u8>, String> {
+    let parsed_domain = match domain.as_str() {
+        "wram" => emulator_runtime::MemoryDomain::Wram,
+        "iwram" => emulator_runtime::MemoryDomain::Iwram,
+        "vram" => emulator_runtime::MemoryDomain::Vram,
+        "oam" => emulator_runtime::MemoryDomain::Oam,
+        _ => return Err("Domínio de memória inválido.".into()),
+    };
+    if length == 0 || length > 512 {
+        return Err("Leitura limitada a 1–512 bytes por consulta.".into());
+    }
+    runtime
+        .read_memory(parsed_domain, offset, length)
+        .map_err(|error| format!("{error:?}"))
+}
+
+#[tauri::command]
 pub(crate) fn set_emulator_speed(
     speed: emulator_contracts::SpeedMode,
     runtime: State<'_, emulator_runtime::EmulatorRuntime>,

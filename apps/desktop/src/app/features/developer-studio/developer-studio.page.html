@@ -2,7 +2,7 @@
   <kb-section-header
     kicker="INSPEÇÃO LOCAL"
     title="Developer Studio"
-    subtitle="Inspecione apenas sinais realmente expostos pelo runtime. Leituras de memória, tiles e sprites não são suportadas pelo adapter atual."
+    subtitle="Inspecione sinais expostos pelo runtime e leitura limitada de domínios de memória (WRAM/IWRAM/VRAM/OAM)."
   />
 
   @if (error()) {
@@ -107,15 +107,46 @@
         <p class="muted">O sinal expõe contadores, não a forma de onda nem captura de microfone.</p>
       </article>
 
+      <article class="kb-card inspect-card">
+        <h2>Memory Explorer (somente leitura)</h2>
+        <label class="field">
+          <span>Domínio</span>
+          <select class="kb-select" [value]="memoryDomain()" (change)="setMemoryDomain($event)">
+            <option value="wram">WRAM / EWRAM</option>
+            <option value="iwram">HRAM / IWRAM</option>
+            <option value="vram">VRAM</option>
+            <option value="oam">OAM</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Offset (decimal ou 0xHex)</span>
+          <input class="kb-input" [value]="memoryOffset()" (input)="setMemoryOffset($event)" />
+        </label>
+        <label class="field">
+          <span>Bytes (1–256)</span>
+          <input
+            class="kb-input"
+            type="number"
+            min="1"
+            max="256"
+            [value]="memoryLength()"
+            (input)="setMemoryLength($event)"
+          />
+        </label>
+        <button type="button" class="kb-btn" [disabled]="busy()" (click)="readMemory()">
+          Ler memória
+        </button>
+        @if (memoryDump()) {
+          <pre class="memory-dump">{{ memoryDump() }}</pre>
+        }
+      </article>
+
       <article class="kb-card inspect-card unavailable">
         <h2>Leituras não suportadas</h2>
         <ul>
           <li>
-            Memory Explorer/Search: indisponível; o adapter não expõe domínios de memória
-            verificados.
-          </li>
-          <li>
-            Tile, sprite, palette e Character Table: indisponíveis sem snapshots coerentes do core.
+            Tile, sprite, palette e Character Table: indisponíveis sem decodificador visual
+            dedicado.
           </li>
           <li>Text Hook e breakpoints: indisponíveis; nenhum código de perfil é executado.</li>
           <li>Frame Inspector por pixel: indisponível nesta versão.</li>

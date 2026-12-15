@@ -17,7 +17,7 @@
 extern "C" {
 #endif
 
-#define KOTOBA_MGBA_ABI_VERSION 3u
+#define KOTOBA_MGBA_ABI_VERSION 4u
 #define KOTOBA_MGBA_AUDIO_SAMPLE_RATE_HZ 96000u
 
 typedef struct kb_mgba_core kb_mgba_core;
@@ -50,6 +50,13 @@ typedef enum kb_mgba_cheat_format {
     KB_MGBA_CHEAT_GBA_VBA = 8
 } kb_mgba_cheat_format;
 
+typedef enum kb_mgba_memory_domain {
+    KB_MGBA_MEM_WRAM = 0,
+    KB_MGBA_MEM_IWRAM = 1,
+    KB_MGBA_MEM_VRAM = 2,
+    KB_MGBA_MEM_OAM = 3
+} kb_mgba_memory_domain;
+
 typedef struct kb_mgba_cheat_entry {
     const char* name;
     const char* code;
@@ -76,6 +83,7 @@ KOTOBA_MGBA_API kb_mgba_status kb_mgba_core_savedata_size(kb_mgba_core* core, ui
 KOTOBA_MGBA_API kb_mgba_status kb_mgba_core_savedata_copy(kb_mgba_core* core, uint8_t* output, uint64_t capacity);
 KOTOBA_MGBA_API kb_mgba_status kb_mgba_core_savedata_restore(kb_mgba_core* core, const uint8_t* data, uint64_t length);
 KOTOBA_MGBA_API kb_mgba_status kb_mgba_core_read_audio(kb_mgba_core* core, int16_t* interleaved_stereo, uint32_t capacity_frames, uint32_t* frames_read);
+KOTOBA_MGBA_API kb_mgba_status kb_mgba_core_read_memory(kb_mgba_core* core, kb_mgba_memory_domain domain, uint32_t offset, uint8_t* output, uint32_t length);
 
 #ifdef __cplusplus
 }

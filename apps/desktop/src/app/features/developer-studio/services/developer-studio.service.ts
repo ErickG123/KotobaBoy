@@ -4,6 +4,7 @@ import type { AudioDiagnostics } from '../../../core/models/audio-diagnostics.mo
 import type {
   DeveloperInspectionSnapshot,
   EmulatorInspectionStatus,
+  MemoryDomainName,
   RedactedDiagnosticSnapshot,
 } from '../models/developer-studio.model';
 
@@ -19,6 +20,10 @@ export class DeveloperStudioService {
       this.tauri.invoke<string | null>('language_data_release'),
     ]);
     return { capturedAt: Date.now(), emulator, audio, ocrConfigured, dictionaryRelease };
+  }
+
+  readMemory(domain: MemoryDomainName, offset: number, length: number): Promise<number[]> {
+    return this.tauri.invoke('read_emulator_memory', { domain, offset, length });
   }
 }
 

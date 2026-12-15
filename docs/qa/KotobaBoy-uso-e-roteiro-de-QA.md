@@ -433,7 +433,7 @@ Validação automatizada do link (2026-12-03): `npm run check` e `npm run build`
 ### Follow-up manual — EXP-16 Developer Studio
 
 - [ ] Confirm inspection starts disabled; enable it and verify the 1 Hz/60-sample bound, then disable/navigate away and confirm collection stops.
-- [ ] Inspect real runtime/audio/OCR diagnostics with a permitted homebrew fixture; confirm unavailable capabilities are labeled unavailable.
+- [ ] Inspect real runtime/audio/OCR diagnostics and Memory Explorer (`wram`/`iwram`/`vram`/`oam`) with a permitted homebrew fixture; confirm unavailable capabilities (tiles, sprites, hooks, CPU/RSS, OCR benchmark) remain labeled unavailable.
 - [ ] Export diagnostics and check the JSON omits ROM identity, path/device names, detailed errors, and personal text.
 - [ ] Compare emulator responsiveness with inspection disabled/enabled and review keyboard/focus/layout.
 

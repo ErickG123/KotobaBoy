@@ -76,7 +76,7 @@ fn emulator_status(runtime: State<'_, emulator_runtime::EmulatorRuntime>) -> Run
             gba: true,
             audio_output: Support::Ready,
             save_states: Support::Ready,
-            memory_domains: Support::Unavailable,
+            memory_domains: Support::Ready,
         },
         modified_session: runtime.modified_session(),
     }
@@ -242,6 +242,7 @@ fn main() {
             commands::emulator::resume_emulator,
             commands::emulator::reset_emulator,
             commands::emulator::advance_emulator_frame,
+            commands::emulator::read_emulator_memory,
             commands::emulator::set_emulator_speed,
             commands::emulator::set_emulator_rewind_policy,
             commands::emulator::rewind_emulator,

@@ -371,3 +371,66 @@ kb_mgba_status kb_mgba_core_read_audio(kb_mgba_core* handle, int16_t* output, ui
     *frames_read = (uint32_t) read_left;
     return KB_MGBA_OK;
 }
+
+kb_mgba_status kb_mgba_core_read_memory(kb_mgba_core* handle, kb_mgba_memory_domain domain, uint32_t offset, uint8_t* output, uint32_t length) {
+    if (!handle || !handle->core || !output || length == 0 || length > 4096u) {
+        return KB_MGBA_INVALID_ARGUMENT;
+    }
+    if (!handle->loaded) {
+        return KB_MGBA_NOT_LOADED;
+    }
+    uint32_t base = 0;
+    uint32_t size = 0;
+    if (handle->platform == KB_MGBA_PLATFORM_GB) {
+        switch (domain) {
+        case KB_MGBA_MEM_WRAM:
+            base = 0xC000u;
+            size = 0x2000u;
+            break;
+        case KB_MGBA_MEM_IWRAM:
+            base = 0xFF80u;
+            size = 0x007Fu;
+            break;
+        case KB_MGBA_MEM_VRAM:
+            base = 0x8000u;
+            size = 0x2000u;
+            break;
+        case KB_MGBA_MEM_OAM:
+            base = 0xFE00u;
+            size = 0x00A0u;
+            break;
+        default:
+            return KB_MGBA_INVALID_ARGUMENT;
+        }
+    } else if (handle->platform == KB_MGBA_PLATFORM_GBA) {
+        switch (domain) {
+        case KB_MGBA_MEM_WRAM:
+            base = 0x02000000u;
+            size = 0x00040000u;
+            break;
+        case KB_MGBA_MEM_IWRAM:
+            base = 0x03000000u;
+            size = 0x00008000u;
+            break;
+        case KB_MGBA_MEM_VRAM:
+            base = 0x06000000u;
+            size = 0x00018000u;
+            break;
+        case KB_MGBA_MEM_OAM:
+            base = 0x07000000u;
+            size = 0x00000400u;
+            break;
+        default:
+            return KB_MGBA_INVALID_ARGUMENT;
+        }
+    } else {
+        return KB_MGBA_UNSUPPORTED_PLATFORM;
+    }
+    if (offset >= size || length > size - offset) {
+        return KB_MGBA_INVALID_ARGUMENT;
+    }
+    for (uint32_t i = 0; i < length; ++i) {
+        output[i] = (uint8_t) (handle->core->busRead8(handle->core, base + offset + i) & 0xFFu);
+    }
+    return KB_MGBA_OK;
+}
