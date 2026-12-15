@@ -13,6 +13,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+pub mod extraction;
+
 const PROTOCOL_VERSION: u32 = 1;
 const MAX_IMAGE_BYTES: usize = 8 * 1024 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(90);

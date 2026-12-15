@@ -43,13 +43,21 @@
       "sourceIds": ["EXP-02", "EXP-03", "EXP-04", "EXP-16", "CON-04", "CON-05", "KB-RUNTIME-01"],
       "phase": "ADV-02",
       "capability": "Hybrid Extraction Engine V2",
-      "implementationRefs": ["crates/ocr-runtime/", "apps/desktop/src-tauri/src/commands/emulator/mod.rs"],
-      "testRefs": ["apps/desktop/e2e/web/ocr/ocr-concurrency.spec.ts"],
-      "evidenceRefs": ["docs/development/reports/KB-RUNTIME-01-audio-and-async-ocr.md"],
+      "implementationRefs": [
+        "crates/ocr-runtime/src/extraction.rs",
+        "apps/desktop/src/app/features/ocr-lab/models/hybrid-extraction.model.ts",
+        "apps/desktop/src/app/features/ocr-lab/utils/hybrid-extraction.util.ts"
+      ],
+      "testRefs": [
+        "crates/ocr-runtime/src/extraction.rs",
+        "apps/desktop/src/app/features/ocr-lab/utils/hybrid-extraction.util.spec.ts",
+        "apps/desktop/e2e/web/ocr/ocr-concurrency.spec.ts"
+      ],
+      "evidenceRefs": ["docs/advanced/specifications/ADV-02.md", "docs/advanced/reports/ADV-02.md"],
       "category": "IMPLEMENTATION",
       "state": "PARTIAL",
       "dependencies": ["ADV-00", "ADV-01"],
-      "blockers": ["VRAM/tile/text-hook decoders not implemented; Manga OCR model not provisioned locally."],
+      "blockers": ["Manga OCR model not provisioned locally (ocr_status=false)."],
       "acceptance": "Hybrid OCR + verified memory/tile extraction with concurrency safety."
     },
     {
