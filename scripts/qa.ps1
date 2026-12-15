@@ -1,5 +1,5 @@
 param(
-  [ValidateSet('Web', 'Desktop', 'Native', 'Visual', 'Performance', 'Upgrade', 'Security')]
+  [ValidateSet('Web', 'Desktop', 'Native', 'Visual', 'Performance', 'Upgrade', 'Security', 'LocalRom', 'LocalRomPerformance')]
   [string]$Suite = 'Web'
 )
 
@@ -29,6 +29,14 @@ try {
     }
     'Performance' {
       cargo run --release --locked -p emulator-runtime --example benchmark
+    }
+    'LocalRom' {
+      $env:KOTOBABOY_ENABLE_LOCAL_ROM_TESTS = '1'
+      npm --prefix apps/desktop run test:e2e:local-rom
+    }
+    'LocalRomPerformance' {
+      $env:KOTOBABOY_ENABLE_LOCAL_ROM_TESTS = '1'
+      npm --prefix apps/desktop run test:e2e:local-rom:performance
     }
     'Native' {
       npm run rust:fmt
