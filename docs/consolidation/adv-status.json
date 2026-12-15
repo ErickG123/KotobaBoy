@@ -90,13 +90,25 @@
       "sourceIds": ["EXP-02", "EXP-05", "EXP-06", "EXP-13", "CON-04", "CON-07", "CON-10"],
       "phase": "ADV-04",
       "capability": "Dialogue Reconstruction Engine",
-      "implementationRefs": ["apps/desktop/src/app/features/emulator/services/dialogue-detection.service.ts", "crates/storage/src/lib.rs"],
-      "testRefs": ["apps/desktop/src/app/features/emulator/services/dialogue-detection.service.spec.ts"],
-      "evidenceRefs": ["docs/development/reports/KB-EXP-02-smart-dialogue-detection.md"],
+      "implementationRefs": [
+        "apps/desktop/src/app/features/emulator/services/dialogue-detection.service.ts",
+        "apps/desktop/src/app/features/history/models/dialogue-reconstruction.model.ts",
+        "apps/desktop/src/app/features/history/utils/dialogue-reconstruction.util.ts",
+        "crates/storage/src/lib.rs"
+      ],
+      "testRefs": [
+        "apps/desktop/src/app/features/emulator/services/dialogue-detection.service.spec.ts",
+        "apps/desktop/src/app/features/history/utils/dialogue-reconstruction.util.spec.ts"
+      ],
+      "evidenceRefs": [
+        "docs/development/reports/KB-EXP-02-smart-dialogue-detection.md",
+        "docs/advanced/specifications/ADV-04.md",
+        "docs/advanced/reports/ADV-04.md"
+      ],
       "category": "DATASET",
       "state": "PARTIAL",
       "dependencies": ["ADV-02"],
-      "blockers": ["No labeled progressive-dialogue corpus or precision/recall/F1 measurement."],
+      "blockers": ["No labeled real-game progressive-dialogue corpus provisioned for precision/recall/F1."],
       "acceptance": "Deterministic multi-frame dialogue stabilization with labeled corpus metrics."
     },
     {
