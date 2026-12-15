@@ -74,10 +74,7 @@ fn load_rom_path(
     runtime
         .load_rom(detected, bytes, identity.clone())
         .map_err(|error| format!("Falha ao iniciar a ROM: {error:?}"))?;
-    let sram_path = app
-        .path()
-        .app_data_dir()
-        .map_err(|error| error.to_string())?
+    let sram_path = crate::commands::resolve_app_data_dir(app)?
         .join("saves")
         .join(format!("{}.sram", identity.sha256));
     if sram_path.is_file() {

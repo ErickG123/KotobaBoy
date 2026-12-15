@@ -133,10 +133,7 @@ pub(crate) fn save_dialog(
         {
             return Err("Hash do recorte OCR invalido.".into());
         }
-        let capture_path = app
-            .path()
-            .app_data_dir()
-            .map_err(|error| error.to_string())?
+        let capture_path = crate::commands::resolve_app_data_dir(&app)?
             .join("captures")
             .join(format!("{}.png", metadata.crop_sha256));
         let file_size = fs::metadata(&capture_path)

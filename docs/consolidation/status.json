@@ -1,0 +1,484 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-15",
+  "items": [
+    {
+      "id": "CON-01-001",
+      "sourcePhase": "KB-QA-01",
+      "category": "AUTOMATED_QA",
+      "status": "AUTOMATED_PASS",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "Playwright Web suite covers smoke, navigation, library, emulator, audio, OCR concurrency, learning flows, responsiveness, accessibility and visual regression.",
+        "Playwright Desktop suite validates real Tauri + WebView2 CDP + Rust/mGBA IPC + isolated SQLite persistence."
+      ],
+      "evidence": [
+        "apps/desktop/playwright.config.ts",
+        "apps/desktop/playwright.desktop.config.ts",
+        "apps/desktop/e2e/desktop/smoke/desktop-smoke.spec.ts",
+        "apps/desktop/e2e/desktop/integration/desktop-runtime.spec.ts",
+        "scripts/qa.ps1"
+      ],
+      "blockers": [],
+      "nextAction": "Expandir suíte Desktop com carga de ROM homebrew via fixture e manter execução no CI."
+    },
+    {
+      "id": "CON-02-001",
+      "sourcePhase": "EXP-00",
+      "category": "HARDWARE_QA",
+      "status": "PARTIAL",
+      "dependencies": ["CON-01-001"],
+      "acceptanceCriteria": [
+        "Confirmar controles visuais de áudio, desconexão/reconexão de dispositivo CPAL e benchmark pareado."
+      ],
+      "evidence": [
+        "apps/desktop/e2e/web/emulator/emulator-session.spec.ts",
+        "apps/desktop/e2e/web/ocr/ocr-concurrency.spec.ts",
+        "docs/consolidation/benchmarks/CON-02-paired-runtime.md"
+      ],
+      "blockers": ["Requer QA manual de dispositivo físico de áudio e desconexão no Windows."],
+      "nextAction": "Executar roteiro manual MQA-001/MQA-002 e medição pareada com OCR/overlay ativos."
+    },
+    {
+      "id": "CON-02-002",
+      "sourcePhase": "EXP-01",
+      "category": "HARDWARE_QA",
+      "status": "PARTIAL",
+      "dependencies": ["CON-02-001"],
+      "acceptanceCriteria": [
+        "Validar velocidade, frame advance, rewind, 5 save slots, filtros, screenshots e gamepad físico."
+      ],
+      "evidence": [
+        "apps/desktop/e2e/web/emulator/emulator-session.spec.ts"
+      ],
+      "blockers": ["Gamepad físico e inspeção visual no app instalado dependem de hardware/QA manual."],
+      "nextAction": "Executar QA manual de gamepad físico e calibração de eixos."
+    },
+    {
+      "id": "CON-03-001",
+      "sourcePhase": "EXP-01A",
+      "category": "IMPLEMENTATION",
+      "status": "PARTIAL",
+      "dependencies": ["CON-02-002"],
+      "acceptanceCriteria": [
+        "Gravação sincronizada de vídeo e áudio do jogo com muxer compatível e cheats WRAM."
+      ],
+      "evidence": [
+        "apps/desktop/src-tauri/src/commands/emulator/recording.rs",
+        "apps/desktop/src-tauri/src/commands/emulator/cheats.rs"
+      ],
+      "blockers": ["Decisão de muxer A/V (ADR) e validação com ffprobe pendentes."],
+      "nextAction": "Definir muxer A/V compatível em ADR e implementar tap de áudio para gravação."
+    },
+    {
+      "id": "CON-04-001",
+      "sourcePhase": "EXP-02",
+      "category": "DATASET",
+      "status": "PARTIAL",
+      "dependencies": ["CON-01-001"],
+      "acceptanceCriteria": [
+        "Corpus rotulado autorizado e métricas precision/recall/F1 para detecção de diálogos."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-02-smart-dialogue-detection.md"
+      ],
+      "blockers": ["Requer corpus autorizado rotulado com split desenvolvimento/teste/holdout."],
+      "nextAction": "Criar corpus homebrew/autorizado rotulado para benchmark de detecção."
+    },
+    {
+      "id": "CON-04-002",
+      "sourcePhase": "EXP-03",
+      "category": "DATASET",
+      "status": "PARTIAL",
+      "dependencies": ["CON-04-001"],
+      "acceptanceCriteria": [
+        "OCR Lab com corpus holdout autorizado, comparação de providers offline e aprendizado de glifos."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-03-ocr-lab.md"
+      ],
+      "blockers": ["Corpus holdout autorizado e comparação multi-provider pendentes."],
+      "nextAction": "Estruturar holdout autorizado e benchmark comparativo."
+    },
+    {
+      "id": "CON-05-001",
+      "sourcePhase": "EXP-04",
+      "category": "IMPLEMENTATION",
+      "status": "PARTIAL",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "Extração nativa (VRAM/tiles/paletas/text hooks) e fixture runner de perfis."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-04-advanced-game-profiles.md"
+      ],
+      "blockers": ["Decoders de tiles/sprites/paletas e fixture runner pendentes."],
+      "nextAction": "Implementar decoders por console sobre o shim ABI v4."
+    },
+    {
+      "id": "CON-06-001",
+      "sourcePhase": "EXP-07",
+      "category": "DATASET",
+      "status": "PARTIAL",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "Modos Manual/Assistido/Imersão/Estudo/JLPT com dados JLPT de proveniência verificada e pausa persistente."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-07-progressive-assistance.md"
+      ],
+      "blockers": ["Fonte JLPT com licença/proveniência verificada e revisão de persistência de pausa."],
+      "nextAction": "Validar fonte JLPT com licença explícita e revisar persistência de pausa."
+    },
+    {
+      "id": "CON-06-002",
+      "sourcePhase": "EXP-09",
+      "category": "LINGUISTIC_REVIEW",
+      "status": "PARTIAL",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "Gramática avançada com corpus rotulado independente e revisão humana."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-09-advanced-grammar.md"
+      ],
+      "blockers": ["Corpus rotulado e revisão linguística humana pendentes."],
+      "nextAction": "Expandir corpus de testes gramaticais e fluxo de revisão."
+    },
+    {
+      "id": "CON-06-003",
+      "sourcePhase": "EXP-14",
+      "category": "DATASET",
+      "status": "PARTIAL",
+      "dependencies": ["CON-06-001"],
+      "acceptanceCriteria": [
+        "Dificuldade e recomendações com sense keys, JLPT licenciado e cobertura lexical."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-14-game-difficulty.md"
+      ],
+      "blockers": ["Depende de base JLPT licenciada e validação pedagógica."],
+      "nextAction": "Integrar sense keys após definição da base JLPT."
+    },
+    {
+      "id": "CON-07-001",
+      "sourcePhase": "EXP-05",
+      "category": "MANUAL_QA",
+      "status": "PARTIAL",
+      "dependencies": ["CON-01-001"],
+      "acceptanceCriteria": [
+        "Memória de tradução append-only, glossários e fallback manual verificados visualmente."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-05-translation-memory.md"
+      ],
+      "blockers": ["QA visual no app instalado; comparação com provider remoto permanece NOT_APPLICABLE sem provider aprovado."],
+      "nextAction": "Executar QA visual de revisão e rollback."
+    },
+    {
+      "id": "CON-07-002",
+      "sourcePhase": "EXP-06",
+      "category": "AUTOMATED_QA",
+      "status": "PARTIAL",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "Isolamento por aprendiz/jogo/sessão/branch_id, merge/split de entidades e testes adversariais antisspoiler."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-06-context-engine.md",
+        "crates/storage/src/lib.rs"
+      ],
+      "blockers": ["QA visual no desktop instalado pendente."],
+      "nextAction": "Executar QA visual de merge/split e branch_id no desktop instalado."
+    },
+    {
+      "id": "CON-08-001",
+      "sourcePhase": "EXP-08",
+      "category": "IMPLEMENTATION",
+      "status": "PARTIAL",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "Mapa de conhecimento por perfil com diferenciação de revelações genéricas sem item seguro."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-08-knowledge-engine.md"
+      ],
+      "blockers": ["Mapeamento de revelações genéricas sem atribuir progresso artificial e QA visual."],
+      "nextAction": "Revisar eventos agregados para revelações sem identidade linguística."
+    },
+    {
+      "id": "CON-08-002",
+      "sourcePhase": "EXP-12",
+      "category": "LINGUISTIC_REVIEW",
+      "status": "PARTIAL",
+      "dependencies": ["CON-08-001"],
+      "acceptanceCriteria": [
+        "Exercícios e flashcards com rubricas versionadas, reprocessamento histórico e mídia/Anki."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-12-interactive-study.md"
+      ],
+      "blockers": ["Rubricas humanas para interpretação livre, mídia e teste de importação no Anki."],
+      "nextAction": "Definir rubricas versionadas e validar exportação de mídia."
+    },
+    {
+      "id": "CON-08-003",
+      "sourcePhase": "EXP-12A",
+      "category": "HARDWARE_QA",
+      "status": "PARTIAL",
+      "dependencies": ["CON-08-002"],
+      "acceptanceCriteria": [
+        "Escrita de kanji com calibração/revisão humana e QA em mouse/caneta/toque."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-12A-kanji-handwriting.md"
+      ],
+      "blockers": ["Hardware de caneta/toque e calibração humana pendentes."],
+      "nextAction": "Executar QA manual de caneta/toque."
+    },
+    {
+      "id": "CON-09-001",
+      "sourcePhase": "EXP-10",
+      "category": "MANUAL_QA",
+      "status": "PARTIAL",
+      "dependencies": ["CON-01-001"],
+      "acceptanceCriteria": [
+        "Overlay bilíngue DOM em WebView2, DPI, tela cheia, arraste e captura composta opt-in sem contaminar OCR."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-10-translation-overlay.md"
+      ],
+      "blockers": ["QA DPI/fullscreen no WebView2 e benchmark pareado FPS com/sem overlay."],
+      "nextAction": "Medir FPS com e sem overlay e validar DPI."
+    },
+    {
+      "id": "CON-09-002",
+      "sourcePhase": "EXP-11",
+      "category": "HARDWARE_QA",
+      "status": "PARTIAL",
+      "dependencies": ["CON-02-001"],
+      "acceptanceCriteria": [
+        "TTS japonês, listening, microfone/shadowing e ducking validados em dispositivo real."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-11-japanese-audio.md"
+      ],
+      "blockers": ["QA manual de voz audível, microfone e avaliação de engine TTS offline."],
+      "nextAction": "Avaliar engine TTS offline com licença compatível."
+    },
+    {
+      "id": "CON-10-001",
+      "sourcePhase": "EXP-13",
+      "category": "IMPLEMENTATION",
+      "status": "PARTIAL",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "Timeline com ramificações reais, ordenação subsegundo determinística e links diretos de mídia."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-13-adventure-timeline.md"
+      ],
+      "blockers": ["Branches/replay reais, ordenação subsegundo e QA manual."],
+      "nextAction": "Implementar ordenação subsegundo determinística."
+    },
+    {
+      "id": "CON-10-002",
+      "sourcePhase": "EXP-19",
+      "category": "AUTOMATED_QA",
+      "status": "PARTIAL",
+      "dependencies": ["CON-08-001"],
+      "acceptanceCriteria": [
+        "Analytics com fuso IANA/DST, export CSV/JSON/Markdown e downloads WebView2."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-19-advanced-analytics.md"
+      ],
+      "blockers": ["Testes de borda DST em WebView2 e QA visual."],
+      "nextAction": "Executar QA de downloads CSV/JSON/Markdown no WebView2."
+    },
+    {
+      "id": "CON-11-001",
+      "sourcePhase": "EXP-15",
+      "category": "LINGUISTIC_REVIEW",
+      "status": "PARTIAL",
+      "dependencies": ["CON-07-002"],
+      "acceptanceCriteria": [
+        "Kotoba Companion com suíte de avaliação rubricada, consentimento, cancelamento e histórico isolado."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-15-kotoba-companion.md"
+      ],
+      "blockers": ["Infraestrutura de avaliação rubricada e QA visual com Ollama local."],
+      "nextAction": "Criar conjunto de perguntas de referência com rubrica."
+    },
+    {
+      "id": "CON-11-002",
+      "sourcePhase": "EXP-16",
+      "category": "IMPLEMENTATION",
+      "status": "PARTIAL",
+      "dependencies": ["CON-05-001"],
+      "acceptanceCriteria": [
+        "Developer Studio com Tile/Sprite/Palette Viewer, Text Hooks, Frame Inspector e Profiler."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-16-developer-studio.md",
+        "apps/desktop/e2e/desktop/integration/desktop-runtime.spec.ts"
+      ],
+      "blockers": ["Depende de decoders do CON-05."],
+      "nextAction": "Conectar decoders VRAM/OAM/paletas após CON-05."
+    },
+    {
+      "id": "CON-12-001",
+      "sourcePhase": "EXP-17",
+      "category": "IMPLEMENTATION",
+      "status": "PARTIAL",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "Component Manager com catálogo versionado assinado, staging/rollback e runtime OCR empacotado."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-17-component-manager.md"
+      ],
+      "blockers": ["Catálogo confiável com assinatura/política de chaves e empacotamento Python/ONNX."],
+      "nextAction": "Definir schema de catálogo assinado."
+    },
+    {
+      "id": "CON-13-001",
+      "sourcePhase": "EXP-20",
+      "category": "IMPLEMENTATION",
+      "status": "PARTIAL",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "Portable Mode, backup de arquivos externos opt-in e testes de fault injection."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-20-backup-and-portability.md"
+      ],
+      "blockers": ["Portable Mode e backup de arquivos externos pendentes."],
+      "nextAction": "Implementar suporte a diretório portátil e testes de interrupção."
+    },
+    {
+      "id": "CON-14-001",
+      "sourcePhase": "EXP-20A",
+      "category": "INFRASTRUCTURE",
+      "status": "PARTIAL",
+      "dependencies": ["CON-08-002"],
+      "acceptanceCriteria": [
+        "Second Screen e Companion Mobile PWA com pareamento autenticado, LAN sync e hospedagem HTTPS."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-20A-second-screen-mobile.md"
+      ],
+      "blockers": ["Hospedagem HTTPS aprovada, pareamento autenticado e QA físico Android/iOS."],
+      "nextAction": "Definir estratégia de hospedagem HTTPS e pareamento."
+    },
+    {
+      "id": "CON-15-001",
+      "sourcePhase": "EXP-21",
+      "category": "IMPLEMENTATION",
+      "status": "PARTIAL",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "Content Source API com ciclo de vida de imagens originais e contexto de leitura integrado ao tradutor."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-21-content-source-api.md"
+      ],
+      "blockers": ["Política de ciclo de vida de arquivos originais e QA desktop."],
+      "nextAction": "Unificar ciclo de vida de imagens com EXP-21A."
+    },
+    {
+      "id": "CON-15-002",
+      "sourcePhase": "EXP-21A",
+      "category": "AUTOMATED_QA",
+      "status": "PARTIAL",
+      "dependencies": ["CON-15-001"],
+      "acceptanceCriteria": [
+        "Fontes de leitura TXT/PNG/PDF/CBZ/EPUB validadas em WebView2 com CSP e workers locais."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-21A-reading-sources.md"
+      ],
+      "blockers": ["QA WebView2 de CSP, PDF/EPUB workers e arquivos grandes."],
+      "nextAction": "Adicionar testes E2E de leitura com fixtures locais."
+    },
+    {
+      "id": "CON-16-001",
+      "sourcePhase": "EXP-18",
+      "category": "SECURITY",
+      "status": "BLOCKED",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "Providers internos validados; plugins executáveis externos bloqueados até threat model e sandbox Windows."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-18-extension-system.md"
+      ],
+      "blockers": ["Plugins executáveis de terceiros exigem AppContainer/host broker/threat model completo."],
+      "nextAction": "Manter plugins executáveis bloqueados e produzir threat model formal."
+    },
+    {
+      "id": "CON-17-001",
+      "sourcePhase": "EXP-21B",
+      "category": "LEGAL",
+      "status": "BLOCKED",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "Revisão legal/licenciamento Snes9x/bsnes, ADR, ABI Windows e fixture homebrew."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-21B-snes-adapter.md"
+      ],
+      "blockers": ["Bloqueio legal/licenciamento (Snes9x não comercial / bsnes GPLv3)."],
+      "nextAction": "Decisão formal de licenciamento em ADR antes de integrar core."
+    },
+    {
+      "id": "CON-17-002",
+      "sourcePhase": "EXP-21C",
+      "category": "LEGAL",
+      "status": "BLOCKED",
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "Revisão GPLv3 melonDS, firmware autorizado, ABI Windows, duas telas e touch."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-21C-nds-adapter.md"
+      ],
+      "blockers": ["Bloqueio legal (GPLv3) e requisito de firmware/ABI Windows."],
+      "nextAction": "Decisão formal de licenciamento em ADR antes de integrar core."
+    },
+    {
+      "id": "CON-18-001",
+      "sourcePhase": "EXP-22",
+      "category": "AUTOMATED_QA",
+      "status": "PARTIAL",
+      "dependencies": ["CON-01-001", "CON-02-001"],
+      "acceptanceCriteria": [
+        "Quality gate completo: lint, arquitetura, Vitest, Playwright Web/Desktop, Rust/mGBA, acessibilidade, migrations v31 e CI remoto."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-22-quality-gate.md",
+        "apps/desktop/playwright.config.ts",
+        "apps/desktop/e2e/web/accessibility/a11y.spec.ts",
+        "crates/storage/src/lib.rs"
+      ],
+      "blockers": ["Upgrade manual sobre instalação existente (MQA-010), QA manual consolidado e validação remota no GitHub Actions após push."],
+      "nextAction": "Executar roteiro MQA-001..MQA-010 e validar workflow remoto após autorização de push."
+    },
+    {
+      "id": "CON-19-001",
+      "sourcePhase": "EXP-23",
+      "category": "INFRASTRUCTURE",
+      "status": "BLOCKED",
+      "dependencies": ["CON-18-001"],
+      "acceptanceCriteria": [
+        "Release 2.0: assinatura digital, SBOM, third-party notices, upgrade limpo e gates aprovados."
+      ],
+      "evidence": [
+        "docs/development/reports/KB-EXP-23-release-preparation.md"
+      ],
+      "blockers": ["Certificado de assinatura de código, revisão legal e aprovação dos gates manuais EXP-22."],
+      "nextAction": "Aguardar conclusão do CON-18 e decisão de assinatura/escopo de release."
+    }
+  ]
+}

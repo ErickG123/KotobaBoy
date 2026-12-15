@@ -18,11 +18,7 @@ pub(crate) fn save_state(
         .sha256;
     let bytes = runtime.save_state().map_err(|error| format!("{error:?}"))?;
     let payload = encode_save_state(&hash, &bytes);
-    let directory = app
-        .path()
-        .app_data_dir()
-        .map_err(|error| error.to_string())?
-        .join("states");
+    let directory = crate::commands::resolve_app_data_dir(&app)?.join("states");
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
     let target = directory.join(format!("{hash}.state"));
     write_with_rotating_backups(&directory, &target, &payload, 2)
@@ -39,10 +35,7 @@ pub(crate) fn load_state(
         .rom
         .ok_or_else(|| "Nenhuma ROM carregada.".to_owned())?
         .sha256;
-    let path = app
-        .path()
-        .app_data_dir()
-        .map_err(|error| error.to_string())?
+    let path = crate::commands::resolve_app_data_dir(&app)?
         .join("states")
         .join(format!("{hash}.state"));
     let payload = fs::read(path).map_err(|error| format!("Save state não encontrado: {error}"))?;
@@ -62,10 +55,7 @@ pub(crate) fn quick_resume_available(
     let Some(identity) = runtime.status().rom else {
         return Ok(false);
     };
-    let path = app
-        .path()
-        .app_data_dir()
-        .map_err(|error| error.to_string())?
+    let path = crate::commands::resolve_app_data_dir(&app)?
         .join("states")
         .join(format!("{}.state", identity.sha256));
     let payload = match fs::read(path) {
@@ -85,10 +75,7 @@ pub(crate) fn export_save_state(
         .status()
         .rom
         .ok_or_else(|| "Nenhuma ROM carregada.".to_owned())?;
-    let path = app
-        .path()
-        .app_data_dir()
-        .map_err(|error| error.to_string())?
+    let path = crate::commands::resolve_app_data_dir(&app)?
         .join("states")
         .join(format!("{}.state", identity.sha256));
     let payload = fs::read(path).map_err(|error| error.to_string())?;

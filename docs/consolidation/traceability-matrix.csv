@@ -1,0 +1,32 @@
+id,sourcePhase,category,status,summary,automatedEvidence,manualOrExternalGate
+CON-01-001,KB-QA-01,AUTOMATED_QA,AUTOMATED_PASS,Infraestrutura Playwright Web e Desktop WebView2 CDP,apps/desktop/playwright.config.ts;apps/desktop/playwright.desktop.config.ts,Override de app_data_dir para isolamento DB Desktop
+CON-02-001,EXP-00,HARDWARE_QA,PARTIAL,Runtime CPAL e concorrencia OCR/emulacao,e2e/web/ocr/ocr-concurrency.spec.ts,QA manual dispositivo audio e benchmark pareado
+CON-02-002,EXP-01,HARDWARE_QA,PARTIAL,Experiencia de emulacao e perfis de gamepad,e2e/web/emulator/emulator-session.spec.ts,Gamepad fisico e inspecao visual instalada
+CON-03-001,EXP-01A,IMPLEMENTATION,PARTIAL,Gravacao A/V sincronizada e cheats WRAM,commands/emulator/recording.rs;commands/emulator/cheats.rs,ADR muxer A/V e validacao ffprobe
+CON-04-001,EXP-02,DATASET,PARTIAL,Deteccao inteligente de dialogos,KB-EXP-02-smart-dialogue-detection.md,Corpus rotulado autorizado e precision/recall/F1
+CON-04-002,EXP-03,DATASET,PARTIAL,OCR Lab e comparacao de engines,KB-EXP-03-ocr-lab.md,Holdout autorizado e aprendizado de glifos
+CON-05-001,EXP-04,IMPLEMENTATION,PARTIAL,Perfis de jogos e extracao nativa VRAM/tiles,KB-EXP-04-advanced-game-profiles.md,Decoders nativos por console e fixture runner
+CON-06-001,EXP-07,DATASET,PARTIAL,Assistencia progressiva e modos JLPT,KB-EXP-07-progressive-assistance.md,Base JLPT com licenca/proveniencia verificada
+CON-06-002,EXP-09,LINGUISTIC_REVIEW,PARTIAL,Gramatica avancada e caderno local,KB-EXP-09-advanced-grammar.md,Corpus independente e revisao linguistica humana
+CON-06-003,EXP-14,DATASET,PARTIAL,Dificuldade de jogos e recomendacoes,KB-EXP-14-game-difficulty.md,Sense keys e validacao pedagogica
+CON-07-001,EXP-05,MANUAL_QA,PARTIAL,Memoria de traducao e glossarios,KB-EXP-05-translation-memory.md,QA visual no app instalado
+CON-07-002,EXP-06,AUTOMATED_QA,PARTIAL,Contexto da aventura com schema v31,KB-EXP-06-context-engine.md,Testes adversariais branch_id antisspoiler
+CON-08-001,EXP-08,IMPLEMENTATION,PARTIAL,Mapa de conhecimento por perfil,KB-EXP-08-knowledge-engine.md,Mapeamento agregado de revelacoes genericas
+CON-08-002,EXP-12,LINGUISTIC_REVIEW,PARTIAL,Exercicios interativos e SRS v2,KB-EXP-12-interactive-study.md,Rubricas humanas e importacao real no Anki
+CON-08-003,EXP-12A,HARDWARE_QA,PARTIAL,Escrita de kanji e exposicao writing,KB-EXP-12A-kanji-handwriting.md,Hardware de caneta/toque e calibracao humana
+CON-09-001,EXP-10,MANUAL_QA,PARTIAL,Overlay bilingue DOM e captura composta,KB-EXP-10-translation-overlay.md,QA DPI/fullscreen WebView2 e FPS pareado
+CON-09-002,EXP-11,HARDWARE_QA,PARTIAL,Audio japones Web Speech e shadowing,KB-EXP-11-japanese-audio.md,QA audio/microfone e avaliacao TTS offline
+CON-10-001,EXP-13,IMPLEMENTATION,PARTIAL,Timeline de aventura e snapshots,KB-EXP-13-adventure-timeline.md,Branches reais e ordenacao subsegundo
+CON-10-002,EXP-19,AUTOMATED_QA,PARTIAL,Analytics IANA/DST e exports,KB-EXP-19-advanced-analytics.md,QA downloads CSV/JSON/MD no WebView2
+CON-11-001,EXP-15,LINGUISTIC_REVIEW,PARTIAL,Kotoba Companion e chat Ollama opt-in,KB-EXP-15-kotoba-companion.md,Avaliacao rubricada e QA visual Ollama
+CON-11-002,EXP-16,IMPLEMENTATION,PARTIAL,Developer Studio e Memory Explorer,e2e/desktop/integration/desktop-runtime.spec.ts,Viewers VRAM/tiles/paletas e profiler
+CON-12-001,EXP-17,IMPLEMENTATION,PARTIAL,Component Manager e runtime OCR,KB-EXP-17-component-manager.md,Catalogo versionado assinado e runtime OCR isolado
+CON-13-001,EXP-20,IMPLEMENTATION,PARTIAL,Backup SQLite e portabilidade,KB-EXP-20-backup-and-portability.md,Portable Mode e fault injection de restore
+CON-14-001,EXP-20A,INFRASTRUCTURE,PARTIAL,Second screen e Companion Mobile PWA,KB-EXP-20A-second-screen-mobile.md,Hospedagem HTTPS e QA fisico Android/iOS
+CON-15-001,EXP-21,IMPLEMENTATION,PARTIAL,Content Source API,KB-EXP-21-content-source-api.md,Ciclo de vida de arquivos originais
+CON-15-002,EXP-21A,AUTOMATED_QA,PARTIAL,Fontes de leitura TXT/PNG/PDF/CBZ/EPUB,KB-EXP-21A-reading-sources.md,QA CSP/workers PDF/EPUB em WebView2
+CON-16-001,EXP-18,SECURITY,BLOCKED,Sistema de extensoes e plugins externos,KB-EXP-18-extension-system.md,Threat model formal e sandbox Windows
+CON-17-001,EXP-21B,LEGAL,BLOCKED,Adaptador SNES,KB-EXP-21B-snes-adapter.md,Revisao legal Snes9x/bsnes e ADR
+CON-17-002,EXP-21C,LEGAL,BLOCKED,Adaptador Nintendo DS,KB-EXP-21C-nds-adapter.md,Revisao GPLv3 melonDS e firmware
+CON-18-001,EXP-22,AUTOMATED_QA,PARTIAL,Quality gate consolidado,KB-EXP-22-quality-gate.md,Upgrade schema v31 e QA manual consolidado
+CON-19-001,EXP-23,INFRASTRUCTURE,BLOCKED,Release 2.0,KB-EXP-23-release-preparation.md,Assinatura digital e aprovacao CON-18

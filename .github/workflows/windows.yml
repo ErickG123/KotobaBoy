@@ -122,3 +122,32 @@ jobs:
         run: npm run package
       - name: Install package and smoke-test desktop startup
         run: ./scripts/smoke-nsis-ci.ps1 -InstallerPath target/release/bundle/nsis/KotobaBoy_0.1.0_x64-setup.exe
+
+  e2e-web:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.18.0
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - name: Pin npm used by the lockfile
+        run: npm install --global npm@11.5.2 --no-audit --no-fund
+      - name: Install frontend dependencies
+        run: npm ci --prefix apps/desktop
+      - name: Install Playwright Chromium
+        run: npm run test:e2e:install
+      - name: Run Playwright Web E2E suite
+        run: npm run test:e2e:web
+      - name: Publish Playwright Web reports and failure artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-web-artifacts
+          path: |
+            playwright-report/web/
+            test-results/web/
+          retention-days: 14

@@ -1,6 +1,5 @@
 use serde::Serialize;
 use std::{fs, io, path::Path};
-use tauri::Manager;
 
 const MAX_SCANNED_ENTRIES: usize = 5_000;
 
@@ -59,14 +58,8 @@ fn file_size(path: &Path) -> io::Result<u64> {
 
 #[tauri::command]
 pub(crate) fn resource_usage(app: tauri::AppHandle) -> Result<ResourceUsage, String> {
-    let data_dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|error| error.to_string())?;
-    let cache_dir = app
-        .path()
-        .app_cache_dir()
-        .map_err(|error| error.to_string())?;
+    let data_dir = crate::commands::resolve_app_data_dir(&app)?;
+    let cache_dir = crate::commands::resolve_app_cache_dir(&app)?;
     Ok(ResourceUsage {
         app_database_bytes: file_size(&data_dir.join("kotobaboy.sqlite3"))
             .map_err(|error| error.to_string())?,

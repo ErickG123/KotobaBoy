@@ -112,18 +112,22 @@ fn main() {
         })
         .setup(|app| {
             app.manage(commands::study::new_app_session());
-            let database = app.path().app_data_dir()?.join("kotobaboy.sqlite3");
+            let data_dir =
+                commands::resolve_app_data_dir(app.handle()).map_err(std::io::Error::other)?;
+            let cache_dir =
+                commands::resolve_app_cache_dir(app.handle()).map_err(std::io::Error::other)?;
+            let database = data_dir.join("kotobaboy.sqlite3");
             let storage = kotobaboy_storage::AppStorage::open(database)
                 .map_err(|error| std::io::Error::other(error.to_string()))?;
             if commands::ocr::prune_unreferenced_captures(app.handle(), &storage).is_err() {
                 eprintln!("Nao foi possivel limpar arquivos de captura OCR sem referencia.");
             }
             app.manage(storage);
-            let language_path = app.path().app_data_dir()?.join("language-data.sqlite3");
+            let language_path = data_dir.join("language-data.sqlite3");
             app.manage(kotobaboy_storage::LanguageDatabase::open_optional(
                 language_path,
             ));
-            let crop_cache = app.path().app_cache_dir()?.join("ocr-crops");
+            let crop_cache = cache_dir.join("ocr-crops");
             app.manage(kotobaboy_ocr_runtime::OcrRuntime::from_environment(
                 crop_cache,
             ));

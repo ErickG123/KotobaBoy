@@ -5,7 +5,6 @@ use std::{
     io::Read,
     time::{SystemTime, UNIX_EPOCH},
 };
-use tauri::Manager;
 use tauri_plugin_dialog::DialogExt;
 
 #[derive(Debug, Serialize)]
@@ -203,10 +202,7 @@ pub(crate) fn prune_pre_restore_backups(
     keep_latest: usize,
 ) -> Result<PreRestorePruneReport, String> {
     let keep = keep_latest.clamp(1, 20);
-    let data_dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|error| error.to_string())?;
+    let data_dir = crate::commands::resolve_app_data_dir(&app)?;
     let mut candidates: Vec<(SystemTime, std::path::PathBuf)> = Vec::new();
     let entries = match fs::read_dir(&data_dir) {
         Ok(entries) => entries,

@@ -121,6 +121,9 @@ npm run check
 npm run rust:fmt
 npm run rust:clippy
 npm run rust:test
+npm run test:e2e:smoke
+npm run test:e2e:web
+npm run test:e2e:desktop
 ```
 
 O artefato mGBA deve ser compilado antes do build Rust. Dependencias estáo fixadas nos lockfiles.

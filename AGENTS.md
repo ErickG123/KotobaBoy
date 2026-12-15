@@ -1,65 +1,58 @@
 # Instruções do repositório KotobaBoy
 
-## Projeto
+## Projeto e stack real
 
-Aplicativo desktop local-first para aprender japonês com jogos GB/GBC/GBA. Frontend Angular standalone com TypeScript strict e SCSS; shell Tauri 2; Cargo workspace Rust; mGBA nativo isolado por C ABI/Rust FFI; SQLite local; Lindera e worker Python isolado para OCR. Windows x64 é o primeiro alvo, com portabilidade preservada. Não implemente CPU/PPU próprios.
+Aplicativo desktop local-first para aprender japonês com jogos GB, GBC e GBA (Windows x64 como primeiro alvo, com portabilidade preservada).
 
-## Arquitetura e convenções
+- **Frontend (`apps/desktop`)**: Angular `^22.3.0` standalone, Signals, zoneless, TypeScript `~6.0.2` strict, SCSS, Vitest `^5.0.0`, Playwright (`@playwright/test`) e `@axe-core/playwright`.
+- **Desktop / Backend (`apps/desktop/src-tauri` + `crates/`)**: Tauri `2`, Rust `1.98.1` MSVC (`edition = "2024"`), Cargo Workspace (`emulator-contracts`, `emulator-mgba-sys`, `emulator-mgba`, `emulator-runtime`, `audio-engine`, `storage`, `ocr-runtime`, `japanese-nlp`, `translation-runtime`), mGBA `0.10.5` nativo (C ABI v4 / Rust FFI) e SQLite local (schema atual `v31`).
+- **OCR Worker (`services/ocr-worker`)**: Python `3.12` isolado com Manga OCR e protocolo JSON/PNG.
+- **Governança e controle**: regras detalhadas em `.agents/rules/`, skills em `.agents/skills/`, workflows em `.agents/workflows/`, matriz de consolidação em `docs/consolidation/status.json` e relatórios em `docs/development/reports/`.
 
-- Organize Angular por domínio/feature. `core` contém infraestrutura transversal; `shared` contém recursos genéricos realmente reutilizados; `features` mantém UI, modelos e regras do domínio próximo aos consumidores.
-- Componentes visuais usam arquivos externos: `.component.html`/`.component.scss` para componentes e `.page.html`/`.page.scss` para páginas. O SCSS pode ser omitido quando não houver estilo próprio. Não use template ou estilos inline em TypeScript, atributo HTML `style="..."`, `innerHTML` para construir UI ou strings TS como HTML.
-- Bindings de estilo computados são permitidos quando necessários para geometria, proporções ou progresso dinâmico; mantenha estilos visuais em SCSS.
-- Toda `interface` de produção fica em arquivo `.model.ts` semântico e próximo ao domínio. Exceções: `.d.ts`, código gerado e fixtures/specs de teste. Use `.model.ts` para contratos e aliases de modelo; tipos locais simples podem ficar junto à função quando isso não for uma interface de domínio.
-- Use nomes kebab-case e sufixos semânticos existentes (`.page.ts`, `.component.ts`, `.service.ts`, `.model.ts`, `.util.ts`, `.routes.ts`, `.spec.ts`, entre outros). Não crie abstrações, diretórios ou barrels sem consumidores reais.
-- `features` podem depender de `core` e `shared`; `core` pode usar contratos genéricos de `shared`; `shared` não depende de `core` ou `features`. Uma feature não importa detalhes privados de outra; componha fluxos no app ou exponha contratos públicos com justificativa. Evite ciclos.
-- Componentes cuidam da apresentação, interação e estado visual; serviços/adapters coordenam integração e efeitos quando houver fronteira concreta. Não introduza stores globais, facades ou repositories por convenção.
-- Extraia uma função quando ela tiver consumidores reais ou uma regra pura relevante que mereça teste isolado; mantenha helpers triviais e de uso único privados no arquivo. Compartilhamento entre arquivos da mesma feature fica na feature; `shared` exige comportamento genérico comprovado e consumidores de domínios distintos. Tamanho é um sinal de complexidade, nunca critério isolado para dividir.
-- Use `.util.ts` para funções puras, `.mapper.ts` para conversões relevantes, `.validator.ts` para validação, `.factory.ts` para criação com invariantes e `.adapter.ts` para fronteiras externas. Mantenha DI, estado compartilhado, IPC, persistência, recursos e lifecycle em serviços/adapters; não transforme helpers em serviços por convenção.
-- Mantenha interfaces de produção em `.model.ts` semântico e próximo do domínio. Preserve separados modelos de domínio, contratos externos, persistência e apresentação; campos coincidentes não provam equivalência. Teste funções extraídas para comportamento normal, limites, entradas inválidas e preservação/imutabilidade relevante, sem reduzir a cobertura existente.
-- Centralize o acesso Angular à API Tauri em `core` ou em adapters de feature. Tipifique contratos IPC, trate erros e libere listeners. Não exponha implementações Rust nos componentes.
-- Mantenha Rust seguro por padrão. Restrinja `unsafe` ao adapter FFI e documente invariantes, ownership, lifetimes e threading. Comandos Tauri delegam regras de domínio e acesso complexo a módulos/crates coesos. Preserve isolamento do mGBA.
-- Organize Rust por responsabilidade e mantenha tipos fortemente relacionados juntos; não crie um arquivo para cada struct nem módulos globais heterogêneos (`common`, `structs`, `enums`). Prefira funções/tipos privados, `pub(super)` ou `pub(crate)` e exponha APIs entre crates somente por contratos de domínio explícitos. Não crie crate `common` indiscriminado, traits especulativas, `Arc<Mutex<_>>` ou clones para facilitar extrações.
-- Extraia módulos quando uma responsabilidade concreta (por exemplo, migrations SQLite, protocolo OCR ou saída de áudio) possuir coesão e consumidores próprios. Preserve ownership, lifetimes, transações, serialização, ordem de lifecycle e semântica de concorrência. Tamanho localiza candidatos, mas não decide a divisão; não amplie visibilidade para contornar encapsulamento.
-- Mantenha OCR Python isolado, com protocolo tipado, dependências fixadas e testes. Não mova processamento entre Rust e Python sem motivo técnico.
-- UI em pt-BR, japonês preservado e ícones em vez de emojis. Preserve o Design System, acessibilidade e funcionamento do emulador.
+## Regras obrigatórias não negociáveis
 
-## Regras permanentes de áudio e OCR
+1. **Angular**: organize por domínio (`core`, `shared`, `features`); componentes/páginas usam `.html` e `.scss` externos (sem template/estilos inline, `style="..."` estático ou `innerHTML`); toda `interface` de produção fica em `.model.ts`; sem `any` injustificado ou `@ts-ignore`; UI em `pt-BR`, japonês preservado, ícones sem emojis.
+2. **Rust e FFI**: organize em módulos coesos (sem regra de uma struct por arquivo nem depósitos `common.rs`/`structs.rs`); menor visibilidade necessária; sem `unwrap()`/`expect()` em caminhos recuperáveis de produção; restrinja `unsafe` ao adapter FFI (`emulator-mgba-sys`/`emulator-mgba`) com invariantes documentadas.
+3. **Áudio e OCR (permanente)**: não execute OCR, tradução, SQLite ou I/O na thread do mGBA; copie o framebuffer e libere o core antes de processar; associe resultados OCR à geração da sessão (`activeRomSession`); callback de áudio apenas consome PCM do buffer limitado; samples produzidos não provam reprodução audível.
+4. **Testes e evidências**: preserve Vitest, Cargo Test, Pytest e Playwright Web/Desktop; nunca apresente mocks como prova nativa, nunca altere critérios de aceite silenciosamente e nunca reporte testes não executados como aprovados.
+5. **Segurança e Git**: ROMs, saves e dados pessoais permanecem locais; sem CDP ou mocks em produção; mantenha `EXP-18` (plugins externos), `EXP-21B` (SNES) e `EXP-21C` (NDS) bloqueados até aprovação dos gates; preserve alterações locais e não faça `git commit` ou `git push` sem autorização.
 
-- Não execute OCR, tradução, persistência ou I/O no loop/thread do mGBA. Copie o framebuffer para um snapshot próprio e libere o core antes de processá-lo; associe resultados à sessão que originou a captura.
-- Comandos Tauri de inferência devem ser assíncronos e mover trabalho bloqueante para worker limitado (`spawn_blocking` ou mecanismo equivalente). Preserve o worker Python persistente, limites de concorrência, timeout, cancelamento e encerramento controlado; não mantenha locks durante inferência ou I/O.
-- O callback de áudio deve apenas consumir PCM e preencher o buffer de saída; não execute IPC, alocações recorrentes, banco, OCR, logging bloqueante ou locks evitáveis nele. Mantenha buffers limitados e descarte áudio obsoleto ao pausar, resetar, carregar estado ou trocar ROM.
-- Configure o mGBA com volume de origem não silencioso; controles de volume e mute do usuário pertencem à saída de áudio. Samples produzidos não provam reprodução audível: registre separadamente o teste de dispositivo/saída.
-- Não transporte PCM continuamente por IPC para reprodução se houver uma saída nativa adequada; preserve a arquitetura existente até uma migração de backend ser tecnicamente necessária e validada.
+## Tabela de leitura obrigatória (`.agents/`)
 
-## Trabalho e segurança
+Arquivos em `.agents/rules/` e `.agents/workflows/` não são carregados automaticamente; leia os documentos aplicáveis antes de editar:
 
-- Leia estas instruções e as instruções locais aplicáveis antes de editar. Inspecione `git status`, código, documentação e toolchains; preserve todas as alterações locais. Não use reset/clean destrutivo nem faça commit/push sem pedido.
-- Prefira versões estáveis, dependências lockadas e fontes oficiais. Não instale dependências globais sem necessidade nem baixe scripts/binários não revisados.
-- ROMs, saves, frames e dados pessoais permanecem locais. Não baixe/distribua/commite ROMs comerciais ou BIOS proprietárias. Sem telemetria por padrão. Não inclua dados privados em logs ou relatórios.
-- Tauri usa capabilities mínimas, CSP e sem acesso genérico remoto a shell/filesystem. Não bloqueie a thread de UI; use filas limitadas e cancelamento para trabalho assíncrono.
-- Não use `any`, assertions inseguras, `@ts-ignore`, mocks como evidência de integração real ou `unwrap()`/`expect()` em caminhos Rust recuperáveis de produção. Não remova testes para fazer validação passar.
-- Faça alterações incrementais e justificadas. Atualize documentos afetados, crie testes para comportamentos novos e execute as validações aplicáveis. Registre comandos e resultados reais, limitações e próximos passos em relatório `docs/development/reports/KB-XX.md` e atualize `docs/development/status.md`.
+| Alteração | Documentos obrigatórios |
+|---|---|
+| Componente, serviço ou estilo Angular | [.agents/rules/angular.md](.agents/rules/angular.md), [.agents/skills/angular-feature/SKILL.md](.agents/skills/angular-feature/SKILL.md) |
+| Crate Rust ou módulo de domínio | [.agents/rules/rust.md](.agents/rules/rust.md), [.agents/skills/rust-runtime/SKILL.md](.agents/skills/rust-runtime/SKILL.md) |
+| Comando Tauri, FFI, áudio, OCR ou SQLite | [.agents/rules/runtime-and-ffi.md](.agents/rules/runtime-and-ffi.md), [.agents/rules/security-and-git.md](.agents/rules/security-and-git.md) |
+| Testes unitários, E2E Web ou Desktop | [.agents/rules/testing.md](.agents/rules/testing.md), [.agents/rules/playwright.md](.agents/rules/playwright.md), [.agents/skills/playwright-e2e/SKILL.md](.agents/skills/playwright-e2e/SKILL.md) |
+| Consolidação EXP/CON ou Release | [.agents/skills/release-validation/SKILL.md](.agents/skills/release-validation/SKILL.md), [.agents/workflows/quality-assurance.md](.agents/workflows/quality-assurance.md) |
+| Segurança, dependências ou Git | [.agents/rules/security-and-git.md](.agents/rules/security-and-git.md) |
 
-## Comandos
-
-Na raiz:
+## Comandos reais (na raiz)
 
 ```powershell
+npm run doctor
 npm run check:architecture
 npm run test:architecture
+npm run format:check
 npm run lint
-npm test -- --watch=false
+npm test
 npm run rust:fmt
 npm run rust:clippy
 npm run rust:test
+npm run test:e2e:smoke
+npm run test:e2e:web
+npm run test:e2e:desktop
 npm run build
+.\scripts\qa.ps1 -Suite Security
+.\scripts\check-governance.ps1
 ```
-
-`npm run check` agrega doctor, regras arquiteturais, lint, testes Angular, rustfmt, Clippy e testes do workspace. O build Tauri/native também depende do toolchain Windows indicado em `docs/development/toolchain.md`.
 
 ## Fonte de verdade complementar
 
-- Organização e regras arquiteturais: `docs/architecture/code-organization.md`.
-- Visão e limites do produto: `docs/architecture/overview.md` e ADRs próximos.
-- Estado, evidências e pendências: `docs/development/status.md`, acceptance matrix e relatórios em `docs/development/reports/`.
-- O verificador executável em `apps/desktop/scripts/check-architecture.mjs` e as regras ESLint são os controles automatizados; instruções orientam agentes, mas não substituem validação.
+- Governança de desenvolvimento: `docs/architecture/development-governance.md`.
+- Organização e regras arquiteturais: `docs/architecture/code-organization.md` e `docs/architecture/testing-architecture.md`.
+- Consolidação e pendências: `docs/consolidation/status.json`, `docs/development/status.md` e `docs/development/acceptance-matrix.md`.
+- Controles automatizados: `apps/desktop/scripts/check-architecture.mjs`, `scripts/validate-consolidation.mjs`, `scripts/check-governance.mjs` e ESLint.

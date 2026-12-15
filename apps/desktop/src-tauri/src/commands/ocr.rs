@@ -1,13 +1,9 @@
 use sha2::{Digest, Sha256};
 use std::{fs, path::Path};
-use tauri::{Manager, State};
+use tauri::State;
 
 pub(crate) fn remove_local_capture(app: &tauri::AppHandle, hash: &str) -> Result<(), String> {
-    let directory = app
-        .path()
-        .app_data_dir()
-        .map_err(|error| error.to_string())?
-        .join("captures");
+    let directory = crate::commands::resolve_app_data_dir(app)?.join("captures");
     remove_local_capture_from(&directory, hash)
 }
 
@@ -27,9 +23,7 @@ pub(crate) fn prune_unreferenced_captures(
     app: &tauri::AppHandle,
     storage: &kotobaboy_storage::AppStorage,
 ) -> std::io::Result<()> {
-    let directory = app
-        .path()
-        .app_data_dir()
+    let directory = crate::commands::resolve_app_data_dir(app)
         .map_err(std::io::Error::other)?
         .join("captures");
     let referenced = storage.capture_hashes().map_err(std::io::Error::other)?;
@@ -86,11 +80,7 @@ pub(crate) fn store_capture_png(
             return Err("A imagem da captura deve ser enviada como PNG binario.".into());
         }
     };
-    let directory = app
-        .path()
-        .app_data_dir()
-        .map_err(|error| error.to_string())?
-        .join("captures");
+    let directory = crate::commands::resolve_app_data_dir(&app)?.join("captures");
     persist_capture_png(&directory, bytes)
 }
 

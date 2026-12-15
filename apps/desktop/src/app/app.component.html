@@ -82,7 +82,7 @@
               routerLinkActive="is-active"
               [routerLinkActiveOptions]="{ exact: !!item.exact }"
               [title]="prefs.sidebarCollapsed() ? item.label : ''"
-              [attr.aria-label]="item.label"
+              [attr.aria-label]="prefs.sidebarCollapsed() ? item.label : null"
             >
               <kb-icon [name]="item.icon" [size]="17" />
               @if (!prefs.sidebarCollapsed()) {
@@ -108,7 +108,7 @@
               [routerLink]="item.route"
               routerLinkActive="is-active"
               [title]="prefs.sidebarCollapsed() ? item.label : ''"
-              [attr.aria-label]="item.label"
+              [attr.aria-label]="prefs.sidebarCollapsed() ? item.label : null"
             >
               <kb-icon [name]="item.icon" [size]="17" />
               @if (!prefs.sidebarCollapsed()) {
@@ -128,7 +128,7 @@
           routerLink="/settings"
           routerLinkActive="is-active"
           [title]="prefs.sidebarCollapsed() ? 'Configurações' : ''"
-          aria-label="Configurações"
+          [attr.aria-label]="prefs.sidebarCollapsed() ? 'Configurações' : null"
         >
           <kb-icon name="settings" [size]="17" />
           @if (!prefs.sidebarCollapsed()) {
