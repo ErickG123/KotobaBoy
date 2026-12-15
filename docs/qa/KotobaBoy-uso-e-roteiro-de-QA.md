@@ -480,3 +480,59 @@ Validação automatizada do link (2026-12-03): `npm run check` e `npm run build`
 - [ ] Cancel ROM selection and verify it creates no session event. Force-exit only in a disposable test profile and confirm the interrupted session remains without a fabricated end.
 - [ ] Remove a game from the library and confirm historical session events remain with no ROM hash.
 - [ ] Verify tie ordering when start/end events share a second; confirm there is no screenshot/save-state/rewind or replay control falsely offered.
+
+---
+
+## Roteiro consolidado de QA manual final (2026-12-15)
+
+Este bloco consolida os testes manuais e visuais pendentes no aplicativo desktop instalado (`kotobaboy-desktop`). Todos os itens abaixo permanecem **PARCIAIS** até a execução e confirmação pelo usuário.
+
+### 1. Áudio, dispositivo, volume e mute (EXP-00)
+
+- **Passos:**
+  1. Abra uma ROM homebrew autorizada com áudio (ex.: `tools/fixtures/kotobaboy-homebrew-audio.gb`) e acesse **Configurações** para observar o diagnóstico CPAL.
+  2. Altere o controle de **Volume** (0%–100%) e alterne **Mute** durante a reprodução.
+  3. Desconecte ou troque o dispositivo de saída de áudio padrão do Windows enquanto o jogo roda.
+- **Evidência a observar:**
+  - Saída audível contínua sem estalos graves; o diagnóstico exibe dispositivo ativo, taxa/canais (48 kHz estéreo), callbacks crescentes e fila limitada.
+  - Volume e mute alteram apenas a saída sem mutar o core mGBA; após desconexão do dispositivo, o emulador **não trava** e o diagnóstico exibe o erro real de dispositivo.
+
+### 2. Pausa/retomada, reset, troca e fechamento de ROM (EXP-00 / EXP-01 / EXP-13)
+
+- **Passos:**
+  1. Durante a emulação com áudio ativo, execute **Pausa**, **Avanço de 1 quadro** e **Retomada**.
+  2. Execute **Reset**, **Load State** (slot salvo) e **Troca de ROM** para outra ROM.
+  3. Feche a janela principal com uma ROM ativa e reabra o aplicativo.
+- **Evidência a observar:**
+  - Ao pausar, resetar, carregar estado ou trocar ROM, o áudio obsoleto é descartado imediatamente (sem eco/cauda presa) e o vídeo/entrada respondem normalmente.
+  - Em `/adventure-timeline`, a troca de ROM encerra a sessão anterior (`ROM trocada`) e abre nova sessão; o fechamento grava `app-closed`.
+
+### 3. OCR responsivo e isolamento de sessão (EXP-00 / EXP-02 / EXP-10)
+
+- **Passos:**
+  1. Com o jogo em execução, solicite uma captura OCR manual (e, opcionalmente, ative a detecção automática de diálogo).
+  2. Continue movimentando/enviando entradas no emulador enquanto a inferência OCR estiver em andamento.
+  3. Dispare um OCR e, antes de concluir, execute **Reset** ou **Troca de ROM**.
+- **Evidência a observar:**
+  - A janela, o vídeo (60 FPS alvo), o áudio e os controles permanecem responsivos durante a inferência (sem congelar a UI).
+  - Resultados de OCR iniciados antes do reset ou troca de ROM são descartados e **nunca** aparecem na nova sessão nem no overlay bilíngue.
+
+### 4. Modos de estudo e assistência progressiva (EXP-07)
+
+- **Passos:**
+  1. Com um diálogo analisado no painel lateral, alterne os níveis **0 a 4** e os modos **Manual**, **Assistido**, **Imersão**, **Estudo** e **JLPT (N5–N1)**.
+  2. No modo **Assistido**, teste sem e com opt-in de consulta às estimativas do perfil ativo.
+  3. Altere o escopo de preferência (**Dispositivo**, **Perfil**, **Perfil + Jogo**), troque de perfil/ROM e retorne.
+  4. Navegue entre tokens pelo teclado (`Alt + Seta esquerda/direita`) e acione **Pausar estudo** / retomar.
+- **Evidência a observar:**
+  - Nível 0 e modo **Imersão** não exibem tradução no DOM; **Manual** preserva furigana sob demanda; **JLPT** filtra apenas rótulos existentes no catálogo (sem inventar níveis).
+  - Escopos restauram configurações independentes ao trocar perfil/ROM; **Pausar estudo** remove o conteúdo do DOM e interrompe TTS/tradução em curso.
+
+### 5. Contexto da aventura (EXP-06) e Caderno de Gramática (EXP-09)
+
+- **Passos:**
+  1. Em **Contexto da aventura**, teste **Mesclar entidades**, **Dividir entidade**, **Marcar conflito** entre duas afirmações e resolver mantendo uma (arquivando a outra) ou mantendo ambas.
+  2. Atribua/altere o falante de um diálogo e confira o **Histórico de atribuições**; alterne o checkbox **Incluir histórico de sessões anteriores até o cursor** na prévia de contexto.
+  3. Em **Gramática**, exporte o caderno em JSON, remova uma nota e use **Importar JSON** para restaurá-la.
+- **Evidência a observar:**
+  - Merge transfere afirmações/aliases e remove a entidade de origem; conflito resolvido com arquivamento retira a perdedora do contexto preservando revisão; histórico de falantes lista as transições; importação JSON no caderno valida esquema, ignora duplicatas e restaura as notas sem erro.
