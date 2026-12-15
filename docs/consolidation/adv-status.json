@@ -142,13 +142,26 @@
       "sourceIds": ["EXP-07", "EXP-08", "EXP-09", "EXP-12", "CON-06", "CON-07", "CON-08"],
       "phase": "ADV-06",
       "capability": "Japanese Learning Studio",
-      "implementationRefs": ["apps/desktop/src/app/features/study/", "apps/desktop/src/app/features/vocabulary/", "crates/japanese-nlp/"],
-      "testRefs": ["apps/desktop/e2e/desktop/local-rom/learning/firered-learning.spec.ts"],
-      "evidenceRefs": ["docs/development/reports/KB-EXP-07-progressive-assistance.md"],
+      "implementationRefs": [
+        "apps/desktop/src/app/features/study/",
+        "apps/desktop/src/app/features/study/models/learning-studio.model.ts",
+        "apps/desktop/src/app/features/study/utils/learning-studio.util.ts",
+        "apps/desktop/src/app/features/vocabulary/",
+        "crates/japanese-nlp/"
+      ],
+      "testRefs": [
+        "apps/desktop/e2e/desktop/local-rom/learning/firered-learning.spec.ts",
+        "apps/desktop/src/app/features/study/utils/learning-studio.util.spec.ts"
+      ],
+      "evidenceRefs": [
+        "docs/development/reports/KB-EXP-07-progressive-assistance.md",
+        "docs/advanced/specifications/ADV-06.md",
+        "docs/advanced/reports/ADV-06.md"
+      ],
       "category": "DATASET",
       "state": "PARTIAL",
       "dependencies": ["ADV-00", "ADV-04"],
-      "blockers": ["Provenance-verified JLPT dataset and generic reveal aggregation pending."],
+      "blockers": ["Provenance-verified JLPT dataset for full vocabulary coverage remains external dataset work."],
       "acceptance": "Unified study workflow with sourced JLPT levels and SRS v2."
     },
     {
