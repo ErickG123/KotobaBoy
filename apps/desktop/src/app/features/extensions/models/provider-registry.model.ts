@@ -20,3 +20,11 @@ export interface ProviderRegistrySnapshot {
   ollamaModels: string[] | null;
   localJapaneseVoices: number | null;
 }
+
+export interface ProviderSelectionConfig {
+  ocrProviderId: string;
+  translationProviderId: string;
+  dictionaryProviderId: string;
+  grammarProviderId: string;
+  ttsProviderId: string;
+}

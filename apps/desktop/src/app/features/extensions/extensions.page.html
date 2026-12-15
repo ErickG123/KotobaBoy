@@ -59,6 +59,28 @@
   </section>
 
   <section class="kb-card declarative">
+    <h2>Configuração unificada de providers</h2>
+    <p>
+      Selecione o provider ativo para tradução; os demais domínios usam providers internos locais
+      verificados.
+    </p>
+    <label class="field">
+      <span>Tradução</span>
+      <select
+        class="kb-select"
+        [value]="selection().translationProviderId"
+        (change)="setTranslationProvider($event)"
+      >
+        <option value="translation-disabled">Desabilitado (somente offline)</option>
+        <option value="ollama-loopback">Ollama local (loopback opt-in)</option>
+      </select>
+    </label>
+    @if (selectionSaved()) {
+      <p class="muted" role="status">{{ selectionSaved() }}</p>
+    }
+  </section>
+
+  <section class="kb-card declarative">
     <h2>Pacotes declarativos disponíveis</h2>
     <p>
       Perfis OCR e glossários são importados e validados em suas telas próprias. Eles contêm dados,

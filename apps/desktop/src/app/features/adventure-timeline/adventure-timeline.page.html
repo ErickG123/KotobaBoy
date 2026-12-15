@@ -134,6 +134,9 @@
                   >Abrir este diálogo no histórico</a
                 >
               }
+              @if (event.eventType === 'screenshot') {
+                <a class="text-link" [routerLink]="['/emulator']">Abrir galeria no emulador</a>
+              }
               @if (canRestoreSnapshot(event)) {
                 <button
                   class="restore-snapshot"

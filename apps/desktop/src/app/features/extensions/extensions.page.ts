@@ -7,9 +7,13 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { ProviderRegistrySnapshot } from './models/provider-registry.model';
+import type {
+  ProviderRegistrySnapshot,
+  ProviderSelectionConfig,
+} from './models/provider-registry.model';
 import { ProviderRegistryService } from './services/provider-registry.service';
 import { buildProviderRegistry } from './utils/provider-registry.util';
+import { DEFAULT_PROVIDER_SELECTION } from './utils/provider-selection.util';
 import { KbSectionHeaderComponent } from '../../shared/ui/section-header/kb-section-header.component';
 
 @Component({
@@ -25,6 +29,8 @@ export class ExtensionsPage implements OnInit {
   protected readonly checkingOllama = signal(false);
   protected readonly checkingVoices = signal(false);
   protected readonly error = signal('');
+  protected readonly selectionSaved = signal('');
+  protected readonly selection = signal<ProviderSelectionConfig>({ ...DEFAULT_PROVIDER_SELECTION });
   protected readonly snapshot = signal<ProviderRegistrySnapshot>({
     ocrConfigured: false,
     dictionaryRelease: null,
@@ -35,6 +41,7 @@ export class ExtensionsPage implements OnInit {
   protected readonly providers = computed(() => buildProviderRegistry(this.snapshot()));
 
   async ngOnInit(): Promise<void> {
+    this.selection.set(this.registry.getSelection());
     await this.refresh();
   }
 
@@ -87,5 +94,15 @@ export class ExtensionsPage implements OnInit {
     } finally {
       this.checkingVoices.set(false);
     }
+  }
+
+  protected setTranslationProvider(event: Event): void {
+    const translationProviderId = (event.target as HTMLSelectElement).value;
+    const saved = this.registry.saveSelection({
+      ...this.selection(),
+      translationProviderId,
+    });
+    this.selection.set(saved);
+    this.selectionSaved.set('Preferência de provider salva localmente.');
   }
 }
