@@ -21,13 +21,21 @@
       "sourceIds": ["EXP-01", "EXP-04", "EXP-14", "CON-02", "CON-05", "CON-10"],
       "phase": "ADV-01",
       "capability": "Game Compatibility Center",
-      "implementationRefs": ["apps/desktop/src/app/features/game-profiles/", "apps/desktop/src/app/features/recommendations/"],
-      "testRefs": ["apps/desktop/src/app/features/game-profiles/services/game-profile-storage.service.spec.ts"],
-      "evidenceRefs": ["docs/development/reports/KB-EXP-04-advanced-game-profiles.md"],
+      "implementationRefs": [
+        "apps/desktop/src/app/features/library/models/compatibility.model.ts",
+        "apps/desktop/src/app/features/library/utils/compatibility.util.ts",
+        "apps/desktop/src/app/features/library/services/compatibility.service.ts",
+        "apps/desktop/src/app/features/library/library.page.ts"
+      ],
+      "testRefs": [
+        "apps/desktop/src/app/features/library/utils/compatibility.util.spec.ts",
+        "apps/desktop/e2e/web/library/library.spec.ts"
+      ],
+      "evidenceRefs": ["docs/advanced/specifications/ADV-01.md", "docs/advanced/reports/ADV-01.md"],
       "category": "IMPLEMENTATION",
-      "state": "PARTIAL",
+      "state": "AUTOMATED_PASS",
       "dependencies": ["ADV-00"],
-      "blockers": ["No unified compatibility registry or fixture runner per ROM hash yet."],
+      "blockers": [],
       "acceptance": "Centralized compatibility registry by ROM hash/platform with verified profile fixtures."
     },
     {

@@ -54,6 +54,17 @@
       </span>
       <select
         class="kb-select"
+        [value]="compatibilityFilter()"
+        (change)="onCompatibilityFilterChange($event)"
+        aria-label="Filtrar por compatibilidade"
+      >
+        <option value="all">Compatibilidade: Todas</option>
+        <option value="verified">Compatibilidade: Verificados</option>
+        <option value="partial">Compatibilidade: Parciais</option>
+        <option value="unknown">Compatibilidade: Sem evidência</option>
+      </select>
+      <select
+        class="kb-select"
         [value]="sortBy()"
         (change)="onSortChange($event)"
         aria-label="Ordenar biblioteca"
@@ -170,6 +181,7 @@
               <div class="card-details kb-mono">
                 <span>{{ formatSize(game.sizeBytes) }}</span>
                 <span>SHA-256: {{ game.sha256.slice(0, 14) }}…</span>
+                <span>Status: {{ compatibilityLabel(game.sha256) }}</span>
               </div>
             }
           </div>

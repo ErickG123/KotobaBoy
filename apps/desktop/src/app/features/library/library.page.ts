@@ -3,6 +3,8 @@ import { Router } from '@angular/router';
 import { AppStateService } from '../../core/services/app-state.service';
 import { TauriBridgeService } from '../../core/services/tauri-bridge.service';
 import type { GameSummary, RomIdentity } from '../../shared/models/game.model';
+import type { CompatibilityFilter } from './models/compatibility.model';
+import { CompatibilityService } from './services/compatibility.service';
 import { KbBadgeComponent } from '../../shared/ui/badge/kb-badge.component';
 import { KbEmptyStateComponent } from '../../shared/ui/empty-state/kb-empty-state.component';
 import { KbIconComponent } from '../../shared/ui/icon/kb-icon.component';
@@ -22,12 +24,14 @@ type ViewLayout = 'grid' | 'list';
 export class LibraryPage {
   protected readonly state = inject(AppStateService);
   protected readonly tauri = inject(TauriBridgeService);
+  protected readonly compatibility = inject(CompatibilityService);
   private readonly router = inject(Router);
 
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly query = signal('');
   protected readonly platformFilter = signal<PlatformFilter>('all');
+  protected readonly compatibilityFilter = signal<CompatibilityFilter>('all');
   protected readonly sortBy = signal<SortKey>('name');
   protected readonly viewLayout = signal<ViewLayout>('grid');
   protected readonly expandedDetailsSha = signal<string | null>(null);
@@ -46,10 +50,14 @@ export class LibraryPage {
   protected readonly filteredGames = computed(() => {
     const q = this.query().trim().toLowerCase();
     const platform = this.platformFilter();
+    const compat = this.compatibilityFilter();
     const sort = this.sortBy();
 
     const filtered = this.state.games().filter((game) => {
       if (platform !== 'all' && game.platform.toLowerCase() !== platform) return false;
+      if (compat !== 'all' && this.compatibility.summaryFor(game.sha256).status !== compat) {
+        return false;
+      }
       if (!q) return true;
       return game.fileName.toLowerCase().includes(q) || game.sha256.toLowerCase().includes(q);
     });
@@ -69,9 +77,28 @@ export class LibraryPage {
     this.sortBy.set((event.target as HTMLSelectElement).value as SortKey);
   }
 
+  protected onCompatibilityFilterChange(event: Event): void {
+    this.compatibilityFilter.set((event.target as HTMLSelectElement).value as CompatibilityFilter);
+  }
+
+  protected compatibilityLabel(sha256: string): string {
+    const summary = this.compatibility.summaryFor(sha256);
+    switch (summary.status) {
+      case 'verified':
+        return `Compatível (${summary.verifiedCount} verif.)`;
+      case 'partial':
+        return `Parcial (${summary.verifiedCount} verif., ${summary.partialCount + summary.outdatedCount} pend.)`;
+      case 'failed':
+        return `Falha (${summary.failedCount})`;
+      default:
+        return 'Sem evidência';
+    }
+  }
+
   protected resetFilters(): void {
     this.query.set('');
     this.platformFilter.set('all');
+    this.compatibilityFilter.set('all');
   }
 
   protected async importRom(): Promise<void> {

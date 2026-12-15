@@ -58,6 +58,12 @@ test.describe('Biblioteca preenchida e fluxos de importação', () => {
       await expect(page.getByText(/SHA-256: 11111111/)).toBeHidden();
       await page.getByRole('button', { name: 'Detalhes' }).first().click();
       await expect(page.getByText(/SHA-256: 11111111/)).toBeVisible();
+      await expect(page.getByText(/Status: Sem evidência/)).toBeVisible();
+
+      const compatSelect = page.getByRole('combobox', { name: 'Filtrar por compatibilidade' });
+      await compatSelect.selectOption('verified');
+      await expect(page.getByText('Nenhum jogo corresponde ao filtro')).toBeVisible();
+      await compatSelect.selectOption('all');
     },
   );
 
