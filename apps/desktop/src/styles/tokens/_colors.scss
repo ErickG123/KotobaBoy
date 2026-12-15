@@ -1,35 +1,36 @@
 :root {
   color-scheme: dark;
 
-  // Surfaces
-  --kb-bg-primary: #0d1014;
-  --kb-bg-secondary: #15191f;
-  --kb-bg-elevated: #1e252d;
-  --kb-bg-hover: #252e38;
-  --kb-bg-active: #2b3642;
-  --kb-bg-selected: rgba(168, 216, 120, 0.12);
-  --kb-bg-input: #101419;
-  --kb-bg-tooltip: #11161c;
-  --kb-bg-overlay: rgba(8, 10, 13, 0.78);
-  --kb-bg-emulator-stage: #080a0d;
+  // Surfaces (Design System V2)
+  --kb-bg-primary: #0c1014;
+  --kb-bg-secondary: #131920;
+  --kb-bg-elevated: #1a222b;
+  --kb-bg-hover: #222c36;
+  --kb-bg-active: #293542;
+  --kb-bg-selected: rgba(168, 216, 120, 0.13);
+  --kb-bg-input: #0f1419;
+  --kb-bg-tooltip: #11161d;
+  --kb-bg-overlay: rgba(8, 10, 14, 0.8);
+  --kb-bg-emulator-stage: #07090c;
 
   // Borders
-  --kb-border-subtle: #252d36;
-  --kb-border-default: #303a45;
-  --kb-border-strong: #46525f;
-  --kb-border-selected: rgba(168, 216, 120, 0.45);
+  --kb-border-subtle: #26313c;
+  --kb-border-default: #313d4a;
+  --kb-border-strong: #3a4754;
+  --kb-border-selected: rgba(168, 216, 120, 0.48);
 
   // Brand & Accents
   --kb-primary: #a8d878;
   --kb-primary-hover: #bce894;
   --kb-primary-active: #89ba59;
+  --kb-primary-subtle: rgba(168, 216, 120, 0.12);
   --kb-primary-contrast: #0f160c;
   --kb-secondary: #7cb7e8;
   --kb-secondary-subtle: rgba(124, 183, 232, 0.14);
 
   // Typography
-  --kb-text-primary: #e8ecf1;
-  --kb-text-secondary: #9aa6b4;
+  --kb-text-primary: #f0f3f6;
+  --kb-text-secondary: #aab5c2;
   --kb-text-muted: #8c98a6;
   --kb-text-disabled: #55606d;
 

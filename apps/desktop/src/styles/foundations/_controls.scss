@@ -52,6 +52,27 @@
   background: var(--kb-primary-active);
 }
 
+.kb-btn-secondary {
+  background: var(--kb-secondary-subtle);
+  border-color: rgba(124, 183, 232, 0.32);
+  color: var(--kb-secondary);
+}
+
+.kb-btn-secondary:hover:not(:disabled) {
+  background: rgba(124, 183, 232, 0.22);
+  border-color: var(--kb-secondary);
+}
+
+.kb-btn-outline {
+  background: transparent;
+  border-color: var(--kb-border-strong);
+  color: var(--kb-text-primary);
+}
+
+.kb-btn-outline:hover:not(:disabled) {
+  background: var(--kb-bg-hover);
+}
+
 .kb-btn-ghost {
   background: transparent;
   border-color: transparent;

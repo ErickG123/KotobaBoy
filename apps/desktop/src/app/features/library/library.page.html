@@ -49,6 +49,9 @@
     </div>
 
     <div class="toolbar-right">
+      <span class="library-count" aria-live="polite">
+        {{ filteredGames().length }} {{ filteredGames().length === 1 ? 'jogo' : 'jogos' }}
+      </span>
       <select
         class="kb-select"
         [value]="sortBy()"
@@ -87,10 +90,15 @@
 
   @if (!state.games().length) {
     <kb-empty-state
-      icon="library"
+      icon="gamepad"
       title="Sua biblioteca está vazia"
       description="Adicione uma ROM GB, GBC ou GBA que você possui. O KotobaBoy não copia, não faz upload e preserva os arquivos no local original."
     >
+      <div class="supported-consoles" aria-label="Consoles suportados">
+        <kb-badge tone="gb">GB · 160×144</kb-badge>
+        <kb-badge tone="gbc">GBC · 160×144</kb-badge>
+        <kb-badge tone="gba">GBA · 240×160</kb-badge>
+      </div>
       <button
         type="button"
         class="kb-btn kb-btn-primary"
@@ -130,16 +138,40 @@
               }
             </div>
             <div class="cover-emblem" aria-hidden="true">
-              <span class="kb-jp">言葉</span>
-              <small>{{ game.platform.toUpperCase() }}</small>
+              @if (game.platform.toLowerCase() === 'gba') {
+                <svg class="cartridge-svg" viewBox="0 0 88 52" fill="none">
+                  <rect x="4" y="6" width="80" height="40" rx="6" stroke="currentColor" stroke-width="2" />
+                  <rect x="14" y="14" width="60" height="22" rx="3" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M22 6V2h44v4" stroke="currentColor" stroke-width="2" />
+                </svg>
+              } @else if (game.platform.toLowerCase() === 'gbc') {
+                <svg class="cartridge-svg" viewBox="0 0 64 68" fill="none">
+                  <path d="M10 6h36l8 8v48a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z" stroke="currentColor" stroke-width="2" />
+                  <rect x="14" y="20" width="36" height="28" rx="3" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.5" />
+                  <line x1="16" y1="12" x2="42" y2="12" stroke="currentColor" stroke-width="2" />
+                </svg>
+              } @else {
+                <svg class="cartridge-svg" viewBox="0 0 64 68" fill="none">
+                  <path d="M10 6h34l10 10v46a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z" stroke="currentColor" stroke-width="2" />
+                  <rect x="14" y="22" width="36" height="26" rx="2" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M16 12h24" stroke="currentColor" stroke-width="2" />
+                </svg>
+              }
+              <small>{{ game.platform.toUpperCase() }} CARTRIDGE</small>
             </div>
           </div>
 
           <div class="card-body">
             <h2 [title]="game.fileName">{{ game.fileName }}</h2>
-            <p class="kb-mono card-meta">
-              {{ formatSize(game.sizeBytes) }} · {{ game.sha256.slice(0, 10) }}
+            <p class="card-subtitle">
+              {{ game.available ? 'Pronto para jogar localmente' : 'Arquivo movido ou ausente' }}
             </p>
+            @if (expandedDetailsSha() === game.sha256) {
+              <div class="card-details kb-mono">
+                <span>{{ formatSize(game.sizeBytes) }}</span>
+                <span>SHA-256: {{ game.sha256.slice(0, 14) }}…</span>
+              </div>
+            }
           </div>
 
           <div class="card-actions">
@@ -154,7 +186,15 @@
             </button>
             <button
               type="button"
-              class="kb-icon-btn"
+              class="kb-btn kb-btn-ghost kb-btn-sm"
+              (click)="toggleDetails(game.sha256)"
+              [attr.aria-expanded]="expandedDetailsSha() === game.sha256"
+            >
+              Detalhes
+            </button>
+            <button
+              type="button"
+              class="kb-icon-btn remove-btn"
               (click)="removeGame(game.sha256)"
               [disabled]="busy()"
               aria-label="Remover jogo da biblioteca"

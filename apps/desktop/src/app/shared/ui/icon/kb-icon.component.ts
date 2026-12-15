@@ -36,7 +36,16 @@ export type KbIconName =
   | 'sparkles'
   | 'columns'
   | 'camera'
-  | 'refresh';
+  | 'refresh'
+  | 'chevron-down'
+  | 'compass'
+  | 'layers'
+  | 'cpu'
+  | 'bar-chart'
+  | 'pen-tool'
+  | 'map'
+  | 'message-square'
+  | 'archive';
 
 @Component({
   selector: 'kb-icon',

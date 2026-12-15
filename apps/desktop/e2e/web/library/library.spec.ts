@@ -53,6 +53,11 @@ test.describe('Biblioteca preenchida e fluxos de importação', () => {
       await libraryPage.searchInput.fill('');
       await libraryPage.listViewButton.click();
       await libraryPage.gridViewButton.click();
+
+      // Game Cards V2 ocultam metadados técnicos por padrão e os exibem sob Detalhes.
+      await expect(page.getByText(/SHA-256: 11111111/)).toBeHidden();
+      await page.getByRole('button', { name: 'Detalhes' }).first().click();
+      await expect(page.getByText(/SHA-256: 11111111/)).toBeVisible();
     },
   );
 

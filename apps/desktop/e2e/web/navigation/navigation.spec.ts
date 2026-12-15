@@ -45,4 +45,24 @@ test.describe('Navegação principal', () => {
       await expect(emulatorPage.pauseButton).toBeVisible();
     },
   );
+
+  test(
+    'deve recolher e expandir grupos da sidebar V2 persistindo o estado',
+    { tag: ['@navigation', '@regression'] },
+    async ({ page }) => {
+      await page.goto('/home');
+      const labsToggle = page.getByRole('button', { name: /LABORATÓRIOS/i });
+      await expect(labsToggle).toHaveAttribute('aria-expanded', 'true');
+
+      await labsToggle.click();
+      await expect(labsToggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator('aside a[href="/ocr-lab"]')).toBeHidden();
+
+      await page.reload();
+      await expect(page.getByRole('button', { name: /LABORATÓRIOS/i })).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      );
+    },
+  );
 });

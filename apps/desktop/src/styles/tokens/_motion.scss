@@ -4,3 +4,11 @@
   --kb-duration-slow: 220ms;
   --kb-ease-standard: cubic-bezier(0.2, 0, 0, 1);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --kb-duration-fast: 1ms;
+    --kb-duration-base: 1ms;
+    --kb-duration-slow: 1ms;
+  }
+}

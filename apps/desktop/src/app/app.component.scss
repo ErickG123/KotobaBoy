@@ -104,20 +104,44 @@
 
 .nav-groups {
   display: grid;
-  gap: var(--kb-space-5);
+  gap: var(--kb-space-4);
 }
 
 .nav-group {
   display: grid;
-  gap: 3px;
+  gap: 2px;
+}
+
+.nav-group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--kb-radius-sm);
+  background: transparent;
+  cursor: pointer;
+  color: var(--kb-text-muted);
+  transition: color var(--kb-duration-fast) var(--kb-ease-standard);
+}
+
+.nav-group-toggle:hover {
+  color: var(--kb-text-secondary);
 }
 
 .nav-group-label {
-  padding: 0 10px 4px;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.09em;
-  color: var(--kb-text-muted);
+}
+
+.group-chevron {
+  transition: transform var(--kb-duration-fast) var(--kb-ease-standard);
+}
+
+.group-chevron.is-collapsed {
+  transform: rotate(-90deg);
 }
 
 .nav-link {

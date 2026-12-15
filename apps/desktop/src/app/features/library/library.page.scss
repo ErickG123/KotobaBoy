@@ -23,6 +23,25 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--kb-space-3);
+  padding: var(--kb-space-3);
+  background: var(--kb-bg-secondary);
+  border: 1px solid var(--kb-border-subtle);
+  border-radius: var(--kb-radius-md);
+}
+
+.library-count {
+  font-size: var(--kb-text-xs);
+  font-weight: 600;
+  color: var(--kb-text-muted);
+  padding: 0 6px;
+}
+
+.supported-consoles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--kb-space-2);
+  margin-bottom: var(--kb-space-2);
 }
 
 .search-wrap {
@@ -108,6 +127,7 @@
 
 .game-card:hover {
   border-color: var(--kb-border-strong);
+  box-shadow: var(--kb-shadow-md);
   transform: translateY(-2px);
 }
 
@@ -122,11 +142,26 @@
 .card-cover {
   aspect-ratio: 4 / 3;
   padding: 12px;
-  background: linear-gradient(155deg, var(--kb-bg-elevated), var(--kb-bg-primary));
+  background: linear-gradient(160deg, var(--kb-bg-elevated), var(--kb-bg-primary));
   border-bottom: 1px solid var(--kb-border-subtle);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+}
+
+.card-cover[data-platform='gb'] {
+  background: radial-gradient(circle at 70% 30%, rgba(139, 184, 104, 0.14), transparent 65%),
+    linear-gradient(160deg, var(--kb-bg-elevated), var(--kb-bg-primary));
+}
+
+.card-cover[data-platform='gbc'] {
+  background: radial-gradient(circle at 70% 30%, rgba(124, 183, 232, 0.16), transparent 65%),
+    linear-gradient(160deg, var(--kb-bg-elevated), var(--kb-bg-primary));
+}
+
+.card-cover[data-platform='gba'] {
+  background: radial-gradient(circle at 70% 30%, rgba(164, 148, 232, 0.16), transparent 65%),
+    linear-gradient(160deg, var(--kb-bg-elevated), var(--kb-bg-primary));
 }
 
 .cover-top {
@@ -140,28 +175,50 @@
   align-self: center;
   display: grid;
   place-items: center;
-  gap: 2px;
-  color: var(--kb-text-muted);
+  gap: 6px;
+  color: var(--kb-platform-gb);
 }
 
-.cover-emblem span {
-  font-size: 24px;
-  color: var(--kb-primary);
-  opacity: 0.85;
+.cartridge-svg {
+  width: 56px;
+  height: 44px;
 }
 
-.card-cover[data-platform='gbc'] .cover-emblem span {
+.card-cover[data-platform='gbc'] .cover-emblem {
   color: var(--kb-platform-gbc);
 }
 
-.card-cover[data-platform='gba'] .cover-emblem span {
+.card-cover[data-platform='gba'] .cover-emblem {
   color: var(--kb-platform-gba);
 }
 
 .cover-emblem small {
-  font-size: 10px;
+  font-size: 9px;
   letter-spacing: 0.14em;
   font-weight: 700;
+  color: var(--kb-text-muted);
+}
+
+.card-subtitle {
+  font-size: var(--kb-text-xs);
+  color: var(--kb-text-secondary);
+}
+
+.card-details {
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border-radius: var(--kb-radius-xs);
+  background: var(--kb-bg-primary);
+  border: 1px solid var(--kb-border-subtle);
+  font-size: 11px;
+  color: var(--kb-text-muted);
+}
+
+.remove-btn:hover:not(:disabled) {
+  color: var(--kb-danger);
+  border-color: rgba(232, 121, 121, 0.45);
 }
 
 .card-body {

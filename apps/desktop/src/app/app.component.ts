@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
-import type { NavItem } from './app.model';
+import type { NavGroup, NavGroupId } from './app.model';
 import { AppStateService } from './core/services/app-state.service';
 import { PreferencesService } from './core/services/preferences.service';
 import { TauriBridgeService } from './core/services/tauri-bridge.service';
@@ -44,33 +44,118 @@ export class App implements OnInit {
     this.currentUrl().startsWith('/companion-mobile'),
   );
 
-  protected readonly playNav: NavItem[] = [
-    { label: 'Início', route: '/home', icon: 'home', exact: true },
-    { label: 'Biblioteca', route: '/library', icon: 'library', exact: true },
-    { label: 'Emulador', route: '/emulator', icon: 'gamepad' },
+  private readonly collapsedGroupsStorageKey = 'kotobaboy.ui.sidebar-groups.v2';
+
+  protected readonly collapsedGroups = signal<Record<NavGroupId, boolean>>(
+    this.readCollapsedGroups(),
+  );
+
+  protected readonly navGroups: NavGroup[] = [
+    {
+      id: 'play',
+      label: 'Jogar',
+      items: [
+        { label: 'Início', route: '/home', icon: 'home', exact: true },
+        { label: 'Biblioteca', route: '/library', icon: 'library', exact: true },
+        { label: 'Emulador', route: '/emulator', icon: 'gamepad' },
+        { label: 'Linha do tempo', route: '/adventure-timeline', icon: 'history' },
+      ],
+    },
+    {
+      id: 'learn',
+      label: 'Aprender',
+      items: [
+        { label: 'Histórico de diálogos', route: '/analysis', icon: 'message-square' },
+        { label: 'Vocabulário', route: '/vocabulary', icon: 'book' },
+        { label: 'Glossário', route: '/glossary', icon: 'layers' },
+        { label: 'Gramática', route: '/grammar', icon: 'sparkles' },
+        { label: 'Revisão diária', route: '/study', icon: 'check' },
+        { label: 'Treino de kanji', route: '/kanji-handwriting', icon: 'pen-tool' },
+        { label: 'Mapa de conhecimento', route: '/knowledge-map', icon: 'map' },
+      ],
+    },
+    {
+      id: 'labs',
+      label: 'Laboratórios',
+      items: [
+        { label: 'Laboratório de OCR', route: '/ocr-lab', icon: 'scan' },
+        { label: 'Perfis de leitura', route: '/game-profiles', icon: 'sliders' },
+        { label: 'Developer Studio', route: '/developer-studio', icon: 'cpu' },
+      ],
+    },
+    {
+      id: 'explore',
+      label: 'Explorar',
+      items: [
+        { label: 'Contexto da aventura', route: '/story-context', icon: 'compass' },
+        { label: 'Kotoba Companion', route: '/companion', icon: 'message-square' },
+        { label: 'Recomendações', route: '/recommendations', icon: 'sparkles' },
+        { label: 'Textos locais', route: '/reading-sources', icon: 'book' },
+        { label: 'Estatísticas', route: '/analytics', icon: 'bar-chart' },
+      ],
+    },
+    {
+      id: 'system',
+      label: 'Sistema',
+      items: [
+        { label: 'Component Manager', route: '/component-manager', icon: 'cpu' },
+        { label: 'Backups', route: '/backups', icon: 'archive' },
+        { label: 'Providers e extensões', route: '/extensions', icon: 'sliders' },
+      ],
+    },
   ];
 
-  protected readonly studyNav: NavItem[] = [
-    { label: 'Histórico de diálogos', route: '/analysis', icon: 'history' },
-    { label: 'Laboratório de OCR', route: '/ocr-lab', icon: 'scan' },
-    { label: 'Perfis de leitura', route: '/game-profiles', icon: 'sliders' },
-    { label: 'Vocabulário', route: '/vocabulary', icon: 'book' },
-    { label: 'Glossário', route: '/glossary', icon: 'book' },
-    { label: 'Contexto da aventura', route: '/story-context', icon: 'history' },
-    { label: 'Mapa de conhecimento', route: '/knowledge-map', icon: 'book' },
-    { label: 'Gramática', route: '/grammar', icon: 'book' },
-    { label: 'Revisão diária', route: '/study', icon: 'book' },
-    { label: 'Treino de kanji', route: '/kanji-handwriting', icon: 'book' },
-    { label: 'Linha do tempo', route: '/adventure-timeline', icon: 'history' },
-    { label: 'Recomendações', route: '/recommendations', icon: 'library' },
-    { label: 'Kotoba Companion', route: '/companion', icon: 'book' },
-    { label: 'Developer Studio', route: '/developer-studio', icon: 'sliders' },
-    { label: 'Component Manager', route: '/component-manager', icon: 'settings' },
-    { label: 'Providers e extensões', route: '/extensions', icon: 'sliders' },
-    { label: 'Estatísticas', route: '/analytics', icon: 'history' },
-    { label: 'Backups', route: '/backups', icon: 'settings' },
-    { label: 'Textos locais', route: '/reading-sources', icon: 'book' },
-  ];
+  protected readonly currentGroupLabel = computed(() => {
+    const url = this.currentUrl();
+    for (const group of this.navGroups) {
+      if (group.items.some((item) => url.startsWith(item.route))) {
+        return group.label;
+      }
+    }
+    if (url.startsWith('/settings')) return 'Sistema';
+    return 'Jogar';
+  });
+
+  protected isGroupCollapsed(id: NavGroupId): boolean {
+    return this.collapsedGroups()[id] ?? false;
+  }
+
+  protected toggleGroup(id: NavGroupId): void {
+    const next = {
+      ...this.collapsedGroups(),
+      [id]: !this.isGroupCollapsed(id),
+    };
+    this.collapsedGroups.set(next);
+    try {
+      localStorage.setItem(this.collapsedGroupsStorageKey, JSON.stringify(next));
+    } catch {
+      /* Storage may be unavailable in restricted contexts. */
+    }
+  }
+
+  private readCollapsedGroups(): Record<NavGroupId, boolean> {
+    const defaults: Record<NavGroupId, boolean> = {
+      play: false,
+      learn: false,
+      labs: false,
+      explore: false,
+      system: false,
+    };
+    try {
+      const raw = localStorage.getItem(this.collapsedGroupsStorageKey);
+      if (!raw) return defaults;
+      const parsed = JSON.parse(raw) as Partial<Record<NavGroupId, boolean>>;
+      return {
+        play: Boolean(parsed.play),
+        learn: Boolean(parsed.learn),
+        labs: Boolean(parsed.labs),
+        explore: Boolean(parsed.explore),
+        system: Boolean(parsed.system),
+      };
+    } catch {
+      return defaults;
+    }
+  }
 
   protected readonly pageTitle = computed(() => {
     const url = this.currentUrl();

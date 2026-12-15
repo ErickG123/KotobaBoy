@@ -18,6 +18,7 @@ target/
 *.state
 *.rom
 *.bios
+artifacts/
 data/models/
 tests/fixtures/ocr-generated/
 tools/ocr-benchmark/output/

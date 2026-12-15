@@ -30,6 +30,11 @@ export class LibraryPage {
   protected readonly platformFilter = signal<PlatformFilter>('all');
   protected readonly sortBy = signal<SortKey>('name');
   protected readonly viewLayout = signal<ViewLayout>('grid');
+  protected readonly expandedDetailsSha = signal<string | null>(null);
+
+  protected toggleDetails(sha256: string): void {
+    this.expandedDetailsSha.update((current) => (current === sha256 ? null : sha256));
+  }
 
   protected readonly platformOptions: Array<{ value: PlatformFilter; label: string }> = [
     { value: 'all', label: 'Todos' },

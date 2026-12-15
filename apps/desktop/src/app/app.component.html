@@ -71,55 +71,53 @@
       </div>
 
       <nav class="nav-groups" aria-label="Navegação principal">
-        <div class="nav-group">
-          @if (!prefs.sidebarCollapsed()) {
-            <span class="nav-group-label">JOGAR</span>
-          }
-          @for (item of playNav; track item.route) {
-            <a
-              class="nav-link"
-              [routerLink]="item.route"
-              routerLinkActive="is-active"
-              [routerLinkActiveOptions]="{ exact: !!item.exact }"
-              [title]="prefs.sidebarCollapsed() ? item.label : ''"
-              [attr.aria-label]="prefs.sidebarCollapsed() ? item.label : null"
-            >
-              <kb-icon [name]="item.icon" [size]="17" />
-              @if (!prefs.sidebarCollapsed()) {
-                <span class="nav-label">{{ item.label }}</span>
-                @if (item.route === '/library' && state.libraryCount() > 0) {
-                  <span class="nav-pill">{{ state.libraryCount() }}</span>
-                }
-                @if (item.route === '/emulator' && state.activeRom()) {
-                  <span class="active-dot" title="Sessão ativa"></span>
-                }
-              }
-            </a>
-          }
-        </div>
+        @for (group of navGroups; track group.id) {
+          <div class="nav-group">
+            @if (!prefs.sidebarCollapsed()) {
+              <button
+                type="button"
+                class="nav-group-toggle"
+                (click)="toggleGroup(group.id)"
+                [attr.aria-expanded]="!isGroupCollapsed(group.id)"
+              >
+                <span class="nav-group-label">{{ group.label.toUpperCase() }}</span>
+                <kb-icon
+                  class="group-chevron"
+                  [class.is-collapsed]="isGroupCollapsed(group.id)"
+                  name="chevron-down"
+                  [size]="13"
+                />
+              </button>
+            }
 
-        <div class="nav-group">
-          @if (!prefs.sidebarCollapsed()) {
-            <span class="nav-group-label">ESTUDAR</span>
-          }
-          @for (item of studyNav; track item.route) {
-            <a
-              class="nav-link"
-              [routerLink]="item.route"
-              routerLinkActive="is-active"
-              [title]="prefs.sidebarCollapsed() ? item.label : ''"
-              [attr.aria-label]="prefs.sidebarCollapsed() ? item.label : null"
-            >
-              <kb-icon [name]="item.icon" [size]="17" />
-              @if (!prefs.sidebarCollapsed()) {
-                <span class="nav-label">{{ item.label }}</span>
-                @if (item.route === '/vocabulary' && state.vocabularyCount() > 0) {
-                  <span class="nav-pill">{{ state.vocabularyCount() }}</span>
-                }
+            @if (prefs.sidebarCollapsed() || !isGroupCollapsed(group.id)) {
+              @for (item of group.items; track item.route) {
+                <a
+                  class="nav-link"
+                  [routerLink]="item.route"
+                  routerLinkActive="is-active"
+                  [routerLinkActiveOptions]="{ exact: !!item.exact }"
+                  [title]="prefs.sidebarCollapsed() ? item.label : ''"
+                  [attr.aria-label]="prefs.sidebarCollapsed() ? item.label : null"
+                >
+                  <kb-icon [name]="item.icon" [size]="17" />
+                  @if (!prefs.sidebarCollapsed()) {
+                    <span class="nav-label">{{ item.label }}</span>
+                    @if (item.route === '/library' && state.libraryCount() > 0) {
+                      <span class="nav-pill">{{ state.libraryCount() }}</span>
+                    }
+                    @if (item.route === '/vocabulary' && state.vocabularyCount() > 0) {
+                      <span class="nav-pill">{{ state.vocabularyCount() }}</span>
+                    }
+                    @if (item.route === '/emulator' && state.activeRom()) {
+                      <span class="active-dot" title="Sessão ativa"></span>
+                    }
+                  }
+                </a>
               }
-            </a>
-          }
-        </div>
+            }
+          </div>
+        }
       </nav>
 
       <div class="sidebar-bottom">
@@ -154,6 +152,8 @@
       <header class="app-header">
         <div class="header-context">
           <span class="context-root">KotobaBoy</span>
+          <span class="context-sep" aria-hidden="true">/</span>
+          <span class="context-group">{{ currentGroupLabel() }}</span>
           <span class="context-sep" aria-hidden="true">/</span>
           <strong class="context-page">{{ pageTitle() }}</strong>
 
