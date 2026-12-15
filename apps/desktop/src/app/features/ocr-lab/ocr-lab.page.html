@@ -235,4 +235,96 @@
       }
     </section>
   }
+  <section class="font-studio-panel" aria-label="Game Font Studio e atlas de glifos">
+    <div class="result-list-heading">
+      <div>
+        <h2>Game Font Studio</h2>
+        <p>
+          Atlas local: {{ fontAtlasSummary().totalSamples }} amostras ({{
+            fontAtlasSummary().reviewedSamples
+          }} revisadas, {{ fontAtlasSummary().rejectedSamples }} rejeitadas). Sem métrica de
+          holdout sem corpus revisado.
+        </p>
+      </div>
+      <div class="font-studio-actions">
+        <button
+          type="button"
+          class="kb-btn kb-btn-sm"
+          (click)="testSelectedGlyphMatch()"
+          [disabled]="!selectedRegionId()"
+        >
+          Testar glifo selecionado
+        </button>
+        <button
+          type="button"
+          class="kb-btn kb-btn-sm"
+          (click)="exportFontCharTableJson()"
+          [disabled]="glyphAtlas().length === 0"
+        >
+          Exportar tabela versionada
+        </button>
+      </div>
+    </div>
+
+    <div class="font-studio-form">
+      <label>
+        <span>Caractere exato (preserva dakuten e kana pequeno)</span>
+        <input
+          type="text"
+          maxlength="4"
+          [value]="glyphCharacterInput()"
+          (input)="setGlyphCharacterInput($event)"
+          placeholder="Ex.: ば"
+        />
+      </label>
+      <button
+        type="button"
+        class="kb-btn kb-btn-primary kb-btn-sm"
+        (click)="registerSelectedGlyph('unreviewed')"
+        [disabled]="!selectedRegionId()"
+      >
+        Cadastrar glifo da região
+      </button>
+    </div>
+
+    @if (glyphMatchResult(); as match) {
+      <p class="lab-message info" role="status">
+        @if (match.abstained) {
+          Abstenção explícita: {{ match.abstentionReason }}
+        } @else {
+          Correspondência: {{ match.character }} (distância {{ match.hammingDistance }}/{{
+            match.bitCount
+          }}, margem {{ match.marginToSecondBest }})
+        }
+      </p>
+    }
+
+    @if (glyphAtlas().length > 0) {
+      <div class="glyph-atlas-list">
+        @for (sample of glyphAtlas(); track sample.id) {
+          <article class="glyph-sample-card">
+            <strong>{{ sample.character }}</strong>
+            <span>{{ sample.unicodeCodePoints.join(' ') }} · {{ sample.fingerprintHex }}</span>
+            <span>Estado: {{ sample.reviewState }}</span>
+            <div class="font-studio-actions">
+              <button
+                type="button"
+                class="kb-btn kb-btn-sm"
+                (click)="setGlyphReviewState(sample.id, 'human_reviewed')"
+              >
+                Revisado
+              </button>
+              <button
+                type="button"
+                class="kb-btn kb-btn-sm"
+                (click)="setGlyphReviewState(sample.id, 'rejected')"
+              >
+                Rejeitar
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
 </main>

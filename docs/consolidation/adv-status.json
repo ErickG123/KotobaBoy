@@ -65,13 +65,24 @@
       "sourceIds": ["EXP-03", "EXP-04", "CON-04", "CON-05"],
       "phase": "ADV-03",
       "capability": "Game Font Studio",
-      "implementationRefs": ["apps/desktop/src/app/features/ocr-lab/"],
-      "testRefs": ["apps/desktop/src/app/features/ocr-lab/utils/ocr-lab.util.spec.ts"],
-      "evidenceRefs": ["docs/development/reports/KB-EXP-03-ocr-lab.md"],
+      "implementationRefs": [
+        "apps/desktop/src/app/features/ocr-lab/models/font-studio.model.ts",
+        "apps/desktop/src/app/features/ocr-lab/utils/font-studio.util.ts",
+        "apps/desktop/src/app/features/ocr-lab/ocr-lab.page.ts"
+      ],
+      "testRefs": [
+        "apps/desktop/src/app/features/ocr-lab/utils/ocr-lab.util.spec.ts",
+        "apps/desktop/src/app/features/ocr-lab/utils/font-studio.util.spec.ts"
+      ],
+      "evidenceRefs": [
+        "docs/development/reports/KB-EXP-03-ocr-lab.md",
+        "docs/advanced/specifications/ADV-03.md",
+        "docs/advanced/reports/ADV-03.md"
+      ],
       "category": "DATASET",
-      "state": "MISSING",
+      "state": "PARTIAL",
       "dependencies": ["ADV-02"],
-      "blockers": ["Glyph database, fingerprint matching, and authorized holdout corpus not implemented."],
+      "blockers": ["Authorized human-reviewed holdout corpus not yet provisioned locally."],
       "acceptance": "Glyph catalog with dakuten/handakuten preservation and holdout evaluation."
     },
     {

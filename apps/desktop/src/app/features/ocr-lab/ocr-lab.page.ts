@@ -30,6 +30,14 @@ import {
   regionFromSelection,
 } from './utils/ocr-lab.util';
 import { createOcrCanvas, ocrImageOptions } from '../ocr-processing/public-api';
+import type { FontGlyphMatch, FontGlyphSample, GlyphReviewState } from './models/font-studio.model';
+import {
+  computeGlyphFingerprint,
+  createFontGlyphSample,
+  exportVersionedCharTable,
+  matchGlyphWithAbstention,
+  summarizeFontAtlas,
+} from './utils/font-studio.util';
 
 const PREPROCESSING_OPTIONS: ReadonlyArray<{ value: OcrPreprocessing; label: string }> = [
   { value: 'original', label: 'Original' },
@@ -67,6 +75,10 @@ export class OcrLabPage implements OnDestroy, OnInit {
   protected readonly ocrReady = signal(false);
   protected readonly error = signal('');
   protected readonly draftSelection = signal<OcrLabSelection | null>(null);
+  protected readonly glyphAtlas = signal<FontGlyphSample[]>([]);
+  protected readonly glyphCharacterInput = signal('');
+  protected readonly glyphMatchResult = signal<FontGlyphMatch | null>(null);
+  protected readonly fontAtlasSummary = computed(() => summarizeFontAtlas(this.glyphAtlas()));
   protected readonly selectedGameProfile = computed(
     () =>
       this.gameProfiles().find((profile) => profile.id === this.selectedGameProfileId()) ?? null,
@@ -496,6 +508,97 @@ export class OcrLabPage implements OnDestroy, OnInit {
     const url = this.processedPreviewUrl();
     if (url) URL.revokeObjectURL(url);
     this.processedPreviewUrl.set(null);
+  }
+
+  protected setGlyphCharacterInput(event: Event): void {
+    const input = event.target;
+    if (input instanceof HTMLInputElement) {
+      this.glyphCharacterInput.set(input.value);
+    }
+  }
+
+  protected registerSelectedGlyph(reviewState: GlyphReviewState = 'unreviewed'): void {
+    const region = this.regions().find((item) => item.id === this.selectedRegionId());
+    const canvas = this.sourceCanvas?.nativeElement;
+    const char = this.glyphCharacterInput().trim();
+    if (!canvas || !region || !char) {
+      this.error.set('Selecione uma região e informe o caractere exato para cadastrar o glifo.');
+      return;
+    }
+    const pixels = this.extractGrayscalePixels(canvas, region);
+    if (!pixels) return;
+    const fingerprintHex = computeGlyphFingerprint(pixels, region.width, region.height);
+    const sample = createFontGlyphSample({
+      id: `glyph-${Date.now()}-${this.glyphAtlas().length + 1}`,
+      romSha256: this.state.activeRom()?.sha256 ?? 'local-image',
+      gameProfileId: this.selectedGameProfileId() || null,
+      character: char,
+      bitmapWidth: region.width,
+      bitmapHeight: region.height,
+      fingerprintHex,
+      reviewState,
+    });
+    this.glyphAtlas.update((items) => [sample, ...items]);
+    this.glyphCharacterInput.set('');
+    this.error.set('');
+  }
+
+  protected testSelectedGlyphMatch(): void {
+    const region = this.regions().find((item) => item.id === this.selectedRegionId());
+    const canvas = this.sourceCanvas?.nativeElement;
+    if (!canvas || !region) {
+      this.error.set('Selecione uma região para testar correspondência de glifo.');
+      return;
+    }
+    const pixels = this.extractGrayscalePixels(canvas, region);
+    if (!pixels) return;
+    const fingerprintHex = computeGlyphFingerprint(pixels, region.width, region.height);
+    this.glyphMatchResult.set(matchGlyphWithAbstention(fingerprintHex, this.glyphAtlas()));
+    this.error.set('');
+  }
+
+  protected setGlyphReviewState(sampleId: string, reviewState: GlyphReviewState): void {
+    this.glyphAtlas.update((items) =>
+      items.map((item) => (item.id === sampleId ? { ...item, reviewState } : item)),
+    );
+  }
+
+  protected exportFontCharTableJson(): void {
+    const entries: Record<string, string> = {};
+    for (const sample of this.glyphAtlas()) {
+      if (sample.reviewState !== 'rejected') {
+        entries[sample.fingerprintHex] = sample.character;
+      }
+    }
+    const json = exportVersionedCharTable(
+      this.state.activeRom()?.sha256 ?? 'local-image',
+      'v1.0',
+      entries,
+    );
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'kotobaboy-font-char-table.json';
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  private extractGrayscalePixels(
+    canvas: HTMLCanvasElement,
+    region: OcrLabRegion,
+  ): Uint8Array | null {
+    const context = canvas.getContext('2d');
+    if (!context || region.width <= 0 || region.height <= 0) return null;
+    const data = context.getImageData(region.x, region.y, region.width, region.height).data;
+    const pixels = new Uint8Array(region.width * region.height);
+    for (let i = 0; i < pixels.length; i += 1) {
+      const offset = i * 4;
+      pixels[i] = Math.round(
+        0.299 * data[offset] + 0.587 * data[offset + 1] + 0.114 * data[offset + 2],
+      );
+    }
+    return pixels;
   }
 
   private normalizedPoint(event: PointerEvent): OcrLabPoint | null {
